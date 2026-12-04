@@ -7,23 +7,135 @@
 
 ---
 
+## Executive Engineering Brief for AI Coding Agents & Backend Developers
+
+> **HOW TO USE THIS SPECIFICATION**:
+> You are building a high-throughput, mission-critical Point of Sale (POS), Kitchen Display System (KDS), and Restaurant Resource Management backend engine for **Coozy The Cafe**.
+> 
+> The client is a multi-platform Flutter application (Mobile, Tablet, Desktop, Web) operating in offline/online hybrid environments. Your backend must act as the **single source of truth for business invariants, inventory deductions, financial integrity, and realtime kitchen synchronization**.
+
+### Core Mission & Responsibilities of the Backend API
+
+1. **Role-Based Access Control (RBAC)**:
+   - Authenticate staff (`Admin`, `Manager`, `Chef`, `Cashier`, `Waiter`).
+   - Guard every endpoint with role permissions; maintain Redis session blacklists for instant device revocation.
+
+2. **Real-time Table & Floor Management**:
+   - Track live dining floor layout and table states (`empty` / `occupied` / `pendingBill` / `reserved`).
+   - Support drag-and-drop sort reordering so staff can customize visual floor layouts.
+
+3. **Menu Catalog & Pricing Engine**:
+   - Serve category and subcategory hierarchies, food dietary tags (`veg`, `non-veg`, `vegan`, `egg`), and dish variations (e.g. Regular 250ml vs Grande 450ml).
+   - Invalidate Redis menu caches whenever prices or daily item availability change.
+
+4. **Waiter POS & Kitchen Display System (KDS)**:
+   - Handle transactional order placement: find/create customer records, create orders, and save line items in a single atomic database transaction.
+   - Stream live kitchen tickets to Chef tablets over WebSockets (`/api/v1/ws/kitchen`).
+   - Enforce the Kitchen Finite State Machine: `pending` $\rightarrow$ `preparing` $\rightarrow$ `ready` $\rightarrow$ `served`, automatically progressing parent order states and broadcasting updates to all screens via Redis Pub/Sub.
+
+5. **Deterministic Checkout & Financial Settlement**:
+   - Provide pure computational bill preview (`POST /checkout/calculate`) computing multi-tier taxes (CGST/SGST), percentage or flat discounts, packaging fees, and decimal round-offs.
+   - Create tamper-proof invoices (`POST /invoices`) using PostgreSQL row-level locks (`SELECT ... FOR UPDATE`) and `X-Idempotency-Key` deduplication to prevent double-charging or race conditions during split payments (Cash, UPI, Card).
+
+6. **Inventory Intelligence & Automatic Recipe Depletion**:
+   - Track raw ingredient stock balances with unit precision (kg, liter, pcs).
+   - Execute atomic stock adjustments (wastage, spoilage, theft).
+   - Compute auto-reorder suggestions when stocks dip below `minimum_stock_threshold`.
+   - Link menu item dishes to raw materials via recipes for accurate COGS (Cost of Goods Sold) calculations.
+
+7. **Staff Attendance, Cash Flow & Business Intelligence (BI)**:
+   - Record employee kiosk clock-in/out and leave tracking.
+   - Maintain daily cash flow: operating expenses (OPEX, electricity, vendor purchases) vs income.
+   - Run aggregated sales trend queries, item popularity rankings, and profit margin analysis.
+
+8. **Offline/Online Edge Synchronization**:
+   - Handle incremental delta pulls (`GET /sync/pull?since=...`) and batch mutation pushes (`POST /sync/push`) from local SQLite/Drift databases on offline tablets.
+
+---
+
 ## 1. Global API Standards & Envelope Architecture
 
 To guarantee deterministic error handling, distributed tracing, client observability, and idempotency across Web, Mobile (Flutter), and Desktop clients, all endpoints strictly enforce standard JSON envelopes and HTTP headers.
 
 ### 1.1 Mandatory Request & Response Headers
 
-| Header Name | Type | Direction | Description |
-| :--- | :--- | :--- | :--- |
-| `X-Transaction-ID` | UUIDv4 | Request / Response | Unique transaction/trace ID generated per request. Echoed back in every response. |
-| `X-Idempotency-Key` | UUIDv4 | Request (Mutations) | Required on financial and creation mutations (`POST /orders`, `POST /invoices`, `POST /inventory/adjust`). Prevents duplicate execution. |
-| `Authorization` | String | Request | `Bearer <JWT_ACCESS_TOKEN>` |
-| `X-Client-Version` | String | Request | Client app version (e.g. `coozy-flutter-web/2.1.0`). |
-| `Content-Type` | String | Both | `application/json` |
+| Header Name | Type | Direction | Requirement | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `X-Transaction-ID` | UUIDv4 | Request / Response | **Mandatory** on ALL requests | Unique distributed transaction/trace ID generated per request (e.g. `c542e12a-5a9e-4e42-990a-115f57bb8512`). Echoed back in every response header and body. |
+| `X-Idempotency-Key` | UUIDv4 | Request | **Mandatory** on financial/state-changing mutations | Required on `POST /orders`, `POST /invoices`, `POST /inventory/adjust`, `POST /orders/reorder`, `POST /inventory/reorder`. Prevents duplicate billing and operations. Cached in Redis for 24h. |
+| `Authorization` | String | Request | **Mandatory** on all protected routes | Format: `Bearer <JWT_ACCESS_TOKEN>`. Issued on login, validated on every API call. |
+| `X-Client-Version` | String | Request | Recommended | Client application version (e.g. `coozy-flutter-web/2.1.0`, `coozy-pos-tablet/1.0.4`). |
+| `Content-Type` | String | Both | **Mandatory** for POST/PUT/PATCH | `application/json` (or `multipart/form-data` for file/recipe image uploads). |
+| `Accept` | String | Request | Recommended | `application/json` |
 
 ---
 
-### 1.2 Standard Success Envelope (`2xx`)
+### 1.2 Master API Directory & Header/Property Contract
+
+The following matrix provides a complete reference for every endpoint in the system, specifying the exact HTTP method, path, required headers, request properties, and expected response codes:
+
+| Package | HTTP Method & Route | Required Headers | Key Request Properties (Body / Query) | Success Status & Envelope Data |
+| :--- | :--- | :--- | :--- | :--- |
+| **`auth`** | `POST /api/v1/auth/login` | `X-Transaction-ID`, `Content-Type` | `username` (str), `password` (str) | `200 OK` $\rightarrow$ `access_token`, `refresh_token`, `expires_in`, `user` object |
+| **`auth`** | `POST /api/v1/auth/register` | `X-Transaction-ID`, `Authorization` (Admin), `Content-Type` | `first_name`, `last_name`, `username`, `email`, `phone_number`, `iso_code`, `gender`, `password`, `role_id` | `201 Created` $\rightarrow$ `hash_id`, `username`, `email`, `role_id` |
+| **`auth`** | `POST /api/v1/auth/refresh` | `X-Transaction-ID`, `Content-Type` | `refresh_token` (UUID) | `200 OK` $\rightarrow$ new `access_token`, `expires_in` |
+| **`auth`** | `POST /api/v1/auth/change-password` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `current_password`, `new_password`, `confirm_password` | `200 OK` $\rightarrow$ `data: null` (invalidates active refresh tokens) |
+| **`table_management`** | `GET /api/v1/tables` | `X-Transaction-ID`, `Authorization` | Query: `?active=true` (bool) | `200 OK` $\rightarrow$ array of tables with `table_no`, `color_value`, `nos_of_chairs`, `occupancy_status`, `current_order` |
+| **`table_management`** | `POST /api/v1/tables` | `X-Transaction-ID`, `Authorization`, `X-Idempotency-Key`, `Content-Type` | `table_no`, `table_label`, `color_value`, `nos_of_chairs`, `sort_order_index` | `201 Created` $\rightarrow$ created table object with `hash_id` |
+| **`table_management`** | `PUT /api/v1/tables/{hash_id}` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `table_no`, `table_label`, `color_value`, `nos_of_chairs`, `sort_order_index`, `is_active` | `200 OK` $\rightarrow$ updated table record |
+| **`table_management`** | `DELETE /api/v1/tables/{hash_id}` | `X-Transaction-ID`, `Authorization` | Path: `{hash_id}` (UUID) | `200 OK` $\rightarrow$ `message: Table deleted/deactivated` |
+| **`table_management`** | `PUT /api/v1/tables/reorder` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `orders`: `[{ "id": int, "sort_order_index": int }]` | `200 OK` $\rightarrow$ `message: Tables reordered successfully` |
+| **`menu_category`** | `GET /api/v1/menu/categories` | `X-Transaction-ID`, `Authorization` | None (cached in Redis) | `200 OK` $\rightarrow$ array of categories with nested `subcategories` |
+| **`menu_category`** | `POST /api/v1/menu/categories` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `name` (str), `is_active` (bool) | `201 Created` $\rightarrow$ created category object |
+| **`menu_subcategory`** | `POST /api/v1/menu/subcategories` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `category_id` (int), `name` (str), `is_active` (bool) | `201 Created` $\rightarrow$ created subcategory object |
+| **`menu_category`** | `PUT /api/v1/menu/categories/reorder` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `orders`: `[{ "id": int, "sort_order_index": int }]` | `200 OK` $\rightarrow$ `message: Categories reordered` |
+| **`menu_item`** | `GET /api/v1/menu/items` | `X-Transaction-ID`, `Authorization` | Query: `?category_id=&is_available=&page=&limit=` | `200 OK` $\rightarrow$ array of menu items with variations + pagination `meta` |
+| **`menu_item`** | `POST /api/v1/menu/items` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `name`, `description`, `food_type`, `duration`, `category_id`, `subcategory_id`, `is_today_available`, `variations` array | `201 Created` $\rightarrow$ item object with created `variations` |
+| **`menu_item`** | `PATCH /api/v1/menu/items/{hash_id}/availability` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `is_today_available` (bool) | `200 OK` $\rightarrow$ updated item availability |
+| **`menu_item`** | `PUT /api/v1/menu/items/reorder` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `category_id` (int), `orders`: `[{ "id": int, "sort_order_index": int }]` | `200 OK` $\rightarrow$ `message: Menu items reordered` |
+| **`customer`** | `GET /api/v1/customers` | `X-Transaction-ID`, `Authorization` | Query: `?search=9822...` (name or phone) | `200 OK` $\rightarrow$ matching customer list |
+| **`customer`** | `POST /api/v1/customers` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `name`, `phone_number`, `iso_code`, `email` | `201 Created` $\rightarrow$ customer object with `hash_id` |
+| **`reservation`** | `GET /api/v1/reservations` | `X-Transaction-ID`, `Authorization` | Query: `?date=YYYY-MM-DD&status=` | `200 OK` $\rightarrow$ reservations list |
+| **`reservation`** | `POST /api/v1/reservations` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `customer_name`, `customer_mobile`, `booking_date`, `booking_time`, `nos_of_guests`, `table_id`, `remarks` | `201 Created` $\rightarrow$ reservation record with status `1` (confirmed) |
+| **`reservation`** | `PATCH /api/v1/reservations/{id}/status` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `status` (int: 0=Pending, 1=Confirmed, 2=Seated, 3=Completed, 4=Cancelled) | `200 OK` $\rightarrow$ updated reservation status |
+| **`waiter_order_placement`** | `POST /api/v1/orders` | `X-Transaction-ID`, `Authorization`, `X-Idempotency-Key`, `Content-Type` | `table_info_id`, `order_type`, `customer` object, `items` array (`item_id`, `selected_variation_id`, `quantity`, `selling_price`, `cost_price`, `remarks`, `is_parcel`) | `201 Created` $\rightarrow$ `order_hash_id`, `table_no`, `status: "placed"`, `total_items`, `placed_at` |
+| **`order_management`** | `POST /api/v1/orders/{order_hash_id}/items` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `items` array to append to running table KOT | `200 OK` $\rightarrow$ updated order ticket |
+| **`order_management`** | `GET /api/v1/orders` | `X-Transaction-ID`, `Authorization` | Query: `?status=placed,inProgress,ready` | `200 OK` $\rightarrow$ active orders list with line items |
+| **`order_management`** | `POST /api/v1/orders/reorder` | `X-Transaction-ID`, `Authorization`, `X-Idempotency-Key`, `Content-Type` | `previous_order_hash_id`, `new_table_info_id`, `order_type` | `201 Created` $\rightarrow$ newly cloned active order ticket |
+| **`kitchen_management`** | `GET /api/v1/ws/kitchen` | Query: `?token=<JWT>` | WebSocket handshake upgrade | `101 Switching Protocols` $\rightarrow$ bidirectional event stream (`ORDER_PLACED`, `ITEM_STATUS_CHANGED`) |
+| **`kitchen_management`** | `PATCH /api/v1/kitchen/items/{item_id}/status` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `status` (str: `preparing`, `ready`, `served`, `cancelled`) | `200 OK` $\rightarrow$ `item_id`, `order_id`, `status`, broadcast to WebSocket hub |
+| **`checkout`** | `POST /api/v1/checkout/calculate` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `cart_items` array, `applied_discounts` array, `applied_taxes` array, `applied_other_charges` array, `is_round_off_enabled` | `200 OK` $\rightarrow$ pure computation: `subtotal`, `taxable_base`, `total_taxes`, `total_discounts`, `rounding_amount`, `grand_total` |
+| **`invoice_management`** | `POST /api/v1/invoices` | `X-Transaction-ID`, `Authorization`, `X-Idempotency-Key`, `Content-Type` | `order_id`, `customer_id`, `payment_mode_id`, `tax_percentage`, `taxable_amount`, `tax_cost`, `discount_amount`, `total_cost`, `net_payment_amount`, `cash_received`, `change_amount`, `transactions` | `201 Created` $\rightarrow$ `invoice_hash_id`, `invoice_number`, `net_payment_amount`, order set to `completed` |
+| **`invoice_management`** | `GET /api/v1/invoices/{invoice_hash_id}` | `X-Transaction-ID`, `Authorization` | Path: `{invoice_hash_id}` (UUID) | `200 OK` $\rightarrow$ full invoice details with items and payment transactions |
+| **`inventory`** | `GET /api/v1/inventory` | `X-Transaction-ID`, `Authorization` | Query: `?low_stock_only=false` (bool) | `200 OK` $\rightarrow$ raw material inventory list |
+| **`inventory`** | `POST /api/v1/inventory` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `name`, `unit` (kg/l/pcs), `current_stock`, `minimum_stock_threshold`, `cost_per_unit` | `201 Created` $\rightarrow$ inventory item record |
+| **`inventory`** | `POST /api/v1/inventory/adjust` | `X-Transaction-ID`, `Authorization`, `X-Idempotency-Key`, `Content-Type` | `inventory_id`, `adjustment_type` (`add`/`remove`), `adjusted_qty`, `reason` | `200 OK` $\rightarrow$ atomic stock adjustment result with `previous_stock`, `new_stock` |
+| **`inventory_intelligence`** | `GET /api/v1/inventory/reorder-suggestions` | `X-Transaction-ID`, `Authorization` | None | `200 OK` $\rightarrow$ array of items where `current_stock <= minimum_stock_threshold` |
+| **`inventory_intelligence`** | `POST /api/v1/inventory/reorder` | `X-Transaction-ID`, `Authorization`, `X-Idempotency-Key`, `Content-Type` | `inventory_id`, `supplier_name`, `reorder_quantity`, `unit_price`, `notes` | `201 Created` $\rightarrow$ purchase order entry generated from alert |
+| **`purchase`** | `GET /api/v1/purchases` | `X-Transaction-ID`, `Authorization` | Query: `?page=1&limit=20` | `200 OK` $\rightarrow$ list of vendor purchases with line items |
+| **`purchase`** | `POST /api/v1/purchases` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `vendor_name`, `bill_number`, `purchase_date`, `total_amount`, `items` array (`inventory_id`, `quantity`, `rate`, `total`) | `201 Created` $\rightarrow$ purchase record + atomic inventory stock increment |
+| **`staff_management`** | `GET /api/v1/staff/employees` | `X-Transaction-ID`, `Authorization` (Admin/Manager) | None | `200 OK` $\rightarrow$ list of staff employees with roles |
+| **`staff_management`** | `POST /api/v1/attendance/check-in` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `employee_id` (int) | `200 OK` $\rightarrow$ attendance log with `check_in` timestamp |
+| **`staff_management`** | `POST /api/v1/attendance/check-out` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `employee_id` (int) | `200 OK` $\rightarrow$ attendance log with `check_out` timestamp |
+| **`staff_management`** | `POST /api/v1/staff/leaves` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `employee_id`, `start_date`, `end_date`, `reason` | `201 Created` $\rightarrow$ leave request entry |
+| **`expenditure`** | `GET /api/v1/expenditures/categories` | `X-Transaction-ID`, `Authorization` | None | `200 OK` $\rightarrow$ expense category list |
+| **`expenditure`** | `POST /api/v1/expenditures` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `category_id`, `title`, `amount`, `expenditure_type` (`EXPENSE`/`INCOME`), `reference_type`, `date`, `description` | `201 Created` $\rightarrow$ expense entry |
+| **`recipes`** | `GET /api/v1/recipes` | `X-Transaction-ID`, `Authorization` | Query: `?menu_item_id=14` | `200 OK` $\rightarrow$ recipe instructions and mapped ingredient inventory list |
+| **`recipes`** | `POST /api/v1/recipes` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `menu_item_id`, `variation_id`, `instructions`, `prep_time_minutes`, `ingredients` array (`inventory_id`, `quantity_required`, `unit`) | `201 Created` $\rightarrow$ saved recipe record |
+| **`combo_engine`** | `PUT /api/v1/combos/reorder` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `orders`: `[{ "id": int, "sort_order_index": int }]` | `200 OK` $\rightarrow$ `message: Combos reordered` |
+| **`reports`** | `GET /api/v1/reports/sales-trends` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&format=daily\|weekly\|monthly` | `200 OK` $\rightarrow$ period sales, tax, discounts, net total, costs, profit margins |
+| **`reports`** | `GET /api/v1/reports/top-selling-items` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&limit=10` | `200 OK` $\rightarrow$ top dish sales and volume |
+| **`reports`** | `GET /api/v1/reports/payment-modes` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ cash vs UPI vs card distribution |
+| **`settings`** | `GET /api/v1/settings/profile` | `X-Transaction-ID`, `Authorization` | Extracted from JWT token context | `200 OK` $\rightarrow$ `user`, `profile`, and `preferences` objects |
+| **`settings`** | `PUT /api/v1/settings/profile` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `first_name`, `last_name`, `preferred_language`, `theme_mode`, `primary_currency`, `auto_print_kitchen_slip`, etc. | `200 OK` $\rightarrow$ updated profile and preferences |
+| **`business_profile`** | `GET /api/v1/settings/business-profile` | `X-Transaction-ID`, `Authorization` | None | `200 OK` $\rightarrow$ cafe name, address, GST, FSSAI |
+| **`business_profile`** | `PUT /api/v1/settings/business-profile` | `X-Transaction-ID`, `Authorization` (Admin), `Content-Type` | `cafe_name`, `address_line1`, `city`, `state`, `pincode`, `phone`, `gst_number`, `fssai_license` | `200 OK` $\rightarrow$ updated business profile |
+| **`synchronise`** | `GET /api/v1/sync/pull` | `X-Transaction-ID`, `Authorization` | Query: `?since=2026-10-18T20:00:00Z` | `200 OK` $\rightarrow$ delta changes across all tables since timestamp |
+| **`synchronise`** | `POST /api/v1/sync/push` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `device_id`, `mutations` array (`table`, `action`, `hash_id`, `data`, `created_at`) | `200 OK` $\rightarrow$ applied mutation acknowledgments |
+
+---
+
+### 1.3 Standard Success Envelope (`2xx`)
 
 ```json
 {
@@ -43,7 +155,7 @@ To guarantee deterministic error handling, distributed tracing, client observabi
 
 ---
 
-### 1.3 Standard Error Envelope (`4xx` / `5xx`)
+### 1.4 Standard Error Envelope (`4xx` / `5xx`)
 
 ```json
 {
@@ -1026,9 +1138,9 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
 
 ---
 
-### Module 2.2: Table & Dine-in Floor Management
+### Module 4.2: Table & Dine-in Floor Management
 
-#### Screen 2.2.1: `TableScreen` (Floor Grid & Realtime Status)
+#### Screen 4.2.1: `TableScreen` (Floor Grid & Realtime Status)
 - **User Action**: Screen loads or user refreshes floor plan.
 - **Backend Flow**:
   1. Retrieve all active tables sorted by `sort_order_index ASC`.
@@ -1076,7 +1188,7 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
 
 ---
 
-#### Screen 2.2.2: `NewTableInfoDialog` (Create Table)
+#### Screen 4.2.2: `NewTableInfoDialog` (Create Table)
 - **User Action**: Manager fills table parameters and clicks **"Save Table"**.
 - **Request**: `POST /api/v1/tables`
   - **Headers**: `X-Transaction-ID: c912384a-1122-3344-5566-778899aabbcc`, `X-Idempotency-Key: f9281a10-4491-4e4b-97e3-0982c7a10245`
@@ -1111,9 +1223,9 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
 
 ---
 
-### Module 2.3: Menu Catalog & Item Customization
+### Module 4.3: Menu Catalog & Item Customization
 
-#### Screen 2.3.1: `AddEditMenuItem` (Save Dish with Variations)
+#### Screen 4.3.1: `AddEditMenuItem` (Save Dish with Variations)
 - **User Action**: Chef adds an item with size variations (e.g. Regular & Large) and clicks **"Save Item"**.
 - **Backend Flow**:
   1. Transaction begins (`BEGIN`).
@@ -1184,7 +1296,7 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
 
 ---
 
-#### Screen 2.3.2: `MenuItemList` (Toggle Daily Availability)
+#### Screen 4.3.2: `MenuItemList` (Toggle Daily Availability)
 - **User Action**: Cashier taps availability switch next to "Avocado Toast".
 - **Request**: `PATCH /api/v1/menu/items/550e8400-e29b-41d4-a716-446655440000/availability`
   - **Body**:
@@ -1209,9 +1321,9 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
 
 ---
 
-### Module 2.4: Waiter Order Placement & POS Ordering
+### Module 4.4: Waiter Order Placement & POS Ordering
 
-#### Screen 2.4.1: `WaiterOrderPlacementScreen` (Submit Order to Kitchen)
+#### Screen 4.4.1: `WaiterOrderPlacementScreen` (Submit Order to Kitchen)
 - **User Action**: Waiter selects Table T-01, adds items to cart with special notes, and taps **"Place Order & Send to Kitchen"**.
 - **Backend Flow**:
   1. Transaction begins (`BEGIN`).
@@ -1280,9 +1392,9 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
 
 ---
 
-### Module 2.5: Kitchen Display System (KDS) & Realtime Dispatching
+### Module 4.5: Kitchen Display System (KDS) & Realtime Dispatching
 
-#### Screen 2.5.1: `KitchenPage` (Active Order Stream)
+#### Screen 4.5.1: `KitchenPage` (Active Order Stream)
 - **User Action**: Kitchen tablet opens KDS view or establishes WebSocket connection.
 - **WebSocket Route**: `GET /api/v1/ws/kitchen`
   - **Query Params**: `?token=<JWT_TOKEN>`
@@ -1324,7 +1436,7 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
 
 ---
 
-#### Screen 2.5.2: `KitchenPage` (Chef Clicks "Start Cooking" / "Mark Item Ready")
+#### Screen 4.5.2: `KitchenPage` (Chef Clicks "Start Cooking" / "Mark Item Ready")
 - **User Action**: Chef taps **"Start Cooking"** on an item.
 - **Request**: `PATCH /api/v1/kitchen/items/1042/status`
   - **Headers**: `X-Transaction-ID: fa901238-1234-5678-abcd-ef0123456789`
@@ -1365,9 +1477,9 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
 
 ---
 
-### Module 2.6: Checkout Calculation, Billing & Invoicing
+### Module 4.6: Checkout Calculation, Billing & Invoicing
 
-#### Screen 2.6.1: `CheckoutPage` (Calculate Total with Taxes, Discounts & Round-off)
+#### Screen 4.6.1: `CheckoutPage` (Calculate Total with Taxes, Discounts & Round-off)
 - **User Action**: Cashier clicks **"Calculate Bill"** or opens checkout preview.
 - **Backend Flow**: Runs pure Go `CheckoutCalculator` domain service without database state mutations.
 - **Request**: `POST /api/v1/checkout/calculate`
@@ -1459,7 +1571,7 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
 
 ---
 
-#### Screen 2.6.2: `CheckoutPage` (Final Settlement & Print Invoice)
+#### Screen 4.6.2: `CheckoutPage` (Final Settlement & Print Invoice)
 - **User Action**: Cashier chooses payment mode (Cash / UPI / Split), enters cash tendered, and taps **"Complete & Print Invoice"**.
 - **Backend Flow**:
   1. Transaction begins (`BEGIN`).
@@ -1522,9 +1634,9 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
 
 ---
 
-### Module 2.7: Inventory, Stock Adjustments & Purchasing
+### Module 4.7: Inventory, Stock Adjustments & Purchasing
 
-#### Screen 2.7.1: `AddEditInventory` / `InventoryStockAdjustment`
+#### Screen 4.7.1: `AddEditInventory` / `InventoryStockAdjustment`
 - **User Action**: Stock manager notices coffee beans were damaged/used and taps **"Adjust Stock"** with reason.
 - **Backend Flow**:
   1. Transaction begins (`BEGIN`).
@@ -1569,9 +1681,9 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
 
 ---
 
-### Module 2.8: Staff Attendance & Clock-in/Clock-out
+### Module 4.8: Staff Attendance & Clock-in/Clock-out
 
-#### Screen 2.8.1: `AttendanceScreen` (Employee Clock-In)
+#### Screen 4.8.1: `AttendanceScreen` (Employee Clock-In)
 - **User Action**: Employee taps **"Clock In"** on the kiosk or waiter tablet.
 - **Request**: `POST /api/v1/attendance/check-in`
   - **Headers**: `X-Transaction-ID: 99887766-5544-3322-1100-aabbccddeeff`
@@ -1598,11 +1710,12 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
   }
   ```
 
+
 ---
 
-### Module 2.9: Business Intelligence & BI Analytics Reports
+### Module 4.9: Business Intelligence & BI Analytics Reports
 
-#### Screen 2.9.1: `ReportsMain` / `ReportDetail` (Sales Trends)
+#### Screen 4.9.1: `ReportsMain` / `ReportDetail` (Sales Trends)
 - **User Action**: Owner selects date range (From: `2026-10-01` To: `2026-10-18`) and format `daily`.
 - **Backend Flow**:
   - Runs aggregated SQL with CTE computing exact material costs (`invoice_items` $\times$ `order_items.cost_price`) and profit margins.
@@ -1633,7 +1746,199 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
 
 ---
 
-### Module 3.10: Settings Screen & User Profile Mapping
+### Module 4.10: Customer Relationship Management (`customer`)
+
+#### Screen 4.10.1: `CustomerListScreen` (Search, Filter & Upsert Customer)
+- **User Action**: Waiter/Cashier searches customer by phone number or opens Add Customer form.
+- **Backend Flow**:
+  1. Search `customers` table with fuzzy name or exact phone match.
+  2. Compute total visits and outstanding balance.
+- **Request**: `POST /api/v1/customers`
+  - **Headers**: `X-Transaction-ID: 12345678-abcd-ef01-2345-6789abcdef01`, `Authorization: Bearer <JWT_ACCESS_TOKEN>`
+  - **Body**:
+    ```json
+    {
+      "name": "David Miller",
+      "phone_number": "9822019283",
+      "iso_code": "+91",
+      "email": "david.miller@example.com"
+    }
+    ```
+- **Success Response (`201 Created`)**:
+  ```json
+  {
+    "success": true,
+    "transaction_id": "12345678-abcd-ef01-2345-6789abcdef01",
+    "timestamp": "2026-10-18T22:15:00Z",
+    "message": "Customer saved successfully.",
+    "data": {
+      "id": 18,
+      "hash_id": "99887766-5544-3322-1100-aabbccddeeff",
+      "name": "David Miller",
+      "phone_number": "9822019283"
+    }
+  }
+  ```
+
+---
+
+### Module 4.11: Table Reservation & Seating Workflow (`reservation`)
+
+#### Screen 4.11.1: `MainReservationScreen` / `AddEditReservationScreen`
+- **User Action**: Host creates booking or clicks **"Mark Customer Arrived / Seated"**.
+- **Backend Flow**:
+  1. Transaction begins (`BEGIN`).
+  2. Verify table exists and has no booking conflict for the requested slot.
+  3. Insert or update `reservations`.
+  4. If marking seated, update `table_info.occupancy_status = 'reserved'` or `'occupied'`.
+  5. Commit transaction (`COMMIT`).
+- **Request**: `POST /api/v1/reservations`
+  - **Headers**: `X-Transaction-ID: aabbccdd-1122-3344-5566-778899001122`, `Authorization: Bearer <JWT_ACCESS_TOKEN>`
+  - **Body**:
+    ```json
+    {
+      "customer_name": "Alice Johnson",
+      "customer_mobile": "9876501234",
+      "booking_date": "2026-10-19",
+      "booking_time": "19:30:00",
+      "nos_of_guests": 4,
+      "table_id": 1,
+      "remarks": "Window booth preferred"
+    }
+    ```
+- **Success Response (`201 Created`)**:
+  ```json
+  {
+    "success": true,
+    "transaction_id": "aabbccdd-1122-3344-5566-778899001122",
+    "timestamp": "2026-10-18T22:16:00Z",
+    "message": "Reservation created successfully.",
+    "data": {
+      "id": 15,
+      "hash_id": "55667788-9900-aabb-ccdd-eeff00112233",
+      "customer_name": "Alice Johnson",
+      "status": 1
+    }
+  }
+  ```
+
+---
+
+### Module 4.12: Recipes & Kitchen Instruction Cards (`recipes`)
+
+#### Screen 4.12.1: `AddEditRecipeScreen` / `RecipesInfoScreen`
+- **User Action**: Head Chef saves preparation instructions, prep time, and ingredient list mapped to raw inventory items.
+- **Backend Flow**:
+  1. Transaction begins (`BEGIN`).
+  2. Upsert record in `recipes`.
+  3. Delete/re-insert ingredient linkages in `recipe_ingredients`.
+  4. Commit transaction (`COMMIT`).
+- **Request**: `POST /api/v1/recipes`
+  - **Headers**: `X-Transaction-ID: 33445566-7788-99aa-bbcc-ddeeff001122`, `Authorization: Bearer <JWT_ACCESS_TOKEN>`
+  - **Body**:
+    ```json
+    {
+      "menu_item_id": 14,
+      "variation_id": 22,
+      "instructions": "Extract double shot espresso (18g). Steam 200ml milk to 65C microfoam. Pour tulip latte art.",
+      "prep_time_minutes": 5,
+      "ingredients": [
+        { "inventory_id": 4, "quantity_required": 0.018, "unit": "kg" },
+        { "inventory_id": 8, "quantity_required": 0.200, "unit": "liter" }
+      ]
+    }
+    ```
+- **Success Response (`201 Created`)**:
+  ```json
+  {
+    "success": true,
+    "transaction_id": "33445566-7788-99aa-bbcc-ddeeff001122",
+    "timestamp": "2026-10-18T22:17:00Z",
+    "message": "Recipe and ingredient specs saved successfully.",
+    "data": {
+      "id": 8,
+      "menu_item_id": 14,
+      "variation_id": 22,
+      "prep_time_minutes": 5
+    }
+  }
+  ```
+
+---
+
+### Module 4.13: Combo Meals & Value Bundles (`combo_engine`)
+
+#### Screen 4.13.1: `ComboFormDialog` / `ComboReorderPage`
+- **User Action**: Manager configures combo package pricing and reorders combo display sequence.
+- **Backend Flow**:
+  1. Transaction begins (`BEGIN`).
+  2. Create combo record and combo items mapping.
+  3. Commit transaction (`COMMIT`).
+- **Request**: `PUT /api/v1/combos/reorder`
+  - **Headers**: `X-Transaction-ID: 44556677-8899-aabb-ccdd-eeff00112233`, `Authorization: Bearer <JWT_ACCESS_TOKEN>`
+  - **Body**:
+    ```json
+    {
+      "orders": [
+        { "id": 4, "sort_order_index": 1 },
+        { "id": 1, "sort_order_index": 2 },
+        { "id": 2, "sort_order_index": 3 }
+      ]
+    }
+    ```
+- **Success Response (`200 OK`)**:
+  ```json
+  {
+    "success": true,
+    "transaction_id": "44556677-8899-aabb-ccdd-eeff00112233",
+    "timestamp": "2026-10-18T22:18:00Z",
+    "message": "Combo sort orders updated successfully.",
+    "data": null
+  }
+  ```
+
+---
+
+### Module 4.14: Cash Flow & Daily Expenditures (`expenditure`)
+
+#### Screen 4.14.1: `CashFlowScreen` (Record Store Expense / Miscellaneous Income)
+- **User Action**: Manager logs utility bills, grocery petty cash, or scrap sales.
+- **Backend Flow**:
+  1. Insert into `expenditures` table with `EXPENSE` or `INCOME` type.
+  2. Maintain audit trail with current user ID.
+- **Request**: `POST /api/v1/expenditures`
+  - **Headers**: `X-Transaction-ID: 66778899-aabb-ccdd-eeff-001122334455`, `Authorization: Bearer <JWT_ACCESS_TOKEN>`
+  - **Body**:
+    ```json
+    {
+      "category_id": 2,
+      "title": "Monthly Electricity Bill",
+      "amount": 7450.00,
+      "expenditure_type": "EXPENSE",
+      "reference_type": "MANUAL",
+      "date": "2026-10-18T14:00:00Z",
+      "description": "Store electricity consumption for September"
+    }
+    ```
+- **Success Response (`201 Created`)**:
+  ```json
+  {
+    "success": true,
+    "transaction_id": "66778899-aabb-ccdd-eeff-001122334455",
+    "timestamp": "2026-10-18T22:19:00Z",
+    "message": "Expenditure entry recorded successfully.",
+    "data": {
+      "id": 34,
+      "title": "Monthly Electricity Bill",
+      "amount": 7450.00,
+      "expenditure_type": "EXPENSE"
+    }
+  }
+  ```
+
+---
+
+### Module 4.15: Settings Screen & User Profile Mapping
 
 #### Screen 3.10.1: `SettingsScreen` (Fetch App & User Profile Settings)
 - **User Action**: User navigates to Settings screen.
@@ -1810,7 +2115,7 @@ graph TD
   - Correlation ID Middleware (`X-Transaction-ID` generator & logger injector).
   - Recovery middleware capturing panics into standard `500` JSON errors.
   - CORS middleware supporting Flutter Web, Desktop, and Mobile clients.
-- [ ] Implement `golang-migrate` scripts for all 13 tables defined in Section 2.
+- [ ] Implement `golang-migrate` scripts for all 33 tables defined in Section 3.
 - [ ] Establish connection pooling via `jackc/pgx/v5/pgxpool` with health checks (`/healthz`, `/readyz`).
 
 ### Phase 2: Authentication & RBAC Service
@@ -1845,3 +2150,973 @@ graph TD
 - [ ] Write integration test suites using `testcontainers-go` and real PostgreSQL.
 - [ ] Dockerize the service with multi-stage build (`scratch` / `distroless` image ~20MB).
 - [ ] Configure GitHub Actions CI/CD pipeline and Prometheus metrics endpoint (`/metrics`).
+
+---
+
+## 6. Comprehensive Development cURL Catalog by Package
+
+Use the following cURL commands for development, manual testing, integration scripts, and smoke testing all packages in `lib/packages/`.
+
+### 6.0 Global Environment Setup
+```bash
+export BASE_URL="http://localhost:8080/api/v1"
+export TOKEN="YOUR_JWT_ACCESS_TOKEN"
+export ADMIN_TOKEN="YOUR_ADMIN_JWT_TOKEN"
+```
+
+---
+
+### Package 6.1: `auth` (Authentication & Access Control)
+
+#### 6.1.1 Staff / User Login
+```bash
+curl -X POST "${BASE_URL}/auth/login" \
+  -H "Content-Type: application/json" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "username": "chef_mario",
+    "password": "SecurePassword#2026"
+  }'
+```
+
+#### 6.1.2 Staff Registration (Admin Only)
+```bash
+curl -X POST "${BASE_URL}/auth/register" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${ADMIN_TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "first_name": "Sarah",
+    "last_name": "Jenkins",
+    "username": "sarah_cashier",
+    "email": "sarah.j@coozycafe.com",
+    "phone_number": "9876543210",
+    "iso_code": "+91",
+    "gender": "Female",
+    "password": "TemporaryPassword#123",
+    "role_id": 3
+  }'
+```
+
+#### 6.1.3 Refresh Access Token
+```bash
+curl -X POST "${BASE_URL}/auth/refresh" \
+  -H "Content-Type: application/json" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "refresh_token": "7a33ef92-74d1-4471-a477-96a84f3c7e3f"
+  }'
+```
+
+#### 6.1.4 Change User Password
+```bash
+curl -X POST "${BASE_URL}/auth/change-password" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "current_password": "OldSecurePassword#2026",
+    "new_password": "NewStrongPassword#2027",
+    "confirm_password": "NewStrongPassword#2027"
+  }'
+```
+
+---
+
+### Package 6.2: `table_management` (Floor & Table Layout)
+
+#### 6.2.1 Get All Tables & Live Occupancy
+```bash
+curl -X GET "${BASE_URL}/tables?active=true" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+#### 6.2.2 Create Table
+```bash
+curl -X POST "${BASE_URL}/tables" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -H "X-Idempotency-Key: $(uuidgen)" \
+  -d '{
+    "table_no": "T-15",
+    "table_label": "Rooftop Garden",
+    "color_value": "#2196F3",
+    "nos_of_chairs": 6,
+    "sort_order_index": 15
+  }'
+```
+
+#### 6.2.3 Update Table Information
+```bash
+curl -X PUT "${BASE_URL}/tables/b71944ee-5521-4bda-911e-28198f3cc019" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "table_no": "T-15-A",
+    "table_label": "Rooftop VIP",
+    "color_value": "#4CAF50",
+    "nos_of_chairs": 8,
+    "sort_order_index": 15,
+    "is_active": true
+  }'
+```
+
+#### 6.2.4 Delete / Deactivate Table
+```bash
+curl -X DELETE "${BASE_URL}/tables/b71944ee-5521-4bda-911e-28198f3cc019" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+---
+
+### Package 6.3: `menu_category` & `menu_subcategory` (Categories & Subcategories)
+
+#### 6.3.1 List Categories & Subcategories
+```bash
+curl -X GET "${BASE_URL}/menu/categories" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+#### 6.3.2 Create Category
+```bash
+curl -X POST "${BASE_URL}/menu/categories" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "name": "Hot Beverages",
+    "is_active": true
+  }'
+```
+
+#### 6.3.3 Create Subcategory
+```bash
+curl -X POST "${BASE_URL}/menu/subcategories" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "category_id": 1,
+    "name": "Artisanal Coffee",
+    "is_active": true
+  }'
+```
+
+---
+
+### Package 6.4: `menu_item` (Menu Catalog & Variations)
+
+#### 6.4.1 List Menu Items with Filters & Pagination
+```bash
+curl -X GET "${BASE_URL}/menu/items?category_id=1&is_available=true&page=1&limit=20" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+#### 6.4.2 Create Menu Item with Variations
+```bash
+curl -X POST "${BASE_URL}/menu/items" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "name": "Cappuccino Royale",
+    "description": "Double espresso with steamed velvet milk micro-foam",
+    "food_type": "veg",
+    "duration": 7,
+    "category_id": 1,
+    "subcategory_id": 4,
+    "is_today_available": true,
+    "is_simple_variation": false,
+    "variations": [
+      {
+        "name": "Regular (250ml)",
+        "cost_price": 45.00,
+        "selling_price": 140.00,
+        "stock_quantity": 100,
+        "sort_order_index": 1
+      },
+      {
+        "name": "Grande (450ml)",
+        "cost_price": 65.00,
+        "selling_price": 190.00,
+        "stock_quantity": 100,
+        "sort_order_index": 2
+      }
+    ]
+  }'
+```
+
+#### 6.4.3 Toggle Item Daily Availability
+```bash
+curl -X PATCH "${BASE_URL}/menu/items/550e8400-e29b-41d4-a716-446655440000/availability" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "is_today_available": false
+  }'
+```
+
+---
+
+### Package 6.5: `customer` (Customer Records)
+
+#### 6.5.1 Search Customers by Name / Phone
+```bash
+curl -X GET "${BASE_URL}/customers?search=9822019283" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+#### 6.5.2 Create / Upsert Customer
+```bash
+curl -X POST "${BASE_URL}/customers" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "name": "David Miller",
+    "phone_number": "9822019283",
+    "iso_code": "+91",
+    "email": "david.miller@example.com"
+  }'
+```
+
+---
+
+### Package 6.6: `reservation` (Table Reservations)
+
+#### 6.6.1 List Reservations by Date & Status
+```bash
+curl -X GET "${BASE_URL}/reservations?date=2026-10-18&status=1" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+#### 6.6.2 Create Table Reservation
+```bash
+curl -X POST "${BASE_URL}/reservations" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "customer_name": "Alice Johnson",
+    "customer_mobile": "9876501234",
+    "booking_date": "2026-10-19",
+    "booking_time": "19:30:00",
+    "nos_of_guests": 4,
+    "table_id": 1,
+    "remarks": "Window table requested"
+  }'
+```
+
+#### 6.6.3 Update Reservation Status (0: Pending, 1: Confirmed, 2: Seated, 3: Completed, 4: Cancelled)
+```bash
+curl -X PATCH "${BASE_URL}/reservations/15/status" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "status": 2
+  }'
+```
+
+---
+
+### Package 6.7: `waiter_order_placement` & `order_management` (Orders & POS)
+
+#### 6.7.1 Place New Dine-In / Takeaway Order
+```bash
+curl -X POST "${BASE_URL}/orders" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -H "X-Idempotency-Key: $(uuidgen)" \
+  -d '{
+    "table_info_id": 1,
+    "order_type": "dine_in",
+    "customer": {
+      "name": "David Miller",
+      "phone_number": "9822019283",
+      "iso_code": "+91"
+    },
+    "items": [
+      {
+        "item_id": 14,
+        "selected_variation_id": 22,
+        "quantity": 2,
+        "selling_price": 140.00,
+        "cost_price": 45.00,
+        "remarks": "Extra hot, oat milk please",
+        "is_parcel": false
+      },
+      {
+        "item_id": 9,
+        "selected_variation_id": null,
+        "quantity": 1,
+        "selling_price": 220.00,
+        "cost_price": 70.00,
+        "remarks": "No onions",
+        "is_parcel": true
+      }
+    ]
+  }'
+```
+
+#### 6.7.2 Append Running Items to Existing Order (Running KOT)
+```bash
+curl -X POST "${BASE_URL}/orders/b3e02819-4a92-4f38-bc01-998811223344/items" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "items": [
+      {
+        "item_id": 10,
+        "quantity": 1,
+        "selling_price": 150.00,
+        "cost_price": 40.00,
+        "remarks": "Mild spice"
+      }
+    ]
+  }'
+```
+
+#### 6.7.3 List Active Orders
+```bash
+curl -X GET "${BASE_URL}/orders?status=placed,inProgress,ready" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+---
+
+### Package 6.8: `kitchen_management` (KDS Real-Time Dispatch)
+
+#### 6.8.1 Kitchen WebSocket Connection
+```bash
+websocat "ws://localhost:8080/api/v1/ws/kitchen?token=${TOKEN}"
+```
+
+#### 6.8.2 Chef Starts Cooking / Prepares Item
+```bash
+curl -X PATCH "${BASE_URL}/kitchen/items/1042/status" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "status": "preparing"
+  }'
+```
+
+#### 6.8.3 Mark Item Ready / Served
+```bash
+curl -X PATCH "${BASE_URL}/kitchen/items/1042/status" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "status": "ready"
+  }'
+```
+
+---
+
+### Package 6.9: `checkout` & `invoice_management` (Billing & Invoicing)
+
+#### 6.9.1 Compute Deterministic Bill Calculation (Tax, Discounts, Round-Off)
+```bash
+curl -X POST "${BASE_URL}/checkout/calculate" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "cart_items": [
+      {
+        "name": "Cappuccino Royale",
+        "quantity": 2,
+        "selling_price": 140.00
+      },
+      {
+        "name": "Club Sandwich",
+        "quantity": 1,
+        "selling_price": 220.00
+      }
+    ],
+    "applied_discounts": [
+      {
+        "name": "Happy Hour 10%",
+        "value": 10.00,
+        "is_percentage": true
+      }
+    ],
+    "applied_taxes": [
+      {
+        "name": "CGST 2.5%",
+        "rate_percent": 2.5
+      },
+      {
+        "name": "SGST 2.5%",
+        "rate_percent": 2.5
+      }
+    ],
+    "applied_other_charges": [
+      {
+        "name": "Packaging Fee",
+        "value": 15.00,
+        "is_percentage": false
+      }
+    ],
+    "is_round_off_enabled": true
+  }'
+```
+
+#### 6.9.2 Final Invoice Creation & Order Settlement
+```bash
+curl -X POST "${BASE_URL}/invoices" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -H "X-Idempotency-Key: $(uuidgen)" \
+  -d '{
+    "order_id": 482,
+    "customer_id": 18,
+    "payment_mode_id": 1,
+    "tax_percentage": 5.0,
+    "taxable_amount": 450.00,
+    "tax_cost": 22.50,
+    "discount_type": 0,
+    "discount_amount": 50.00,
+    "total_cost": 500.00,
+    "net_payment_amount": 488.00,
+    "cash_received": 500.00,
+    "change_amount": 12.00,
+    "transactions": [
+      {
+        "payment_mode_id": 1,
+        "payment_method_name": "Cash",
+        "amount": 488.00,
+        "transaction_reference": "CASH-20261018-001"
+      }
+    ]
+  }'
+```
+
+#### 6.9.3 Retrieve Invoice Details
+```bash
+curl -X GET "${BASE_URL}/invoices/a1b2c3d4-e5f6-7890-abcd-ef1234567890" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+---
+
+### Package 6.10: `inventory` & `inventory_intelligence` (Stock & Adjustments)
+
+#### 6.10.1 List Inventory Balances
+```bash
+curl -X GET "${BASE_URL}/inventory?low_stock_only=false" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+#### 6.10.2 Create / Update Inventory Material
+```bash
+curl -X POST "${BASE_URL}/inventory" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "name": "Arabica Coffee Beans",
+    "unit": "kg",
+    "current_stock": 25.000,
+    "minimum_stock_threshold": 5.000,
+    "cost_per_unit": 650.00
+  }'
+```
+
+#### 6.10.3 Adjust Stock (Add / Remove)
+```bash
+curl -X POST "${BASE_URL}/inventory/adjust" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "inventory_id": 4,
+    "adjustment_type": "remove",
+    "adjusted_qty": 2.500,
+    "reason": "Spilled / Damaged package during storage"
+  }'
+```
+
+---
+
+### Package 6.11: `purchase` (Supplier Purchases)
+
+#### 6.11.1 List Vendor Invoices
+```bash
+curl -X GET "${BASE_URL}/purchases?page=1&limit=20" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+#### 6.11.2 Record Vendor Purchase
+```bash
+curl -X POST "${BASE_URL}/purchases" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "vendor_name": "Metro Cash & Carry",
+    "bill_number": "METRO-INV-9921",
+    "purchase_date": "2026-10-18T10:00:00Z",
+    "total_amount": 12500.00,
+    "items": [
+      {
+        "inventory_id": 4,
+        "quantity": 10.0,
+        "rate": 600.0,
+        "total": 6000.0
+      }
+    ]
+  }'
+```
+
+---
+
+### Package 6.12: `staff_management` (Employees, Attendance & Leaves)
+
+#### 6.12.1 List Employees
+```bash
+curl -X GET "${BASE_URL}/staff/employees" \
+  -H "Authorization: Bearer ${ADMIN_TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+#### 6.12.2 Staff Check-In
+```bash
+curl -X POST "${BASE_URL}/attendance/check-in" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "employee_id": 7
+  }'
+```
+
+#### 6.12.3 Staff Check-Out
+```bash
+curl -X POST "${BASE_URL}/attendance/check-out" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "employee_id": 7
+  }'
+```
+
+#### 6.12.4 Apply Leave
+```bash
+curl -X POST "${BASE_URL}/staff/leaves" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "employee_id": 7,
+    "start_date": "2026-10-25",
+    "end_date": "2026-10-27",
+    "reason": "Personal medical leave"
+  }'
+```
+
+---
+
+### Package 6.13: `expenditure` (Expenses & Petty Cash)
+
+#### 6.13.1 List Expense Categories
+```bash
+curl -X GET "${BASE_URL}/expenditures/categories" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+#### 6.13.2 Record Expense
+```bash
+curl -X POST "${BASE_URL}/expenditures" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "category_id": 2,
+    "title": "Monthly Electricity Bill",
+    "amount": 7450.00,
+    "expenditure_type": "EXPENSE",
+    "reference_type": "MANUAL",
+    "date": "2026-10-18T14:00:00Z",
+    "description": "Store electricity consumption for September"
+  }'
+```
+
+---
+
+### Package 6.14: `recipes` (Recipe Ingredients & Instructions)
+
+#### 6.14.1 Get Item Recipe
+```bash
+curl -X GET "${BASE_URL}/recipes?menu_item_id=14" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+#### 6.14.2 Create / Update Recipe with Inventory Link
+```bash
+curl -X POST "${BASE_URL}/recipes" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "menu_item_id": 14,
+    "variation_id": 22,
+    "instructions": "Extract double shot espresso (18g). Steam 200ml milk to 65C microfoam. Pour with tulip latte art.",
+    "prep_time_minutes": 5,
+    "ingredients": [
+      {
+        "inventory_id": 4,
+        "quantity_required": 0.018,
+        "unit": "kg"
+      },
+      {
+        "inventory_id": 8,
+        "quantity_required": 0.200,
+        "unit": "liter"
+      }
+    ]
+  }'
+```
+
+---
+
+### Package 6.15: `reports` (Business Intelligence & Analytics)
+
+#### 6.15.1 Sales Trends Report (Daily / Weekly / Monthly / Yearly)
+```bash
+curl -X GET "${BASE_URL}/reports/sales-trends?from=2026-10-01T00:00:00Z&to=2026-10-18T23:59:59Z&format=daily" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+#### 6.15.2 Top Selling Items Report
+```bash
+curl -X GET "${BASE_URL}/reports/top-selling-items?from=2026-10-01T00:00:00Z&to=2026-10-18T23:59:59Z&limit=10" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+#### 6.15.3 Payment Modes Breakdown Report
+```bash
+curl -X GET "${BASE_URL}/reports/payment-modes?from=2026-10-01T00:00:00Z&to=2026-10-18T23:59:59Z" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+---
+
+### Package 6.16: `settings` & `business_profile` (Settings & Preferences)
+
+#### 6.16.1 Fetch User Profile & Preferences
+```bash
+curl -X GET "${BASE_URL}/settings/profile" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+#### 6.16.2 Update User Profile & Preferences
+```bash
+curl -X PUT "${BASE_URL}/settings/profile" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "first_name": "Mario",
+    "last_name": "Rossi",
+    "preferred_language": "en",
+    "theme_mode": "dark",
+    "primary_currency": "₹",
+    "secondary_currency": "$",
+    "enable_secondary_currency": true,
+    "auto_print_kitchen_slip": true,
+    "auto_print_customer_receipt": true,
+    "enable_detailed_item_remarks": true,
+    "enable_qr_scanner_order_placement": true
+  }'
+```
+
+#### 6.16.3 Get Business Cafe Profile
+```bash
+curl -X GET "${BASE_URL}/settings/business-profile" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+#### 6.16.4 Update Business Cafe Profile
+```bash
+curl -X PUT "${BASE_URL}/settings/business-profile" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${ADMIN_TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "cafe_name": "Coozy The Cafe",
+    "address_line1": "123 Coffee Boulevard",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "pincode": "400001",
+    "phone": "+91 9876543210",
+    "gst_number": "27AAAAA0000A1Z5",
+    "fssai_license": "11521000000000"
+  }'
+```
+
+---
+
+### Package 6.17: `synchronise` (Offline / Online Edge Sync)
+
+#### 6.17.1 Pull Delta Changes Since Timestamp
+```bash
+curl -X GET "${BASE_URL}/sync/pull?since=2026-10-18T20:00:00Z" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+#### 6.17.2 Push Client Mutation Batch
+```bash
+curl -X POST "${BASE_URL}/sync/push" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "device_id": "pos-tablet-01",
+    "mutations": [
+      {
+        "table": "orders",
+        "action": "INSERT",
+        "hash_id": "b3e02819-4a92-4f38-bc01-998811223344",
+        "data": { "table_info_id": 1, "order_type": "dine_in" },
+        "created_at": "2026-10-18T22:07:00Z"
+      }
+    ]
+  }'
+```
+
+---
+
+### Package 6.18: Reordering Operations (UI Display Sequences & Inventory Auto-Reorder)
+
+In Coozy The Cafe, **Reordering** encompasses two key areas:
+1. **Catalog & Floor Reordering (Sort Order Indices)**: Reordering display sequences of Tables, Menu Categories, Menu Items, Variations, and Combos (`PUT/PATCH .../reorder`).
+2. **Inventory Intelligence & Stock Reordering**: Triggering automatic or manual purchase orders when raw materials drop below threshold limits.
+
+#### 6.18.1 Reorder Tables Floor Sequence (`table_management`)
+```bash
+curl -X PUT "${BASE_URL}/tables/reorder" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "orders": [
+      { "id": 1, "sort_order_index": 1 },
+      { "id": 5, "sort_order_index": 2 },
+      { "id": 2, "sort_order_index": 3 },
+      { "id": 15, "sort_order_index": 4 }
+    ]
+  }'
+```
+
+#### 6.18.2 Reorder Menu Categories (`menu_category`)
+```bash
+curl -X PUT "${BASE_URL}/menu/categories/reorder" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "orders": [
+      { "id": 3, "sort_order_index": 1 },
+      { "id": 1, "sort_order_index": 2 },
+      { "id": 2, "sort_order_index": 3 }
+    ]
+  }'
+```
+
+#### 6.18.3 Reorder Menu Items (`menu_item`)
+```bash
+curl -X PUT "${BASE_URL}/menu/items/reorder" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "category_id": 1,
+    "orders": [
+      { "id": 14, "sort_order_index": 1 },
+      { "id": 9, "sort_order_index": 2 },
+      { "id": 25, "sort_order_index": 3 }
+    ]
+  }'
+```
+
+#### 6.18.4 Reorder Menu Item Variations (`menu_item`)
+```bash
+curl -X PUT "${BASE_URL}/menu/items/14/variations/reorder" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "orders": [
+      { "id": 22, "sort_order_index": 1 },
+      { "id": 23, "sort_order_index": 2 }
+    ]
+  }'
+```
+
+#### 6.18.5 Reorder Combos (`combo_engine`)
+```bash
+curl -X PUT "${BASE_URL}/combos/reorder" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "orders": [
+      { "id": 4, "sort_order_index": 1 },
+      { "id": 1, "sort_order_index": 2 },
+      { "id": 2, "sort_order_index": 3 }
+    ]
+  }'
+```
+
+#### 6.18.6 Inventory Auto-Reorder Suggestions (`inventory_intelligence`)
+Fetch all inventory items currently depleted below `minimum_stock_threshold` that require reordering:
+```bash
+curl -X GET "${BASE_URL}/inventory/reorder-suggestions" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+#### 6.18.7 Execute Stock Reorder / Create Purchase Order from Alert
+```bash
+curl -X POST "${BASE_URL}/inventory/reorder" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -H "X-Idempotency-Key: $(uuidgen)" \
+  -d '{
+    "inventory_id": 4,
+    "supplier_name": "Metro Cash & Carry",
+    "reorder_quantity": 25.0,
+    "unit_price": 650.00,
+    "notes": "Triggered by stock threshold alert"
+  }'
+```
+
+#### 6.18.8 Reorder Customer Previous Order / Repeat Order (`order_management`)
+Quickly clone an existing past order into a new active order for repeat customer visits:
+```bash
+curl -X POST "${BASE_URL}/orders/reorder" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -H "X-Idempotency-Key: $(uuidgen)" \
+  -d '{
+    "previous_order_hash_id": "b3e02819-4a92-4f38-bc01-998811223344",
+    "new_table_info_id": 2,
+    "order_type": "dine_in"
+  }'
+```
+
+---
+
+## 7. Comprehensive Cyber Security, Anti-Hacking & Threat Hardening
+
+To protect customer financial records, POS terminals, staff credentials, and inventory integrity from threat actors, rogue insiders, and automated attack bots, the Go backend must enforce the following zero-trust cybersecurity defenses.
+
+---
+
+### 7.1 Threat Vector & Defense Matrix
+
+| Attack Vector | Vulnerability / Threat Scenario | Mandatory Defense Architecture |
+| :--- | :--- | :--- |
+| **SQL Injection (SQLi)** | Rogue payloads in search fields, table names, or JSON attributes. | Strictly parameterized queries via `pgx` / `sqlc`. Zero string concatenation (`fmt.Sprintf` forbidden in SQL). Native PostgreSQL cast typing. |
+| **Broken Object Level Auth (BOLA / IDOR)** | Waiter accesses invoices or order receipts belonging to other tables or branches. | Tenant & scope isolation in query WHERE clauses. Hash UUIDs (`hash_id`) for all client-facing references instead of auto-incrementing serial IDs (`id`). |
+| **Credential Stuffing & Brute-Force** | Automated login attacks on `/auth/login`. | Redis Sliding-Window Rate Limiting (5 failed attempts per 15 mins locks account / IP). Argon2id or bcrypt cost 12. Constant-time string comparisons. |
+| **Race Conditions & Double Spending** | Concurrent `POST /invoices` or double order submissions. | Distributed Redis locks or PostgreSQL pessimistic locking (`SELECT ... FOR UPDATE`). Strict `X-Idempotency-Key` unique cache verification. |
+| **Cross-Site Scripting (XSS)** | Injection via customer names, dish remarks, or receipts. | Context-aware HTML sanitization (`microcosm-cc/bluemonday`), JSON strict decoding (`DisallowUnknownFields`), and `Content-Security-Policy` headers. |
+| **WebSocket Hijacking (CSWSH)** | Unauthenticated sockets listening to KDS kitchen orders. | WebSocket handshake origin validation (`CheckOrigin`) + short-lived signed ephemeral token query validation on connect (`/ws/kitchen?token=...`). |
+| **DDoS & Resource Exhaustion** | Flooding heavy reports `/reports/sales-trends` or huge payload uploads. | `http.MaxBytesReader` body limit (1MB max for JSON, 5MB for images), reverse-proxy rate limiting, and aggressive SQL statement timeouts (`SET statement_timeout = '5s'`). |
+| **JWT Tampering & Replay** | Replaying stolen access tokens or tampering algorithm (`none`). | HMAC-SHA256 (`HS256`) or asymmetric `Ed25519` with verified `iss`, `aud`, and short expiration (15m max). Redis token blacklist on logout / password change. |
+| **Data Leakage in Errors** | Exposing stack traces, SQL syntax errors, or DB usernames in 500s. | Opaque production error responses. Internal error details mapped to unique `X-Transaction-ID` logged securely to private centralized logs (Zap/Slog). |
+
+---
+
+### 7.2 Security Middleware Pipeline Architecture
+
+Every incoming HTTP request must pass through this security chain before hitting domain handlers:
+
+```mermaid
+graph LR
+    Req[Incoming HTTP Request] --> TLS[TLS 1.3 Termination]
+    TLS --> SecHeaders[Security Headers Middleware]
+    SecHeaders --> RateLimit[Redis Token Bucket Rate Limiter]
+    RateLimit --> BodyLimit[MaxBytesReader 1MB Limit]
+    BodyLimit --> Idempotency[Idempotency Key Verifier]
+    Idempotency --> JWTAuth[JWT & Session Validator]
+    JWTAuth --> RBAC[Role & Permission Guard]
+    RBAC --> Handler[Domain Logic Handler]
+```
+
+#### 1. Mandatory HTTP Security Headers
+The server must attach the following headers to every response:
+```http
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+X-XSS-Protection: 1; mode=block
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none';
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: geolocation=(), camera=(), microphone=()
+```
+
+#### 2. Redis-Backed Sliding Window Rate Limiting
+Rate limits must be segregated by endpoint risk profile:
+- **Public Auth (`POST /auth/login`, `POST /auth/register`)**: **5 requests / minute per IP**. Exceeding returns `429 Too Many Requests` with `Retry-After` header.
+- **Financial Mutations (`POST /invoices`, `POST /orders`)**: **30 requests / minute per terminal**.
+- **Standard Read APIs (`GET /tables`, `GET /menu/items`)**: **120 requests / minute per user token**.
+
+#### 3. Idempotency Key Replay Protection
+For financial mutations (`POST /invoices`, `POST /orders`, `POST /inventory/adjust`):
+1. Client generates UUIDv4 `X-Idempotency-Key`.
+2. Backend checks Redis key `idempotency:<key>` using `SETNX` with a 24-hour TTL.
+3. If the key exists:
+   - If status is `PROCESSING`, return `409 Conflict` (`IDEMPOTENCY_IN_PROGRESS`).
+   - If status is `COMPLETED`, return the cached JSON response directly without re-executing.
+4. Prevents double-charging, duplicate invoices, and double kitchen orders from flaky network retries.
+
+#### 4. Defensive Password & Session Management
+- **Password Hashing**: `bcrypt` cost factor $\ge 12$ or `argon2id` (time: 1, memory: 64MB, threads: 4).
+- **Session Termination / Kill-Switch**: When a user changes their password or an administrator deactivates an employee account (`is_active = false`), the backend must immediately push the user ID to the Redis token blacklist (`blacklist:user:<id>`) with TTL = JWT expiration time. This instantly invalidates all active sessions on waiter tablets, KDS screens, and POS kiosks.
+
+#### 5. Database Row-Level Concurrency & Pessimistic Locks
+- For inventory adjustments and final checkout settlements, never perform `read-then-write` without database transactions and row locks:
+  ```sql
+  -- Prevents inventory negative balance race conditions:
+  BEGIN;
+  SELECT current_stock FROM inventory WHERE id = $1 FOR UPDATE;
+  -- verify stock >= requested_quantity
+  UPDATE inventory SET current_stock = current_stock - $2 WHERE id = $1;
+  COMMIT;
+  ```
+
+
+

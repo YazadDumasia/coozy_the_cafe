@@ -1,4 +1,5 @@
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
+import 'package:coozy_the_cafe/packages/synchronise/coozy_synchronise.dart';
 
 import '../models/table_info_model.dart';
 
@@ -28,13 +29,45 @@ class TableLocalDataSourceImpl implements TableLocalDataSource {
   @override
   Future<int> insertTable(TableInfoModel table) async {
     final result = await _customersDao.addTableInfo(table.toCompanion());
-    return result ?? 0;
+    final id = result ?? 0;
+    if (id > 0) {
+      SyncDispatcher.dispatch(
+        entityType: 'table_info',
+        operation: SyncOperationType.create,
+        payload: {
+          'id': id,
+          'tableLabel': table.tableLabel,
+          'tableNo': table.tableNo,
+          'colorValue': table.colorValue,
+          'sortOrderIndex': table.sortOrderIndex,
+          'nosOfChairs': table.nosOfChairs,
+          'isActive': table.isActive,
+        },
+      );
+    }
+    return id;
   }
 
   @override
   Future<bool> updateTable(TableInfoModel table) async {
     final result = await _customersDao.updateTableInfo(table.toCompanion());
-    return result != null && result > 0;
+    final success = result != null && result > 0;
+    if (success) {
+      SyncDispatcher.dispatch(
+        entityType: 'table_info',
+        operation: SyncOperationType.update,
+        payload: {
+          'id': table.id,
+          'tableLabel': table.tableLabel,
+          'tableNo': table.tableNo,
+          'colorValue': table.colorValue,
+          'sortOrderIndex': table.sortOrderIndex,
+          'nosOfChairs': table.nosOfChairs,
+          'isActive': table.isActive,
+        },
+      );
+    }
+    return success;
   }
 
   @override
@@ -42,7 +75,16 @@ class TableLocalDataSourceImpl implements TableLocalDataSource {
     final model = await _customersDao.getTableInfo(id);
     if (model != null) {
       final result = await _customersDao.deleteTableInfo(model);
-      return result != null && result > 0;
+      final success = result != null && result > 0;
+      if (success) {
+        SyncDispatcher.dispatch(
+          entityType: 'table_info',
+          operation: SyncOperationType.delete,
+          recordHashId: model.hashId,
+          payload: {'id': id, 'hashId': model.hashId},
+        );
+      }
+      return success;
     }
     return false;
   }
@@ -58,5 +100,15 @@ class TableLocalDataSourceImpl implements TableLocalDataSource {
         );
       }
     });
+
+    SyncDispatcher.dispatch(
+      entityType: 'table_info',
+      operation: SyncOperationType.reorder,
+      payload: {
+        'items': tables
+            .map((t) => {'id': t.id, 'sortOrderIndex': t.sortOrderIndex})
+            .toList(),
+      },
+    );
   }
 }

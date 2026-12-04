@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
+import 'package:coozy_the_cafe/packages/synchronise/coozy_synchronise.dart';
 
 import '../../domain/entities/staff_entities.dart';
 import '../../domain/repositories/staff_repository.dart';
@@ -70,7 +71,21 @@ class StaffLocalDataSourceImpl implements StaffRepository {
       ),
       isDeleted: Value(employee.isDeleted ?? false),
     );
-    return await _dao.addEmployee(companion);
+    final id = await _dao.addEmployee(companion);
+    if (id > 0) {
+      SyncDispatcher.dispatch(
+        entityType: 'employees',
+        operation: SyncOperationType.create,
+        payload: {
+          'id': id,
+          'name': employee.name,
+          'phoneNumber': employee.phoneNumber,
+          'position': employee.position,
+          'salary': employee.salary,
+        },
+      );
+    }
+    return id;
   }
 
   @override
@@ -97,17 +112,47 @@ class StaffLocalDataSourceImpl implements StaffRepository {
       modificationDate: Value(DateTime.now().toIso8601String()),
       isDeleted: Value(employee.isDeleted ?? false),
     );
-    return await _dao.updateEmployee(companion);
+    final count = await _dao.updateEmployee(companion);
+    if (count > 0) {
+      SyncDispatcher.dispatch(
+        entityType: 'employees',
+        operation: SyncOperationType.update,
+        payload: {
+          'id': employee.id,
+          'name': employee.name,
+          'phoneNumber': employee.phoneNumber,
+          'position': employee.position,
+          'salary': employee.salary,
+        },
+      );
+    }
+    return count;
   }
 
   @override
   Future<int> deleteSoftEmployee(int id) async {
-    return await _dao.deleteSoftEmployee(id);
+    final count = await _dao.deleteSoftEmployee(id);
+    if (count > 0) {
+      SyncDispatcher.dispatch(
+        entityType: 'employees',
+        operation: SyncOperationType.update,
+        payload: {'id': id, 'isDeleted': true},
+      );
+    }
+    return count;
   }
 
   @override
   Future<int> deletePermanentEmployee(int id) async {
-    return await _dao.deletePermanentEmployee(id);
+    final count = await _dao.deletePermanentEmployee(id);
+    if (count > 0) {
+      SyncDispatcher.dispatch(
+        entityType: 'employees',
+        operation: SyncOperationType.delete,
+        payload: {'id': id},
+      );
+    }
+    return count;
   }
 
   // --- ATTENDANCE ---

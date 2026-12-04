@@ -28,6 +28,7 @@ import 'database_dao/reservations_dao.dart';
 import 'database_dao/user_logins_dao.dart';
 import 'database_dao/combos_dao.dart';
 import 'database_dao/stock_alerts_dao.dart';
+import 'database_dao/sync_queue_dao.dart';
 
 import 'package:flutter/foundation.dart';
 
@@ -74,6 +75,7 @@ part 'database.g.dart';
     ComboItemsTable,
     StockThresholdsTable,
     StockAlertsTable,
+    SyncQueueTable,
   ],
   daos: [
     CategoriesDao,
@@ -91,6 +93,7 @@ part 'database.g.dart';
     ExpenditureDao,
     CombosDao,
     StockAlertsDao,
+    SyncQueueDao,
   ],
 )
 class CoozyDatabase extends _$CoozyDatabase {
@@ -139,6 +142,62 @@ class CoozyDatabase extends _$CoozyDatabase {
       await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_reservations_pagination ON reservations (reservation_date_time DESC, id DESC);',
       );
+      await customStatement('''
+        CREATE TABLE IF NOT EXISTS sync_queue (
+          created_by INTEGER,
+          updated_by INTEGER,
+          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+          entity_type TEXT NOT NULL,
+          operation TEXT NOT NULL,
+          record_hash_id TEXT,
+          payload TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          retry_count INTEGER NOT NULL DEFAULT 0,
+          status TEXT NOT NULL DEFAULT 'PENDING',
+          last_error TEXT,
+          last_attempt_at TEXT
+        );
+      ''');
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_sync_queue_status ON sync_queue (status);',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_sync_queue_entity_type ON sync_queue (entity_type);',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_sync_queue_created_at ON sync_queue (created_at);',
+      );
+
+      // Safe column additions for is_dirty and last_synced_at across existing tables
+      const coreTables = [
+        'table_info',
+        'menu_categories',
+        'menu_subcategories',
+        'menu_items',
+        'menu_item_variations',
+        'orders',
+        'order_items',
+        'invoices',
+        'invoice_items',
+        'reservations',
+        'combos',
+        'employees',
+        'customers',
+        'inventory',
+      ];
+      for (final tbl in coreTables) {
+        try {
+          await customStatement(
+            'ALTER TABLE $tbl ADD COLUMN is_dirty INTEGER NOT NULL DEFAULT 1;',
+          );
+        } catch (_) {}
+        try {
+          await customStatement(
+            'ALTER TABLE $tbl ADD COLUMN last_synced_at TEXT;',
+          );
+        } catch (_) {}
+      }
+
       await customStatement('''
         CREATE TABLE IF NOT EXISTS inventory_stock_adjustments (
           created_by INTEGER,

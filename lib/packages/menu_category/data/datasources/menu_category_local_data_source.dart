@@ -1,4 +1,5 @@
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
+import 'package:coozy_the_cafe/packages/synchronise/coozy_synchronise.dart';
 
 import '../models/menu_category_model.dart';
 
@@ -26,7 +27,23 @@ class MenuCategoryLocalDataSourceImpl implements MenuCategoryLocalDataSource {
   @override
   Future<int> insertCategory(MenuCategoryModel category) async {
     final result = await _categoriesDao.addCategory(category.toCompanion());
-    return result ?? 0;
+    final id = result ?? 0;
+    if (id > 0) {
+      SyncDispatcher.dispatch(
+        entityType: 'categories',
+        operation: SyncOperationType.create,
+        recordHashId: category.hashId,
+        payload: {
+          'id': id,
+          'hashId': category.hashId,
+          'name': category.name,
+          'isActive': category.isActive,
+          'position': category.position,
+          'createdDate': category.createdDate,
+        },
+      );
+    }
+    return id;
   }
 
   @override
@@ -36,7 +53,23 @@ class MenuCategoryLocalDataSourceImpl implements MenuCategoryLocalDataSource {
         category.id!,
         category.toCompanion(),
       );
-      return result != null && result > 0;
+      final success = result != null && result > 0;
+      if (success) {
+        SyncDispatcher.dispatch(
+          entityType: 'categories',
+          operation: SyncOperationType.update,
+          recordHashId: category.hashId,
+          payload: {
+            'id': category.id,
+            'hashId': category.hashId,
+            'name': category.name,
+            'isActive': category.isActive,
+            'position': category.position,
+            'createdDate': category.createdDate,
+          },
+        );
+      }
+      return success;
     }
     return false;
   }
@@ -48,7 +81,16 @@ class MenuCategoryLocalDataSourceImpl implements MenuCategoryLocalDataSource {
     );
     if (cat != null) {
       final result = await _categoriesDao.deleteCategory(cat);
-      return result != null && result > 0;
+      final success = result != null && result > 0;
+      if (success) {
+        SyncDispatcher.dispatch(
+          entityType: 'categories',
+          operation: SyncOperationType.delete,
+          recordHashId: cat.hashId,
+          payload: {'id': id, 'hashId': cat.hashId},
+        );
+      }
+      return success;
     }
     return false;
   }
@@ -64,5 +106,17 @@ class MenuCategoryLocalDataSourceImpl implements MenuCategoryLocalDataSource {
         );
       }
     });
+
+    SyncDispatcher.dispatch(
+      entityType: 'categories',
+      operation: SyncOperationType.reorder,
+      payload: {
+        'items': categories
+            .map(
+              (c) => {'id': c.id, 'hashId': c.hashId, 'position': c.position},
+            )
+            .toList(),
+      },
+    );
   }
 }

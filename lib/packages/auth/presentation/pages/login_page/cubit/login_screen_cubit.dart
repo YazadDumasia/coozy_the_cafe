@@ -6,6 +6,7 @@ import 'package:rxdart/rxdart.dart';
 import '../../../../../core/coozy_core.dart';
 import '../../../../coozy_auth.dart';
 import '../../../../data/datasources/auth_local_data_source.dart';
+import '../../../../../synchronise/coozy_synchronise.dart';
 
 part 'login_screen_state.dart';
 
@@ -155,6 +156,12 @@ class LoginScreenCubit extends Cubit<LoginScreenState> {
         await authLocalDataSource.saveLoginState(true);
         await authLocalDataSource.saveUserRole('superUser');
         await authLocalDataSource.saveSuperUserFlag(true);
+
+        // Trigger post-login full synchronization in background
+        if (sl.isRegistered<SyncBloc>()) {
+          sl<SyncBloc>().add(const TriggerFullSyncEvent());
+        }
+
         if (isClosed) return;
         updateButtonLoading(false);
         emit(LoginScreenSuccessState(email: email, role: 'superUser'));
@@ -199,6 +206,11 @@ class LoginScreenCubit extends Cubit<LoginScreenState> {
 
       await authLocalDataSource.saveLoginState(true);
       await authLocalDataSource.saveUserRole(user.role.name);
+
+      // Trigger post-login full synchronization in background
+      if (sl.isRegistered<SyncBloc>()) {
+        sl<SyncBloc>().add(const TriggerFullSyncEvent());
+      }
 
       if (isClosed) return;
       // Navigate directly to HomeScreen since Business Onboarding is removed

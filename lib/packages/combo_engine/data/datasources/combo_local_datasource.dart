@@ -5,6 +5,7 @@ import 'package:coozy_the_cafe/packages/database/src/database.dart'
 import 'package:coozy_the_cafe/packages/database/src/database_dao/combos_dao.dart';
 import 'package:coozy_the_cafe/packages/menu_item/domain/entities/menu_item.dart';
 import 'package:coozy_the_cafe/packages/menu_item/domain/entities/menu_item_variation.dart';
+import 'package:coozy_the_cafe/packages/synchronise/coozy_synchronise.dart';
 
 import '../../domain/entities/combo.dart';
 import '../../domain/entities/combo_item.dart';
@@ -143,6 +144,21 @@ class ComboLocalDataSourceImpl implements ComboLocalDataSource {
       ComboLocalDataSourceImpl,
       'createCombo finished with id=$id',
     );
+    if (id > 0) {
+      SyncDispatcher.dispatch(
+        entityType: 'combos',
+        operation: SyncOperationType.create,
+        recordHashId: combo.hashId,
+        payload: {
+          'id': id,
+          'name': combo.name,
+          'description': combo.description,
+          'sellingPrice': combo.sellingPrice,
+          'sortOrderIndex': combo.sortOrderIndex,
+          'isActive': combo.isActive,
+        },
+      );
+    }
     return id;
   }
 
@@ -183,6 +199,21 @@ class ComboLocalDataSourceImpl implements ComboLocalDataSource {
       ComboLocalDataSourceImpl,
       'updateCombo result=$result',
     );
+    if (result) {
+      SyncDispatcher.dispatch(
+        entityType: 'combos',
+        operation: SyncOperationType.update,
+        recordHashId: combo.hashId,
+        payload: {
+          'id': combo.id,
+          'name': combo.name,
+          'description': combo.description,
+          'sellingPrice': combo.sellingPrice,
+          'sortOrderIndex': combo.sortOrderIndex,
+          'isActive': combo.isActive,
+        },
+      );
+    }
     return result;
   }
 
@@ -194,7 +225,15 @@ class ComboLocalDataSourceImpl implements ComboLocalDataSource {
       ComboLocalDataSourceImpl,
       'deleteCombo deleted=$deleted',
     );
-    return deleted > 0;
+    final success = deleted > 0;
+    if (success) {
+      SyncDispatcher.dispatch(
+        entityType: 'combos',
+        operation: SyncOperationType.delete,
+        payload: {'id': id},
+      );
+    }
+    return success;
   }
 
   @override
@@ -316,10 +355,27 @@ class ComboLocalDataSourceImpl implements ComboLocalDataSource {
         creationDate:
             c.creationDate ?? DateTime.now().toUtc().toIso8601String(),
         modificationDate: DateTime.now().toUtc().toIso8601String(),
+        isDirty: true,
       );
     }).toList();
 
     await database.combosDao.updateComboSortOrders(comboDataList);
+
+    SyncDispatcher.dispatch(
+      entityType: 'combos',
+      operation: SyncOperationType.reorder,
+      payload: {
+        'items': combos
+            .map(
+              (c) => {
+                'id': c.id,
+                'hashId': c.hashId,
+                'sortOrderIndex': c.sortOrderIndex,
+              },
+            )
+            .toList(),
+      },
+    );
   }
 
   Combo _mapComboWithItemsToEntity(ComboWithItems cwi) {

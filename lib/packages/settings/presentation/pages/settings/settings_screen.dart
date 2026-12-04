@@ -14,6 +14,7 @@ import 'widget/local_p2p_sync_config_dialog.dart';
 import 'widget/loyalty_tier_setup_dialog.dart';
 import '../../../../customer/domain/entities/loyalty_tier_config.dart';
 import '../../../../home_page/presentation/widgets/database_backup_helper.dart';
+import '../../../../synchronise/coozy_synchronise.dart';
 import '../../../../core/coozy_core.dart' as core;
 import '../../../../shared/coozy_shared.dart' as shared;
 
@@ -2240,6 +2241,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                             onPressed: () {
                               LocalP2pSyncConfigDialog.show(context);
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            icon: const Icon(
+                              Icons.cloud_sync_rounded,
+                              size: 18,
+                            ),
+                            label: Text(
+                              _tr(
+                                context,
+                                shared.LocaleKeys.settingsCloudSyncBtn,
+                                'Cloud Synchronization & Auto-Sync Timer',
+                              ),
+                            ),
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => BlocProvider.value(
+                                    value: GetIt.I<SyncBloc>(),
+                                    child: const SyncDashboardPage(),
+                                  ),
+                                ),
+                              );
                             },
                           ),
                         ),

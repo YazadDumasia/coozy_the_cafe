@@ -1,4 +1,5 @@
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
+import 'package:coozy_the_cafe/packages/synchronise/coozy_synchronise.dart';
 
 import '../models/order_management_model.dart';
 
@@ -122,5 +123,11 @@ class OrderManagementLocalDataSourceImpl
     } else if (status == 'deleted') {
       await ordersDao.updateOrderIsDeleted(orderId: orderId, isDeleted: true);
     }
+
+    SyncDispatcher.dispatch(
+      entityType: 'orders',
+      operation: SyncOperationType.update,
+      payload: {'id': orderId, 'status': status},
+    );
   }
 }

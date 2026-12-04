@@ -1504,5 +1504,29 @@
     "combo_reorder_page_save_success": "Combo display sequence updated successfully.",
     "combo_reorder_page_tooltip_drag_handle": "Drag to reorder",
     "combo_reorder_page_tooltip_reorder_mode": "Reorder Combos"
+  },
+  "sync_page": {
+    "settings_cloud_sync_btn": "Cloud Synchronization & Auto-Sync Timer",
+    "sync_all_caught_up_subtitle": "All offline operations and records have been synchronized with the cloud server.",
+    "sync_all_caught_up_title": "All Caught Up!",
+    "sync_check_status_btn": "Check Status",
+    "sync_dashboard_title": "Cloud Synchronization",
+    "sync_last_sync_label": "Last sync",
+    "sync_now_btn": "Sync Now",
+    "sync_pending_empty_subtitle": "No pending records in offline outbox.",
+    "sync_pending_records_label": "Pending Local Records",
+    "sync_pending_subtitle": "Records saved offline, waiting to push to server.",
+    "sync_push_now_btn": "Push Now",
+    "sync_refresh_tooltip": "Refresh Status",
+    "sync_status_offline": "Offline - Queuing Changes Locally",
+    "sync_status_online": "Online - Cloud Connected",
+    "sync_status_syncing": "Syncing in Background...",
+    "sync_timer_description": "Periodically syncs pending local data when online",
+    "sync_timer_interval_15_mins": "Every 15 mins",
+    "sync_timer_interval_1_hour": "Every 1 hour",
+    "sync_timer_interval_30_mins": "Every 30 mins",
+    "sync_timer_interval_5_mins": "Every 5 mins",
+    "sync_timer_interval_manual": "Manual only",
+    "sync_timer_label": "Background Auto-Sync Interval"
   }
 }

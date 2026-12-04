@@ -335,86 +335,90 @@ class MaterialTheme {
     return theme(darkHighContrastScheme());
   }
 
-  ThemeData theme(ColorScheme colorScheme) => ThemeData(
-    useMaterial3: true,
-    brightness: colorScheme.brightness,
-    colorScheme: colorScheme,
-    splashColor: colorScheme.primary.withValues(alpha: 0.15),
-    highlightColor: colorScheme.primary.withValues(alpha: 0.08),
-    visualDensity: VisualDensity.adaptivePlatformDensity,
-    textSelectionTheme: TextSelectionThemeData(
-      cursorColor: colorScheme.primary,
-      selectionColor: colorScheme.primary.withValues(alpha: 0.7),
-      selectionHandleColor: colorScheme.primary,
-    ),
-    textTheme: textTheme.apply(
-      bodyColor: colorScheme.onSurface,
-      displayColor: colorScheme.onSurface,
-    ),
-    appBarTheme: AppBarTheme(
-      centerTitle: false,
-      titleTextStyle: textTheme.titleMedium!.copyWith(
-        color: Colors.white,
-        fontWeight: FontWeight.w600,
+  ThemeData theme(ColorScheme colorScheme) {
+    final isDark = colorScheme.brightness == Brightness.dark;
+    const Color appBarFg = Colors.white;
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: colorScheme.brightness,
+      colorScheme: colorScheme,
+      splashColor: colorScheme.primary.withValues(alpha: 0.15),
+      highlightColor: colorScheme.primary.withValues(alpha: 0.08),
+      visualDensity: VisualDensity.adaptivePlatformDensity,
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: colorScheme.primary,
+        selectionColor: colorScheme.primary.withValues(alpha: 0.7),
+        selectionHandleColor: colorScheme.primary,
       ),
-      backgroundColor: colorScheme.brightness == Brightness.dark
-          ? const Color(0xff3d170b)
-          : colorScheme.primary,
-      iconTheme: const IconThemeData(color: Colors.white, size: 24.0),
-      actionsIconTheme: const IconThemeData(color: Colors.white, size: 24.0),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(0)),
-    ),
-    tabBarTheme: TabBarThemeData(
-      labelColor: colorScheme.onPrimary,
-      unselectedLabelColor: colorScheme.onPrimary.withValues(alpha: 0.7),
-      indicatorColor: colorScheme.onPrimary,
-      indicatorSize: TabBarIndicatorSize.tab,
-      labelStyle: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
-      unselectedLabelStyle: textTheme.titleSmall?.copyWith(
-        fontWeight: FontWeight.normal,
+      textTheme: textTheme.apply(
+        bodyColor: colorScheme.onSurface,
+        displayColor: colorScheme.onSurface,
       ),
-      tabAlignment: TabAlignment.fill,
-    ),
-    switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith<Color>((states) {
-        if (states.contains(WidgetState.selected)) {
-          return colorScheme.primary;
-        }
-        return colorScheme.outline;
-      }),
-      trackColor: WidgetStateProperty.resolveWith<Color>((states) {
-        if (states.contains(WidgetState.selected)) {
-          return colorScheme.primary.withValues(alpha: 0.35);
-        }
-        return colorScheme.surfaceContainerHighest;
-      }),
-      trackOutlineColor: WidgetStateProperty.resolveWith<Color>((states) {
-        if (states.contains(WidgetState.selected)) {
-          return colorScheme.primary;
-        }
-        return colorScheme.outline.withValues(alpha: 0.5);
-      }),
-    ),
-    listTileTheme: ListTileThemeData(
-      contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      visualDensity: VisualDensity.comfortable,
-    ),
-    dataTableTheme: DataTableThemeData(
-      headingTextStyle: textTheme.titleSmall!.copyWith(
-        fontWeight: FontWeight.bold,
+      appBarTheme: AppBarTheme(
+        centerTitle: false,
+        titleTextStyle: textTheme.titleMedium!.copyWith(
+          color: appBarFg,
+          fontWeight: FontWeight.w600,
+        ),
+        backgroundColor: isDark ? const Color(0xff3d170b) : colorScheme.primary,
+        foregroundColor: appBarFg,
+        iconTheme: const IconThemeData(color: appBarFg, size: 24.0),
+        actionsIconTheme: const IconThemeData(color: appBarFg, size: 24.0),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(0)),
       ),
-      columnSpacing: 24,
-      horizontalMargin: 20,
-    ),
-    scaffoldBackgroundColor: colorScheme.surface,
-    canvasColor: colorScheme.surface,
-    dividerColor: colorScheme.outlineVariant,
-    dividerTheme: DividerThemeData(
-      thickness: 1,
-      color: colorScheme.outlineVariant,
-    ),
-  );
+      tabBarTheme: TabBarThemeData(
+        labelColor: appBarFg,
+        unselectedLabelColor: appBarFg.withValues(alpha: 0.7),
+        indicatorColor: isDark ? colorScheme.primary : appBarFg,
+        indicatorSize: TabBarIndicatorSize.tab,
+        labelStyle: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+        unselectedLabelStyle: textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.normal,
+        ),
+        tabAlignment: TabAlignment.fill,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith<Color>((states) {
+          if (states.contains(WidgetState.selected)) {
+            return colorScheme.primary;
+          }
+          return colorScheme.outline;
+        }),
+        trackColor: WidgetStateProperty.resolveWith<Color>((states) {
+          if (states.contains(WidgetState.selected)) {
+            return colorScheme.primary.withValues(alpha: 0.35);
+          }
+          return colorScheme.surfaceContainerHighest;
+        }),
+        trackOutlineColor: WidgetStateProperty.resolveWith<Color>((states) {
+          if (states.contains(WidgetState.selected)) {
+            return colorScheme.primary;
+          }
+          return colorScheme.outline.withValues(alpha: 0.5);
+        }),
+      ),
+      listTileTheme: ListTileThemeData(
+        contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        visualDensity: VisualDensity.comfortable,
+      ),
+      dataTableTheme: DataTableThemeData(
+        headingTextStyle: textTheme.titleSmall!.copyWith(
+          fontWeight: FontWeight.bold,
+        ),
+        columnSpacing: 24,
+        horizontalMargin: 20,
+      ),
+      scaffoldBackgroundColor: colorScheme.surface,
+      canvasColor: colorScheme.surface,
+      dividerColor: colorScheme.outlineVariant,
+      dividerTheme: DividerThemeData(
+        thickness: 1,
+        color: colorScheme.outlineVariant,
+      ),
+    );
+  }
 
   List<ExtendedColor> get extendedColors => <ExtendedColor>[];
 }

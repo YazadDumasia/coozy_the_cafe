@@ -38,4 +38,5 @@ class TrackConstants {
   static const String resetPasswordPageTrack = 'reset_password_page';
   static const String changePasswordPageTrack = 'change_password_page';
   static const String comboPageTrack = 'combo_page';
+  static const String syncPageTrack = 'sync_page';
 }

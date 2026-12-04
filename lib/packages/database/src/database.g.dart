@@ -31,6 +31,32 @@ class $TableInfoTableTable extends TableInfoTable
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
@@ -128,6 +154,8 @@ class $TableInfoTableTable extends TableInfoTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     tableLabel,
@@ -159,6 +187,21 @@ class $TableInfoTableTable extends TableInfoTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -229,6 +272,14 @@ class $TableInfoTableTable extends TableInfoTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -273,6 +324,8 @@ class $TableInfoTableTable extends TableInfoTable
 class TableInfoData extends DataClass implements Insertable<TableInfoData> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final String? tableLabel;
@@ -284,6 +337,8 @@ class TableInfoData extends DataClass implements Insertable<TableInfoData> {
   const TableInfoData({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     this.tableLabel,
@@ -301,6 +356,10 @@ class TableInfoData extends DataClass implements Insertable<TableInfoData> {
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -333,6 +392,10 @@ class TableInfoData extends DataClass implements Insertable<TableInfoData> {
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       tableLabel: tableLabel == null && nullToAbsent
@@ -364,6 +427,8 @@ class TableInfoData extends DataClass implements Insertable<TableInfoData> {
     return TableInfoData(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       tableLabel: serializer.fromJson<String?>(json['tableLabel']),
@@ -380,6 +445,8 @@ class TableInfoData extends DataClass implements Insertable<TableInfoData> {
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'tableLabel': serializer.toJson<String?>(tableLabel),
@@ -394,6 +461,8 @@ class TableInfoData extends DataClass implements Insertable<TableInfoData> {
   TableInfoData copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     Value<String?> tableLabel = const Value.absent(),
@@ -405,6 +474,8 @@ class TableInfoData extends DataClass implements Insertable<TableInfoData> {
   }) => TableInfoData(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     tableLabel: tableLabel.present ? tableLabel.value : this.tableLabel,
@@ -420,6 +491,10 @@ class TableInfoData extends DataClass implements Insertable<TableInfoData> {
     return TableInfoData(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       tableLabel: data.tableLabel.present
@@ -444,6 +519,8 @@ class TableInfoData extends DataClass implements Insertable<TableInfoData> {
     return (StringBuffer('TableInfoData(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('tableLabel: $tableLabel, ')
@@ -460,6 +537,8 @@ class TableInfoData extends DataClass implements Insertable<TableInfoData> {
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     tableLabel,
@@ -475,6 +554,8 @@ class TableInfoData extends DataClass implements Insertable<TableInfoData> {
       (other is TableInfoData &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.tableLabel == this.tableLabel &&
@@ -488,6 +569,8 @@ class TableInfoData extends DataClass implements Insertable<TableInfoData> {
 class TableInfoTableCompanion extends UpdateCompanion<TableInfoData> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<String?> tableLabel;
@@ -499,6 +582,8 @@ class TableInfoTableCompanion extends UpdateCompanion<TableInfoData> {
   const TableInfoTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.tableLabel = const Value.absent(),
@@ -511,6 +596,8 @@ class TableInfoTableCompanion extends UpdateCompanion<TableInfoData> {
   TableInfoTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.tableLabel = const Value.absent(),
@@ -523,6 +610,8 @@ class TableInfoTableCompanion extends UpdateCompanion<TableInfoData> {
   static Insertable<TableInfoData> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<String>? tableLabel,
@@ -535,6 +624,8 @@ class TableInfoTableCompanion extends UpdateCompanion<TableInfoData> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (tableLabel != null) 'table_label': tableLabel,
@@ -549,6 +640,8 @@ class TableInfoTableCompanion extends UpdateCompanion<TableInfoData> {
   TableInfoTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<String?>? tableLabel,
@@ -561,6 +654,8 @@ class TableInfoTableCompanion extends UpdateCompanion<TableInfoData> {
     return TableInfoTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       tableLabel: tableLabel ?? this.tableLabel,
@@ -580,6 +675,12 @@ class TableInfoTableCompanion extends UpdateCompanion<TableInfoData> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -613,6 +714,8 @@ class TableInfoTableCompanion extends UpdateCompanion<TableInfoData> {
     return (StringBuffer('TableInfoTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('tableLabel: $tableLabel, ')
@@ -652,6 +755,32 @@ class $CategoriesTableTable extends CategoriesTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -727,6 +856,8 @@ class $CategoriesTableTable extends CategoriesTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -756,6 +887,21 @@ class $CategoriesTableTable extends CategoriesTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -811,6 +957,14 @@ class $CategoriesTableTable extends CategoriesTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -847,6 +1001,8 @@ class $CategoriesTableTable extends CategoriesTable
 class Category extends DataClass implements Insertable<Category> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final String? name;
@@ -856,6 +1012,8 @@ class Category extends DataClass implements Insertable<Category> {
   const Category({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     this.name,
@@ -871,6 +1029,10 @@ class Category extends DataClass implements Insertable<Category> {
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -897,6 +1059,10 @@ class Category extends DataClass implements Insertable<Category> {
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       name: name == null && nullToAbsent ? const Value.absent() : Value(name),
@@ -920,6 +1086,8 @@ class Category extends DataClass implements Insertable<Category> {
     return Category(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       name: serializer.fromJson<String?>(json['name']),
@@ -934,6 +1102,8 @@ class Category extends DataClass implements Insertable<Category> {
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'name': serializer.toJson<String?>(name),
@@ -946,6 +1116,8 @@ class Category extends DataClass implements Insertable<Category> {
   Category copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     Value<String?> name = const Value.absent(),
@@ -955,6 +1127,8 @@ class Category extends DataClass implements Insertable<Category> {
   }) => Category(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     name: name.present ? name.value : this.name,
@@ -966,6 +1140,10 @@ class Category extends DataClass implements Insertable<Category> {
     return Category(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       name: data.name.present ? data.name.value : this.name,
@@ -982,6 +1160,8 @@ class Category extends DataClass implements Insertable<Category> {
     return (StringBuffer('Category(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -996,6 +1176,8 @@ class Category extends DataClass implements Insertable<Category> {
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -1009,6 +1191,8 @@ class Category extends DataClass implements Insertable<Category> {
       (other is Category &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.name == this.name &&
@@ -1020,6 +1204,8 @@ class Category extends DataClass implements Insertable<Category> {
 class CategoriesTableCompanion extends UpdateCompanion<Category> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<String?> name;
@@ -1029,6 +1215,8 @@ class CategoriesTableCompanion extends UpdateCompanion<Category> {
   const CategoriesTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.name = const Value.absent(),
@@ -1039,6 +1227,8 @@ class CategoriesTableCompanion extends UpdateCompanion<Category> {
   CategoriesTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.name = const Value.absent(),
@@ -1049,6 +1239,8 @@ class CategoriesTableCompanion extends UpdateCompanion<Category> {
   static Insertable<Category> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<String>? name,
@@ -1059,6 +1251,8 @@ class CategoriesTableCompanion extends UpdateCompanion<Category> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (name != null) 'name': name,
@@ -1071,6 +1265,8 @@ class CategoriesTableCompanion extends UpdateCompanion<Category> {
   CategoriesTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<String?>? name,
@@ -1081,6 +1277,8 @@ class CategoriesTableCompanion extends UpdateCompanion<Category> {
     return CategoriesTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       name: name ?? this.name,
@@ -1098,6 +1296,12 @@ class CategoriesTableCompanion extends UpdateCompanion<Category> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -1125,6 +1329,8 @@ class CategoriesTableCompanion extends UpdateCompanion<Category> {
     return (StringBuffer('CategoriesTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -1162,6 +1368,32 @@ class $SubcategoriesTableTable extends SubcategoriesTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -1251,6 +1483,8 @@ class $SubcategoriesTableTable extends SubcategoriesTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -1281,6 +1515,21 @@ class $SubcategoriesTableTable extends SubcategoriesTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -1342,6 +1591,14 @@ class $SubcategoriesTableTable extends SubcategoriesTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -1382,6 +1639,8 @@ class $SubcategoriesTableTable extends SubcategoriesTable
 class Subcategory extends DataClass implements Insertable<Subcategory> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final String? name;
@@ -1392,6 +1651,8 @@ class Subcategory extends DataClass implements Insertable<Subcategory> {
   const Subcategory({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     this.name,
@@ -1408,6 +1669,10 @@ class Subcategory extends DataClass implements Insertable<Subcategory> {
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -1437,6 +1702,10 @@ class Subcategory extends DataClass implements Insertable<Subcategory> {
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       name: name == null && nullToAbsent ? const Value.absent() : Value(name),
@@ -1463,6 +1732,8 @@ class Subcategory extends DataClass implements Insertable<Subcategory> {
     return Subcategory(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       name: serializer.fromJson<String?>(json['name']),
@@ -1478,6 +1749,8 @@ class Subcategory extends DataClass implements Insertable<Subcategory> {
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'name': serializer.toJson<String?>(name),
@@ -1491,6 +1764,8 @@ class Subcategory extends DataClass implements Insertable<Subcategory> {
   Subcategory copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     Value<String?> name = const Value.absent(),
@@ -1501,6 +1776,8 @@ class Subcategory extends DataClass implements Insertable<Subcategory> {
   }) => Subcategory(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     name: name.present ? name.value : this.name,
@@ -1513,6 +1790,10 @@ class Subcategory extends DataClass implements Insertable<Subcategory> {
     return Subcategory(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       name: data.name.present ? data.name.value : this.name,
@@ -1532,6 +1813,8 @@ class Subcategory extends DataClass implements Insertable<Subcategory> {
     return (StringBuffer('Subcategory(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -1547,6 +1830,8 @@ class Subcategory extends DataClass implements Insertable<Subcategory> {
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -1561,6 +1846,8 @@ class Subcategory extends DataClass implements Insertable<Subcategory> {
       (other is Subcategory &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.name == this.name &&
@@ -1573,6 +1860,8 @@ class Subcategory extends DataClass implements Insertable<Subcategory> {
 class SubcategoriesTableCompanion extends UpdateCompanion<Subcategory> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<String?> name;
@@ -1583,6 +1872,8 @@ class SubcategoriesTableCompanion extends UpdateCompanion<Subcategory> {
   const SubcategoriesTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.name = const Value.absent(),
@@ -1594,6 +1885,8 @@ class SubcategoriesTableCompanion extends UpdateCompanion<Subcategory> {
   SubcategoriesTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.name = const Value.absent(),
@@ -1605,6 +1898,8 @@ class SubcategoriesTableCompanion extends UpdateCompanion<Subcategory> {
   static Insertable<Subcategory> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<String>? name,
@@ -1616,6 +1911,8 @@ class SubcategoriesTableCompanion extends UpdateCompanion<Subcategory> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (name != null) 'name': name,
@@ -1629,6 +1926,8 @@ class SubcategoriesTableCompanion extends UpdateCompanion<Subcategory> {
   SubcategoriesTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<String?>? name,
@@ -1640,6 +1939,8 @@ class SubcategoriesTableCompanion extends UpdateCompanion<Subcategory> {
     return SubcategoriesTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       name: name ?? this.name,
@@ -1658,6 +1959,12 @@ class SubcategoriesTableCompanion extends UpdateCompanion<Subcategory> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -1688,6 +1995,8 @@ class SubcategoriesTableCompanion extends UpdateCompanion<Subcategory> {
     return (StringBuffer('SubcategoriesTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -1726,6 +2035,32 @@ class $MenuItemsTableTable extends MenuItemsTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -1936,6 +2271,8 @@ class $MenuItemsTableTable extends MenuItemsTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -1977,6 +2314,21 @@ class $MenuItemsTableTable extends MenuItemsTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -2135,6 +2487,14 @@ class $MenuItemsTableTable extends MenuItemsTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -2219,6 +2579,8 @@ class $MenuItemsTableTable extends MenuItemsTable
 class MenuItem extends DataClass implements Insertable<MenuItem> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final String name;
@@ -2240,6 +2602,8 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
   const MenuItem({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     required this.name,
@@ -2267,6 +2631,10 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -2325,6 +2693,10 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       name: Value(name),
@@ -2382,6 +2754,8 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
     return MenuItem(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       name: serializer.fromJson<String>(json['name']),
@@ -2408,6 +2782,8 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'name': serializer.toJson<String>(name),
@@ -2432,6 +2808,8 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
   MenuItem copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     String? name,
@@ -2453,6 +2831,8 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
   }) => MenuItem(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     name: name ?? this.name,
@@ -2488,6 +2868,10 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
     return MenuItem(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       name: data.name.present ? data.name.value : this.name,
@@ -2536,6 +2920,8 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
     return (StringBuffer('MenuItem(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -2559,9 +2945,11 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -2580,13 +2968,15 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
     quantity,
     purchaseUnit,
     sortOrderIndex,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is MenuItem &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.name == this.name &&
@@ -2610,6 +3000,8 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
 class MenuItemsTableCompanion extends UpdateCompanion<MenuItem> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<String> name;
@@ -2631,6 +3023,8 @@ class MenuItemsTableCompanion extends UpdateCompanion<MenuItem> {
   const MenuItemsTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.name = const Value.absent(),
@@ -2653,6 +3047,8 @@ class MenuItemsTableCompanion extends UpdateCompanion<MenuItem> {
   MenuItemsTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     required String name,
@@ -2676,6 +3072,8 @@ class MenuItemsTableCompanion extends UpdateCompanion<MenuItem> {
   static Insertable<MenuItem> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<String>? name,
@@ -2698,6 +3096,8 @@ class MenuItemsTableCompanion extends UpdateCompanion<MenuItem> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (name != null) 'name': name,
@@ -2722,6 +3122,8 @@ class MenuItemsTableCompanion extends UpdateCompanion<MenuItem> {
   MenuItemsTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<String>? name,
@@ -2744,6 +3146,8 @@ class MenuItemsTableCompanion extends UpdateCompanion<MenuItem> {
     return MenuItemsTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       name: name ?? this.name,
@@ -2773,6 +3177,12 @@ class MenuItemsTableCompanion extends UpdateCompanion<MenuItem> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -2836,6 +3246,8 @@ class MenuItemsTableCompanion extends UpdateCompanion<MenuItem> {
     return (StringBuffer('MenuItemsTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -2885,6 +3297,32 @@ class $MenuItemVariationsTableTable extends MenuItemVariationsTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -3051,6 +3489,8 @@ class $MenuItemVariationsTableTable extends MenuItemVariationsTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -3088,6 +3528,21 @@ class $MenuItemVariationsTableTable extends MenuItemVariationsTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -3212,6 +3667,14 @@ class $MenuItemVariationsTableTable extends MenuItemVariationsTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -3281,6 +3744,8 @@ class MenuItemVariation extends DataClass
     implements Insertable<MenuItemVariation> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final String? name;
@@ -3298,6 +3763,8 @@ class MenuItemVariation extends DataClass
   const MenuItemVariation({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     this.name,
@@ -3321,6 +3788,10 @@ class MenuItemVariation extends DataClass
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -3371,6 +3842,10 @@ class MenuItemVariation extends DataClass
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       name: name == null && nullToAbsent ? const Value.absent() : Value(name),
@@ -3418,6 +3893,8 @@ class MenuItemVariation extends DataClass
     return MenuItemVariation(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       name: serializer.fromJson<String?>(json['name']),
@@ -3440,6 +3917,8 @@ class MenuItemVariation extends DataClass
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'name': serializer.toJson<String?>(name),
@@ -3460,6 +3939,8 @@ class MenuItemVariation extends DataClass
   MenuItemVariation copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     Value<String?> name = const Value.absent(),
@@ -3477,6 +3958,8 @@ class MenuItemVariation extends DataClass
   }) => MenuItemVariation(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     name: name.present ? name.value : this.name,
@@ -3504,6 +3987,10 @@ class MenuItemVariation extends DataClass
     return MenuItemVariation(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       name: data.name.present ? data.name.value : this.name,
@@ -3542,6 +4029,8 @@ class MenuItemVariation extends DataClass
     return (StringBuffer('MenuItemVariation(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -3564,6 +4053,8 @@ class MenuItemVariation extends DataClass
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -3585,6 +4076,8 @@ class MenuItemVariation extends DataClass
       (other is MenuItemVariation &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.name == this.name &&
@@ -3605,6 +4098,8 @@ class MenuItemVariationsTableCompanion
     extends UpdateCompanion<MenuItemVariation> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<String?> name;
@@ -3622,6 +4117,8 @@ class MenuItemVariationsTableCompanion
   const MenuItemVariationsTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.name = const Value.absent(),
@@ -3640,6 +4137,8 @@ class MenuItemVariationsTableCompanion
   MenuItemVariationsTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.name = const Value.absent(),
@@ -3658,6 +4157,8 @@ class MenuItemVariationsTableCompanion
   static Insertable<MenuItemVariation> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<String>? name,
@@ -3676,6 +4177,8 @@ class MenuItemVariationsTableCompanion
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (name != null) 'name': name,
@@ -3696,6 +4199,8 @@ class MenuItemVariationsTableCompanion
   MenuItemVariationsTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<String?>? name,
@@ -3714,6 +4219,8 @@ class MenuItemVariationsTableCompanion
     return MenuItemVariationsTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       name: name ?? this.name,
@@ -3739,6 +4246,12 @@ class MenuItemVariationsTableCompanion
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -3790,6 +4303,8 @@ class MenuItemVariationsTableCompanion
     return (StringBuffer('MenuItemVariationsTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -3835,6 +4350,32 @@ class $MenuItemReviewsTableTable extends MenuItemReviewsTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -3901,6 +4442,8 @@ class $MenuItemReviewsTableTable extends MenuItemReviewsTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     itemId,
     customerId,
@@ -3930,6 +4473,21 @@ class $MenuItemReviewsTableTable extends MenuItemReviewsTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -3982,6 +4540,14 @@ class $MenuItemReviewsTableTable extends MenuItemReviewsTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -4018,6 +4584,8 @@ class $MenuItemReviewsTableTable extends MenuItemReviewsTable
 class MenuItemReview extends DataClass implements Insertable<MenuItemReview> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final int? itemId;
   final int? customerId;
@@ -4027,6 +4595,8 @@ class MenuItemReview extends DataClass implements Insertable<MenuItemReview> {
   const MenuItemReview({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     this.itemId,
     this.customerId,
@@ -4042,6 +4612,10 @@ class MenuItemReview extends DataClass implements Insertable<MenuItemReview> {
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     if (!nullToAbsent || itemId != null) {
@@ -4070,6 +4644,10 @@ class MenuItemReview extends DataClass implements Insertable<MenuItemReview> {
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       itemId: itemId == null && nullToAbsent
           ? const Value.absent()
@@ -4097,6 +4675,8 @@ class MenuItemReview extends DataClass implements Insertable<MenuItemReview> {
     return MenuItemReview(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       itemId: serializer.fromJson<int?>(json['itemId']),
       customerId: serializer.fromJson<int?>(json['customerId']),
@@ -4111,6 +4691,8 @@ class MenuItemReview extends DataClass implements Insertable<MenuItemReview> {
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'itemId': serializer.toJson<int?>(itemId),
       'customerId': serializer.toJson<int?>(customerId),
@@ -4123,6 +4705,8 @@ class MenuItemReview extends DataClass implements Insertable<MenuItemReview> {
   MenuItemReview copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     Value<int?> itemId = const Value.absent(),
     Value<int?> customerId = const Value.absent(),
@@ -4132,6 +4716,8 @@ class MenuItemReview extends DataClass implements Insertable<MenuItemReview> {
   }) => MenuItemReview(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     itemId: itemId.present ? itemId.value : this.itemId,
     customerId: customerId.present ? customerId.value : this.customerId,
@@ -4143,6 +4729,10 @@ class MenuItemReview extends DataClass implements Insertable<MenuItemReview> {
     return MenuItemReview(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       itemId: data.itemId.present ? data.itemId.value : this.itemId,
       customerId: data.customerId.present
@@ -4163,6 +4753,8 @@ class MenuItemReview extends DataClass implements Insertable<MenuItemReview> {
     return (StringBuffer('MenuItemReview(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('itemId: $itemId, ')
           ..write('customerId: $customerId, ')
@@ -4177,6 +4769,8 @@ class MenuItemReview extends DataClass implements Insertable<MenuItemReview> {
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     itemId,
     customerId,
@@ -4190,6 +4784,8 @@ class MenuItemReview extends DataClass implements Insertable<MenuItemReview> {
       (other is MenuItemReview &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.itemId == this.itemId &&
           other.customerId == this.customerId &&
@@ -4201,6 +4797,8 @@ class MenuItemReview extends DataClass implements Insertable<MenuItemReview> {
 class MenuItemReviewsTableCompanion extends UpdateCompanion<MenuItemReview> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<int?> itemId;
   final Value<int?> customerId;
@@ -4210,6 +4808,8 @@ class MenuItemReviewsTableCompanion extends UpdateCompanion<MenuItemReview> {
   const MenuItemReviewsTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.itemId = const Value.absent(),
     this.customerId = const Value.absent(),
@@ -4220,6 +4820,8 @@ class MenuItemReviewsTableCompanion extends UpdateCompanion<MenuItemReview> {
   MenuItemReviewsTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.itemId = const Value.absent(),
     this.customerId = const Value.absent(),
@@ -4230,6 +4832,8 @@ class MenuItemReviewsTableCompanion extends UpdateCompanion<MenuItemReview> {
   static Insertable<MenuItemReview> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<int>? itemId,
     Expression<int>? customerId,
@@ -4240,6 +4844,8 @@ class MenuItemReviewsTableCompanion extends UpdateCompanion<MenuItemReview> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (itemId != null) 'item_id': itemId,
       if (customerId != null) 'customer_id': customerId,
@@ -4252,6 +4858,8 @@ class MenuItemReviewsTableCompanion extends UpdateCompanion<MenuItemReview> {
   MenuItemReviewsTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<int?>? itemId,
     Value<int?>? customerId,
@@ -4262,6 +4870,8 @@ class MenuItemReviewsTableCompanion extends UpdateCompanion<MenuItemReview> {
     return MenuItemReviewsTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       itemId: itemId ?? this.itemId,
       customerId: customerId ?? this.customerId,
@@ -4279,6 +4889,12 @@ class MenuItemReviewsTableCompanion extends UpdateCompanion<MenuItemReview> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -4306,6 +4922,8 @@ class MenuItemReviewsTableCompanion extends UpdateCompanion<MenuItemReview> {
     return (StringBuffer('MenuItemReviewsTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('itemId: $itemId, ')
           ..write('customerId: $customerId, ')
@@ -4343,6 +4961,32 @@ class $InventoryTableTable extends InventoryTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -4452,6 +5096,8 @@ class $InventoryTableTable extends InventoryTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -4484,6 +5130,21 @@ class $InventoryTableTable extends InventoryTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -4569,6 +5230,14 @@ class $InventoryTableTable extends InventoryTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -4617,6 +5286,8 @@ class $InventoryTableTable extends InventoryTable
 class InventoryItem extends DataClass implements Insertable<InventoryItem> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final String? name;
@@ -4629,6 +5300,8 @@ class InventoryItem extends DataClass implements Insertable<InventoryItem> {
   const InventoryItem({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     this.name,
@@ -4647,6 +5320,10 @@ class InventoryItem extends DataClass implements Insertable<InventoryItem> {
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -4680,6 +5357,10 @@ class InventoryItem extends DataClass implements Insertable<InventoryItem> {
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       name: name == null && nullToAbsent ? const Value.absent() : Value(name),
@@ -4710,6 +5391,8 @@ class InventoryItem extends DataClass implements Insertable<InventoryItem> {
     return InventoryItem(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       name: serializer.fromJson<String?>(json['name']),
@@ -4727,6 +5410,8 @@ class InventoryItem extends DataClass implements Insertable<InventoryItem> {
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'name': serializer.toJson<String?>(name),
@@ -4742,6 +5427,8 @@ class InventoryItem extends DataClass implements Insertable<InventoryItem> {
   InventoryItem copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     Value<String?> name = const Value.absent(),
@@ -4754,6 +5441,8 @@ class InventoryItem extends DataClass implements Insertable<InventoryItem> {
   }) => InventoryItem(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     name: name.present ? name.value : this.name,
@@ -4770,6 +5459,10 @@ class InventoryItem extends DataClass implements Insertable<InventoryItem> {
     return InventoryItem(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       name: data.name.present ? data.name.value : this.name,
@@ -4797,6 +5490,8 @@ class InventoryItem extends DataClass implements Insertable<InventoryItem> {
     return (StringBuffer('InventoryItem(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -4814,6 +5509,8 @@ class InventoryItem extends DataClass implements Insertable<InventoryItem> {
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -4830,6 +5527,8 @@ class InventoryItem extends DataClass implements Insertable<InventoryItem> {
       (other is InventoryItem &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.name == this.name &&
@@ -4844,6 +5543,8 @@ class InventoryItem extends DataClass implements Insertable<InventoryItem> {
 class InventoryTableCompanion extends UpdateCompanion<InventoryItem> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<String?> name;
@@ -4856,6 +5557,8 @@ class InventoryTableCompanion extends UpdateCompanion<InventoryItem> {
   const InventoryTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.name = const Value.absent(),
@@ -4869,6 +5572,8 @@ class InventoryTableCompanion extends UpdateCompanion<InventoryItem> {
   InventoryTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.name = const Value.absent(),
@@ -4882,6 +5587,8 @@ class InventoryTableCompanion extends UpdateCompanion<InventoryItem> {
   static Insertable<InventoryItem> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<String>? name,
@@ -4895,6 +5602,8 @@ class InventoryTableCompanion extends UpdateCompanion<InventoryItem> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (name != null) 'name': name,
@@ -4910,6 +5619,8 @@ class InventoryTableCompanion extends UpdateCompanion<InventoryItem> {
   InventoryTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<String?>? name,
@@ -4923,6 +5634,8 @@ class InventoryTableCompanion extends UpdateCompanion<InventoryItem> {
     return InventoryTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       name: name ?? this.name,
@@ -4943,6 +5656,12 @@ class InventoryTableCompanion extends UpdateCompanion<InventoryItem> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -4979,6 +5698,8 @@ class InventoryTableCompanion extends UpdateCompanion<InventoryItem> {
     return (StringBuffer('InventoryTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -5024,6 +5745,32 @@ class $InventoryStockAdjustmentsTableTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -5143,6 +5890,8 @@ class $InventoryStockAdjustmentsTableTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     inventoryId,
@@ -5176,6 +5925,21 @@ class $InventoryStockAdjustmentsTableTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -5273,6 +6037,14 @@ class $InventoryStockAdjustmentsTableTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -5326,6 +6098,8 @@ class InventoryStockAdjustment extends DataClass
     implements Insertable<InventoryStockAdjustment> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final int? inventoryId;
@@ -5339,6 +6113,8 @@ class InventoryStockAdjustment extends DataClass
   const InventoryStockAdjustment({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     this.inventoryId,
@@ -5358,6 +6134,10 @@ class InventoryStockAdjustment extends DataClass
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -5396,6 +6176,10 @@ class InventoryStockAdjustment extends DataClass
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       inventoryId: inventoryId == null && nullToAbsent
@@ -5433,6 +6217,8 @@ class InventoryStockAdjustment extends DataClass
     return InventoryStockAdjustment(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       inventoryId: serializer.fromJson<int?>(json['inventoryId']),
@@ -5451,6 +6237,8 @@ class InventoryStockAdjustment extends DataClass
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'inventoryId': serializer.toJson<int?>(inventoryId),
@@ -5467,6 +6255,8 @@ class InventoryStockAdjustment extends DataClass
   InventoryStockAdjustment copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     Value<int?> inventoryId = const Value.absent(),
@@ -5480,6 +6270,8 @@ class InventoryStockAdjustment extends DataClass
   }) => InventoryStockAdjustment(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     inventoryId: inventoryId.present ? inventoryId.value : this.inventoryId,
@@ -5503,6 +6295,10 @@ class InventoryStockAdjustment extends DataClass
     return InventoryStockAdjustment(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       inventoryId: data.inventoryId.present
@@ -5533,6 +6329,8 @@ class InventoryStockAdjustment extends DataClass
     return (StringBuffer('InventoryStockAdjustment(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('inventoryId: $inventoryId, ')
@@ -5551,6 +6349,8 @@ class InventoryStockAdjustment extends DataClass
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     inventoryId,
@@ -5568,6 +6368,8 @@ class InventoryStockAdjustment extends DataClass
       (other is InventoryStockAdjustment &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.inventoryId == this.inventoryId &&
@@ -5584,6 +6386,8 @@ class InventoryStockAdjustmentsTableCompanion
     extends UpdateCompanion<InventoryStockAdjustment> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<int?> inventoryId;
@@ -5597,6 +6401,8 @@ class InventoryStockAdjustmentsTableCompanion
   const InventoryStockAdjustmentsTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.inventoryId = const Value.absent(),
@@ -5611,6 +6417,8 @@ class InventoryStockAdjustmentsTableCompanion
   InventoryStockAdjustmentsTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.inventoryId = const Value.absent(),
@@ -5625,6 +6433,8 @@ class InventoryStockAdjustmentsTableCompanion
   static Insertable<InventoryStockAdjustment> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<int>? inventoryId,
@@ -5639,6 +6449,8 @@ class InventoryStockAdjustmentsTableCompanion
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (inventoryId != null) 'inventory_id': inventoryId,
@@ -5655,6 +6467,8 @@ class InventoryStockAdjustmentsTableCompanion
   InventoryStockAdjustmentsTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<int?>? inventoryId,
@@ -5669,6 +6483,8 @@ class InventoryStockAdjustmentsTableCompanion
     return InventoryStockAdjustmentsTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       inventoryId: inventoryId ?? this.inventoryId,
@@ -5690,6 +6506,12 @@ class InventoryStockAdjustmentsTableCompanion
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -5729,6 +6551,8 @@ class InventoryStockAdjustmentsTableCompanion
     return (StringBuffer('InventoryStockAdjustmentsTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('inventoryId: $inventoryId, ')
@@ -5770,6 +6594,32 @@ class $PurchaseTableTable extends PurchaseTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -5889,6 +6739,8 @@ class $PurchaseTableTable extends PurchaseTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     inventoryId,
@@ -5922,6 +6774,21 @@ class $PurchaseTableTable extends PurchaseTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -6019,6 +6886,14 @@ class $PurchaseTableTable extends PurchaseTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -6071,6 +6946,8 @@ class $PurchaseTableTable extends PurchaseTable
 class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final int? inventoryId;
@@ -6084,6 +6961,8 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
   const PurchaseRecord({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     this.inventoryId,
@@ -6103,6 +6982,10 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -6141,6 +7024,10 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       inventoryId: inventoryId == null && nullToAbsent
@@ -6176,6 +7063,8 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
     return PurchaseRecord(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       inventoryId: serializer.fromJson<int?>(json['inventoryId']),
@@ -6194,6 +7083,8 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'inventoryId': serializer.toJson<int?>(inventoryId),
@@ -6210,6 +7101,8 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
   PurchaseRecord copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     Value<int?> inventoryId = const Value.absent(),
@@ -6223,6 +7116,8 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
   }) => PurchaseRecord(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     inventoryId: inventoryId.present ? inventoryId.value : this.inventoryId,
@@ -6242,6 +7137,10 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
     return PurchaseRecord(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       inventoryId: data.inventoryId.present
@@ -6274,6 +7173,8 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
     return (StringBuffer('PurchaseRecord(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('inventoryId: $inventoryId, ')
@@ -6292,6 +7193,8 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     inventoryId,
@@ -6309,6 +7212,8 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
       (other is PurchaseRecord &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.inventoryId == this.inventoryId &&
@@ -6324,6 +7229,8 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
 class PurchaseTableCompanion extends UpdateCompanion<PurchaseRecord> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<int?> inventoryId;
@@ -6337,6 +7244,8 @@ class PurchaseTableCompanion extends UpdateCompanion<PurchaseRecord> {
   const PurchaseTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.inventoryId = const Value.absent(),
@@ -6351,6 +7260,8 @@ class PurchaseTableCompanion extends UpdateCompanion<PurchaseRecord> {
   PurchaseTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.inventoryId = const Value.absent(),
@@ -6365,6 +7276,8 @@ class PurchaseTableCompanion extends UpdateCompanion<PurchaseRecord> {
   static Insertable<PurchaseRecord> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<int>? inventoryId,
@@ -6379,6 +7292,8 @@ class PurchaseTableCompanion extends UpdateCompanion<PurchaseRecord> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (inventoryId != null) 'inventory_id': inventoryId,
@@ -6395,6 +7310,8 @@ class PurchaseTableCompanion extends UpdateCompanion<PurchaseRecord> {
   PurchaseTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<int?>? inventoryId,
@@ -6409,6 +7326,8 @@ class PurchaseTableCompanion extends UpdateCompanion<PurchaseRecord> {
     return PurchaseTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       inventoryId: inventoryId ?? this.inventoryId,
@@ -6430,6 +7349,12 @@ class PurchaseTableCompanion extends UpdateCompanion<PurchaseRecord> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -6469,6 +7394,8 @@ class PurchaseTableCompanion extends UpdateCompanion<PurchaseRecord> {
     return (StringBuffer('PurchaseTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('inventoryId: $inventoryId, ')
@@ -6510,6 +7437,32 @@ class $CustomersTableTable extends CustomersTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -6582,6 +7535,8 @@ class $CustomersTableTable extends CustomersTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -6611,6 +7566,21 @@ class $CustomersTableTable extends CustomersTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -6669,6 +7639,14 @@ class $CustomersTableTable extends CustomersTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -6705,6 +7683,8 @@ class $CustomersTableTable extends CustomersTable
 class Customer extends DataClass implements Insertable<Customer> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final String? name;
@@ -6714,6 +7694,8 @@ class Customer extends DataClass implements Insertable<Customer> {
   const Customer({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     this.name,
@@ -6729,6 +7711,10 @@ class Customer extends DataClass implements Insertable<Customer> {
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -6755,6 +7741,10 @@ class Customer extends DataClass implements Insertable<Customer> {
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       name: name == null && nullToAbsent ? const Value.absent() : Value(name),
@@ -6778,6 +7768,8 @@ class Customer extends DataClass implements Insertable<Customer> {
     return Customer(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       name: serializer.fromJson<String?>(json['name']),
@@ -6792,6 +7784,8 @@ class Customer extends DataClass implements Insertable<Customer> {
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'name': serializer.toJson<String?>(name),
@@ -6804,6 +7798,8 @@ class Customer extends DataClass implements Insertable<Customer> {
   Customer copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     Value<String?> name = const Value.absent(),
@@ -6813,6 +7809,8 @@ class Customer extends DataClass implements Insertable<Customer> {
   }) => Customer(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     name: name.present ? name.value : this.name,
@@ -6824,6 +7822,10 @@ class Customer extends DataClass implements Insertable<Customer> {
     return Customer(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       name: data.name.present ? data.name.value : this.name,
@@ -6842,6 +7844,8 @@ class Customer extends DataClass implements Insertable<Customer> {
     return (StringBuffer('Customer(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -6856,6 +7860,8 @@ class Customer extends DataClass implements Insertable<Customer> {
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -6869,6 +7875,8 @@ class Customer extends DataClass implements Insertable<Customer> {
       (other is Customer &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.name == this.name &&
@@ -6880,6 +7888,8 @@ class Customer extends DataClass implements Insertable<Customer> {
 class CustomersTableCompanion extends UpdateCompanion<Customer> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<String?> name;
@@ -6889,6 +7899,8 @@ class CustomersTableCompanion extends UpdateCompanion<Customer> {
   const CustomersTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.name = const Value.absent(),
@@ -6899,6 +7911,8 @@ class CustomersTableCompanion extends UpdateCompanion<Customer> {
   CustomersTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.name = const Value.absent(),
@@ -6909,6 +7923,8 @@ class CustomersTableCompanion extends UpdateCompanion<Customer> {
   static Insertable<Customer> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<String>? name,
@@ -6919,6 +7935,8 @@ class CustomersTableCompanion extends UpdateCompanion<Customer> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (name != null) 'name': name,
@@ -6931,6 +7949,8 @@ class CustomersTableCompanion extends UpdateCompanion<Customer> {
   CustomersTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<String?>? name,
@@ -6941,6 +7961,8 @@ class CustomersTableCompanion extends UpdateCompanion<Customer> {
     return CustomersTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       name: name ?? this.name,
@@ -6958,6 +7980,12 @@ class CustomersTableCompanion extends UpdateCompanion<Customer> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -6985,6 +8013,8 @@ class CustomersTableCompanion extends UpdateCompanion<Customer> {
     return (StringBuffer('CustomersTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -7022,6 +8052,32 @@ class $ReservationsTableTable extends ReservationsTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -7198,6 +8254,8 @@ class $ReservationsTableTable extends ReservationsTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     customerName,
@@ -7236,6 +8294,21 @@ class $ReservationsTableTable extends ReservationsTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -7363,6 +8436,14 @@ class $ReservationsTableTable extends ReservationsTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -7435,6 +8516,8 @@ class $ReservationsTableTable extends ReservationsTable
 class Reservation extends DataClass implements Insertable<Reservation> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final String? customerName;
@@ -7453,6 +8536,8 @@ class Reservation extends DataClass implements Insertable<Reservation> {
   const Reservation({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     this.customerName,
@@ -7477,6 +8562,10 @@ class Reservation extends DataClass implements Insertable<Reservation> {
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -7530,6 +8619,10 @@ class Reservation extends DataClass implements Insertable<Reservation> {
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       customerName: customerName == null && nullToAbsent
@@ -7582,6 +8675,8 @@ class Reservation extends DataClass implements Insertable<Reservation> {
     return Reservation(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       customerName: serializer.fromJson<String?>(json['customerName']),
@@ -7609,6 +8704,8 @@ class Reservation extends DataClass implements Insertable<Reservation> {
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'customerName': serializer.toJson<String?>(customerName),
@@ -7630,6 +8727,8 @@ class Reservation extends DataClass implements Insertable<Reservation> {
   Reservation copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     Value<String?> customerName = const Value.absent(),
@@ -7648,6 +8747,8 @@ class Reservation extends DataClass implements Insertable<Reservation> {
   }) => Reservation(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     customerName: customerName.present ? customerName.value : this.customerName,
@@ -7676,6 +8777,10 @@ class Reservation extends DataClass implements Insertable<Reservation> {
     return Reservation(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       customerName: data.customerName.present
@@ -7715,6 +8820,8 @@ class Reservation extends DataClass implements Insertable<Reservation> {
     return (StringBuffer('Reservation(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('customerName: $customerName, ')
@@ -7738,6 +8845,8 @@ class Reservation extends DataClass implements Insertable<Reservation> {
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     customerName,
@@ -7760,6 +8869,8 @@ class Reservation extends DataClass implements Insertable<Reservation> {
       (other is Reservation &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.customerName == this.customerName &&
@@ -7780,6 +8891,8 @@ class Reservation extends DataClass implements Insertable<Reservation> {
 class ReservationsTableCompanion extends UpdateCompanion<Reservation> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<String?> customerName;
@@ -7798,6 +8911,8 @@ class ReservationsTableCompanion extends UpdateCompanion<Reservation> {
   const ReservationsTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.customerName = const Value.absent(),
@@ -7817,6 +8932,8 @@ class ReservationsTableCompanion extends UpdateCompanion<Reservation> {
   ReservationsTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.customerName = const Value.absent(),
@@ -7836,6 +8953,8 @@ class ReservationsTableCompanion extends UpdateCompanion<Reservation> {
   static Insertable<Reservation> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<String>? customerName,
@@ -7855,6 +8974,8 @@ class ReservationsTableCompanion extends UpdateCompanion<Reservation> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (customerName != null) 'customer_name': customerName,
@@ -7877,6 +8998,8 @@ class ReservationsTableCompanion extends UpdateCompanion<Reservation> {
   ReservationsTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<String?>? customerName,
@@ -7896,6 +9019,8 @@ class ReservationsTableCompanion extends UpdateCompanion<Reservation> {
     return ReservationsTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       customerName: customerName ?? this.customerName,
@@ -7922,6 +9047,12 @@ class ReservationsTableCompanion extends UpdateCompanion<Reservation> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -7978,6 +9109,8 @@ class ReservationsTableCompanion extends UpdateCompanion<Reservation> {
     return (StringBuffer('ReservationsTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('customerName: $customerName, ')
@@ -8024,6 +9157,32 @@ class $OrdersTableTable extends OrdersTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -8372,6 +9531,8 @@ class $OrdersTableTable extends OrdersTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     tableInfoId,
@@ -8424,6 +9585,21 @@ class $OrdersTableTable extends OrdersTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -8662,6 +9838,14 @@ class $OrdersTableTable extends OrdersTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -8790,6 +9974,8 @@ class $OrdersTableTable extends OrdersTable
 class Order extends DataClass implements Insertable<Order> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final int? tableInfoId;
@@ -8822,6 +10008,8 @@ class Order extends DataClass implements Insertable<Order> {
   const Order({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     this.tableInfoId,
@@ -8860,6 +10048,10 @@ class Order extends DataClass implements Insertable<Order> {
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -8955,6 +10147,10 @@ class Order extends DataClass implements Insertable<Order> {
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       tableInfoId: tableInfoId == null && nullToAbsent
@@ -9049,6 +10245,8 @@ class Order extends DataClass implements Insertable<Order> {
     return Order(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       tableInfoId: serializer.fromJson<int?>(json['tableInfoId']),
@@ -9094,6 +10292,8 @@ class Order extends DataClass implements Insertable<Order> {
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'tableInfoId': serializer.toJson<int?>(tableInfoId),
@@ -9129,6 +10329,8 @@ class Order extends DataClass implements Insertable<Order> {
   Order copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     Value<int?> tableInfoId = const Value.absent(),
@@ -9161,6 +10363,8 @@ class Order extends DataClass implements Insertable<Order> {
   }) => Order(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     tableInfoId: tableInfoId.present ? tableInfoId.value : this.tableInfoId,
@@ -9215,6 +10419,10 @@ class Order extends DataClass implements Insertable<Order> {
     return Order(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       tableInfoId: data.tableInfoId.present
@@ -9290,6 +10498,8 @@ class Order extends DataClass implements Insertable<Order> {
     return (StringBuffer('Order(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('tableInfoId: $tableInfoId, ')
@@ -9327,6 +10537,8 @@ class Order extends DataClass implements Insertable<Order> {
   int get hashCode => Object.hashAll([
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     tableInfoId,
@@ -9363,6 +10575,8 @@ class Order extends DataClass implements Insertable<Order> {
       (other is Order &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.tableInfoId == this.tableInfoId &&
@@ -9397,6 +10611,8 @@ class Order extends DataClass implements Insertable<Order> {
 class OrdersTableCompanion extends UpdateCompanion<Order> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<int?> tableInfoId;
@@ -9429,6 +10645,8 @@ class OrdersTableCompanion extends UpdateCompanion<Order> {
   const OrdersTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.tableInfoId = const Value.absent(),
@@ -9462,6 +10680,8 @@ class OrdersTableCompanion extends UpdateCompanion<Order> {
   OrdersTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.tableInfoId = const Value.absent(),
@@ -9495,6 +10715,8 @@ class OrdersTableCompanion extends UpdateCompanion<Order> {
   static Insertable<Order> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<int>? tableInfoId,
@@ -9528,6 +10750,8 @@ class OrdersTableCompanion extends UpdateCompanion<Order> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (tableInfoId != null) 'table_info_id': tableInfoId,
@@ -9566,6 +10790,8 @@ class OrdersTableCompanion extends UpdateCompanion<Order> {
   OrdersTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<int?>? tableInfoId,
@@ -9599,6 +10825,8 @@ class OrdersTableCompanion extends UpdateCompanion<Order> {
     return OrdersTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       tableInfoId: tableInfoId ?? this.tableInfoId,
@@ -9639,6 +10867,12 @@ class OrdersTableCompanion extends UpdateCompanion<Order> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -9739,6 +10973,8 @@ class OrdersTableCompanion extends UpdateCompanion<Order> {
     return (StringBuffer('OrdersTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('tableInfoId: $tableInfoId, ')
@@ -9799,6 +11035,32 @@ class $OrderItemsTableTable extends OrderItemsTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -10008,6 +11270,8 @@ class $OrderItemsTableTable extends OrderItemsTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     orderId,
     itemId,
@@ -10048,6 +11312,21 @@ class $OrderItemsTableTable extends OrderItemsTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -10184,6 +11463,14 @@ class $OrderItemsTableTable extends OrderItemsTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -10264,6 +11551,8 @@ class $OrderItemsTableTable extends OrderItemsTable
 class OrderItem extends DataClass implements Insertable<OrderItem> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final int? orderId;
   final int? itemId;
@@ -10284,6 +11573,8 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
   const OrderItem({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     this.orderId,
     this.itemId,
@@ -10310,6 +11601,10 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     if (!nullToAbsent || orderId != null) {
@@ -10369,6 +11664,10 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       orderId: orderId == null && nullToAbsent
           ? const Value.absent()
@@ -10427,6 +11726,8 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
     return OrderItem(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       orderId: serializer.fromJson<int?>(json['orderId']),
       itemId: serializer.fromJson<int?>(json['itemId']),
@@ -10456,6 +11757,8 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'orderId': serializer.toJson<int?>(orderId),
       'itemId': serializer.toJson<int?>(itemId),
@@ -10479,6 +11782,8 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
   OrderItem copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     Value<int?> orderId = const Value.absent(),
     Value<int?> itemId = const Value.absent(),
@@ -10499,6 +11804,8 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
   }) => OrderItem(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     orderId: orderId.present ? orderId.value : this.orderId,
     itemId: itemId.present ? itemId.value : this.itemId,
@@ -10525,6 +11832,10 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
     return OrderItem(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       orderId: data.orderId.present ? data.orderId.value : this.orderId,
       itemId: data.itemId.present ? data.itemId.value : this.itemId,
@@ -10562,6 +11873,8 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
     return (StringBuffer('OrderItem(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('orderId: $orderId, ')
           ..write('itemId: $itemId, ')
@@ -10584,9 +11897,11 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     orderId,
     itemId,
@@ -10604,13 +11919,15 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
     preparationStartedAt,
     readyAt,
     servedAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is OrderItem &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.orderId == this.orderId &&
           other.itemId == this.itemId &&
@@ -10633,6 +11950,8 @@ class OrderItem extends DataClass implements Insertable<OrderItem> {
 class OrderItemsTableCompanion extends UpdateCompanion<OrderItem> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<int?> orderId;
   final Value<int?> itemId;
@@ -10653,6 +11972,8 @@ class OrderItemsTableCompanion extends UpdateCompanion<OrderItem> {
   const OrderItemsTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.orderId = const Value.absent(),
     this.itemId = const Value.absent(),
@@ -10674,6 +11995,8 @@ class OrderItemsTableCompanion extends UpdateCompanion<OrderItem> {
   OrderItemsTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.orderId = const Value.absent(),
     this.itemId = const Value.absent(),
@@ -10695,6 +12018,8 @@ class OrderItemsTableCompanion extends UpdateCompanion<OrderItem> {
   static Insertable<OrderItem> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<int>? orderId,
     Expression<int>? itemId,
@@ -10716,6 +12041,8 @@ class OrderItemsTableCompanion extends UpdateCompanion<OrderItem> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (orderId != null) 'order_id': orderId,
       if (itemId != null) 'item_id': itemId,
@@ -10741,6 +12068,8 @@ class OrderItemsTableCompanion extends UpdateCompanion<OrderItem> {
   OrderItemsTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<int?>? orderId,
     Value<int?>? itemId,
@@ -10762,6 +12091,8 @@ class OrderItemsTableCompanion extends UpdateCompanion<OrderItem> {
     return OrderItemsTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       orderId: orderId ?? this.orderId,
       itemId: itemId ?? this.itemId,
@@ -10790,6 +12121,12 @@ class OrderItemsTableCompanion extends UpdateCompanion<OrderItem> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -10852,6 +12189,8 @@ class OrderItemsTableCompanion extends UpdateCompanion<OrderItem> {
     return (StringBuffer('OrderItemsTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('orderId: $orderId, ')
           ..write('itemId: $itemId, ')
@@ -10902,6 +12241,32 @@ class $PaymentModesTableTable extends PaymentModesTable
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
@@ -10942,6 +12307,8 @@ class $PaymentModesTableTable extends PaymentModesTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     paymentMethodName,
     hashId,
@@ -10968,6 +12335,21 @@ class $PaymentModesTableTable extends PaymentModesTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -11007,6 +12389,14 @@ class $PaymentModesTableTable extends PaymentModesTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -11031,12 +12421,16 @@ class $PaymentModesTableTable extends PaymentModesTable
 class PaymentMode extends DataClass implements Insertable<PaymentMode> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String paymentMethodName;
   final String hashId;
   const PaymentMode({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.paymentMethodName,
     required this.hashId,
@@ -11049,6 +12443,10 @@ class PaymentMode extends DataClass implements Insertable<PaymentMode> {
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['payment_method_name'] = Variable<String>(paymentMethodName);
@@ -11064,6 +12462,10 @@ class PaymentMode extends DataClass implements Insertable<PaymentMode> {
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       paymentMethodName: Value(paymentMethodName),
       hashId: Value(hashId),
@@ -11078,6 +12480,8 @@ class PaymentMode extends DataClass implements Insertable<PaymentMode> {
     return PaymentMode(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       paymentMethodName: serializer.fromJson<String>(json['paymentMethodName']),
       hashId: serializer.fromJson<String>(json['hashId']),
@@ -11089,6 +12493,8 @@ class PaymentMode extends DataClass implements Insertable<PaymentMode> {
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'paymentMethodName': serializer.toJson<String>(paymentMethodName),
       'hashId': serializer.toJson<String>(hashId),
@@ -11098,12 +12504,16 @@ class PaymentMode extends DataClass implements Insertable<PaymentMode> {
   PaymentMode copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? paymentMethodName,
     String? hashId,
   }) => PaymentMode(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     paymentMethodName: paymentMethodName ?? this.paymentMethodName,
     hashId: hashId ?? this.hashId,
@@ -11112,6 +12522,10 @@ class PaymentMode extends DataClass implements Insertable<PaymentMode> {
     return PaymentMode(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       paymentMethodName: data.paymentMethodName.present
           ? data.paymentMethodName.value
@@ -11125,6 +12539,8 @@ class PaymentMode extends DataClass implements Insertable<PaymentMode> {
     return (StringBuffer('PaymentMode(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('paymentMethodName: $paymentMethodName, ')
           ..write('hashId: $hashId')
@@ -11133,14 +12549,23 @@ class PaymentMode extends DataClass implements Insertable<PaymentMode> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(createdBy, updatedBy, id, paymentMethodName, hashId);
+  int get hashCode => Object.hash(
+    createdBy,
+    updatedBy,
+    isDirty,
+    lastSyncedAt,
+    id,
+    paymentMethodName,
+    hashId,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is PaymentMode &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.paymentMethodName == this.paymentMethodName &&
           other.hashId == this.hashId);
@@ -11149,12 +12574,16 @@ class PaymentMode extends DataClass implements Insertable<PaymentMode> {
 class PaymentModesTableCompanion extends UpdateCompanion<PaymentMode> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> paymentMethodName;
   final Value<String> hashId;
   const PaymentModesTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.paymentMethodName = const Value.absent(),
     this.hashId = const Value.absent(),
@@ -11162,6 +12591,8 @@ class PaymentModesTableCompanion extends UpdateCompanion<PaymentMode> {
   PaymentModesTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     required String paymentMethodName,
     this.hashId = const Value.absent(),
@@ -11169,6 +12600,8 @@ class PaymentModesTableCompanion extends UpdateCompanion<PaymentMode> {
   static Insertable<PaymentMode> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? paymentMethodName,
     Expression<String>? hashId,
@@ -11176,6 +12609,8 @@ class PaymentModesTableCompanion extends UpdateCompanion<PaymentMode> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (paymentMethodName != null) 'payment_method_name': paymentMethodName,
       if (hashId != null) 'hash_id': hashId,
@@ -11185,6 +12620,8 @@ class PaymentModesTableCompanion extends UpdateCompanion<PaymentMode> {
   PaymentModesTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? paymentMethodName,
     Value<String>? hashId,
@@ -11192,6 +12629,8 @@ class PaymentModesTableCompanion extends UpdateCompanion<PaymentMode> {
     return PaymentModesTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       paymentMethodName: paymentMethodName ?? this.paymentMethodName,
       hashId: hashId ?? this.hashId,
@@ -11206,6 +12645,12 @@ class PaymentModesTableCompanion extends UpdateCompanion<PaymentMode> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -11224,6 +12669,8 @@ class PaymentModesTableCompanion extends UpdateCompanion<PaymentMode> {
     return (StringBuffer('PaymentModesTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('paymentMethodName: $paymentMethodName, ')
           ..write('hashId: $hashId')
@@ -11258,6 +12705,32 @@ class $InvoicesTableTable extends InvoicesTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -11543,6 +13016,8 @@ class $InvoicesTableTable extends InvoicesTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     orderId,
     hashId,
@@ -11589,6 +13064,21 @@ class $InvoicesTableTable extends InvoicesTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -11788,6 +13278,14 @@ class $InvoicesTableTable extends InvoicesTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -11892,6 +13390,8 @@ class $InvoicesTableTable extends InvoicesTable
 class Invoice extends DataClass implements Insertable<Invoice> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final int? orderId;
   final String hashId;
@@ -11918,6 +13418,8 @@ class Invoice extends DataClass implements Insertable<Invoice> {
   const Invoice({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     this.orderId,
     required this.hashId,
@@ -11950,6 +13452,10 @@ class Invoice extends DataClass implements Insertable<Invoice> {
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     if (!nullToAbsent || orderId != null) {
@@ -12011,6 +13517,10 @@ class Invoice extends DataClass implements Insertable<Invoice> {
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       orderId: orderId == null && nullToAbsent
           ? const Value.absent()
@@ -12071,6 +13581,8 @@ class Invoice extends DataClass implements Insertable<Invoice> {
     return Invoice(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       orderId: serializer.fromJson<int?>(json['orderId']),
       hashId: serializer.fromJson<String>(json['hashId']),
@@ -12106,6 +13618,8 @@ class Invoice extends DataClass implements Insertable<Invoice> {
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'orderId': serializer.toJson<int?>(orderId),
       'hashId': serializer.toJson<String>(hashId),
@@ -12135,6 +13649,8 @@ class Invoice extends DataClass implements Insertable<Invoice> {
   Invoice copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     Value<int?> orderId = const Value.absent(),
     String? hashId,
@@ -12161,6 +13677,8 @@ class Invoice extends DataClass implements Insertable<Invoice> {
   }) => Invoice(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     orderId: orderId.present ? orderId.value : this.orderId,
     hashId: hashId ?? this.hashId,
@@ -12195,6 +13713,10 @@ class Invoice extends DataClass implements Insertable<Invoice> {
     return Invoice(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       orderId: data.orderId.present ? data.orderId.value : this.orderId,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
@@ -12258,6 +13780,8 @@ class Invoice extends DataClass implements Insertable<Invoice> {
     return (StringBuffer('Invoice(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('orderId: $orderId, ')
           ..write('hashId: $hashId, ')
@@ -12289,6 +13813,8 @@ class Invoice extends DataClass implements Insertable<Invoice> {
   int get hashCode => Object.hashAll([
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     orderId,
     hashId,
@@ -12319,6 +13845,8 @@ class Invoice extends DataClass implements Insertable<Invoice> {
       (other is Invoice &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.orderId == this.orderId &&
           other.hashId == this.hashId &&
@@ -12347,6 +13875,8 @@ class Invoice extends DataClass implements Insertable<Invoice> {
 class InvoicesTableCompanion extends UpdateCompanion<Invoice> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<int?> orderId;
   final Value<String> hashId;
@@ -12373,6 +13903,8 @@ class InvoicesTableCompanion extends UpdateCompanion<Invoice> {
   const InvoicesTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.orderId = const Value.absent(),
     this.hashId = const Value.absent(),
@@ -12400,6 +13932,8 @@ class InvoicesTableCompanion extends UpdateCompanion<Invoice> {
   InvoicesTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.orderId = const Value.absent(),
     this.hashId = const Value.absent(),
@@ -12427,6 +13961,8 @@ class InvoicesTableCompanion extends UpdateCompanion<Invoice> {
   static Insertable<Invoice> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<int>? orderId,
     Expression<String>? hashId,
@@ -12454,6 +13990,8 @@ class InvoicesTableCompanion extends UpdateCompanion<Invoice> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (orderId != null) 'order_id': orderId,
       if (hashId != null) 'hash_id': hashId,
@@ -12484,6 +14022,8 @@ class InvoicesTableCompanion extends UpdateCompanion<Invoice> {
   InvoicesTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<int?>? orderId,
     Value<String>? hashId,
@@ -12511,6 +14051,8 @@ class InvoicesTableCompanion extends UpdateCompanion<Invoice> {
     return InvoicesTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       orderId: orderId ?? this.orderId,
       hashId: hashId ?? this.hashId,
@@ -12545,6 +14087,12 @@ class InvoicesTableCompanion extends UpdateCompanion<Invoice> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -12625,6 +14173,8 @@ class InvoicesTableCompanion extends UpdateCompanion<Invoice> {
     return (StringBuffer('InvoicesTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('orderId: $orderId, ')
           ..write('hashId: $hashId, ')
@@ -12679,6 +14229,32 @@ class $InvoiceItemsTableTable extends InvoiceItemsTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -12820,6 +14396,8 @@ class $InvoiceItemsTableTable extends InvoiceItemsTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     invoiceId,
     orderItemId,
@@ -12855,6 +14433,21 @@ class $InvoiceItemsTableTable extends InvoiceItemsTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -12958,6 +14551,14 @@ class $InvoiceItemsTableTable extends InvoiceItemsTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -13018,6 +14619,8 @@ class $InvoiceItemsTableTable extends InvoiceItemsTable
 class InvoiceItem extends DataClass implements Insertable<InvoiceItem> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final int? invoiceId;
   final int? orderItemId;
@@ -13033,6 +14636,8 @@ class InvoiceItem extends DataClass implements Insertable<InvoiceItem> {
   const InvoiceItem({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     this.invoiceId,
     this.orderItemId,
@@ -13054,6 +14659,10 @@ class InvoiceItem extends DataClass implements Insertable<InvoiceItem> {
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     if (!nullToAbsent || invoiceId != null) {
@@ -13100,6 +14709,10 @@ class InvoiceItem extends DataClass implements Insertable<InvoiceItem> {
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       invoiceId: invoiceId == null && nullToAbsent
           ? const Value.absent()
@@ -13145,6 +14758,8 @@ class InvoiceItem extends DataClass implements Insertable<InvoiceItem> {
     return InvoiceItem(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       invoiceId: serializer.fromJson<int?>(json['invoiceId']),
       orderItemId: serializer.fromJson<int?>(json['orderItemId']),
@@ -13165,6 +14780,8 @@ class InvoiceItem extends DataClass implements Insertable<InvoiceItem> {
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'invoiceId': serializer.toJson<int?>(invoiceId),
       'orderItemId': serializer.toJson<int?>(orderItemId),
@@ -13183,6 +14800,8 @@ class InvoiceItem extends DataClass implements Insertable<InvoiceItem> {
   InvoiceItem copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     Value<int?> invoiceId = const Value.absent(),
     Value<int?> orderItemId = const Value.absent(),
@@ -13198,6 +14817,8 @@ class InvoiceItem extends DataClass implements Insertable<InvoiceItem> {
   }) => InvoiceItem(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     invoiceId: invoiceId.present ? invoiceId.value : this.invoiceId,
     orderItemId: orderItemId.present ? orderItemId.value : this.orderItemId,
@@ -13219,6 +14840,10 @@ class InvoiceItem extends DataClass implements Insertable<InvoiceItem> {
     return InvoiceItem(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       invoiceId: data.invoiceId.present ? data.invoiceId.value : this.invoiceId,
       orderItemId: data.orderItemId.present
@@ -13251,6 +14876,8 @@ class InvoiceItem extends DataClass implements Insertable<InvoiceItem> {
     return (StringBuffer('InvoiceItem(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('invoiceId: $invoiceId, ')
           ..write('orderItemId: $orderItemId, ')
@@ -13271,6 +14898,8 @@ class InvoiceItem extends DataClass implements Insertable<InvoiceItem> {
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     invoiceId,
     orderItemId,
@@ -13290,6 +14919,8 @@ class InvoiceItem extends DataClass implements Insertable<InvoiceItem> {
       (other is InvoiceItem &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.invoiceId == this.invoiceId &&
           other.orderItemId == this.orderItemId &&
@@ -13307,6 +14938,8 @@ class InvoiceItem extends DataClass implements Insertable<InvoiceItem> {
 class InvoiceItemsTableCompanion extends UpdateCompanion<InvoiceItem> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<int?> invoiceId;
   final Value<int?> orderItemId;
@@ -13322,6 +14955,8 @@ class InvoiceItemsTableCompanion extends UpdateCompanion<InvoiceItem> {
   const InvoiceItemsTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.invoiceId = const Value.absent(),
     this.orderItemId = const Value.absent(),
@@ -13338,6 +14973,8 @@ class InvoiceItemsTableCompanion extends UpdateCompanion<InvoiceItem> {
   InvoiceItemsTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.invoiceId = const Value.absent(),
     this.orderItemId = const Value.absent(),
@@ -13354,6 +14991,8 @@ class InvoiceItemsTableCompanion extends UpdateCompanion<InvoiceItem> {
   static Insertable<InvoiceItem> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<int>? invoiceId,
     Expression<int>? orderItemId,
@@ -13370,6 +15009,8 @@ class InvoiceItemsTableCompanion extends UpdateCompanion<InvoiceItem> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (invoiceId != null) 'invoice_id': invoiceId,
       if (orderItemId != null) 'order_item_id': orderItemId,
@@ -13388,6 +15029,8 @@ class InvoiceItemsTableCompanion extends UpdateCompanion<InvoiceItem> {
   InvoiceItemsTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<int?>? invoiceId,
     Value<int?>? orderItemId,
@@ -13404,6 +15047,8 @@ class InvoiceItemsTableCompanion extends UpdateCompanion<InvoiceItem> {
     return InvoiceItemsTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       invoiceId: invoiceId ?? this.invoiceId,
       orderItemId: orderItemId ?? this.orderItemId,
@@ -13427,6 +15072,12 @@ class InvoiceItemsTableCompanion extends UpdateCompanion<InvoiceItem> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -13472,6 +15123,8 @@ class InvoiceItemsTableCompanion extends UpdateCompanion<InvoiceItem> {
     return (StringBuffer('InvoiceItemsTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('invoiceId: $invoiceId, ')
           ..write('orderItemId: $orderItemId, ')
@@ -13515,6 +15168,32 @@ class $PaymentTransactionsTableTable extends PaymentTransactionsTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -13616,6 +15295,8 @@ class $PaymentTransactionsTableTable extends PaymentTransactionsTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     invoiceId,
     paymentModeId,
@@ -13647,6 +15328,21 @@ class $PaymentTransactionsTableTable extends PaymentTransactionsTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -13726,6 +15422,14 @@ class $PaymentTransactionsTableTable extends PaymentTransactionsTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -13771,6 +15475,8 @@ class PaymentTransaction extends DataClass
     implements Insertable<PaymentTransaction> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final int? invoiceId;
   final int? paymentModeId;
@@ -13782,6 +15488,8 @@ class PaymentTransaction extends DataClass
   const PaymentTransaction({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     this.invoiceId,
     this.paymentModeId,
@@ -13799,6 +15507,10 @@ class PaymentTransaction extends DataClass
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     if (!nullToAbsent || invoiceId != null) {
@@ -13833,6 +15545,10 @@ class PaymentTransaction extends DataClass
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       invoiceId: invoiceId == null && nullToAbsent
           ? const Value.absent()
@@ -13866,6 +15582,8 @@ class PaymentTransaction extends DataClass
     return PaymentTransaction(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       invoiceId: serializer.fromJson<int?>(json['invoiceId']),
       paymentModeId: serializer.fromJson<int?>(json['paymentModeId']),
@@ -13886,6 +15604,8 @@ class PaymentTransaction extends DataClass
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'invoiceId': serializer.toJson<int?>(invoiceId),
       'paymentModeId': serializer.toJson<int?>(paymentModeId),
@@ -13900,6 +15620,8 @@ class PaymentTransaction extends DataClass
   PaymentTransaction copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     Value<int?> invoiceId = const Value.absent(),
     Value<int?> paymentModeId = const Value.absent(),
@@ -13911,6 +15633,8 @@ class PaymentTransaction extends DataClass
   }) => PaymentTransaction(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     invoiceId: invoiceId.present ? invoiceId.value : this.invoiceId,
     paymentModeId: paymentModeId.present
@@ -13932,6 +15656,10 @@ class PaymentTransaction extends DataClass
     return PaymentTransaction(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       invoiceId: data.invoiceId.present ? data.invoiceId.value : this.invoiceId,
       paymentModeId: data.paymentModeId.present
@@ -13958,6 +15686,8 @@ class PaymentTransaction extends DataClass
     return (StringBuffer('PaymentTransaction(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('invoiceId: $invoiceId, ')
           ..write('paymentModeId: $paymentModeId, ')
@@ -13974,6 +15704,8 @@ class PaymentTransaction extends DataClass
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     invoiceId,
     paymentModeId,
@@ -13989,6 +15721,8 @@ class PaymentTransaction extends DataClass
       (other is PaymentTransaction &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.invoiceId == this.invoiceId &&
           other.paymentModeId == this.paymentModeId &&
@@ -14003,6 +15737,8 @@ class PaymentTransactionsTableCompanion
     extends UpdateCompanion<PaymentTransaction> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<int?> invoiceId;
   final Value<int?> paymentModeId;
@@ -14014,6 +15750,8 @@ class PaymentTransactionsTableCompanion
   const PaymentTransactionsTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.invoiceId = const Value.absent(),
     this.paymentModeId = const Value.absent(),
@@ -14026,6 +15764,8 @@ class PaymentTransactionsTableCompanion
   PaymentTransactionsTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.invoiceId = const Value.absent(),
     this.paymentModeId = const Value.absent(),
@@ -14038,6 +15778,8 @@ class PaymentTransactionsTableCompanion
   static Insertable<PaymentTransaction> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<int>? invoiceId,
     Expression<int>? paymentModeId,
@@ -14050,6 +15792,8 @@ class PaymentTransactionsTableCompanion
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (invoiceId != null) 'invoice_id': invoiceId,
       if (paymentModeId != null) 'payment_mode_id': paymentModeId,
@@ -14065,6 +15809,8 @@ class PaymentTransactionsTableCompanion
   PaymentTransactionsTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<int?>? invoiceId,
     Value<int?>? paymentModeId,
@@ -14077,6 +15823,8 @@ class PaymentTransactionsTableCompanion
     return PaymentTransactionsTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       invoiceId: invoiceId ?? this.invoiceId,
       paymentModeId: paymentModeId ?? this.paymentModeId,
@@ -14096,6 +15844,12 @@ class PaymentTransactionsTableCompanion
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -14131,6 +15885,8 @@ class PaymentTransactionsTableCompanion
     return (StringBuffer('PaymentTransactionsTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('invoiceId: $invoiceId, ')
           ..write('paymentModeId: $paymentModeId, ')
@@ -14170,6 +15926,32 @@ class $RecipesTableTable extends RecipesTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _recipeIdMeta = const VerificationMeta(
@@ -14378,6 +16160,8 @@ class $RecipesTableTable extends RecipesTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     recipeId,
     id,
     recipeOriginalName,
@@ -14419,6 +16203,21 @@ class $RecipesTableTable extends RecipesTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('recipe_id')) {
@@ -14585,6 +16384,14 @@ class $RecipesTableTable extends RecipesTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       recipeId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}recipe_id'],
@@ -14669,6 +16476,8 @@ class $RecipesTableTable extends RecipesTable
 class Recipe extends DataClass implements Insertable<Recipe> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int recipeId;
   final int? id;
   final String? recipeOriginalName;
@@ -14690,6 +16499,8 @@ class Recipe extends DataClass implements Insertable<Recipe> {
   const Recipe({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.recipeId,
     this.id,
     this.recipeOriginalName,
@@ -14717,6 +16528,10 @@ class Recipe extends DataClass implements Insertable<Recipe> {
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['recipe_id'] = Variable<int>(recipeId);
     if (!nullToAbsent || id != null) {
@@ -14795,6 +16610,10 @@ class Recipe extends DataClass implements Insertable<Recipe> {
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       recipeId: Value(recipeId),
       id: id == null && nullToAbsent ? const Value.absent() : Value(id),
       recipeOriginalName: recipeOriginalName == null && nullToAbsent
@@ -14862,6 +16681,8 @@ class Recipe extends DataClass implements Insertable<Recipe> {
     return Recipe(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       recipeId: serializer.fromJson<int>(json['recipeId']),
       id: serializer.fromJson<int?>(json['id']),
       recipeOriginalName: serializer.fromJson<String?>(
@@ -14910,6 +16731,8 @@ class Recipe extends DataClass implements Insertable<Recipe> {
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'recipeId': serializer.toJson<int>(recipeId),
       'id': serializer.toJson<int?>(id),
       'recipeOriginalName': serializer.toJson<String?>(recipeOriginalName),
@@ -14948,6 +16771,8 @@ class Recipe extends DataClass implements Insertable<Recipe> {
   Recipe copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? recipeId,
     Value<int?> id = const Value.absent(),
     Value<String?> recipeOriginalName = const Value.absent(),
@@ -14969,6 +16794,8 @@ class Recipe extends DataClass implements Insertable<Recipe> {
   }) => Recipe(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     recipeId: recipeId ?? this.recipeId,
     id: id.present ? id.value : this.id,
     recipeOriginalName: recipeOriginalName.present
@@ -15018,6 +16845,10 @@ class Recipe extends DataClass implements Insertable<Recipe> {
     return Recipe(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       recipeId: data.recipeId.present ? data.recipeId.value : this.recipeId,
       id: data.id.present ? data.id.value : this.id,
       recipeOriginalName: data.recipeOriginalName.present
@@ -15077,6 +16908,8 @@ class Recipe extends DataClass implements Insertable<Recipe> {
     return (StringBuffer('Recipe(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('recipeId: $recipeId, ')
           ..write('id: $id, ')
           ..write('recipeOriginalName: $recipeOriginalName, ')
@@ -15104,9 +16937,11 @@ class Recipe extends DataClass implements Insertable<Recipe> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     recipeId,
     id,
     recipeOriginalName,
@@ -15125,13 +16960,15 @@ class Recipe extends DataClass implements Insertable<Recipe> {
     recipeTranslatedInstructions,
     recipeReferenceUrl,
     isBookmark,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Recipe &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.recipeId == this.recipeId &&
           other.id == this.id &&
           other.recipeOriginalName == this.recipeOriginalName &&
@@ -15159,6 +16996,8 @@ class Recipe extends DataClass implements Insertable<Recipe> {
 class RecipesTableCompanion extends UpdateCompanion<Recipe> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> recipeId;
   final Value<int?> id;
   final Value<String?> recipeOriginalName;
@@ -15180,6 +17019,8 @@ class RecipesTableCompanion extends UpdateCompanion<Recipe> {
   const RecipesTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.recipeId = const Value.absent(),
     this.id = const Value.absent(),
     this.recipeOriginalName = const Value.absent(),
@@ -15202,6 +17043,8 @@ class RecipesTableCompanion extends UpdateCompanion<Recipe> {
   RecipesTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.recipeId = const Value.absent(),
     this.id = const Value.absent(),
     this.recipeOriginalName = const Value.absent(),
@@ -15224,6 +17067,8 @@ class RecipesTableCompanion extends UpdateCompanion<Recipe> {
   static Insertable<Recipe> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? recipeId,
     Expression<int>? id,
     Expression<String>? recipeOriginalName,
@@ -15246,6 +17091,8 @@ class RecipesTableCompanion extends UpdateCompanion<Recipe> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (recipeId != null) 'recipe_id': recipeId,
       if (id != null) 'id': id,
       if (recipeOriginalName != null)
@@ -15281,6 +17128,8 @@ class RecipesTableCompanion extends UpdateCompanion<Recipe> {
   RecipesTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? recipeId,
     Value<int?>? id,
     Value<String?>? recipeOriginalName,
@@ -15303,6 +17152,8 @@ class RecipesTableCompanion extends UpdateCompanion<Recipe> {
     return RecipesTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       recipeId: recipeId ?? this.recipeId,
       id: id ?? this.id,
       recipeOriginalName: recipeOriginalName ?? this.recipeOriginalName,
@@ -15340,6 +17191,12 @@ class RecipesTableCompanion extends UpdateCompanion<Recipe> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (recipeId.present) {
       map['recipe_id'] = Variable<int>(recipeId.value);
@@ -15421,6 +17278,8 @@ class RecipesTableCompanion extends UpdateCompanion<Recipe> {
     return (StringBuffer('RecipesTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('recipeId: $recipeId, ')
           ..write('id: $id, ')
           ..write('recipeOriginalName: $recipeOriginalName, ')
@@ -15474,6 +17333,32 @@ class $EmployeesTableTable extends EmployeesTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -15710,6 +17595,8 @@ class $EmployeesTableTable extends EmployeesTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -15754,6 +17641,21 @@ class $EmployeesTableTable extends EmployeesTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -15932,6 +17834,14 @@ class $EmployeesTableTable extends EmployeesTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -16028,6 +17938,8 @@ class $EmployeesTableTable extends EmployeesTable
 class Employee extends DataClass implements Insertable<Employee> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final String? name;
@@ -16052,6 +17964,8 @@ class Employee extends DataClass implements Insertable<Employee> {
   const Employee({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     this.name,
@@ -16082,6 +17996,10 @@ class Employee extends DataClass implements Insertable<Employee> {
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -16153,6 +18071,10 @@ class Employee extends DataClass implements Insertable<Employee> {
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       name: name == null && nullToAbsent ? const Value.absent() : Value(name),
@@ -16221,6 +18143,8 @@ class Employee extends DataClass implements Insertable<Employee> {
     return Employee(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       name: serializer.fromJson<String?>(json['name']),
@@ -16250,6 +18174,8 @@ class Employee extends DataClass implements Insertable<Employee> {
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'name': serializer.toJson<String?>(name),
@@ -16277,6 +18203,8 @@ class Employee extends DataClass implements Insertable<Employee> {
   Employee copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     Value<String?> name = const Value.absent(),
@@ -16301,6 +18229,8 @@ class Employee extends DataClass implements Insertable<Employee> {
   }) => Employee(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     name: name.present ? name.value : this.name,
@@ -16335,6 +18265,10 @@ class Employee extends DataClass implements Insertable<Employee> {
     return Employee(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       name: data.name.present ? data.name.value : this.name,
@@ -16388,6 +18322,8 @@ class Employee extends DataClass implements Insertable<Employee> {
     return (StringBuffer('Employee(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -16417,6 +18353,8 @@ class Employee extends DataClass implements Insertable<Employee> {
   int get hashCode => Object.hashAll([
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -16445,6 +18383,8 @@ class Employee extends DataClass implements Insertable<Employee> {
       (other is Employee &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.name == this.name &&
@@ -16471,6 +18411,8 @@ class Employee extends DataClass implements Insertable<Employee> {
 class EmployeesTableCompanion extends UpdateCompanion<Employee> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<String?> name;
@@ -16495,6 +18437,8 @@ class EmployeesTableCompanion extends UpdateCompanion<Employee> {
   const EmployeesTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.name = const Value.absent(),
@@ -16520,6 +18464,8 @@ class EmployeesTableCompanion extends UpdateCompanion<Employee> {
   EmployeesTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.name = const Value.absent(),
@@ -16545,6 +18491,8 @@ class EmployeesTableCompanion extends UpdateCompanion<Employee> {
   static Insertable<Employee> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<String>? name,
@@ -16570,6 +18518,8 @@ class EmployeesTableCompanion extends UpdateCompanion<Employee> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (name != null) 'name': name,
@@ -16597,6 +18547,8 @@ class EmployeesTableCompanion extends UpdateCompanion<Employee> {
   EmployeesTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<String?>? name,
@@ -16622,6 +18574,8 @@ class EmployeesTableCompanion extends UpdateCompanion<Employee> {
     return EmployeesTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       name: name ?? this.name,
@@ -16654,6 +18608,12 @@ class EmployeesTableCompanion extends UpdateCompanion<Employee> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -16726,6 +18686,8 @@ class EmployeesTableCompanion extends UpdateCompanion<Employee> {
     return (StringBuffer('EmployeesTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -16778,6 +18740,32 @@ class $AttendanceTableTable extends AttendanceTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -16924,6 +18912,8 @@ class $AttendanceTableTable extends AttendanceTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     employeeId,
     employeeName,
@@ -16959,6 +18949,21 @@ class $AttendanceTableTable extends AttendanceTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -17068,6 +19073,14 @@ class $AttendanceTableTable extends AttendanceTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -17129,6 +19142,8 @@ class AttendanceRecord extends DataClass
     implements Insertable<AttendanceRecord> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final int? employeeId;
   final String? employeeName;
@@ -17144,6 +19159,8 @@ class AttendanceRecord extends DataClass
   const AttendanceRecord({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     this.employeeId,
     this.employeeName,
@@ -17165,6 +19182,10 @@ class AttendanceRecord extends DataClass
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     if (!nullToAbsent || employeeId != null) {
@@ -17213,6 +19234,10 @@ class AttendanceRecord extends DataClass
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       employeeId: employeeId == null && nullToAbsent
           ? const Value.absent()
@@ -17258,6 +19283,8 @@ class AttendanceRecord extends DataClass
     return AttendanceRecord(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       employeeId: serializer.fromJson<int?>(json['employeeId']),
       employeeName: serializer.fromJson<String?>(json['employeeName']),
@@ -17282,6 +19309,8 @@ class AttendanceRecord extends DataClass
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'employeeId': serializer.toJson<int?>(employeeId),
       'employeeName': serializer.toJson<String?>(employeeName),
@@ -17302,6 +19331,8 @@ class AttendanceRecord extends DataClass
   AttendanceRecord copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     Value<int?> employeeId = const Value.absent(),
     Value<String?> employeeName = const Value.absent(),
@@ -17317,6 +19348,8 @@ class AttendanceRecord extends DataClass
   }) => AttendanceRecord(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     employeeId: employeeId.present ? employeeId.value : this.employeeId,
     employeeName: employeeName.present ? employeeName.value : this.employeeName,
@@ -17344,6 +19377,10 @@ class AttendanceRecord extends DataClass
     return AttendanceRecord(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       employeeId: data.employeeId.present
           ? data.employeeId.value
@@ -17380,6 +19417,8 @@ class AttendanceRecord extends DataClass
     return (StringBuffer('AttendanceRecord(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('employeeId: $employeeId, ')
           ..write('employeeName: $employeeName, ')
@@ -17400,6 +19439,8 @@ class AttendanceRecord extends DataClass
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     employeeId,
     employeeName,
@@ -17419,6 +19460,8 @@ class AttendanceRecord extends DataClass
       (other is AttendanceRecord &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.employeeId == this.employeeId &&
           other.employeeName == this.employeeName &&
@@ -17436,6 +19479,8 @@ class AttendanceRecord extends DataClass
 class AttendanceTableCompanion extends UpdateCompanion<AttendanceRecord> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<int?> employeeId;
   final Value<String?> employeeName;
@@ -17451,6 +19496,8 @@ class AttendanceTableCompanion extends UpdateCompanion<AttendanceRecord> {
   const AttendanceTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.employeeId = const Value.absent(),
     this.employeeName = const Value.absent(),
@@ -17467,6 +19514,8 @@ class AttendanceTableCompanion extends UpdateCompanion<AttendanceRecord> {
   AttendanceTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.employeeId = const Value.absent(),
     this.employeeName = const Value.absent(),
@@ -17483,6 +19532,8 @@ class AttendanceTableCompanion extends UpdateCompanion<AttendanceRecord> {
   static Insertable<AttendanceRecord> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<int>? employeeId,
     Expression<String>? employeeName,
@@ -17499,6 +19550,8 @@ class AttendanceTableCompanion extends UpdateCompanion<AttendanceRecord> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (employeeId != null) 'employee_id': employeeId,
       if (employeeName != null) 'employee_name': employeeName,
@@ -17519,6 +19572,8 @@ class AttendanceTableCompanion extends UpdateCompanion<AttendanceRecord> {
   AttendanceTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<int?>? employeeId,
     Value<String?>? employeeName,
@@ -17535,6 +19590,8 @@ class AttendanceTableCompanion extends UpdateCompanion<AttendanceRecord> {
     return AttendanceTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       employeeId: employeeId ?? this.employeeId,
       employeeName: employeeName ?? this.employeeName,
@@ -17559,6 +19616,12 @@ class AttendanceTableCompanion extends UpdateCompanion<AttendanceRecord> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -17608,6 +19671,8 @@ class AttendanceTableCompanion extends UpdateCompanion<AttendanceRecord> {
     return (StringBuffer('AttendanceTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('employeeId: $employeeId, ')
           ..write('employeeName: $employeeName, ')
@@ -17651,6 +19716,32 @@ class $LeavesTableTable extends LeavesTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -17784,6 +19875,8 @@ class $LeavesTableTable extends LeavesTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     employeeId,
     employeeName,
@@ -17818,6 +19911,21 @@ class $LeavesTableTable extends LeavesTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -17915,6 +20023,14 @@ class $LeavesTableTable extends LeavesTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -17971,6 +20087,8 @@ class $LeavesTableTable extends LeavesTable
 class LeaveRecord extends DataClass implements Insertable<LeaveRecord> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final int? employeeId;
   final String? employeeName;
@@ -17985,6 +20103,8 @@ class LeaveRecord extends DataClass implements Insertable<LeaveRecord> {
   const LeaveRecord({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     this.employeeId,
     this.employeeName,
@@ -18005,6 +20125,10 @@ class LeaveRecord extends DataClass implements Insertable<LeaveRecord> {
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     if (!nullToAbsent || employeeId != null) {
@@ -18048,6 +20172,10 @@ class LeaveRecord extends DataClass implements Insertable<LeaveRecord> {
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       employeeId: employeeId == null && nullToAbsent
           ? const Value.absent()
@@ -18090,6 +20218,8 @@ class LeaveRecord extends DataClass implements Insertable<LeaveRecord> {
     return LeaveRecord(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       employeeId: serializer.fromJson<int?>(json['employeeId']),
       employeeName: serializer.fromJson<String?>(json['employeeName']),
@@ -18109,6 +20239,8 @@ class LeaveRecord extends DataClass implements Insertable<LeaveRecord> {
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'employeeId': serializer.toJson<int?>(employeeId),
       'employeeName': serializer.toJson<String?>(employeeName),
@@ -18126,6 +20258,8 @@ class LeaveRecord extends DataClass implements Insertable<LeaveRecord> {
   LeaveRecord copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     Value<int?> employeeId = const Value.absent(),
     Value<String?> employeeName = const Value.absent(),
@@ -18140,6 +20274,8 @@ class LeaveRecord extends DataClass implements Insertable<LeaveRecord> {
   }) => LeaveRecord(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     employeeId: employeeId.present ? employeeId.value : this.employeeId,
     employeeName: employeeName.present ? employeeName.value : this.employeeName,
@@ -18162,6 +20298,10 @@ class LeaveRecord extends DataClass implements Insertable<LeaveRecord> {
     return LeaveRecord(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       employeeId: data.employeeId.present
           ? data.employeeId.value
@@ -18193,6 +20333,8 @@ class LeaveRecord extends DataClass implements Insertable<LeaveRecord> {
     return (StringBuffer('LeaveRecord(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('employeeId: $employeeId, ')
           ..write('employeeName: $employeeName, ')
@@ -18212,6 +20354,8 @@ class LeaveRecord extends DataClass implements Insertable<LeaveRecord> {
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     employeeId,
     employeeName,
@@ -18230,6 +20374,8 @@ class LeaveRecord extends DataClass implements Insertable<LeaveRecord> {
       (other is LeaveRecord &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.employeeId == this.employeeId &&
           other.employeeName == this.employeeName &&
@@ -18246,6 +20392,8 @@ class LeaveRecord extends DataClass implements Insertable<LeaveRecord> {
 class LeavesTableCompanion extends UpdateCompanion<LeaveRecord> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<int?> employeeId;
   final Value<String?> employeeName;
@@ -18260,6 +20408,8 @@ class LeavesTableCompanion extends UpdateCompanion<LeaveRecord> {
   const LeavesTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.employeeId = const Value.absent(),
     this.employeeName = const Value.absent(),
@@ -18275,6 +20425,8 @@ class LeavesTableCompanion extends UpdateCompanion<LeaveRecord> {
   LeavesTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.employeeId = const Value.absent(),
     this.employeeName = const Value.absent(),
@@ -18290,6 +20442,8 @@ class LeavesTableCompanion extends UpdateCompanion<LeaveRecord> {
   static Insertable<LeaveRecord> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<int>? employeeId,
     Expression<String>? employeeName,
@@ -18305,6 +20459,8 @@ class LeavesTableCompanion extends UpdateCompanion<LeaveRecord> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (employeeId != null) 'employee_id': employeeId,
       if (employeeName != null) 'employee_name': employeeName,
@@ -18322,6 +20478,8 @@ class LeavesTableCompanion extends UpdateCompanion<LeaveRecord> {
   LeavesTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<int?>? employeeId,
     Value<String?>? employeeName,
@@ -18337,6 +20495,8 @@ class LeavesTableCompanion extends UpdateCompanion<LeaveRecord> {
     return LeavesTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       employeeId: employeeId ?? this.employeeId,
       employeeName: employeeName ?? this.employeeName,
@@ -18359,6 +20519,12 @@ class LeavesTableCompanion extends UpdateCompanion<LeaveRecord> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -18401,6 +20567,8 @@ class LeavesTableCompanion extends UpdateCompanion<LeaveRecord> {
     return (StringBuffer('LeavesTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('employeeId: $employeeId, ')
           ..write('employeeName: $employeeName, ')
@@ -20205,6 +22373,32 @@ class $TaxesTableTable extends TaxesTable
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
@@ -20268,6 +22462,8 @@ class $TaxesTableTable extends TaxesTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -20296,6 +22492,21 @@ class $TaxesTableTable extends TaxesTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -20352,6 +22563,14 @@ class $TaxesTableTable extends TaxesTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -20384,6 +22603,8 @@ class $TaxesTableTable extends TaxesTable
 class TaxTableData extends DataClass implements Insertable<TaxTableData> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final String name;
@@ -20392,6 +22613,8 @@ class TaxTableData extends DataClass implements Insertable<TaxTableData> {
   const TaxTableData({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     required this.name,
@@ -20406,6 +22629,10 @@ class TaxTableData extends DataClass implements Insertable<TaxTableData> {
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -20423,6 +22650,10 @@ class TaxTableData extends DataClass implements Insertable<TaxTableData> {
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       name: Value(name),
@@ -20439,6 +22670,8 @@ class TaxTableData extends DataClass implements Insertable<TaxTableData> {
     return TaxTableData(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       name: serializer.fromJson<String>(json['name']),
@@ -20452,6 +22685,8 @@ class TaxTableData extends DataClass implements Insertable<TaxTableData> {
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'name': serializer.toJson<String>(name),
@@ -20463,6 +22698,8 @@ class TaxTableData extends DataClass implements Insertable<TaxTableData> {
   TaxTableData copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     String? name,
@@ -20471,6 +22708,8 @@ class TaxTableData extends DataClass implements Insertable<TaxTableData> {
   }) => TaxTableData(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     name: name ?? this.name,
@@ -20481,6 +22720,10 @@ class TaxTableData extends DataClass implements Insertable<TaxTableData> {
     return TaxTableData(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       name: data.name.present ? data.name.value : this.name,
@@ -20498,6 +22741,8 @@ class TaxTableData extends DataClass implements Insertable<TaxTableData> {
     return (StringBuffer('TaxTableData(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -20511,6 +22756,8 @@ class TaxTableData extends DataClass implements Insertable<TaxTableData> {
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -20523,6 +22770,8 @@ class TaxTableData extends DataClass implements Insertable<TaxTableData> {
       (other is TaxTableData &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.name == this.name &&
@@ -20533,6 +22782,8 @@ class TaxTableData extends DataClass implements Insertable<TaxTableData> {
 class TaxesTableCompanion extends UpdateCompanion<TaxTableData> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<String> name;
@@ -20541,6 +22792,8 @@ class TaxesTableCompanion extends UpdateCompanion<TaxTableData> {
   const TaxesTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.name = const Value.absent(),
@@ -20550,6 +22803,8 @@ class TaxesTableCompanion extends UpdateCompanion<TaxTableData> {
   TaxesTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     required String name,
@@ -20560,6 +22815,8 @@ class TaxesTableCompanion extends UpdateCompanion<TaxTableData> {
   static Insertable<TaxTableData> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<String>? name,
@@ -20569,6 +22826,8 @@ class TaxesTableCompanion extends UpdateCompanion<TaxTableData> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (name != null) 'name': name,
@@ -20580,6 +22839,8 @@ class TaxesTableCompanion extends UpdateCompanion<TaxTableData> {
   TaxesTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<String>? name,
@@ -20589,6 +22850,8 @@ class TaxesTableCompanion extends UpdateCompanion<TaxTableData> {
     return TaxesTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       name: name ?? this.name,
@@ -20605,6 +22868,12 @@ class TaxesTableCompanion extends UpdateCompanion<TaxTableData> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -20629,6 +22898,8 @@ class TaxesTableCompanion extends UpdateCompanion<TaxTableData> {
     return (StringBuffer('TaxesTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -20665,6 +22936,32 @@ class $DiscountsTableTable extends DiscountsTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -20743,6 +23040,8 @@ class $DiscountsTableTable extends DiscountsTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -20772,6 +23071,21 @@ class $DiscountsTableTable extends DiscountsTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -20834,6 +23148,14 @@ class $DiscountsTableTable extends DiscountsTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -20871,6 +23193,8 @@ class DiscountTableData extends DataClass
     implements Insertable<DiscountTableData> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final String name;
@@ -20880,6 +23204,8 @@ class DiscountTableData extends DataClass
   const DiscountTableData({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     required this.name,
@@ -20895,6 +23221,10 @@ class DiscountTableData extends DataClass
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -20913,6 +23243,10 @@ class DiscountTableData extends DataClass
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       name: Value(name),
@@ -20930,6 +23264,8 @@ class DiscountTableData extends DataClass
     return DiscountTableData(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       name: serializer.fromJson<String>(json['name']),
@@ -20944,6 +23280,8 @@ class DiscountTableData extends DataClass
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'name': serializer.toJson<String>(name),
@@ -20956,6 +23294,8 @@ class DiscountTableData extends DataClass
   DiscountTableData copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     String? name,
@@ -20965,6 +23305,8 @@ class DiscountTableData extends DataClass
   }) => DiscountTableData(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     name: name ?? this.name,
@@ -20976,6 +23318,10 @@ class DiscountTableData extends DataClass
     return DiscountTableData(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       name: data.name.present ? data.name.value : this.name,
@@ -20994,6 +23340,8 @@ class DiscountTableData extends DataClass
     return (StringBuffer('DiscountTableData(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -21008,6 +23356,8 @@ class DiscountTableData extends DataClass
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -21021,6 +23371,8 @@ class DiscountTableData extends DataClass
       (other is DiscountTableData &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.name == this.name &&
@@ -21032,6 +23384,8 @@ class DiscountTableData extends DataClass
 class DiscountsTableCompanion extends UpdateCompanion<DiscountTableData> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<String> name;
@@ -21041,6 +23395,8 @@ class DiscountsTableCompanion extends UpdateCompanion<DiscountTableData> {
   const DiscountsTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.name = const Value.absent(),
@@ -21051,6 +23407,8 @@ class DiscountsTableCompanion extends UpdateCompanion<DiscountTableData> {
   DiscountsTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     required String name,
@@ -21062,6 +23420,8 @@ class DiscountsTableCompanion extends UpdateCompanion<DiscountTableData> {
   static Insertable<DiscountTableData> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<String>? name,
@@ -21072,6 +23432,8 @@ class DiscountsTableCompanion extends UpdateCompanion<DiscountTableData> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (name != null) 'name': name,
@@ -21084,6 +23446,8 @@ class DiscountsTableCompanion extends UpdateCompanion<DiscountTableData> {
   DiscountsTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<String>? name,
@@ -21094,6 +23458,8 @@ class DiscountsTableCompanion extends UpdateCompanion<DiscountTableData> {
     return DiscountsTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       name: name ?? this.name,
@@ -21111,6 +23477,12 @@ class DiscountsTableCompanion extends UpdateCompanion<DiscountTableData> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -21138,6 +23510,8 @@ class DiscountsTableCompanion extends UpdateCompanion<DiscountTableData> {
     return (StringBuffer('DiscountsTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -21175,6 +23549,32 @@ class $ExtraChargesTableTable extends ExtraChargesTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -21253,6 +23653,8 @@ class $ExtraChargesTableTable extends ExtraChargesTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -21282,6 +23684,21 @@ class $ExtraChargesTableTable extends ExtraChargesTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -21344,6 +23761,14 @@ class $ExtraChargesTableTable extends ExtraChargesTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -21381,6 +23806,8 @@ class ExtraChargeTableData extends DataClass
     implements Insertable<ExtraChargeTableData> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final String name;
@@ -21390,6 +23817,8 @@ class ExtraChargeTableData extends DataClass
   const ExtraChargeTableData({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     required this.name,
@@ -21405,6 +23834,10 @@ class ExtraChargeTableData extends DataClass
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -21423,6 +23856,10 @@ class ExtraChargeTableData extends DataClass
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       name: Value(name),
@@ -21440,6 +23877,8 @@ class ExtraChargeTableData extends DataClass
     return ExtraChargeTableData(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       name: serializer.fromJson<String>(json['name']),
@@ -21454,6 +23893,8 @@ class ExtraChargeTableData extends DataClass
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'name': serializer.toJson<String>(name),
@@ -21466,6 +23907,8 @@ class ExtraChargeTableData extends DataClass
   ExtraChargeTableData copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     String? name,
@@ -21475,6 +23918,8 @@ class ExtraChargeTableData extends DataClass
   }) => ExtraChargeTableData(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     name: name ?? this.name,
@@ -21486,6 +23931,10 @@ class ExtraChargeTableData extends DataClass
     return ExtraChargeTableData(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       name: data.name.present ? data.name.value : this.name,
@@ -21504,6 +23953,8 @@ class ExtraChargeTableData extends DataClass
     return (StringBuffer('ExtraChargeTableData(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -21518,6 +23969,8 @@ class ExtraChargeTableData extends DataClass
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -21531,6 +23984,8 @@ class ExtraChargeTableData extends DataClass
       (other is ExtraChargeTableData &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.name == this.name &&
@@ -21542,6 +23997,8 @@ class ExtraChargeTableData extends DataClass
 class ExtraChargesTableCompanion extends UpdateCompanion<ExtraChargeTableData> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<String> name;
@@ -21551,6 +24008,8 @@ class ExtraChargesTableCompanion extends UpdateCompanion<ExtraChargeTableData> {
   const ExtraChargesTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.name = const Value.absent(),
@@ -21561,6 +24020,8 @@ class ExtraChargesTableCompanion extends UpdateCompanion<ExtraChargeTableData> {
   ExtraChargesTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     required String name,
@@ -21572,6 +24033,8 @@ class ExtraChargesTableCompanion extends UpdateCompanion<ExtraChargeTableData> {
   static Insertable<ExtraChargeTableData> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<String>? name,
@@ -21582,6 +24045,8 @@ class ExtraChargesTableCompanion extends UpdateCompanion<ExtraChargeTableData> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (name != null) 'name': name,
@@ -21594,6 +24059,8 @@ class ExtraChargesTableCompanion extends UpdateCompanion<ExtraChargeTableData> {
   ExtraChargesTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<String>? name,
@@ -21604,6 +24071,8 @@ class ExtraChargesTableCompanion extends UpdateCompanion<ExtraChargeTableData> {
     return ExtraChargesTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       name: name ?? this.name,
@@ -21621,6 +24090,12 @@ class ExtraChargesTableCompanion extends UpdateCompanion<ExtraChargeTableData> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -21648,6 +24123,8 @@ class ExtraChargesTableCompanion extends UpdateCompanion<ExtraChargeTableData> {
     return (StringBuffer('ExtraChargesTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -21685,6 +24162,32 @@ class $PaymentMethodsTableTable extends PaymentMethodsTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -21772,6 +24275,8 @@ class $PaymentMethodsTableTable extends PaymentMethodsTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -21802,6 +24307,21 @@ class $PaymentMethodsTableTable extends PaymentMethodsTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -21873,6 +24393,14 @@ class $PaymentMethodsTableTable extends PaymentMethodsTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -21914,6 +24442,8 @@ class PaymentMethodTableData extends DataClass
     implements Insertable<PaymentMethodTableData> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final String name;
@@ -21924,6 +24454,8 @@ class PaymentMethodTableData extends DataClass
   const PaymentMethodTableData({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     required this.name,
@@ -21940,6 +24472,10 @@ class PaymentMethodTableData extends DataClass
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -21963,6 +24499,10 @@ class PaymentMethodTableData extends DataClass
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       name: Value(name),
@@ -21985,6 +24525,8 @@ class PaymentMethodTableData extends DataClass
     return PaymentMethodTableData(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       name: serializer.fromJson<String>(json['name']),
@@ -22000,6 +24542,8 @@ class PaymentMethodTableData extends DataClass
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'name': serializer.toJson<String>(name),
@@ -22013,6 +24557,8 @@ class PaymentMethodTableData extends DataClass
   PaymentMethodTableData copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     String? name,
@@ -22023,6 +24569,8 @@ class PaymentMethodTableData extends DataClass
   }) => PaymentMethodTableData(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     name: name ?? this.name,
@@ -22039,6 +24587,10 @@ class PaymentMethodTableData extends DataClass
     return PaymentMethodTableData(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       name: data.name.present ? data.name.value : this.name,
@@ -22060,6 +24612,8 @@ class PaymentMethodTableData extends DataClass
     return (StringBuffer('PaymentMethodTableData(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -22075,6 +24629,8 @@ class PaymentMethodTableData extends DataClass
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -22089,6 +24645,8 @@ class PaymentMethodTableData extends DataClass
       (other is PaymentMethodTableData &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.name == this.name &&
@@ -22102,6 +24660,8 @@ class PaymentMethodsTableCompanion
     extends UpdateCompanion<PaymentMethodTableData> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<String> name;
@@ -22112,6 +24672,8 @@ class PaymentMethodsTableCompanion
   const PaymentMethodsTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.name = const Value.absent(),
@@ -22123,6 +24685,8 @@ class PaymentMethodsTableCompanion
   PaymentMethodsTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     required String name,
@@ -22135,6 +24699,8 @@ class PaymentMethodsTableCompanion
   static Insertable<PaymentMethodTableData> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<String>? name,
@@ -22146,6 +24712,8 @@ class PaymentMethodsTableCompanion
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (name != null) 'name': name,
@@ -22159,6 +24727,8 @@ class PaymentMethodsTableCompanion
   PaymentMethodsTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<String>? name,
@@ -22170,6 +24740,8 @@ class PaymentMethodsTableCompanion
     return PaymentMethodsTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       name: name ?? this.name,
@@ -22188,6 +24760,12 @@ class PaymentMethodsTableCompanion
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -22218,6 +24796,8 @@ class PaymentMethodsTableCompanion
     return (StringBuffer('PaymentMethodsTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -22260,6 +24840,32 @@ class $ExpenditureCategoriesTableTable extends ExpenditureCategoriesTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -22383,6 +24989,8 @@ class $ExpenditureCategoriesTableTable extends ExpenditureCategoriesTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -22416,6 +25024,21 @@ class $ExpenditureCategoriesTableTable extends ExpenditureCategoriesTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -22505,6 +25128,14 @@ class $ExpenditureCategoriesTableTable extends ExpenditureCategoriesTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -22558,6 +25189,8 @@ class ExpenditureCategoryTableData extends DataClass
     implements Insertable<ExpenditureCategoryTableData> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final String name;
@@ -22571,6 +25204,8 @@ class ExpenditureCategoryTableData extends DataClass
   const ExpenditureCategoryTableData({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     required this.name,
@@ -22590,6 +25225,10 @@ class ExpenditureCategoryTableData extends DataClass
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -22618,6 +25257,10 @@ class ExpenditureCategoryTableData extends DataClass
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       name: Value(name),
@@ -22645,6 +25288,8 @@ class ExpenditureCategoryTableData extends DataClass
     return ExpenditureCategoryTableData(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       name: serializer.fromJson<String>(json['name']),
@@ -22663,6 +25308,8 @@ class ExpenditureCategoryTableData extends DataClass
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'name': serializer.toJson<String>(name),
@@ -22679,6 +25326,8 @@ class ExpenditureCategoryTableData extends DataClass
   ExpenditureCategoryTableData copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     String? name,
@@ -22692,6 +25341,8 @@ class ExpenditureCategoryTableData extends DataClass
   }) => ExpenditureCategoryTableData(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     name: name ?? this.name,
@@ -22713,6 +25364,10 @@ class ExpenditureCategoryTableData extends DataClass
     return ExpenditureCategoryTableData(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       name: data.name.present ? data.name.value : this.name,
@@ -22735,6 +25390,8 @@ class ExpenditureCategoryTableData extends DataClass
     return (StringBuffer('ExpenditureCategoryTableData(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -22753,6 +25410,8 @@ class ExpenditureCategoryTableData extends DataClass
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -22770,6 +25429,8 @@ class ExpenditureCategoryTableData extends DataClass
       (other is ExpenditureCategoryTableData &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.name == this.name &&
@@ -22786,6 +25447,8 @@ class ExpenditureCategoriesTableCompanion
     extends UpdateCompanion<ExpenditureCategoryTableData> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<String> name;
@@ -22799,6 +25462,8 @@ class ExpenditureCategoriesTableCompanion
   const ExpenditureCategoriesTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.name = const Value.absent(),
@@ -22813,6 +25478,8 @@ class ExpenditureCategoriesTableCompanion
   ExpenditureCategoriesTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     required String name,
@@ -22828,6 +25495,8 @@ class ExpenditureCategoriesTableCompanion
   static Insertable<ExpenditureCategoryTableData> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<String>? name,
@@ -22842,6 +25511,8 @@ class ExpenditureCategoriesTableCompanion
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (name != null) 'name': name,
@@ -22858,6 +25529,8 @@ class ExpenditureCategoriesTableCompanion
   ExpenditureCategoriesTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<String>? name,
@@ -22872,6 +25545,8 @@ class ExpenditureCategoriesTableCompanion
     return ExpenditureCategoriesTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       name: name ?? this.name,
@@ -22893,6 +25568,12 @@ class ExpenditureCategoriesTableCompanion
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -22932,6 +25613,8 @@ class ExpenditureCategoriesTableCompanion
     return (StringBuffer('ExpenditureCategoriesTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -22973,6 +25656,32 @@ class $ExpendituresTableTable extends ExpendituresTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -23147,6 +25856,8 @@ class $ExpendituresTableTable extends ExpendituresTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     type,
@@ -23185,6 +25896,21 @@ class $ExpendituresTableTable extends ExpendituresTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -23311,6 +26037,14 @@ class $ExpendituresTableTable extends ExpendituresTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -23384,6 +26118,8 @@ class ExpenditureTableData extends DataClass
     implements Insertable<ExpenditureTableData> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final String type;
@@ -23402,6 +26138,8 @@ class ExpenditureTableData extends DataClass
   const ExpenditureTableData({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     required this.type,
@@ -23426,6 +26164,10 @@ class ExpenditureTableData extends DataClass
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -23465,6 +26207,10 @@ class ExpenditureTableData extends DataClass
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       type: Value(type),
@@ -23503,6 +26249,8 @@ class ExpenditureTableData extends DataClass
     return ExpenditureTableData(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       type: serializer.fromJson<String>(json['type']),
@@ -23526,6 +26274,8 @@ class ExpenditureTableData extends DataClass
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'type': serializer.toJson<String>(type),
@@ -23547,6 +26297,8 @@ class ExpenditureTableData extends DataClass
   ExpenditureTableData copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     String? type,
@@ -23565,6 +26317,8 @@ class ExpenditureTableData extends DataClass
   }) => ExpenditureTableData(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     type: type ?? this.type,
@@ -23589,6 +26343,10 @@ class ExpenditureTableData extends DataClass
     return ExpenditureTableData(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       type: data.type.present ? data.type.value : this.type,
@@ -23624,6 +26382,8 @@ class ExpenditureTableData extends DataClass
     return (StringBuffer('ExpenditureTableData(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('type: $type, ')
@@ -23647,6 +26407,8 @@ class ExpenditureTableData extends DataClass
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     type,
@@ -23669,6 +26431,8 @@ class ExpenditureTableData extends DataClass
       (other is ExpenditureTableData &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.type == this.type &&
@@ -23689,6 +26453,8 @@ class ExpenditureTableData extends DataClass
 class ExpendituresTableCompanion extends UpdateCompanion<ExpenditureTableData> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<String> type;
@@ -23707,6 +26473,8 @@ class ExpendituresTableCompanion extends UpdateCompanion<ExpenditureTableData> {
   const ExpendituresTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.type = const Value.absent(),
@@ -23726,6 +26494,8 @@ class ExpendituresTableCompanion extends UpdateCompanion<ExpenditureTableData> {
   ExpendituresTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     required String type,
@@ -23748,6 +26518,8 @@ class ExpendituresTableCompanion extends UpdateCompanion<ExpenditureTableData> {
   static Insertable<ExpenditureTableData> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<String>? type,
@@ -23767,6 +26539,8 @@ class ExpendituresTableCompanion extends UpdateCompanion<ExpenditureTableData> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (type != null) 'type': type,
@@ -23788,6 +26562,8 @@ class ExpendituresTableCompanion extends UpdateCompanion<ExpenditureTableData> {
   ExpendituresTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<String>? type,
@@ -23807,6 +26583,8 @@ class ExpendituresTableCompanion extends UpdateCompanion<ExpenditureTableData> {
     return ExpendituresTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       type: type ?? this.type,
@@ -23833,6 +26611,12 @@ class ExpendituresTableCompanion extends UpdateCompanion<ExpenditureTableData> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -23887,6 +26671,8 @@ class ExpendituresTableCompanion extends UpdateCompanion<ExpenditureTableData> {
     return (StringBuffer('ExpendituresTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('type: $type, ')
@@ -23933,6 +26719,32 @@ class $CustomerLoyaltyTableTable extends CustomerLoyaltyTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -24080,6 +26892,8 @@ class $CustomerLoyaltyTableTable extends CustomerLoyaltyTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     customerId,
@@ -24115,6 +26929,21 @@ class $CustomerLoyaltyTableTable extends CustomerLoyaltyTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -24220,6 +27049,14 @@ class $CustomerLoyaltyTableTable extends CustomerLoyaltyTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -24281,6 +27118,8 @@ class CustomerLoyaltyData extends DataClass
     implements Insertable<CustomerLoyaltyData> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final int customerId;
@@ -24296,6 +27135,8 @@ class CustomerLoyaltyData extends DataClass
   const CustomerLoyaltyData({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     required this.customerId,
@@ -24317,6 +27158,10 @@ class CustomerLoyaltyData extends DataClass
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -24343,6 +27188,10 @@ class CustomerLoyaltyData extends DataClass
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       customerId: Value(customerId),
@@ -24368,6 +27217,8 @@ class CustomerLoyaltyData extends DataClass
     return CustomerLoyaltyData(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       customerId: serializer.fromJson<int>(json['customerId']),
@@ -24392,6 +27243,8 @@ class CustomerLoyaltyData extends DataClass
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'customerId': serializer.toJson<int>(customerId),
@@ -24410,6 +27263,8 @@ class CustomerLoyaltyData extends DataClass
   CustomerLoyaltyData copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     int? customerId,
@@ -24425,6 +27280,8 @@ class CustomerLoyaltyData extends DataClass
   }) => CustomerLoyaltyData(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     customerId: customerId ?? this.customerId,
@@ -24445,6 +27302,10 @@ class CustomerLoyaltyData extends DataClass
     return CustomerLoyaltyData(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       customerId: data.customerId.present
@@ -24481,6 +27342,8 @@ class CustomerLoyaltyData extends DataClass
     return (StringBuffer('CustomerLoyaltyData(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('customerId: $customerId, ')
@@ -24501,6 +27364,8 @@ class CustomerLoyaltyData extends DataClass
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     customerId,
@@ -24520,6 +27385,8 @@ class CustomerLoyaltyData extends DataClass
       (other is CustomerLoyaltyData &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.customerId == this.customerId &&
@@ -24538,6 +27405,8 @@ class CustomerLoyaltyTableCompanion
     extends UpdateCompanion<CustomerLoyaltyData> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<int> customerId;
@@ -24553,6 +27422,8 @@ class CustomerLoyaltyTableCompanion
   const CustomerLoyaltyTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.customerId = const Value.absent(),
@@ -24569,6 +27440,8 @@ class CustomerLoyaltyTableCompanion
   CustomerLoyaltyTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     required int customerId,
@@ -24585,6 +27458,8 @@ class CustomerLoyaltyTableCompanion
   static Insertable<CustomerLoyaltyData> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<int>? customerId,
@@ -24601,6 +27476,8 @@ class CustomerLoyaltyTableCompanion
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (customerId != null) 'customer_id': customerId,
@@ -24621,6 +27498,8 @@ class CustomerLoyaltyTableCompanion
   CustomerLoyaltyTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<int>? customerId,
@@ -24637,6 +27516,8 @@ class CustomerLoyaltyTableCompanion
     return CustomerLoyaltyTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       customerId: customerId ?? this.customerId,
@@ -24661,6 +27542,12 @@ class CustomerLoyaltyTableCompanion
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -24708,6 +27595,8 @@ class CustomerLoyaltyTableCompanion
     return (StringBuffer('CustomerLoyaltyTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('customerId: $customerId, ')
@@ -24751,6 +27640,32 @@ class $LoyaltyTransactionsTableTable extends LoyaltyTransactionsTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -24875,6 +27790,8 @@ class $LoyaltyTransactionsTableTable extends LoyaltyTransactionsTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     customerId,
@@ -24908,6 +27825,21 @@ class $LoyaltyTransactionsTableTable extends LoyaltyTransactionsTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -24996,6 +27928,14 @@ class $LoyaltyTransactionsTableTable extends LoyaltyTransactionsTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -25049,6 +27989,8 @@ class LoyaltyTransactionData extends DataClass
     implements Insertable<LoyaltyTransactionData> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final int customerId;
@@ -25062,6 +28004,8 @@ class LoyaltyTransactionData extends DataClass
   const LoyaltyTransactionData({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     required this.customerId,
@@ -25081,6 +28025,10 @@ class LoyaltyTransactionData extends DataClass
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -25111,6 +28059,10 @@ class LoyaltyTransactionData extends DataClass
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       customerId: Value(customerId),
@@ -25140,6 +28092,8 @@ class LoyaltyTransactionData extends DataClass
     return LoyaltyTransactionData(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       customerId: serializer.fromJson<int>(json['customerId']),
@@ -25158,6 +28112,8 @@ class LoyaltyTransactionData extends DataClass
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'customerId': serializer.toJson<int>(customerId),
@@ -25174,6 +28130,8 @@ class LoyaltyTransactionData extends DataClass
   LoyaltyTransactionData copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     int? customerId,
@@ -25187,6 +28145,8 @@ class LoyaltyTransactionData extends DataClass
   }) => LoyaltyTransactionData(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     customerId: customerId ?? this.customerId,
@@ -25204,6 +28164,10 @@ class LoyaltyTransactionData extends DataClass
     return LoyaltyTransactionData(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       customerId: data.customerId.present
@@ -25230,6 +28194,8 @@ class LoyaltyTransactionData extends DataClass
     return (StringBuffer('LoyaltyTransactionData(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('customerId: $customerId, ')
@@ -25248,6 +28214,8 @@ class LoyaltyTransactionData extends DataClass
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     customerId,
@@ -25265,6 +28233,8 @@ class LoyaltyTransactionData extends DataClass
       (other is LoyaltyTransactionData &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.customerId == this.customerId &&
@@ -25281,6 +28251,8 @@ class LoyaltyTransactionsTableCompanion
     extends UpdateCompanion<LoyaltyTransactionData> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<int> customerId;
@@ -25294,6 +28266,8 @@ class LoyaltyTransactionsTableCompanion
   const LoyaltyTransactionsTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.customerId = const Value.absent(),
@@ -25308,6 +28282,8 @@ class LoyaltyTransactionsTableCompanion
   LoyaltyTransactionsTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     required int customerId,
@@ -25324,6 +28300,8 @@ class LoyaltyTransactionsTableCompanion
   static Insertable<LoyaltyTransactionData> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<int>? customerId,
@@ -25338,6 +28316,8 @@ class LoyaltyTransactionsTableCompanion
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (customerId != null) 'customer_id': customerId,
@@ -25354,6 +28334,8 @@ class LoyaltyTransactionsTableCompanion
   LoyaltyTransactionsTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<int>? customerId,
@@ -25368,6 +28350,8 @@ class LoyaltyTransactionsTableCompanion
     return LoyaltyTransactionsTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       customerId: customerId ?? this.customerId,
@@ -25389,6 +28373,12 @@ class LoyaltyTransactionsTableCompanion
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -25428,6 +28418,8 @@ class LoyaltyTransactionsTableCompanion
     return (StringBuffer('LoyaltyTransactionsTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('customerId: $customerId, ')
@@ -25469,6 +28461,32 @@ class $CombosTableTable extends CombosTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -25602,6 +28620,8 @@ class $CombosTableTable extends CombosTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -25636,6 +28656,21 @@ class $CombosTableTable extends CombosTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -25738,6 +28773,14 @@ class $CombosTableTable extends CombosTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -25794,6 +28837,8 @@ class $CombosTableTable extends CombosTable
 class ComboData extends DataClass implements Insertable<ComboData> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final String name;
@@ -25808,6 +28853,8 @@ class ComboData extends DataClass implements Insertable<ComboData> {
   const ComboData({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     required this.name,
@@ -25828,6 +28875,10 @@ class ComboData extends DataClass implements Insertable<ComboData> {
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -25861,6 +28912,10 @@ class ComboData extends DataClass implements Insertable<ComboData> {
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       name: Value(name),
@@ -25893,6 +28948,8 @@ class ComboData extends DataClass implements Insertable<ComboData> {
     return ComboData(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       name: serializer.fromJson<String>(json['name']),
@@ -25912,6 +28969,8 @@ class ComboData extends DataClass implements Insertable<ComboData> {
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'name': serializer.toJson<String>(name),
@@ -25929,6 +28988,8 @@ class ComboData extends DataClass implements Insertable<ComboData> {
   ComboData copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     String? name,
@@ -25943,6 +29004,8 @@ class ComboData extends DataClass implements Insertable<ComboData> {
   }) => ComboData(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     name: name ?? this.name,
@@ -25963,6 +29026,10 @@ class ComboData extends DataClass implements Insertable<ComboData> {
     return ComboData(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       name: data.name.present ? data.name.value : this.name,
@@ -25994,6 +29061,8 @@ class ComboData extends DataClass implements Insertable<ComboData> {
     return (StringBuffer('ComboData(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -26013,6 +29082,8 @@ class ComboData extends DataClass implements Insertable<ComboData> {
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     name,
@@ -26031,6 +29102,8 @@ class ComboData extends DataClass implements Insertable<ComboData> {
       (other is ComboData &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.name == this.name &&
@@ -26047,6 +29120,8 @@ class ComboData extends DataClass implements Insertable<ComboData> {
 class CombosTableCompanion extends UpdateCompanion<ComboData> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<String> name;
@@ -26061,6 +29136,8 @@ class CombosTableCompanion extends UpdateCompanion<ComboData> {
   const CombosTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.name = const Value.absent(),
@@ -26076,6 +29153,8 @@ class CombosTableCompanion extends UpdateCompanion<ComboData> {
   CombosTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     required String name,
@@ -26091,6 +29170,8 @@ class CombosTableCompanion extends UpdateCompanion<ComboData> {
   static Insertable<ComboData> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<String>? name,
@@ -26106,6 +29187,8 @@ class CombosTableCompanion extends UpdateCompanion<ComboData> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (name != null) 'name': name,
@@ -26123,6 +29206,8 @@ class CombosTableCompanion extends UpdateCompanion<ComboData> {
   CombosTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<String>? name,
@@ -26138,6 +29223,8 @@ class CombosTableCompanion extends UpdateCompanion<ComboData> {
     return CombosTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       name: name ?? this.name,
@@ -26160,6 +29247,12 @@ class CombosTableCompanion extends UpdateCompanion<ComboData> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -26202,6 +29295,8 @@ class CombosTableCompanion extends UpdateCompanion<ComboData> {
     return (StringBuffer('CombosTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('name: $name, ')
@@ -26244,6 +29339,32 @@ class $ComboItemsTableTable extends ComboItemsTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -26328,6 +29449,8 @@ class $ComboItemsTableTable extends ComboItemsTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     comboId,
@@ -26357,6 +29480,21 @@ class $ComboItemsTableTable extends ComboItemsTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -26419,6 +29557,14 @@ class $ComboItemsTableTable extends ComboItemsTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -26455,6 +29601,8 @@ class $ComboItemsTableTable extends ComboItemsTable
 class ComboItemData extends DataClass implements Insertable<ComboItemData> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final int comboId;
@@ -26464,6 +29612,8 @@ class ComboItemData extends DataClass implements Insertable<ComboItemData> {
   const ComboItemData({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     required this.comboId,
@@ -26479,6 +29629,10 @@ class ComboItemData extends DataClass implements Insertable<ComboItemData> {
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -26499,6 +29653,10 @@ class ComboItemData extends DataClass implements Insertable<ComboItemData> {
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       comboId: Value(comboId),
@@ -26518,6 +29676,8 @@ class ComboItemData extends DataClass implements Insertable<ComboItemData> {
     return ComboItemData(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       comboId: serializer.fromJson<int>(json['comboId']),
@@ -26532,6 +29692,8 @@ class ComboItemData extends DataClass implements Insertable<ComboItemData> {
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'comboId': serializer.toJson<int>(comboId),
@@ -26544,6 +29706,8 @@ class ComboItemData extends DataClass implements Insertable<ComboItemData> {
   ComboItemData copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     int? comboId,
@@ -26553,6 +29717,8 @@ class ComboItemData extends DataClass implements Insertable<ComboItemData> {
   }) => ComboItemData(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     comboId: comboId ?? this.comboId,
@@ -26564,6 +29730,10 @@ class ComboItemData extends DataClass implements Insertable<ComboItemData> {
     return ComboItemData(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       comboId: data.comboId.present ? data.comboId.value : this.comboId,
@@ -26582,6 +29752,8 @@ class ComboItemData extends DataClass implements Insertable<ComboItemData> {
     return (StringBuffer('ComboItemData(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('comboId: $comboId, ')
@@ -26596,6 +29768,8 @@ class ComboItemData extends DataClass implements Insertable<ComboItemData> {
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     comboId,
@@ -26609,6 +29783,8 @@ class ComboItemData extends DataClass implements Insertable<ComboItemData> {
       (other is ComboItemData &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.comboId == this.comboId &&
@@ -26620,6 +29796,8 @@ class ComboItemData extends DataClass implements Insertable<ComboItemData> {
 class ComboItemsTableCompanion extends UpdateCompanion<ComboItemData> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<int> comboId;
@@ -26629,6 +29807,8 @@ class ComboItemsTableCompanion extends UpdateCompanion<ComboItemData> {
   const ComboItemsTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.comboId = const Value.absent(),
@@ -26639,6 +29819,8 @@ class ComboItemsTableCompanion extends UpdateCompanion<ComboItemData> {
   ComboItemsTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     required int comboId,
@@ -26650,6 +29832,8 @@ class ComboItemsTableCompanion extends UpdateCompanion<ComboItemData> {
   static Insertable<ComboItemData> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<int>? comboId,
@@ -26660,6 +29844,8 @@ class ComboItemsTableCompanion extends UpdateCompanion<ComboItemData> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (comboId != null) 'combo_id': comboId,
@@ -26672,6 +29858,8 @@ class ComboItemsTableCompanion extends UpdateCompanion<ComboItemData> {
   ComboItemsTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<int>? comboId,
@@ -26682,6 +29870,8 @@ class ComboItemsTableCompanion extends UpdateCompanion<ComboItemData> {
     return ComboItemsTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       comboId: comboId ?? this.comboId,
@@ -26699,6 +29889,12 @@ class ComboItemsTableCompanion extends UpdateCompanion<ComboItemData> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -26726,6 +29922,8 @@ class ComboItemsTableCompanion extends UpdateCompanion<ComboItemData> {
     return (StringBuffer('ComboItemsTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('comboId: $comboId, ')
@@ -26763,6 +29961,32 @@ class $StockThresholdsTableTable extends StockThresholdsTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -26891,6 +30115,8 @@ class $StockThresholdsTableTable extends StockThresholdsTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     inventoryId,
@@ -26924,6 +30150,21 @@ class $StockThresholdsTableTable extends StockThresholdsTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -27026,6 +30267,14 @@ class $StockThresholdsTableTable extends StockThresholdsTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -27079,6 +30328,8 @@ class StockThresholdData extends DataClass
     implements Insertable<StockThresholdData> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final int inventoryId;
@@ -27092,6 +30343,8 @@ class StockThresholdData extends DataClass
   const StockThresholdData({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     required this.inventoryId,
@@ -27111,6 +30364,10 @@ class StockThresholdData extends DataClass
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -27141,6 +30398,10 @@ class StockThresholdData extends DataClass
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       inventoryId: Value(inventoryId),
@@ -27170,6 +30431,8 @@ class StockThresholdData extends DataClass
     return StockThresholdData(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       inventoryId: serializer.fromJson<int>(json['inventoryId']),
@@ -27194,6 +30457,8 @@ class StockThresholdData extends DataClass
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'inventoryId': serializer.toJson<int>(inventoryId),
@@ -27210,6 +30475,8 @@ class StockThresholdData extends DataClass
   StockThresholdData copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     int? inventoryId,
@@ -27223,6 +30490,8 @@ class StockThresholdData extends DataClass
   }) => StockThresholdData(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     inventoryId: inventoryId ?? this.inventoryId,
@@ -27242,6 +30511,10 @@ class StockThresholdData extends DataClass
     return StockThresholdData(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       inventoryId: data.inventoryId.present
@@ -27276,6 +30549,8 @@ class StockThresholdData extends DataClass
     return (StringBuffer('StockThresholdData(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('inventoryId: $inventoryId, ')
@@ -27294,6 +30569,8 @@ class StockThresholdData extends DataClass
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     inventoryId,
@@ -27311,6 +30588,8 @@ class StockThresholdData extends DataClass
       (other is StockThresholdData &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.inventoryId == this.inventoryId &&
@@ -27327,6 +30606,8 @@ class StockThresholdsTableCompanion
     extends UpdateCompanion<StockThresholdData> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<int> inventoryId;
@@ -27340,6 +30621,8 @@ class StockThresholdsTableCompanion
   const StockThresholdsTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.inventoryId = const Value.absent(),
@@ -27354,6 +30637,8 @@ class StockThresholdsTableCompanion
   StockThresholdsTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     required int inventoryId,
@@ -27368,6 +30653,8 @@ class StockThresholdsTableCompanion
   static Insertable<StockThresholdData> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<int>? inventoryId,
@@ -27382,6 +30669,8 @@ class StockThresholdsTableCompanion
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (inventoryId != null) 'inventory_id': inventoryId,
@@ -27399,6 +30688,8 @@ class StockThresholdsTableCompanion
   StockThresholdsTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<int>? inventoryId,
@@ -27413,6 +30704,8 @@ class StockThresholdsTableCompanion
     return StockThresholdsTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       inventoryId: inventoryId ?? this.inventoryId,
@@ -27434,6 +30727,12 @@ class StockThresholdsTableCompanion
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -27475,6 +30774,8 @@ class StockThresholdsTableCompanion
     return (StringBuffer('StockThresholdsTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('inventoryId: $inventoryId, ')
@@ -27516,6 +30817,32 @@ class $StockAlertsTableTable extends StockAlertsTable
     aliasedName,
     true,
     type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
@@ -27659,6 +30986,8 @@ class $StockAlertsTableTable extends StockAlertsTable
   List<GeneratedColumn> get $columns => [
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     inventoryId,
@@ -27694,6 +31023,21 @@ class $StockAlertsTableTable extends StockAlertsTable
       context.handle(
         _updatedByMeta,
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
       );
     }
     if (data.containsKey('id')) {
@@ -27811,6 +31155,14 @@ class $StockAlertsTableTable extends StockAlertsTable
         DriftSqlType.int,
         data['${effectivePrefix}updated_by'],
       ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -27871,6 +31223,8 @@ class $StockAlertsTableTable extends StockAlertsTable
 class StockAlertData extends DataClass implements Insertable<StockAlertData> {
   final int? createdBy;
   final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
   final int id;
   final String hashId;
   final int inventoryId;
@@ -27886,6 +31240,8 @@ class StockAlertData extends DataClass implements Insertable<StockAlertData> {
   const StockAlertData({
     this.createdBy,
     this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
     required this.id,
     required this.hashId,
     required this.inventoryId,
@@ -27907,6 +31263,10 @@ class StockAlertData extends DataClass implements Insertable<StockAlertData> {
     }
     if (!nullToAbsent || updatedBy != null) {
       map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
     }
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
@@ -27939,6 +31299,10 @@ class StockAlertData extends DataClass implements Insertable<StockAlertData> {
       updatedBy: updatedBy == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
       id: Value(id),
       hashId: Value(hashId),
       inventoryId: Value(inventoryId),
@@ -27970,6 +31334,8 @@ class StockAlertData extends DataClass implements Insertable<StockAlertData> {
     return StockAlertData(
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       inventoryId: serializer.fromJson<int>(json['inventoryId']),
@@ -27990,6 +31356,8 @@ class StockAlertData extends DataClass implements Insertable<StockAlertData> {
     return <String, dynamic>{
       'createdBy': serializer.toJson<int?>(createdBy),
       'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'inventoryId': serializer.toJson<int>(inventoryId),
@@ -28008,6 +31376,8 @@ class StockAlertData extends DataClass implements Insertable<StockAlertData> {
   StockAlertData copyWith({
     Value<int?> createdBy = const Value.absent(),
     Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
     int? id,
     String? hashId,
     int? inventoryId,
@@ -28023,6 +31393,8 @@ class StockAlertData extends DataClass implements Insertable<StockAlertData> {
   }) => StockAlertData(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     inventoryId: inventoryId ?? this.inventoryId,
@@ -28040,6 +31412,10 @@ class StockAlertData extends DataClass implements Insertable<StockAlertData> {
     return StockAlertData(
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
       id: data.id.present ? data.id.value : this.id,
       hashId: data.hashId.present ? data.hashId.value : this.hashId,
       inventoryId: data.inventoryId.present
@@ -28074,6 +31450,8 @@ class StockAlertData extends DataClass implements Insertable<StockAlertData> {
     return (StringBuffer('StockAlertData(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('inventoryId: $inventoryId, ')
@@ -28094,6 +31472,8 @@ class StockAlertData extends DataClass implements Insertable<StockAlertData> {
   int get hashCode => Object.hash(
     createdBy,
     updatedBy,
+    isDirty,
+    lastSyncedAt,
     id,
     hashId,
     inventoryId,
@@ -28113,6 +31493,8 @@ class StockAlertData extends DataClass implements Insertable<StockAlertData> {
       (other is StockAlertData &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
           other.id == this.id &&
           other.hashId == this.hashId &&
           other.inventoryId == this.inventoryId &&
@@ -28130,6 +31512,8 @@ class StockAlertData extends DataClass implements Insertable<StockAlertData> {
 class StockAlertsTableCompanion extends UpdateCompanion<StockAlertData> {
   final Value<int?> createdBy;
   final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
   final Value<int> id;
   final Value<String> hashId;
   final Value<int> inventoryId;
@@ -28145,6 +31529,8 @@ class StockAlertsTableCompanion extends UpdateCompanion<StockAlertData> {
   const StockAlertsTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     this.inventoryId = const Value.absent(),
@@ -28161,6 +31547,8 @@ class StockAlertsTableCompanion extends UpdateCompanion<StockAlertData> {
   StockAlertsTableCompanion.insert({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     required int inventoryId,
@@ -28180,6 +31568,8 @@ class StockAlertsTableCompanion extends UpdateCompanion<StockAlertData> {
   static Insertable<StockAlertData> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
     Expression<int>? id,
     Expression<String>? hashId,
     Expression<int>? inventoryId,
@@ -28196,6 +31586,8 @@ class StockAlertsTableCompanion extends UpdateCompanion<StockAlertData> {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
       if (id != null) 'id': id,
       if (hashId != null) 'hash_id': hashId,
       if (inventoryId != null) 'inventory_id': inventoryId,
@@ -28214,6 +31606,8 @@ class StockAlertsTableCompanion extends UpdateCompanion<StockAlertData> {
   StockAlertsTableCompanion copyWith({
     Value<int?>? createdBy,
     Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
     Value<int>? id,
     Value<String>? hashId,
     Value<int>? inventoryId,
@@ -28230,6 +31624,8 @@ class StockAlertsTableCompanion extends UpdateCompanion<StockAlertData> {
     return StockAlertsTableCompanion(
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       inventoryId: inventoryId ?? this.inventoryId,
@@ -28253,6 +31649,12 @@ class StockAlertsTableCompanion extends UpdateCompanion<StockAlertData> {
     }
     if (updatedBy.present) {
       map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
     }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
@@ -28298,6 +31700,8 @@ class StockAlertsTableCompanion extends UpdateCompanion<StockAlertData> {
     return (StringBuffer('StockAlertsTableCompanion(')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
           ..write('id: $id, ')
           ..write('hashId: $hashId, ')
           ..write('inventoryId: $inventoryId, ')
@@ -28310,6 +31714,816 @@ class StockAlertsTableCompanion extends UpdateCompanion<StockAlertData> {
           ..write('createdDate: $createdDate, ')
           ..write('resolvedDate: $resolvedDate, ')
           ..write('remarks: $remarks')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncQueueTableTable extends SyncQueueTable
+    with TableInfo<$SyncQueueTableTable, SyncQueueEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncQueueTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdByMeta = const VerificationMeta(
+    'createdBy',
+  );
+  @override
+  late final GeneratedColumn<int> createdBy = GeneratedColumn<int>(
+    'created_by',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedByMeta = const VerificationMeta(
+    'updatedBy',
+  );
+  @override
+  late final GeneratedColumn<int> updatedBy = GeneratedColumn<int>(
+    'updated_by',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _entityTypeMeta = const VerificationMeta(
+    'entityType',
+  );
+  @override
+  late final GeneratedColumn<String> entityType = GeneratedColumn<String>(
+    'entity_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _operationMeta = const VerificationMeta(
+    'operation',
+  );
+  @override
+  late final GeneratedColumn<String> operation = GeneratedColumn<String>(
+    'operation',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recordHashIdMeta = const VerificationMeta(
+    'recordHashId',
+  );
+  @override
+  late final GeneratedColumn<String> recordHashId = GeneratedColumn<String>(
+    'record_hash_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now().toUtc().toIso8601String(),
+  );
+  static const VerificationMeta _retryCountMeta = const VerificationMeta(
+    'retryCount',
+  );
+  @override
+  late final GeneratedColumn<int> retryCount = GeneratedColumn<int>(
+    'retry_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('PENDING'),
+  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastAttemptAtMeta = const VerificationMeta(
+    'lastAttemptAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastAttemptAt = GeneratedColumn<String>(
+    'last_attempt_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    createdBy,
+    updatedBy,
+    isDirty,
+    lastSyncedAt,
+    id,
+    entityType,
+    operation,
+    recordHashId,
+    payload,
+    createdAt,
+    retryCount,
+    status,
+    lastError,
+    lastAttemptAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_queue';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncQueueEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('created_by')) {
+      context.handle(
+        _createdByMeta,
+        createdBy.isAcceptableOrUnknown(data['created_by']!, _createdByMeta),
+      );
+    }
+    if (data.containsKey('updated_by')) {
+      context.handle(
+        _updatedByMeta,
+        updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('entity_type')) {
+      context.handle(
+        _entityTypeMeta,
+        entityType.isAcceptableOrUnknown(data['entity_type']!, _entityTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityTypeMeta);
+    }
+    if (data.containsKey('operation')) {
+      context.handle(
+        _operationMeta,
+        operation.isAcceptableOrUnknown(data['operation']!, _operationMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_operationMeta);
+    }
+    if (data.containsKey('record_hash_id')) {
+      context.handle(
+        _recordHashIdMeta,
+        recordHashId.isAcceptableOrUnknown(
+          data['record_hash_id']!,
+          _recordHashIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('retry_count')) {
+      context.handle(
+        _retryCountMeta,
+        retryCount.isAcceptableOrUnknown(data['retry_count']!, _retryCountMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    if (data.containsKey('last_attempt_at')) {
+      context.handle(
+        _lastAttemptAtMeta,
+        lastAttemptAt.isAcceptableOrUnknown(
+          data['last_attempt_at']!,
+          _lastAttemptAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SyncQueueEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncQueueEntry(
+      createdBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_by'],
+      ),
+      updatedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_by'],
+      ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      entityType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_type'],
+      )!,
+      operation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation'],
+      )!,
+      recordHashId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}record_hash_id'],
+      ),
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+      retryCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}retry_count'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      ),
+      lastAttemptAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_attempt_at'],
+      ),
+    );
+  }
+
+  @override
+  $SyncQueueTableTable createAlias(String alias) {
+    return $SyncQueueTableTable(attachedDatabase, alias);
+  }
+}
+
+class SyncQueueEntry extends DataClass implements Insertable<SyncQueueEntry> {
+  final int? createdBy;
+  final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
+  final int id;
+  final String entityType;
+  final String operation;
+  final String? recordHashId;
+  final String payload;
+  final String createdAt;
+  final int retryCount;
+  final String status;
+  final String? lastError;
+  final String? lastAttemptAt;
+  const SyncQueueEntry({
+    this.createdBy,
+    this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
+    required this.id,
+    required this.entityType,
+    required this.operation,
+    this.recordHashId,
+    required this.payload,
+    required this.createdAt,
+    required this.retryCount,
+    required this.status,
+    this.lastError,
+    this.lastAttemptAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (!nullToAbsent || createdBy != null) {
+      map['created_by'] = Variable<int>(createdBy);
+    }
+    if (!nullToAbsent || updatedBy != null) {
+      map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
+    }
+    map['id'] = Variable<int>(id);
+    map['entity_type'] = Variable<String>(entityType);
+    map['operation'] = Variable<String>(operation);
+    if (!nullToAbsent || recordHashId != null) {
+      map['record_hash_id'] = Variable<String>(recordHashId);
+    }
+    map['payload'] = Variable<String>(payload);
+    map['created_at'] = Variable<String>(createdAt);
+    map['retry_count'] = Variable<int>(retryCount);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    if (!nullToAbsent || lastAttemptAt != null) {
+      map['last_attempt_at'] = Variable<String>(lastAttemptAt);
+    }
+    return map;
+  }
+
+  SyncQueueTableCompanion toCompanion(bool nullToAbsent) {
+    return SyncQueueTableCompanion(
+      createdBy: createdBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(createdBy),
+      updatedBy: updatedBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
+      id: Value(id),
+      entityType: Value(entityType),
+      operation: Value(operation),
+      recordHashId: recordHashId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recordHashId),
+      payload: Value(payload),
+      createdAt: Value(createdAt),
+      retryCount: Value(retryCount),
+      status: Value(status),
+      lastError: lastError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastError),
+      lastAttemptAt: lastAttemptAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastAttemptAt),
+    );
+  }
+
+  factory SyncQueueEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncQueueEntry(
+      createdBy: serializer.fromJson<int?>(json['createdBy']),
+      updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
+      id: serializer.fromJson<int>(json['id']),
+      entityType: serializer.fromJson<String>(json['entityType']),
+      operation: serializer.fromJson<String>(json['operation']),
+      recordHashId: serializer.fromJson<String?>(json['recordHashId']),
+      payload: serializer.fromJson<String>(json['payload']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      retryCount: serializer.fromJson<int>(json['retryCount']),
+      status: serializer.fromJson<String>(json['status']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+      lastAttemptAt: serializer.fromJson<String?>(json['lastAttemptAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'createdBy': serializer.toJson<int?>(createdBy),
+      'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
+      'id': serializer.toJson<int>(id),
+      'entityType': serializer.toJson<String>(entityType),
+      'operation': serializer.toJson<String>(operation),
+      'recordHashId': serializer.toJson<String?>(recordHashId),
+      'payload': serializer.toJson<String>(payload),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'retryCount': serializer.toJson<int>(retryCount),
+      'status': serializer.toJson<String>(status),
+      'lastError': serializer.toJson<String?>(lastError),
+      'lastAttemptAt': serializer.toJson<String?>(lastAttemptAt),
+    };
+  }
+
+  SyncQueueEntry copyWith({
+    Value<int?> createdBy = const Value.absent(),
+    Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
+    int? id,
+    String? entityType,
+    String? operation,
+    Value<String?> recordHashId = const Value.absent(),
+    String? payload,
+    String? createdAt,
+    int? retryCount,
+    String? status,
+    Value<String?> lastError = const Value.absent(),
+    Value<String?> lastAttemptAt = const Value.absent(),
+  }) => SyncQueueEntry(
+    createdBy: createdBy.present ? createdBy.value : this.createdBy,
+    updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
+    id: id ?? this.id,
+    entityType: entityType ?? this.entityType,
+    operation: operation ?? this.operation,
+    recordHashId: recordHashId.present ? recordHashId.value : this.recordHashId,
+    payload: payload ?? this.payload,
+    createdAt: createdAt ?? this.createdAt,
+    retryCount: retryCount ?? this.retryCount,
+    status: status ?? this.status,
+    lastError: lastError.present ? lastError.value : this.lastError,
+    lastAttemptAt: lastAttemptAt.present
+        ? lastAttemptAt.value
+        : this.lastAttemptAt,
+  );
+  SyncQueueEntry copyWithCompanion(SyncQueueTableCompanion data) {
+    return SyncQueueEntry(
+      createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
+      updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
+      id: data.id.present ? data.id.value : this.id,
+      entityType: data.entityType.present
+          ? data.entityType.value
+          : this.entityType,
+      operation: data.operation.present ? data.operation.value : this.operation,
+      recordHashId: data.recordHashId.present
+          ? data.recordHashId.value
+          : this.recordHashId,
+      payload: data.payload.present ? data.payload.value : this.payload,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      retryCount: data.retryCount.present
+          ? data.retryCount.value
+          : this.retryCount,
+      status: data.status.present ? data.status.value : this.status,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      lastAttemptAt: data.lastAttemptAt.present
+          ? data.lastAttemptAt.value
+          : this.lastAttemptAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncQueueEntry(')
+          ..write('createdBy: $createdBy, ')
+          ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
+          ..write('id: $id, ')
+          ..write('entityType: $entityType, ')
+          ..write('operation: $operation, ')
+          ..write('recordHashId: $recordHashId, ')
+          ..write('payload: $payload, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('retryCount: $retryCount, ')
+          ..write('status: $status, ')
+          ..write('lastError: $lastError, ')
+          ..write('lastAttemptAt: $lastAttemptAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    createdBy,
+    updatedBy,
+    isDirty,
+    lastSyncedAt,
+    id,
+    entityType,
+    operation,
+    recordHashId,
+    payload,
+    createdAt,
+    retryCount,
+    status,
+    lastError,
+    lastAttemptAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncQueueEntry &&
+          other.createdBy == this.createdBy &&
+          other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
+          other.id == this.id &&
+          other.entityType == this.entityType &&
+          other.operation == this.operation &&
+          other.recordHashId == this.recordHashId &&
+          other.payload == this.payload &&
+          other.createdAt == this.createdAt &&
+          other.retryCount == this.retryCount &&
+          other.status == this.status &&
+          other.lastError == this.lastError &&
+          other.lastAttemptAt == this.lastAttemptAt);
+}
+
+class SyncQueueTableCompanion extends UpdateCompanion<SyncQueueEntry> {
+  final Value<int?> createdBy;
+  final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
+  final Value<int> id;
+  final Value<String> entityType;
+  final Value<String> operation;
+  final Value<String?> recordHashId;
+  final Value<String> payload;
+  final Value<String> createdAt;
+  final Value<int> retryCount;
+  final Value<String> status;
+  final Value<String?> lastError;
+  final Value<String?> lastAttemptAt;
+  const SyncQueueTableCompanion({
+    this.createdBy = const Value.absent(),
+    this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
+    this.id = const Value.absent(),
+    this.entityType = const Value.absent(),
+    this.operation = const Value.absent(),
+    this.recordHashId = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.retryCount = const Value.absent(),
+    this.status = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.lastAttemptAt = const Value.absent(),
+  });
+  SyncQueueTableCompanion.insert({
+    this.createdBy = const Value.absent(),
+    this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
+    this.id = const Value.absent(),
+    required String entityType,
+    required String operation,
+    this.recordHashId = const Value.absent(),
+    required String payload,
+    this.createdAt = const Value.absent(),
+    this.retryCount = const Value.absent(),
+    this.status = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.lastAttemptAt = const Value.absent(),
+  }) : entityType = Value(entityType),
+       operation = Value(operation),
+       payload = Value(payload);
+  static Insertable<SyncQueueEntry> custom({
+    Expression<int>? createdBy,
+    Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
+    Expression<int>? id,
+    Expression<String>? entityType,
+    Expression<String>? operation,
+    Expression<String>? recordHashId,
+    Expression<String>? payload,
+    Expression<String>? createdAt,
+    Expression<int>? retryCount,
+    Expression<String>? status,
+    Expression<String>? lastError,
+    Expression<String>? lastAttemptAt,
+  }) {
+    return RawValuesInsertable({
+      if (createdBy != null) 'created_by': createdBy,
+      if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
+      if (id != null) 'id': id,
+      if (entityType != null) 'entity_type': entityType,
+      if (operation != null) 'operation': operation,
+      if (recordHashId != null) 'record_hash_id': recordHashId,
+      if (payload != null) 'payload': payload,
+      if (createdAt != null) 'created_at': createdAt,
+      if (retryCount != null) 'retry_count': retryCount,
+      if (status != null) 'status': status,
+      if (lastError != null) 'last_error': lastError,
+      if (lastAttemptAt != null) 'last_attempt_at': lastAttemptAt,
+    });
+  }
+
+  SyncQueueTableCompanion copyWith({
+    Value<int?>? createdBy,
+    Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
+    Value<int>? id,
+    Value<String>? entityType,
+    Value<String>? operation,
+    Value<String?>? recordHashId,
+    Value<String>? payload,
+    Value<String>? createdAt,
+    Value<int>? retryCount,
+    Value<String>? status,
+    Value<String?>? lastError,
+    Value<String?>? lastAttemptAt,
+  }) {
+    return SyncQueueTableCompanion(
+      createdBy: createdBy ?? this.createdBy,
+      updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+      id: id ?? this.id,
+      entityType: entityType ?? this.entityType,
+      operation: operation ?? this.operation,
+      recordHashId: recordHashId ?? this.recordHashId,
+      payload: payload ?? this.payload,
+      createdAt: createdAt ?? this.createdAt,
+      retryCount: retryCount ?? this.retryCount,
+      status: status ?? this.status,
+      lastError: lastError ?? this.lastError,
+      lastAttemptAt: lastAttemptAt ?? this.lastAttemptAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (createdBy.present) {
+      map['created_by'] = Variable<int>(createdBy.value);
+    }
+    if (updatedBy.present) {
+      map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (entityType.present) {
+      map['entity_type'] = Variable<String>(entityType.value);
+    }
+    if (operation.present) {
+      map['operation'] = Variable<String>(operation.value);
+    }
+    if (recordHashId.present) {
+      map['record_hash_id'] = Variable<String>(recordHashId.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (retryCount.present) {
+      map['retry_count'] = Variable<int>(retryCount.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    if (lastAttemptAt.present) {
+      map['last_attempt_at'] = Variable<String>(lastAttemptAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncQueueTableCompanion(')
+          ..write('createdBy: $createdBy, ')
+          ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
+          ..write('id: $id, ')
+          ..write('entityType: $entityType, ')
+          ..write('operation: $operation, ')
+          ..write('recordHashId: $recordHashId, ')
+          ..write('payload: $payload, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('retryCount: $retryCount, ')
+          ..write('status: $status, ')
+          ..write('lastError: $lastError, ')
+          ..write('lastAttemptAt: $lastAttemptAt')
           ..write(')'))
         .toString();
   }
@@ -28385,6 +32599,7 @@ abstract class _$CoozyDatabase extends GeneratedDatabase {
   late final $StockAlertsTableTable stockAlertsTable = $StockAlertsTableTable(
     this,
   );
+  late final $SyncQueueTableTable syncQueueTable = $SyncQueueTableTable(this);
   late final Index idxTableInfoSortOrder = Index(
     'idx_table_info_sort_order',
     'CREATE INDEX idx_table_info_sort_order ON table_info (sort_order_index)',
@@ -28757,6 +32972,18 @@ abstract class _$CoozyDatabase extends GeneratedDatabase {
     'idx_stock_alert_created_date',
     'CREATE INDEX idx_stock_alert_created_date ON stock_alerts (created_date)',
   );
+  late final Index idxSyncQueueStatus = Index(
+    'idx_sync_queue_status',
+    'CREATE INDEX idx_sync_queue_status ON sync_queue (status)',
+  );
+  late final Index idxSyncQueueEntityType = Index(
+    'idx_sync_queue_entity_type',
+    'CREATE INDEX idx_sync_queue_entity_type ON sync_queue (entity_type)',
+  );
+  late final Index idxSyncQueueCreatedAt = Index(
+    'idx_sync_queue_created_at',
+    'CREATE INDEX idx_sync_queue_created_at ON sync_queue (created_at)',
+  );
   late final CategoriesDao categoriesDao = CategoriesDao(this as CoozyDatabase);
   late final CustomersDao customersDao = CustomersDao(this as CoozyDatabase);
   late final StaffManagementDao staffManagementDao = StaffManagementDao(
@@ -28782,6 +33009,7 @@ abstract class _$CoozyDatabase extends GeneratedDatabase {
   late final StockAlertsDao stockAlertsDao = StockAlertsDao(
     this as CoozyDatabase,
   );
+  late final SyncQueueDao syncQueueDao = SyncQueueDao(this as CoozyDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -28824,6 +33052,7 @@ abstract class _$CoozyDatabase extends GeneratedDatabase {
     comboItemsTable,
     stockThresholdsTable,
     stockAlertsTable,
+    syncQueueTable,
     idxTableInfoSortOrder,
     idxCategoriesPosition,
     idxCategoriesName,
@@ -28917,6 +33146,9 @@ abstract class _$CoozyDatabase extends GeneratedDatabase {
     idxStockAlertInventoryId,
     idxStockAlertStatus,
     idxStockAlertCreatedDate,
+    idxSyncQueueStatus,
+    idxSyncQueueEntityType,
+    idxSyncQueueCreatedAt,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -29088,6 +33320,8 @@ typedef $$TableInfoTableTableCreateCompanionBuilder =
     TableInfoTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<String?> tableLabel,
@@ -29101,6 +33335,8 @@ typedef $$TableInfoTableTableUpdateCompanionBuilder =
     TableInfoTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<String?> tableLabel,
@@ -29176,6 +33412,16 @@ class $$TableInfoTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -29289,6 +33535,16 @@ class $$TableInfoTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -29344,6 +33600,14 @@ class $$TableInfoTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -29464,6 +33728,8 @@ class $$TableInfoTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String?> tableLabel = const Value.absent(),
@@ -29475,6 +33741,8 @@ class $$TableInfoTableTableTableManager
               }) => TableInfoTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 tableLabel: tableLabel,
@@ -29488,6 +33756,8 @@ class $$TableInfoTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String?> tableLabel = const Value.absent(),
@@ -29499,6 +33769,8 @@ class $$TableInfoTableTableTableManager
               }) => TableInfoTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 tableLabel: tableLabel,
@@ -29593,6 +33865,8 @@ typedef $$CategoriesTableTableCreateCompanionBuilder =
     CategoriesTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<String?> name,
@@ -29604,6 +33878,8 @@ typedef $$CategoriesTableTableUpdateCompanionBuilder =
     CategoriesTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<String?> name,
@@ -29658,6 +33934,16 @@ class $$CategoriesTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -29736,6 +34022,16 @@ class $$CategoriesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -29781,6 +34077,14 @@ class $$CategoriesTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -29861,6 +34165,8 @@ class $$CategoriesTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String?> name = const Value.absent(),
@@ -29870,6 +34176,8 @@ class $$CategoriesTableTableTableManager
               }) => CategoriesTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -29881,6 +34189,8 @@ class $$CategoriesTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String?> name = const Value.absent(),
@@ -29890,6 +34200,8 @@ class $$CategoriesTableTableTableManager
               }) => CategoriesTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -29960,6 +34272,8 @@ typedef $$SubcategoriesTableTableCreateCompanionBuilder =
     SubcategoriesTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<String?> name,
@@ -29972,6 +34286,8 @@ typedef $$SubcategoriesTableTableUpdateCompanionBuilder =
     SubcategoriesTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<String?> name,
@@ -30025,6 +34341,16 @@ class $$SubcategoriesTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -30101,6 +34427,16 @@ class $$SubcategoriesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -30169,6 +34505,14 @@ class $$SubcategoriesTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -30249,6 +34593,8 @@ class $$SubcategoriesTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String?> name = const Value.absent(),
@@ -30259,6 +34605,8 @@ class $$SubcategoriesTableTableTableManager
               }) => SubcategoriesTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -30271,6 +34619,8 @@ class $$SubcategoriesTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String?> name = const Value.absent(),
@@ -30281,6 +34631,8 @@ class $$SubcategoriesTableTableTableManager
               }) => SubcategoriesTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -30358,6 +34710,8 @@ typedef $$MenuItemsTableTableCreateCompanionBuilder =
     MenuItemsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       required String name,
@@ -30381,6 +34735,8 @@ typedef $$MenuItemsTableTableUpdateCompanionBuilder =
     MenuItemsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<String> name,
@@ -30511,6 +34867,16 @@ class $$MenuItemsTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -30725,6 +35091,16 @@ class $$MenuItemsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -30830,6 +35206,14 @@ class $$MenuItemsTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -31047,6 +35431,8 @@ class $$MenuItemsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String> name = const Value.absent(),
@@ -31068,6 +35454,8 @@ class $$MenuItemsTableTableTableManager
               }) => MenuItemsTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -31091,6 +35479,8 @@ class $$MenuItemsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 required String name,
@@ -31112,6 +35502,8 @@ class $$MenuItemsTableTableTableManager
               }) => MenuItemsTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -31268,6 +35660,8 @@ typedef $$MenuItemVariationsTableTableCreateCompanionBuilder =
     MenuItemVariationsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<String?> name,
@@ -31287,6 +35681,8 @@ typedef $$MenuItemVariationsTableTableUpdateCompanionBuilder =
     MenuItemVariationsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<String?> name,
@@ -31394,6 +35790,16 @@ class $$MenuItemVariationsTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -31555,6 +35961,16 @@ class $$MenuItemVariationsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -31658,6 +36074,14 @@ class $$MenuItemVariationsTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -31831,6 +36255,8 @@ class $$MenuItemVariationsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String?> name = const Value.absent(),
@@ -31848,6 +36274,8 @@ class $$MenuItemVariationsTableTableTableManager
               }) => MenuItemVariationsTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -31867,6 +36295,8 @@ class $$MenuItemVariationsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String?> name = const Value.absent(),
@@ -31884,6 +36314,8 @@ class $$MenuItemVariationsTableTableTableManager
               }) => MenuItemVariationsTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -32027,6 +36459,8 @@ typedef $$MenuItemReviewsTableTableCreateCompanionBuilder =
     MenuItemReviewsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<int?> itemId,
       Value<int?> customerId,
@@ -32038,6 +36472,8 @@ typedef $$MenuItemReviewsTableTableUpdateCompanionBuilder =
     MenuItemReviewsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<int?> itemId,
       Value<int?> customerId,
@@ -32062,6 +36498,16 @@ class $$MenuItemReviewsTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -32115,6 +36561,16 @@ class $$MenuItemReviewsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -32160,6 +36616,14 @@ class $$MenuItemReviewsTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -32231,6 +36695,8 @@ class $$MenuItemReviewsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<int?> itemId = const Value.absent(),
                 Value<int?> customerId = const Value.absent(),
@@ -32240,6 +36706,8 @@ class $$MenuItemReviewsTableTableTableManager
               }) => MenuItemReviewsTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 itemId: itemId,
                 customerId: customerId,
@@ -32251,6 +36719,8 @@ class $$MenuItemReviewsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<int?> itemId = const Value.absent(),
                 Value<int?> customerId = const Value.absent(),
@@ -32260,6 +36730,8 @@ class $$MenuItemReviewsTableTableTableManager
               }) => MenuItemReviewsTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 itemId: itemId,
                 customerId: customerId,
@@ -32311,6 +36783,8 @@ typedef $$InventoryTableTableCreateCompanionBuilder =
     InventoryTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<String?> name,
@@ -32325,6 +36799,8 @@ typedef $$InventoryTableTableUpdateCompanionBuilder =
     InventoryTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<String?> name,
@@ -32451,6 +36927,16 @@ class $$InventoryTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -32623,6 +37109,16 @@ class $$InventoryTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -32683,6 +37179,14 @@ class $$InventoryTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -32864,6 +37368,8 @@ class $$InventoryTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String?> name = const Value.absent(),
@@ -32876,6 +37382,8 @@ class $$InventoryTableTableTableManager
               }) => InventoryTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -32890,6 +37398,8 @@ class $$InventoryTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String?> name = const Value.absent(),
@@ -32902,6 +37412,8 @@ class $$InventoryTableTableTableManager
               }) => InventoryTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -33050,6 +37562,8 @@ typedef $$InventoryStockAdjustmentsTableTableCreateCompanionBuilder =
     InventoryStockAdjustmentsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<int?> inventoryId,
@@ -33065,6 +37579,8 @@ typedef $$InventoryStockAdjustmentsTableTableUpdateCompanionBuilder =
     InventoryStockAdjustmentsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<int?> inventoryId,
@@ -33125,6 +37641,16 @@ class $$InventoryStockAdjustmentsTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -33216,6 +37742,16 @@ class $$InventoryStockAdjustmentsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -33299,6 +37835,14 @@ class $$InventoryStockAdjustmentsTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -33405,6 +37949,8 @@ class $$InventoryStockAdjustmentsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<int?> inventoryId = const Value.absent(),
@@ -33418,6 +37964,8 @@ class $$InventoryStockAdjustmentsTableTableTableManager
               }) => InventoryStockAdjustmentsTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 inventoryId: inventoryId,
@@ -33433,6 +37981,8 @@ class $$InventoryStockAdjustmentsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<int?> inventoryId = const Value.absent(),
@@ -33446,6 +37996,8 @@ class $$InventoryStockAdjustmentsTableTableTableManager
               }) => InventoryStockAdjustmentsTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 inventoryId: inventoryId,
@@ -33534,6 +38086,8 @@ typedef $$PurchaseTableTableCreateCompanionBuilder =
     PurchaseTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<int?> inventoryId,
@@ -33549,6 +38103,8 @@ typedef $$PurchaseTableTableUpdateCompanionBuilder =
     PurchaseTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<int?> inventoryId,
@@ -33604,6 +38160,16 @@ class $$PurchaseTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -33695,6 +38261,16 @@ class $$PurchaseTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -33778,6 +38354,14 @@ class $$PurchaseTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -33874,6 +38458,8 @@ class $$PurchaseTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<int?> inventoryId = const Value.absent(),
@@ -33887,6 +38473,8 @@ class $$PurchaseTableTableTableManager
               }) => PurchaseTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 inventoryId: inventoryId,
@@ -33902,6 +38490,8 @@ class $$PurchaseTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<int?> inventoryId = const Value.absent(),
@@ -33915,6 +38505,8 @@ class $$PurchaseTableTableTableManager
               }) => PurchaseTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 inventoryId: inventoryId,
@@ -33995,6 +38587,8 @@ typedef $$CustomersTableTableCreateCompanionBuilder =
     CustomersTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<String?> name,
@@ -34006,6 +38600,8 @@ typedef $$CustomersTableTableUpdateCompanionBuilder =
     CustomersTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<String?> name,
@@ -34146,6 +38742,16 @@ class $$CustomersTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -34326,6 +38932,16 @@ class $$CustomersTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -34371,6 +38987,14 @@ class $$CustomersTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -34562,6 +39186,8 @@ class $$CustomersTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String?> name = const Value.absent(),
@@ -34571,6 +39197,8 @@ class $$CustomersTableTableTableManager
               }) => CustomersTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -34582,6 +39210,8 @@ class $$CustomersTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String?> name = const Value.absent(),
@@ -34591,6 +39221,8 @@ class $$CustomersTableTableTableManager
               }) => CustomersTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -34759,6 +39391,8 @@ typedef $$ReservationsTableTableCreateCompanionBuilder =
     ReservationsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<String?> customerName,
@@ -34779,6 +39413,8 @@ typedef $$ReservationsTableTableUpdateCompanionBuilder =
     ReservationsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<String?> customerName,
@@ -34874,6 +39510,16 @@ class $$ReservationsTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -35033,6 +39679,16 @@ class $$ReservationsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -35159,6 +39815,14 @@ class $$ReservationsTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -35324,6 +39988,8 @@ class $$ReservationsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String?> customerName = const Value.absent(),
@@ -35342,6 +40008,8 @@ class $$ReservationsTableTableTableManager
               }) => ReservationsTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 customerName: customerName,
@@ -35362,6 +40030,8 @@ class $$ReservationsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String?> customerName = const Value.absent(),
@@ -35380,6 +40050,8 @@ class $$ReservationsTableTableTableManager
               }) => ReservationsTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 customerName: customerName,
@@ -35504,6 +40176,8 @@ typedef $$OrdersTableTableCreateCompanionBuilder =
     OrdersTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<int?> tableInfoId,
@@ -35538,6 +40212,8 @@ typedef $$OrdersTableTableUpdateCompanionBuilder =
     OrdersTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<int?> tableInfoId,
@@ -35706,6 +40382,16 @@ class $$OrdersTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -36005,6 +40691,16 @@ class $$OrdersTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -36219,6 +40915,14 @@ class $$OrdersTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -36515,6 +41219,8 @@ class $$OrdersTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<int?> tableInfoId = const Value.absent(),
@@ -36547,6 +41253,8 @@ class $$OrdersTableTableTableManager
               }) => OrdersTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 tableInfoId: tableInfoId,
@@ -36581,6 +41289,8 @@ class $$OrdersTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<int?> tableInfoId = const Value.absent(),
@@ -36613,6 +41323,8 @@ class $$OrdersTableTableTableManager
               }) => OrdersTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 tableInfoId: tableInfoId,
@@ -36815,6 +41527,8 @@ typedef $$OrderItemsTableTableCreateCompanionBuilder =
     OrderItemsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<int?> orderId,
       Value<int?> itemId,
@@ -36837,6 +41551,8 @@ typedef $$OrderItemsTableTableUpdateCompanionBuilder =
     OrderItemsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<int?> orderId,
       Value<int?> itemId,
@@ -36953,6 +41669,16 @@ class $$OrderItemsTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -37134,6 +41860,16 @@ class $$OrderItemsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -37307,6 +42043,14 @@ class $$OrderItemsTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -37486,6 +42230,8 @@ class $$OrderItemsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<int?> orderId = const Value.absent(),
                 Value<int?> itemId = const Value.absent(),
@@ -37506,6 +42252,8 @@ class $$OrderItemsTableTableTableManager
               }) => OrderItemsTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 orderId: orderId,
                 itemId: itemId,
@@ -37528,6 +42276,8 @@ class $$OrderItemsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<int?> orderId = const Value.absent(),
                 Value<int?> itemId = const Value.absent(),
@@ -37548,6 +42298,8 @@ class $$OrderItemsTableTableTableManager
               }) => OrderItemsTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 orderId: orderId,
                 itemId: itemId,
@@ -37679,6 +42431,8 @@ typedef $$PaymentModesTableTableCreateCompanionBuilder =
     PaymentModesTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       required String paymentMethodName,
       Value<String> hashId,
@@ -37687,6 +42441,8 @@ typedef $$PaymentModesTableTableUpdateCompanionBuilder =
     PaymentModesTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> paymentMethodName,
       Value<String> hashId,
@@ -37761,6 +42517,16 @@ class $$PaymentModesTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -37851,6 +42617,16 @@ class $$PaymentModesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -37881,6 +42657,14 @@ class $$PaymentModesTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -37984,12 +42768,16 @@ class $$PaymentModesTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> paymentMethodName = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
               }) => PaymentModesTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 paymentMethodName: paymentMethodName,
                 hashId: hashId,
@@ -37998,12 +42786,16 @@ class $$PaymentModesTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 required String paymentMethodName,
                 Value<String> hashId = const Value.absent(),
               }) => PaymentModesTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 paymentMethodName: paymentMethodName,
                 hashId: hashId,
@@ -38100,6 +42892,8 @@ typedef $$InvoicesTableTableCreateCompanionBuilder =
     InvoicesTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<int?> orderId,
       Value<String> hashId,
@@ -38128,6 +42922,8 @@ typedef $$InvoicesTableTableUpdateCompanionBuilder =
     InvoicesTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<int?> orderId,
       Value<String> hashId,
@@ -38301,6 +43097,16 @@ class $$InvoicesTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -38572,6 +43378,16 @@ class $$InvoicesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -38756,6 +43572,14 @@ class $$InvoicesTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -39035,6 +43859,8 @@ class $$InvoicesTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<int?> orderId = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
@@ -39061,6 +43887,8 @@ class $$InvoicesTableTableTableManager
               }) => InvoicesTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 orderId: orderId,
                 hashId: hashId,
@@ -39089,6 +43917,8 @@ class $$InvoicesTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<int?> orderId = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
@@ -39115,6 +43945,8 @@ class $$InvoicesTableTableTableManager
               }) => InvoicesTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 orderId: orderId,
                 hashId: hashId,
@@ -39312,6 +44144,8 @@ typedef $$InvoiceItemsTableTableCreateCompanionBuilder =
     InvoiceItemsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<int?> invoiceId,
       Value<int?> orderItemId,
@@ -39329,6 +44163,8 @@ typedef $$InvoiceItemsTableTableUpdateCompanionBuilder =
     InvoiceItemsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<int?> invoiceId,
       Value<int?> orderItemId,
@@ -39386,6 +44222,16 @@ class $$InvoiceItemsTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -39487,6 +44333,16 @@ class $$InvoiceItemsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -39580,6 +44436,14 @@ class $$InvoiceItemsTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -39685,6 +44549,8 @@ class $$InvoiceItemsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<int?> invoiceId = const Value.absent(),
                 Value<int?> orderItemId = const Value.absent(),
@@ -39700,6 +44566,8 @@ class $$InvoiceItemsTableTableTableManager
               }) => InvoiceItemsTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 invoiceId: invoiceId,
                 orderItemId: orderItemId,
@@ -39717,6 +44585,8 @@ class $$InvoiceItemsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<int?> invoiceId = const Value.absent(),
                 Value<int?> orderItemId = const Value.absent(),
@@ -39732,6 +44602,8 @@ class $$InvoiceItemsTableTableTableManager
               }) => InvoiceItemsTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 invoiceId: invoiceId,
                 orderItemId: orderItemId,
@@ -39814,6 +44686,8 @@ typedef $$PaymentTransactionsTableTableCreateCompanionBuilder =
     PaymentTransactionsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<int?> invoiceId,
       Value<int?> paymentModeId,
@@ -39827,6 +44701,8 @@ typedef $$PaymentTransactionsTableTableUpdateCompanionBuilder =
     PaymentTransactionsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<int?> invoiceId,
       Value<int?> paymentModeId,
@@ -39903,6 +44779,16 @@ class $$PaymentTransactionsTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -40002,6 +44888,16 @@ class $$PaymentTransactionsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -40093,6 +44989,14 @@ class $$PaymentTransactionsTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -40209,6 +45113,8 @@ class $$PaymentTransactionsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<int?> invoiceId = const Value.absent(),
                 Value<int?> paymentModeId = const Value.absent(),
@@ -40220,6 +45126,8 @@ class $$PaymentTransactionsTableTableTableManager
               }) => PaymentTransactionsTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 invoiceId: invoiceId,
                 paymentModeId: paymentModeId,
@@ -40233,6 +45141,8 @@ class $$PaymentTransactionsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<int?> invoiceId = const Value.absent(),
                 Value<int?> paymentModeId = const Value.absent(),
@@ -40244,6 +45154,8 @@ class $$PaymentTransactionsTableTableTableManager
               }) => PaymentTransactionsTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 invoiceId: invoiceId,
                 paymentModeId: paymentModeId,
@@ -40340,6 +45252,8 @@ typedef $$RecipesTableTableCreateCompanionBuilder =
     RecipesTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> recipeId,
       Value<int?> id,
       Value<String?> recipeOriginalName,
@@ -40363,6 +45277,8 @@ typedef $$RecipesTableTableUpdateCompanionBuilder =
     RecipesTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> recipeId,
       Value<int?> id,
       Value<String?> recipeOriginalName,
@@ -40399,6 +45315,16 @@ class $$RecipesTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -40513,6 +45439,16 @@ class $$RecipesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get recipeId => $composableBuilder(
     column: $table.recipeId,
     builder: (column) => ColumnOrderings(column),
@@ -40620,6 +45556,14 @@ class $$RecipesTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get recipeId =>
       $composableBuilder(column: $table.recipeId, builder: (column) => column);
@@ -40740,6 +45684,8 @@ class $$RecipesTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> recipeId = const Value.absent(),
                 Value<int?> id = const Value.absent(),
                 Value<String?> recipeOriginalName = const Value.absent(),
@@ -40765,6 +45711,8 @@ class $$RecipesTableTableTableManager
               }) => RecipesTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 recipeId: recipeId,
                 id: id,
                 recipeOriginalName: recipeOriginalName,
@@ -40788,6 +45736,8 @@ class $$RecipesTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> recipeId = const Value.absent(),
                 Value<int?> id = const Value.absent(),
                 Value<String?> recipeOriginalName = const Value.absent(),
@@ -40813,6 +45763,8 @@ class $$RecipesTableTableTableManager
               }) => RecipesTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 recipeId: recipeId,
                 id: id,
                 recipeOriginalName: recipeOriginalName,
@@ -40867,6 +45819,8 @@ typedef $$EmployeesTableTableCreateCompanionBuilder =
     EmployeesTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<String?> name,
@@ -40893,6 +45847,8 @@ typedef $$EmployeesTableTableUpdateCompanionBuilder =
     EmployeesTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<String?> name,
@@ -40980,6 +45936,16 @@ class $$EmployeesTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -41158,6 +46124,16 @@ class $$EmployeesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -41278,6 +46254,14 @@ class $$EmployeesTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -41452,6 +46436,8 @@ class $$EmployeesTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String?> name = const Value.absent(),
@@ -41476,6 +46462,8 @@ class $$EmployeesTableTableTableManager
               }) => EmployeesTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -41502,6 +46490,8 @@ class $$EmployeesTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String?> name = const Value.absent(),
@@ -41526,6 +46516,8 @@ class $$EmployeesTableTableTableManager
               }) => EmployeesTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -41633,6 +46625,8 @@ typedef $$AttendanceTableTableCreateCompanionBuilder =
     AttendanceTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<int?> employeeId,
       Value<String?> employeeName,
@@ -41650,6 +46644,8 @@ typedef $$AttendanceTableTableUpdateCompanionBuilder =
     AttendanceTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<int?> employeeId,
       Value<String?> employeeName,
@@ -41711,6 +46707,16 @@ class $$AttendanceTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -41812,6 +46818,16 @@ class $$AttendanceTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -41905,6 +46921,14 @@ class $$AttendanceTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -42009,6 +47033,8 @@ class $$AttendanceTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<int?> employeeId = const Value.absent(),
                 Value<String?> employeeName = const Value.absent(),
@@ -42024,6 +47050,8 @@ class $$AttendanceTableTableTableManager
               }) => AttendanceTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 employeeId: employeeId,
                 employeeName: employeeName,
@@ -42041,6 +47069,8 @@ class $$AttendanceTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<int?> employeeId = const Value.absent(),
                 Value<String?> employeeName = const Value.absent(),
@@ -42056,6 +47086,8 @@ class $$AttendanceTableTableTableManager
               }) => AttendanceTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 employeeId: employeeId,
                 employeeName: employeeName,
@@ -42138,6 +47170,8 @@ typedef $$LeavesTableTableCreateCompanionBuilder =
     LeavesTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<int?> employeeId,
       Value<String?> employeeName,
@@ -42154,6 +47188,8 @@ typedef $$LeavesTableTableUpdateCompanionBuilder =
     LeavesTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<int?> employeeId,
       Value<String?> employeeName,
@@ -42205,6 +47241,16 @@ class $$LeavesTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -42301,6 +47347,16 @@ class $$LeavesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -42389,6 +47445,14 @@ class $$LeavesTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -42484,6 +47548,8 @@ class $$LeavesTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<int?> employeeId = const Value.absent(),
                 Value<String?> employeeName = const Value.absent(),
@@ -42498,6 +47564,8 @@ class $$LeavesTableTableTableManager
               }) => LeavesTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 employeeId: employeeId,
                 employeeName: employeeName,
@@ -42514,6 +47582,8 @@ class $$LeavesTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<int?> employeeId = const Value.absent(),
                 Value<String?> employeeName = const Value.absent(),
@@ -42528,6 +47598,8 @@ class $$LeavesTableTableTableManager
               }) => LeavesTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 employeeId: employeeId,
                 employeeName: employeeName,
@@ -44194,6 +49266,8 @@ typedef $$RolePermissionsTableTableProcessedTableManager =
 typedef $$TaxesTableTableCreateCompanionBuilder = TaxesTableCompanion Function({
   Value<int?> createdBy,
   Value<int?> updatedBy,
+  Value<bool> isDirty,
+  Value<String?> lastSyncedAt,
   Value<int> id,
   Value<String> hashId,
   required String name,
@@ -44203,6 +49277,8 @@ typedef $$TaxesTableTableCreateCompanionBuilder = TaxesTableCompanion Function({
 typedef $$TaxesTableTableUpdateCompanionBuilder = TaxesTableCompanion Function({
   Value<int?> createdBy,
   Value<int?> updatedBy,
+  Value<bool> isDirty,
+  Value<String?> lastSyncedAt,
   Value<int> id,
   Value<String> hashId,
   Value<String> name,
@@ -44226,6 +49302,16 @@ class $$TaxesTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -44274,6 +49360,16 @@ class $$TaxesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -44314,6 +49410,14 @@ class $$TaxesTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -44368,6 +49472,8 @@ class $$TaxesTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String> name = const Value.absent(),
@@ -44376,6 +49482,8 @@ class $$TaxesTableTableTableManager
               }) => TaxesTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -44386,6 +49494,8 @@ class $$TaxesTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 required String name,
@@ -44394,6 +49504,8 @@ class $$TaxesTableTableTableManager
               }) => TaxesTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -44438,6 +49550,8 @@ typedef $$DiscountsTableTableCreateCompanionBuilder =
     DiscountsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       required String name,
@@ -44449,6 +49563,8 @@ typedef $$DiscountsTableTableUpdateCompanionBuilder =
     DiscountsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<String> name,
@@ -44473,6 +49589,16 @@ class $$DiscountsTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -44526,6 +49652,16 @@ class $$DiscountsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -44571,6 +49707,14 @@ class $$DiscountsTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -44634,6 +49778,8 @@ class $$DiscountsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String> name = const Value.absent(),
@@ -44643,6 +49789,8 @@ class $$DiscountsTableTableTableManager
               }) => DiscountsTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -44654,6 +49802,8 @@ class $$DiscountsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 required String name,
@@ -44663,6 +49813,8 @@ class $$DiscountsTableTableTableManager
               }) => DiscountsTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -44712,6 +49864,8 @@ typedef $$ExtraChargesTableTableCreateCompanionBuilder =
     ExtraChargesTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       required String name,
@@ -44723,6 +49877,8 @@ typedef $$ExtraChargesTableTableUpdateCompanionBuilder =
     ExtraChargesTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<String> name,
@@ -44747,6 +49903,16 @@ class $$ExtraChargesTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -44800,6 +49966,16 @@ class $$ExtraChargesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -44845,6 +50021,14 @@ class $$ExtraChargesTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -44911,6 +50095,8 @@ class $$ExtraChargesTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String> name = const Value.absent(),
@@ -44920,6 +50106,8 @@ class $$ExtraChargesTableTableTableManager
               }) => ExtraChargesTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -44931,6 +50119,8 @@ class $$ExtraChargesTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 required String name,
@@ -44940,6 +50130,8 @@ class $$ExtraChargesTableTableTableManager
               }) => ExtraChargesTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -44991,6 +50183,8 @@ typedef $$PaymentMethodsTableTableCreateCompanionBuilder =
     PaymentMethodsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       required String name,
@@ -45003,6 +50197,8 @@ typedef $$PaymentMethodsTableTableUpdateCompanionBuilder =
     PaymentMethodsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<String> name,
@@ -45028,6 +50224,16 @@ class $$PaymentMethodsTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -45086,6 +50292,16 @@ class $$PaymentMethodsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -45136,6 +50352,14 @@ class $$PaymentMethodsTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -45210,6 +50434,8 @@ class $$PaymentMethodsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String> name = const Value.absent(),
@@ -45220,6 +50446,8 @@ class $$PaymentMethodsTableTableTableManager
               }) => PaymentMethodsTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -45232,6 +50460,8 @@ class $$PaymentMethodsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 required String name,
@@ -45242,6 +50472,8 @@ class $$PaymentMethodsTableTableTableManager
               }) => PaymentMethodsTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -45295,6 +50527,8 @@ typedef $$ExpenditureCategoriesTableTableCreateCompanionBuilder =
     ExpenditureCategoriesTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       required String name,
@@ -45310,6 +50544,8 @@ typedef $$ExpenditureCategoriesTableTableUpdateCompanionBuilder =
     ExpenditureCategoriesTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<String> name,
@@ -45376,6 +50612,16 @@ class $$ExpenditureCategoriesTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -45474,6 +50720,16 @@ class $$ExpenditureCategoriesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -45539,6 +50795,14 @@ class $$ExpenditureCategoriesTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -45645,6 +50909,8 @@ class $$ExpenditureCategoriesTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String> name = const Value.absent(),
@@ -45658,6 +50924,8 @@ class $$ExpenditureCategoriesTableTableTableManager
               }) => ExpenditureCategoriesTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -45673,6 +50941,8 @@ class $$ExpenditureCategoriesTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 required String name,
@@ -45686,6 +50956,8 @@ class $$ExpenditureCategoriesTableTableTableManager
               }) => ExpenditureCategoriesTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -45767,6 +51039,8 @@ typedef $$ExpendituresTableTableCreateCompanionBuilder =
     ExpendituresTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       required String type,
@@ -45787,6 +51061,8 @@ typedef $$ExpendituresTableTableUpdateCompanionBuilder =
     ExpendituresTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<String> type,
@@ -45854,6 +51130,16 @@ class $$ExpendituresTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -45971,6 +51257,16 @@ class $$ExpendituresTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -46080,6 +51376,14 @@ class $$ExpendituresTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -46193,6 +51497,8 @@ class $$ExpendituresTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String> type = const Value.absent(),
@@ -46211,6 +51517,8 @@ class $$ExpendituresTableTableTableManager
               }) => ExpendituresTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 type: type,
@@ -46231,6 +51539,8 @@ class $$ExpendituresTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 required String type,
@@ -46249,6 +51559,8 @@ class $$ExpendituresTableTableTableManager
               }) => ExpendituresTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 type: type,
@@ -46336,6 +51648,8 @@ typedef $$CustomerLoyaltyTableTableCreateCompanionBuilder =
     CustomerLoyaltyTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       required int customerId,
@@ -46353,6 +51667,8 @@ typedef $$CustomerLoyaltyTableTableUpdateCompanionBuilder =
     CustomerLoyaltyTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<int> customerId,
@@ -46415,6 +51731,16 @@ class $$CustomerLoyaltyTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -46516,6 +51842,16 @@ class $$CustomerLoyaltyTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -46609,6 +51945,14 @@ class $$CustomerLoyaltyTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -46719,6 +52063,8 @@ class $$CustomerLoyaltyTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<int> customerId = const Value.absent(),
@@ -46734,6 +52080,8 @@ class $$CustomerLoyaltyTableTableTableManager
               }) => CustomerLoyaltyTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 customerId: customerId,
@@ -46751,6 +52099,8 @@ class $$CustomerLoyaltyTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 required int customerId,
@@ -46766,6 +52116,8 @@ class $$CustomerLoyaltyTableTableTableManager
               }) => CustomerLoyaltyTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 customerId: customerId,
@@ -46850,6 +52202,8 @@ typedef $$LoyaltyTransactionsTableTableCreateCompanionBuilder =
     LoyaltyTransactionsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       required int customerId,
@@ -46865,6 +52219,8 @@ typedef $$LoyaltyTransactionsTableTableUpdateCompanionBuilder =
     LoyaltyTransactionsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<int> customerId,
@@ -46960,6 +52316,16 @@ class $$LoyaltyTransactionsTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -47087,6 +52453,16 @@ class $$LoyaltyTransactionsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -47206,6 +52582,14 @@ class $$LoyaltyTransactionsTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -47349,6 +52733,8 @@ class $$LoyaltyTransactionsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<int> customerId = const Value.absent(),
@@ -47362,6 +52748,8 @@ class $$LoyaltyTransactionsTableTableTableManager
               }) => LoyaltyTransactionsTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 customerId: customerId,
@@ -47377,6 +52765,8 @@ class $$LoyaltyTransactionsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 required int customerId,
@@ -47390,6 +52780,8 @@ class $$LoyaltyTransactionsTableTableTableManager
               }) => LoyaltyTransactionsTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 customerId: customerId,
@@ -47502,6 +52894,8 @@ typedef $$CombosTableTableCreateCompanionBuilder =
     CombosTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       required String name,
@@ -47518,6 +52912,8 @@ typedef $$CombosTableTableUpdateCompanionBuilder =
     CombosTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<String> name,
@@ -47573,6 +52969,16 @@ class $$CombosTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -47676,6 +53082,16 @@ class $$CombosTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -47746,6 +53162,14 @@ class $$CombosTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -47848,6 +53272,8 @@ class $$CombosTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String> name = const Value.absent(),
@@ -47862,6 +53288,8 @@ class $$CombosTableTableTableManager
               }) => CombosTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -47878,6 +53306,8 @@ class $$CombosTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 required String name,
@@ -47892,6 +53322,8 @@ class $$CombosTableTableTableManager
               }) => CombosTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 name: name,
@@ -47967,6 +53399,8 @@ typedef $$ComboItemsTableTableCreateCompanionBuilder =
     ComboItemsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       required int comboId,
@@ -47978,6 +53412,8 @@ typedef $$ComboItemsTableTableUpdateCompanionBuilder =
     ComboItemsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<int> comboId,
@@ -48066,6 +53502,16 @@ class $$ComboItemsTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -48174,6 +53620,16 @@ class $$ComboItemsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -48274,6 +53730,14 @@ class $$ComboItemsTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -48391,6 +53855,8 @@ class $$ComboItemsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<int> comboId = const Value.absent(),
@@ -48400,6 +53866,8 @@ class $$ComboItemsTableTableTableManager
               }) => ComboItemsTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 comboId: comboId,
@@ -48411,6 +53879,8 @@ class $$ComboItemsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 required int comboId,
@@ -48420,6 +53890,8 @@ class $$ComboItemsTableTableTableManager
               }) => ComboItemsTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 comboId: comboId,
@@ -48519,6 +53991,8 @@ typedef $$StockThresholdsTableTableCreateCompanionBuilder =
     StockThresholdsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       required int inventoryId,
@@ -48534,6 +54008,8 @@ typedef $$StockThresholdsTableTableUpdateCompanionBuilder =
     StockThresholdsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<int> inventoryId,
@@ -48594,6 +54070,16 @@ class $$StockThresholdsTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -48685,6 +54171,16 @@ class $$StockThresholdsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -48768,6 +54264,14 @@ class $$StockThresholdsTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -48872,6 +54376,8 @@ class $$StockThresholdsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<int> inventoryId = const Value.absent(),
@@ -48885,6 +54391,8 @@ class $$StockThresholdsTableTableTableManager
               }) => StockThresholdsTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 inventoryId: inventoryId,
@@ -48900,6 +54408,8 @@ class $$StockThresholdsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 required int inventoryId,
@@ -48913,6 +54423,8 @@ class $$StockThresholdsTableTableTableManager
               }) => StockThresholdsTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 inventoryId: inventoryId,
@@ -48995,6 +54507,8 @@ typedef $$StockAlertsTableTableCreateCompanionBuilder =
     StockAlertsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       required int inventoryId,
@@ -49012,6 +54526,8 @@ typedef $$StockAlertsTableTableUpdateCompanionBuilder =
     StockAlertsTableCompanion Function({
       Value<int?> createdBy,
       Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
       Value<int> id,
       Value<String> hashId,
       Value<int> inventoryId,
@@ -49074,6 +54590,16 @@ class $$StockAlertsTableTableFilterComposer
 
   ColumnFilters<int> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -49175,6 +54701,16 @@ class $$StockAlertsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -49268,6 +54804,14 @@ class $$StockAlertsTableTableAnnotationComposer
 
   GeneratedColumn<int> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
@@ -49370,6 +54914,8 @@ class $$StockAlertsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<int> inventoryId = const Value.absent(),
@@ -49385,6 +54931,8 @@ class $$StockAlertsTableTableTableManager
               }) => StockAlertsTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 inventoryId: inventoryId,
@@ -49402,6 +54950,8 @@ class $$StockAlertsTableTableTableManager
               ({
                 Value<int?> createdBy = const Value.absent(),
                 Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 required int inventoryId,
@@ -49417,6 +54967,8 @@ class $$StockAlertsTableTableTableManager
               }) => StockAlertsTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
                 id: id,
                 hashId: hashId,
                 inventoryId: inventoryId,
@@ -49494,6 +55046,396 @@ typedef $$StockAlertsTableTableProcessedTableManager =
       (StockAlertData, $$StockAlertsTableTableReferences),
       StockAlertData,
       PrefetchHooks Function({bool inventoryId})
+    >;
+typedef $$SyncQueueTableTableCreateCompanionBuilder =
+    SyncQueueTableCompanion Function({
+      Value<int?> createdBy,
+      Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
+      Value<int> id,
+      required String entityType,
+      required String operation,
+      Value<String?> recordHashId,
+      required String payload,
+      Value<String> createdAt,
+      Value<int> retryCount,
+      Value<String> status,
+      Value<String?> lastError,
+      Value<String?> lastAttemptAt,
+    });
+typedef $$SyncQueueTableTableUpdateCompanionBuilder =
+    SyncQueueTableCompanion Function({
+      Value<int?> createdBy,
+      Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
+      Value<int> id,
+      Value<String> entityType,
+      Value<String> operation,
+      Value<String?> recordHashId,
+      Value<String> payload,
+      Value<String> createdAt,
+      Value<int> retryCount,
+      Value<String> status,
+      Value<String?> lastError,
+      Value<String?> lastAttemptAt,
+    });
+
+class $$SyncQueueTableTableFilterComposer
+    extends Composer<_$CoozyDatabase, $SyncQueueTableTable> {
+  $$SyncQueueTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get createdBy => $composableBuilder(
+    column: $table.createdBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedBy => $composableBuilder(
+    column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recordHashId => $composableBuilder(
+    column: $table.recordHashId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get retryCount => $composableBuilder(
+    column: $table.retryCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastAttemptAt => $composableBuilder(
+    column: $table.lastAttemptAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncQueueTableTableOrderingComposer
+    extends Composer<_$CoozyDatabase, $SyncQueueTableTable> {
+  $$SyncQueueTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get createdBy => $composableBuilder(
+    column: $table.createdBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedBy => $composableBuilder(
+    column: $table.updatedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recordHashId => $composableBuilder(
+    column: $table.recordHashId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get retryCount => $composableBuilder(
+    column: $table.retryCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastAttemptAt => $composableBuilder(
+    column: $table.lastAttemptAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncQueueTableTableAnnotationComposer
+    extends Composer<_$CoozyDatabase, $SyncQueueTableTable> {
+  $$SyncQueueTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get createdBy =>
+      $composableBuilder(column: $table.createdBy, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedBy =>
+      $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get operation =>
+      $composableBuilder(column: $table.operation, builder: (column) => column);
+
+  GeneratedColumn<String> get recordHashId => $composableBuilder(
+    column: $table.recordHashId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  GeneratedColumn<String> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get retryCount => $composableBuilder(
+    column: $table.retryCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumn<String> get lastAttemptAt => $composableBuilder(
+    column: $table.lastAttemptAt,
+    builder: (column) => column,
+  );
+}
+
+class $$SyncQueueTableTableTableManager
+    extends
+        RootTableManager<
+          _$CoozyDatabase,
+          $SyncQueueTableTable,
+          SyncQueueEntry,
+          $$SyncQueueTableTableFilterComposer,
+          $$SyncQueueTableTableOrderingComposer,
+          $$SyncQueueTableTableAnnotationComposer,
+          $$SyncQueueTableTableCreateCompanionBuilder,
+          $$SyncQueueTableTableUpdateCompanionBuilder,
+          (
+            SyncQueueEntry,
+            BaseReferences<
+              _$CoozyDatabase,
+              $SyncQueueTableTable,
+              SyncQueueEntry
+            >,
+          ),
+          SyncQueueEntry,
+          PrefetchHooks Function()
+        > {
+  $$SyncQueueTableTableTableManager(
+    _$CoozyDatabase db,
+    $SyncQueueTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncQueueTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncQueueTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncQueueTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int?> createdBy = const Value.absent(),
+                Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                Value<String> entityType = const Value.absent(),
+                Value<String> operation = const Value.absent(),
+                Value<String?> recordHashId = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<String> createdAt = const Value.absent(),
+                Value<int> retryCount = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<String?> lastAttemptAt = const Value.absent(),
+              }) => SyncQueueTableCompanion(
+                createdBy: createdBy,
+                updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
+                id: id,
+                entityType: entityType,
+                operation: operation,
+                recordHashId: recordHashId,
+                payload: payload,
+                createdAt: createdAt,
+                retryCount: retryCount,
+                status: status,
+                lastError: lastError,
+                lastAttemptAt: lastAttemptAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int?> createdBy = const Value.absent(),
+                Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                required String entityType,
+                required String operation,
+                Value<String?> recordHashId = const Value.absent(),
+                required String payload,
+                Value<String> createdAt = const Value.absent(),
+                Value<int> retryCount = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<String?> lastAttemptAt = const Value.absent(),
+              }) => SyncQueueTableCompanion.insert(
+                createdBy: createdBy,
+                updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
+                id: id,
+                entityType: entityType,
+                operation: operation,
+                recordHashId: recordHashId,
+                payload: payload,
+                createdAt: createdAt,
+                retryCount: retryCount,
+                status: status,
+                lastError: lastError,
+                lastAttemptAt: lastAttemptAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncQueueTableTable, SyncQueueEntry>(table),
+                  BaseReferences<
+                    _$CoozyDatabase,
+                    $SyncQueueTableTable,
+                    SyncQueueEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncQueueTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$CoozyDatabase,
+      $SyncQueueTableTable,
+      SyncQueueEntry,
+      $$SyncQueueTableTableFilterComposer,
+      $$SyncQueueTableTableOrderingComposer,
+      $$SyncQueueTableTableAnnotationComposer,
+      $$SyncQueueTableTableCreateCompanionBuilder,
+      $$SyncQueueTableTableUpdateCompanionBuilder,
+      (
+        SyncQueueEntry,
+        BaseReferences<_$CoozyDatabase, $SyncQueueTableTable, SyncQueueEntry>,
+      ),
+      SyncQueueEntry,
+      PrefetchHooks Function()
     >;
 
 class $CoozyDatabaseManager {
@@ -49590,4 +55532,6 @@ class $CoozyDatabaseManager {
       $$StockThresholdsTableTableTableManager(_db, _db.stockThresholdsTable);
   $$StockAlertsTableTableTableManager get stockAlertsTable =>
       $$StockAlertsTableTableTableManager(_db, _db.stockAlertsTable);
+  $$SyncQueueTableTableTableManager get syncQueueTable =>
+      $$SyncQueueTableTableTableManager(_db, _db.syncQueueTable);
 }

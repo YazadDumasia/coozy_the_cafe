@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
+import 'package:coozy_the_cafe/packages/synchronise/coozy_synchronise.dart';
 
 import '../../domain/entities/reservation_entity.dart';
 
@@ -150,27 +151,82 @@ class ReservationLocalDataSourceImpl implements ReservationLocalDataSource {
   }
 
   @override
-  Future<int> createReservation(ReservationEntity reservation) {
-    return reservationsDao.createReservation(_mapToCompanion(reservation));
+  Future<int> createReservation(ReservationEntity reservation) async {
+    final id = await reservationsDao.createReservation(
+      _mapToCompanion(reservation),
+    );
+    if (id > 0) {
+      SyncDispatcher.dispatch(
+        entityType: 'reservations',
+        operation: SyncOperationType.create,
+        recordHashId: reservation.hashId,
+        payload: {
+          'id': id,
+          'customerName': reservation.customerName,
+          'phoneNumber': reservation.phoneNumber,
+          'tableId': reservation.tableId,
+          'reservationDateTime': reservation.reservationDateTime,
+          'numberOfPeople': reservation.numberOfPeople,
+          'status': reservation.status,
+        },
+      );
+    }
+    return id;
   }
 
   @override
-  Future<bool> updateReservation(ReservationEntity reservation) {
-    if (reservation.id == null) return Future.value(false);
-    return reservationsDao.updateReservation(
+  Future<bool> updateReservation(ReservationEntity reservation) async {
+    if (reservation.id == null) return false;
+    final success = await reservationsDao.updateReservation(
       reservation.id!,
       _mapToCompanion(reservation),
     );
+    if (success) {
+      SyncDispatcher.dispatch(
+        entityType: 'reservations',
+        operation: SyncOperationType.update,
+        recordHashId: reservation.hashId,
+        payload: {
+          'id': reservation.id,
+          'customerName': reservation.customerName,
+          'phoneNumber': reservation.phoneNumber,
+          'tableId': reservation.tableId,
+          'reservationDateTime': reservation.reservationDateTime,
+          'numberOfPeople': reservation.numberOfPeople,
+          'status': reservation.status,
+        },
+      );
+    }
+    return success;
   }
 
   @override
-  Future<bool> updateReservationStatus({required int id, required int status}) {
-    return reservationsDao.updateReservationStatus(id, status);
+  Future<bool> updateReservationStatus({
+    required int id,
+    required int status,
+  }) async {
+    final success = await reservationsDao.updateReservationStatus(id, status);
+    if (success) {
+      SyncDispatcher.dispatch(
+        entityType: 'reservations',
+        operation: SyncOperationType.update,
+        payload: {'id': id, 'status': status},
+      );
+    }
+    return success;
   }
 
   @override
-  Future<int> deleteReservation(int id) {
-    return reservationsDao.deleteReservation(id);
+  Future<int> deleteReservation(int id) async {
+    final count = await reservationsDao.deleteReservation(id);
+    if (count > 0) {
+      SyncDispatcher.dispatch(
+        entityType: 'reservations',
+        operation: SyncOperationType.delete,
+        payload: {'id': id},
+      );
+    }
+    return count;
   }
 
   @override

@@ -4,6 +4,8 @@ import 'package:uuid/uuid.dart';
 abstract class BaseTable extends Table {
   IntColumn get createdBy => integer().nullable()();
   IntColumn get updatedBy => integer().nullable()();
+  BoolColumn get isDirty => boolean().withDefault(const Constant(true))();
+  TextColumn get lastSyncedAt => text().nullable()();
 }
 
 @DataClassName('TableInfoData')
@@ -906,4 +908,27 @@ class StockAlertsTable extends BaseTable {
   TextColumn get createdDate => text().nullable()();
   TextColumn get resolvedDate => text().nullable()();
   TextColumn get remarks => text().nullable()();
+}
+
+@DataClassName('SyncQueueEntry')
+@TableIndex(name: 'idx_sync_queue_status', columns: {#status})
+@TableIndex(name: 'idx_sync_queue_entity_type', columns: {#entityType})
+@TableIndex(name: 'idx_sync_queue_created_at', columns: {#createdAt})
+class SyncQueueTable extends BaseTable {
+  @override
+  String get tableName => 'sync_queue';
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get entityType => text()(); // e.g., 'table_info', 'categories', 'menu_items', 'orders', 'invoices', 'reservations', 'combos'
+  TextColumn get operation =>
+      text()(); // 'CREATE', 'UPDATE', 'DELETE', 'REORDER'
+  TextColumn get recordHashId => text().nullable()();
+  TextColumn get payload => text()(); // JSON string
+  TextColumn get createdAt =>
+      text().clientDefault(() => DateTime.now().toUtc().toIso8601String())();
+  IntColumn get retryCount => integer().withDefault(const Constant(0))();
+  TextColumn get status => text().withDefault(
+    const Constant('PENDING'),
+  )(); // 'PENDING', 'PROCESSING', 'FAILED', 'COMPLETED'
+  TextColumn get lastError => text().nullable()();
+  TextColumn get lastAttemptAt => text().nullable()();
 }

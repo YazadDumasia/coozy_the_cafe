@@ -40,3 +40,13 @@ class PermissionFailure extends Failure {
 class UnexpectedFailure extends Failure {
   const UnexpectedFailure({required super.message, super.statusCode});
 }
+
+/// Failure when there is no internet connection.
+class NoInternetFailure extends Failure {
+  const NoInternetFailure({required super.message, super.statusCode});
+}
+
+/// Failure originating from remote server/API.
+class ServerFailure extends Failure {
+  const ServerFailure({required super.message, super.statusCode});
+}

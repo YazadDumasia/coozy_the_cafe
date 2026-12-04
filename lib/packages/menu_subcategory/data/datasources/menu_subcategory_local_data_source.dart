@@ -1,4 +1,5 @@
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
+import 'package:coozy_the_cafe/packages/synchronise/coozy_synchronise.dart';
 
 import '../models/menu_subcategory_model.dart';
 
@@ -43,7 +44,25 @@ class MenuSubcategoryLocalDataSourceImpl
 
   @override
   Future<int> insertSubcategory(MenuSubcategoryModel subcategory) async {
-    return await _categoriesDao.createSubcategory(subcategory.toCompanion());
+    final id = await _categoriesDao.createSubcategory(
+      subcategory.toCompanion(),
+    );
+    if (id > 0) {
+      SyncDispatcher.dispatch(
+        entityType: 'subcategories',
+        operation: SyncOperationType.create,
+        recordHashId: subcategory.hashId,
+        payload: {
+          'id': id,
+          'hashId': subcategory.hashId,
+          'categoryId': subcategory.categoryId,
+          'name': subcategory.name,
+          'isActive': subcategory.isActive,
+          'position': subcategory.position,
+        },
+      );
+    }
+    return id;
   }
 
   @override
@@ -53,7 +72,23 @@ class MenuSubcategoryLocalDataSourceImpl
         subcategory.id!,
         subcategory.toCompanion(),
       );
-      return result != null && result > 0;
+      final success = result != null && result > 0;
+      if (success) {
+        SyncDispatcher.dispatch(
+          entityType: 'subcategories',
+          operation: SyncOperationType.update,
+          recordHashId: subcategory.hashId,
+          payload: {
+            'id': subcategory.id,
+            'hashId': subcategory.hashId,
+            'categoryId': subcategory.categoryId,
+            'name': subcategory.name,
+            'isActive': subcategory.isActive,
+            'position': subcategory.position,
+          },
+        );
+      }
+      return success;
     }
     return false;
   }
@@ -61,7 +96,15 @@ class MenuSubcategoryLocalDataSourceImpl
   @override
   Future<bool> deleteSubcategory(int id) async {
     final deleted = await _categoriesDao.deleteSubcategory(id);
-    return deleted != null && deleted > 0;
+    final success = deleted != null && deleted > 0;
+    if (success) {
+      SyncDispatcher.dispatch(
+        entityType: 'subcategories',
+        operation: SyncOperationType.delete,
+        payload: {'id': id},
+      );
+    }
+    return success;
   }
 
   @override
@@ -75,5 +118,17 @@ class MenuSubcategoryLocalDataSourceImpl
         );
       }
     });
+
+    SyncDispatcher.dispatch(
+      entityType: 'subcategories',
+      operation: SyncOperationType.reorder,
+      payload: {
+        'items': subcategories
+            .map(
+              (s) => {'id': s.id, 'hashId': s.hashId, 'position': s.position},
+            )
+            .toList(),
+      },
+    );
   }
 }

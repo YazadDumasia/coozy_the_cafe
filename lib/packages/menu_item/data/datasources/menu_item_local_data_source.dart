@@ -1,4 +1,5 @@
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
+import 'package:coozy_the_cafe/packages/synchronise/coozy_synchronise.dart';
 
 import '../models/menu_item_model.dart';
 import '../models/menu_item_variation_model.dart';
@@ -61,10 +62,31 @@ class MenuItemLocalDataSourceImpl implements MenuItemLocalDataSource {
     final variationsCompanions = item.variations
         .map((v) => MenuItemVariationModel.fromEntity(v).toCompanion())
         .toList();
-    return await _menuItemsDao.createMenuItem(
+    final id = await _menuItemsDao.createMenuItem(
       item: item.toCompanion(),
       variations: variationsCompanions,
     );
+    if (id > 0) {
+      SyncDispatcher.dispatch(
+        entityType: 'menu_items',
+        operation: SyncOperationType.create,
+        recordHashId: item.hashId,
+        payload: {
+          'id': id,
+          'hashId': item.hashId,
+          'name': item.name,
+          'description': item.description,
+          'foodType': item.foodType,
+          'costPrice': item.costPrice,
+          'sellingPrice': item.sellingPrice,
+          'categoryId': item.categoryId,
+          'subcategoryId': item.subcategoryId,
+          'isTodayAvailable': item.isTodayAvailable,
+          'sortOrderIndex': item.sortOrderIndex,
+        },
+      );
+    }
+    return id;
   }
 
   @override
@@ -73,16 +95,42 @@ class MenuItemLocalDataSourceImpl implements MenuItemLocalDataSource {
     final variationsCompanions = item.variations
         .map((v) => MenuItemVariationModel.fromEntity(v).toCompanion())
         .toList();
-    return await _menuItemsDao.updateMenuItem(
+    final success = await _menuItemsDao.updateMenuItem(
       id: item.id!,
       item: item.toCompanion(),
       variations: variationsCompanions,
     );
+    if (success) {
+      SyncDispatcher.dispatch(
+        entityType: 'menu_items',
+        operation: SyncOperationType.update,
+        recordHashId: item.hashId,
+        payload: {
+          'id': item.id,
+          'hashId': item.hashId,
+          'name': item.name,
+          'description': item.description,
+          'foodType': item.foodType,
+          'costPrice': item.costPrice,
+          'sellingPrice': item.sellingPrice,
+          'categoryId': item.categoryId,
+          'subcategoryId': item.subcategoryId,
+          'isTodayAvailable': item.isTodayAvailable,
+          'sortOrderIndex': item.sortOrderIndex,
+        },
+      );
+    }
+    return success;
   }
 
   @override
   Future<bool> deleteMenuItem(int id) async {
     await _menuItemsDao.deleteMenuItem(id);
+    SyncDispatcher.dispatch(
+      entityType: 'menu_items',
+      operation: SyncOperationType.delete,
+      payload: {'id': id},
+    );
     return true;
   }
 }

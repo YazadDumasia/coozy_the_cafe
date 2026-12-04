@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:coozy_the_cafe/packages/auth/coozy_auth.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
 
@@ -23,10 +24,17 @@ import 'package:coozy_the_cafe/packages/order_management/order_management.dart';
 import 'package:coozy_the_cafe/packages/invoice_management/invoice_management.dart';
 import 'package:coozy_the_cafe/packages/expenditure/expenditure.dart';
 import 'package:coozy_the_cafe/packages/reports/reports.dart';
+import 'package:coozy_the_cafe/packages/synchronise/coozy_synchronise.dart';
 import 'package:coozy_the_cafe/packages/combo_engine/coozy_combo_engine.dart';
 import 'package:coozy_the_cafe/packages/inventory_intelligence/inventory_intelligence_injection.dart';
 
 Future<void> initDI() async {
+  // Shared Preferences Registration
+  if (!sl.isRegistered<SharedPreferences>()) {
+    final sharedPreferences = await SharedPreferences.getInstance();
+    sl.registerSingleton<SharedPreferences>(sharedPreferences);
+  }
+
   // Auth Package Dependencies
   registerAuthDependencies(sl);
 
@@ -89,6 +97,9 @@ Future<void> initDI() async {
 
   // Inventory Intelligence Package Dependencies
   initInventoryIntelligenceDependencies();
+
+  // Synchronise Package Dependencies
+  await initSynchroniseInjection();
 
   // Initialize Local Wi-Fi Peer-to-Peer Sync Service with Database
   if (sl.isRegistered<CoozyDatabase>()) {

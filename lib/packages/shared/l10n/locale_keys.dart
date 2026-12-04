@@ -2041,4 +2041,28 @@ abstract class LocaleKeys {
   static const String changePasswordTitle = 'change_password_title';
   static const String changePasswordUpdatingBtn =
       'change_password_updating_btn';
+
+  // sync_page
+  static const String settingsCloudSyncBtn = 'settings_cloud_sync_btn';
+  static const String syncAllCaughtUpSubtitle = 'sync_all_caught_up_subtitle';
+  static const String syncAllCaughtUpTitle = 'sync_all_caught_up_title';
+  static const String syncCheckStatusBtn = 'sync_check_status_btn';
+  static const String syncDashboardTitle = 'sync_dashboard_title';
+  static const String syncLastSyncLabel = 'sync_last_sync_label';
+  static const String syncNowBtn = 'sync_now_btn';
+  static const String syncPendingEmptySubtitle = 'sync_pending_empty_subtitle';
+  static const String syncPendingRecordsLabel = 'sync_pending_records_label';
+  static const String syncPendingSubtitle = 'sync_pending_subtitle';
+  static const String syncPushNowBtn = 'sync_push_now_btn';
+  static const String syncRefreshTooltip = 'sync_refresh_tooltip';
+  static const String syncStatusOffline = 'sync_status_offline';
+  static const String syncStatusOnline = 'sync_status_online';
+  static const String syncStatusSyncing = 'sync_status_syncing';
+  static const String syncTimerDescription = 'sync_timer_description';
+  static const String syncTimerInterval15Mins = 'sync_timer_interval_15_mins';
+  static const String syncTimerInterval1Hour = 'sync_timer_interval_1_hour';
+  static const String syncTimerInterval30Mins = 'sync_timer_interval_30_mins';
+  static const String syncTimerInterval5Mins = 'sync_timer_interval_5_mins';
+  static const String syncTimerIntervalManual = 'sync_timer_interval_manual';
+  static const String syncTimerLabel = 'sync_timer_label';
 }

@@ -171,8 +171,13 @@ class _MenuItemPickerScreenState extends State<MenuItemPickerScreen>
         _syncTabController(totalTabs);
 
         final theme = Theme.of(context);
+        final isDark = theme.brightness == Brightness.dark;
         final appBarFgColor =
-            theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary;
+            theme.appBarTheme.foregroundColor ??
+            (isDark ? Colors.white : theme.colorScheme.onPrimary);
+        final tabUnselectedColor = isDark
+            ? Colors.white.withValues(alpha: 0.7)
+            : appBarFgColor.withValues(alpha: 0.7);
 
         return PopScope(
           canPop: false,
@@ -280,9 +285,13 @@ class _MenuItemPickerScreenState extends State<MenuItemPickerScreen>
                   controller: _tabController,
                   isScrollable: true,
                   tabAlignment: TabAlignment.start,
-                  labelColor: appBarFgColor,
-                  unselectedLabelColor: appBarFgColor.withValues(alpha: 0.7),
-                  indicatorColor: appBarFgColor,
+                  labelColor: isDark
+                      ? theme.colorScheme.primary
+                      : appBarFgColor,
+                  unselectedLabelColor: tabUnselectedColor,
+                  indicatorColor: isDark
+                      ? theme.colorScheme.primary
+                      : appBarFgColor,
                   indicatorWeight: 3,
                   labelStyle: const TextStyle(
                     fontWeight: FontWeight.bold,
@@ -292,7 +301,7 @@ class _MenuItemPickerScreenState extends State<MenuItemPickerScreen>
                   unselectedLabelStyle: TextStyle(
                     fontWeight: FontWeight.normal,
                     fontSize: 13,
-                    color: appBarFgColor.withValues(alpha: 0.7),
+                    color: tabUnselectedColor,
                   ),
                   tabs: [
                     Tab(
