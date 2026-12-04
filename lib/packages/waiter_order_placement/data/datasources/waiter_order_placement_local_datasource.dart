@@ -4,6 +4,7 @@ import 'package:coozy_the_cafe/packages/kitchen_management/services/order_print_
 import 'package:coozy_the_cafe/packages/combo_engine/domain/usecases/combo_usecases.dart';
 import 'package:coozy_the_cafe/packages/combo_engine/domain/entities/combo.dart';
 import 'package:coozy_the_cafe/packages/settings/domain/services/local_p2p_sync_service.dart';
+import 'package:coozy_the_cafe/packages/synchronise/coozy_synchronise.dart';
 import 'package:drift/drift.dart';
 
 import '../../domain/entities/menu_catalog_data.dart';
@@ -253,6 +254,12 @@ class WaiterOrderPlacementLocalDataSourceImpl
         }
       } catch (_) {}
 
+      SyncDispatcher.dispatch(
+        entityType: SyncEntityType.orders.key,
+        operation: SyncOperationType.create,
+        payload: {'id': targetOrderId, 'tableId': tableId},
+      );
+
       return targetOrderId;
     });
   }
@@ -450,5 +457,10 @@ class WaiterOrderPlacementLocalDataSourceImpl
   @override
   Future<void> deleteTableOrder(int orderId) async {
     await _ordersDao.permanentlyDeleteOrder(orderId);
+    SyncDispatcher.dispatch(
+      entityType: SyncEntityType.orders.key,
+      operation: SyncOperationType.delete,
+      payload: {'id': orderId},
+    );
   }
 }

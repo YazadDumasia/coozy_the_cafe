@@ -1,4 +1,5 @@
 import 'package:coozy_the_cafe/packages/database/src/database_dao/expenditure_dao.dart';
+import 'package:coozy_the_cafe/packages/synchronise/coozy_synchronise.dart';
 
 import '../models/expenditure_category_model.dart';
 
@@ -67,13 +68,29 @@ class ExpenditureLocalDataSourceImpl implements ExpenditureLocalDataSource {
   }
 
   @override
-  Future<int> insertCategory(ExpenditureCategoryModel category) {
-    return expenditureDao.insertCategory(category.toCompanion());
+  Future<int> insertCategory(ExpenditureCategoryModel category) async {
+    final id = await expenditureDao.insertCategory(category.toCompanion());
+    if (id > 0) {
+      SyncDispatcher.dispatch(
+        entityType: SyncEntityType.expenditureCategories.key,
+        operation: SyncOperationType.create,
+        payload: {'id': id, 'name': category.name, 'type': category.type},
+      );
+    }
+    return id;
   }
 
   @override
-  Future<bool> deleteCategory(int id) {
-    return expenditureDao.deleteCategory(id);
+  Future<bool> deleteCategory(int id) async {
+    final deleted = await expenditureDao.deleteCategory(id);
+    if (deleted) {
+      SyncDispatcher.dispatch(
+        entityType: SyncEntityType.expenditureCategories.key,
+        operation: SyncOperationType.delete,
+        payload: {'id': id},
+      );
+    }
+    return deleted;
   }
 
   @override
@@ -116,18 +133,52 @@ class ExpenditureLocalDataSourceImpl implements ExpenditureLocalDataSource {
   }
 
   @override
-  Future<int> insertExpenditure(ExpenditureModel model) {
-    return expenditureDao.insertExpenditure(model.toCompanion());
+  Future<int> insertExpenditure(ExpenditureModel model) async {
+    final id = await expenditureDao.insertExpenditure(model.toCompanion());
+    if (id > 0) {
+      SyncDispatcher.dispatch(
+        entityType: SyncEntityType.expenditures.key,
+        operation: SyncOperationType.create,
+        payload: {
+          'id': id,
+          'amount': model.amount,
+          'categoryId': model.categoryId,
+          'type': model.type,
+        },
+      );
+    }
+    return id;
   }
 
   @override
-  Future<bool> updateExpenditure(ExpenditureModel model) {
-    return expenditureDao.updateExpenditure(model.toCompanion());
+  Future<bool> updateExpenditure(ExpenditureModel model) async {
+    final updated = await expenditureDao.updateExpenditure(model.toCompanion());
+    if (updated) {
+      SyncDispatcher.dispatch(
+        entityType: SyncEntityType.expenditures.key,
+        operation: SyncOperationType.update,
+        payload: {
+          'id': model.id,
+          'amount': model.amount,
+          'categoryId': model.categoryId,
+          'type': model.type,
+        },
+      );
+    }
+    return updated;
   }
 
   @override
-  Future<bool> deleteExpenditure(int id) {
-    return expenditureDao.softDeleteExpenditure(id);
+  Future<bool> deleteExpenditure(int id) async {
+    final deleted = await expenditureDao.softDeleteExpenditure(id);
+    if (deleted) {
+      SyncDispatcher.dispatch(
+        entityType: SyncEntityType.expenditures.key,
+        operation: SyncOperationType.delete,
+        payload: {'id': id},
+      );
+    }
+    return deleted;
   }
 
   @override

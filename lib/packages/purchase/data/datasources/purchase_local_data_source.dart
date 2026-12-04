@@ -1,5 +1,6 @@
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart' as db;
 import 'package:coozy_the_cafe/packages/purchase/domain/entities/purchase_summary.dart';
+import 'package:coozy_the_cafe/packages/synchronise/coozy_synchronise.dart';
 
 import '../models/purchase_record_model.dart';
 
@@ -119,16 +120,46 @@ class PurchaseLocalDataSourceImpl implements PurchaseLocalDataSource {
 
   @override
   Future<int> insertPurchaseRecord(PurchaseRecordModel record) async {
-    return await _inventoryDao.insertPurchase(record.toCompanion());
+    final id = await _inventoryDao.insertPurchase(record.toCompanion());
+    if (id > 0) {
+      SyncDispatcher.dispatch(
+        entityType: SyncEntityType.purchases.key,
+        operation: SyncOperationType.create,
+        payload: {
+          'id': id,
+          'inventoryId': record.inventoryId,
+        },
+      );
+    }
+    return id;
   }
 
   @override
   Future<int> updatePurchaseRecord(PurchaseRecordModel record) async {
-    return await _inventoryDao.updatePurchase(record.toCompanion());
+    final updated = await _inventoryDao.updatePurchase(record.toCompanion());
+    if (updated > 0) {
+      SyncDispatcher.dispatch(
+        entityType: SyncEntityType.purchases.key,
+        operation: SyncOperationType.update,
+        payload: {
+          'id': record.id,
+          'inventoryId': record.inventoryId,
+        },
+      );
+    }
+    return updated;
   }
 
   @override
   Future<int> deletePurchaseRecord(int id) async {
-    return await _inventoryDao.deletePurchase(id);
+    final deleted = await _inventoryDao.deletePurchase(id);
+    if (deleted > 0) {
+      SyncDispatcher.dispatch(
+        entityType: SyncEntityType.purchases.key,
+        operation: SyncOperationType.delete,
+        payload: {'id': id},
+      );
+    }
+    return deleted;
   }
 }

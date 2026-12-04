@@ -1,4 +1,5 @@
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
+import 'package:coozy_the_cafe/packages/synchronise/coozy_synchronise.dart';
 
 abstract class KitchenLocalDataSource {
   Future<List<Map<String, dynamic>>> getActiveKitchenOrders();
@@ -33,16 +34,38 @@ class KitchenLocalDataSourceImpl implements KitchenLocalDataSource {
   Future<bool> updateOrderItemStatus({
     required int orderItemId,
     required String status,
-  }) {
-    return database.kitchenOrdersDao.updateOrderItemStatus(orderItemId, status);
+  }) async {
+    final updated = await database.kitchenOrdersDao.updateOrderItemStatus(
+      orderItemId,
+      status,
+    );
+    if (updated) {
+      SyncDispatcher.dispatch(
+        entityType: SyncEntityType.orderItems.key,
+        operation: SyncOperationType.update,
+        payload: {'id': orderItemId, 'status': status},
+      );
+    }
+    return updated;
   }
 
   @override
   Future<int> updateAllOrderItemsStatus({
     required int orderId,
     required String status,
-  }) {
-    return database.kitchenOrdersDao.updateAllOrderItemsStatus(orderId, status);
+  }) async {
+    final count = await database.kitchenOrdersDao.updateAllOrderItemsStatus(
+      orderId,
+      status,
+    );
+    if (count > 0) {
+      SyncDispatcher.dispatch(
+        entityType: SyncEntityType.orders.key,
+        operation: SyncOperationType.update,
+        payload: {'id': orderId, 'status': status},
+      );
+    }
+    return count;
   }
 
   @override

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart';
 import 'package:coozy_the_cafe/packages/shared/gen/assets.gen.dart';
+import 'package:coozy_the_cafe/packages/synchronise/coozy_synchronise.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/recipe_model.dart';
@@ -138,17 +139,41 @@ class RecipesLocalDataSourceImpl implements RecipesLocalDataSource {
 
   @override
   Future<int> insertRecipe(RecipeModel recipe) async {
-    return await database.recipesDao.insertSingleRecipe(recipe.toCompanion());
+    final id = await database.recipesDao.insertSingleRecipe(recipe.toCompanion());
+    if (id > 0) {
+      SyncDispatcher.dispatch(
+        entityType: SyncEntityType.recipes.key,
+        operation: SyncOperationType.create,
+        payload: {'id': id},
+      );
+    }
+    return id;
   }
 
   @override
   Future<bool> updateRecipe(RecipeModel recipe) async {
-    return await database.recipesDao.updateSingleRecipe(recipe.toCompanion());
+    final updated = await database.recipesDao.updateSingleRecipe(recipe.toCompanion());
+    if (updated) {
+      SyncDispatcher.dispatch(
+        entityType: SyncEntityType.recipes.key,
+        operation: SyncOperationType.update,
+        payload: {'id': recipe.id},
+      );
+    }
+    return updated;
   }
 
   @override
   Future<bool> deleteRecipe(int id) async {
     final deleted = await database.recipesDao.deleteRecipe(id: id);
-    return deleted > 0;
+    final isDeleted = deleted > 0;
+    if (isDeleted) {
+      SyncDispatcher.dispatch(
+        entityType: SyncEntityType.recipes.key,
+        operation: SyncOperationType.delete,
+        payload: {'id': id},
+      );
+    }
+    return isDeleted;
   }
 }

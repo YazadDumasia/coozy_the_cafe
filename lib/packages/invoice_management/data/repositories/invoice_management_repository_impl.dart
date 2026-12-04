@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:drift/drift.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
+import 'package:coozy_the_cafe/packages/synchronise/coozy_synchronise.dart';
 
 import '../../domain/entities/invoice_management_entity.dart';
 import '../../domain/repositories/invoice_management_repository.dart';
@@ -197,6 +198,17 @@ class InvoiceManagementRepositoryImpl implements InvoiceManagementRepository {
         companion,
         items: itemCompanions,
       );
+      if (success) {
+        SyncDispatcher.dispatch(
+          entityType: SyncEntityType.invoices.key,
+          operation: SyncOperationType.update,
+          recordHashId: invoice.hashId,
+          payload: {
+            'id': invoice.id,
+            'hashId': invoice.hashId,
+          },
+        );
+      }
       return Right(success);
     } catch (e) {
       return Left(DatabaseFailure(message: e.toString()));
@@ -207,7 +219,15 @@ class InvoiceManagementRepositoryImpl implements InvoiceManagementRepository {
   Future<Either<Failure, bool>> deleteInvoice(int invoiceId) async {
     try {
       final rows = await remoteDataSource.deleteInvoice(invoiceId);
-      return Right(rows > 0);
+      final deleted = rows > 0;
+      if (deleted) {
+        SyncDispatcher.dispatch(
+          entityType: SyncEntityType.invoices.key,
+          operation: SyncOperationType.delete,
+          payload: {'id': invoiceId},
+        );
+      }
+      return Right(deleted);
     } catch (e) {
       return Left(DatabaseFailure(message: e.toString()));
     }

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:coozy_the_cafe/packages/database/src/database.dart';
 import 'package:coozy_the_cafe/packages/database/src/database_dao/customers_dao.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
+import 'package:coozy_the_cafe/packages/synchronise/coozy_synchronise.dart';
 
 import '../../domain/entities/customer_entity.dart';
 import '../../domain/entities/customer_loyalty_entity.dart';
@@ -61,7 +62,18 @@ class CustomerRepositoryImpl implements CustomerRepository {
 
   @override
   Future<int> addCustomer(CustomerEntity customer) async {
-    return await _customersDao.createCustomer(_mapToCompanion(customer));
+    final id = await _customersDao.createCustomer(_mapToCompanion(customer));
+    if (id > 0) {
+      SyncDispatcher.dispatch(
+        entityType: SyncEntityType.customers.key,
+        operation: SyncOperationType.create,
+        payload: {
+          'id': id,
+          'name': customer.name,
+        },
+      );
+    }
+    return id;
   }
 
   @override
@@ -69,13 +81,32 @@ class CustomerRepositoryImpl implements CustomerRepository {
     final result = await _customersDao.updateCustomer(
       _mapToCompanion(customer),
     );
-    return result != null && result > 0;
+    final updated = result != null && result > 0;
+    if (updated) {
+      SyncDispatcher.dispatch(
+        entityType: SyncEntityType.customers.key,
+        operation: SyncOperationType.update,
+        payload: {
+          'id': customer.id,
+          'name': customer.name,
+        },
+      );
+    }
+    return updated;
   }
 
   @override
   Future<bool> deleteCustomer(int id) async {
     final result = await _customersDao.deleteCustomer(id);
-    return result != null && result > 0;
+    final deleted = result != null && result > 0;
+    if (deleted) {
+      SyncDispatcher.dispatch(
+        entityType: SyncEntityType.customers.key,
+        operation: SyncOperationType.delete,
+        payload: {'id': id},
+      );
+    }
+    return deleted;
   }
 
   @override

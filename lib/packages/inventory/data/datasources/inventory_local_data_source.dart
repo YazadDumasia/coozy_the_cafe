@@ -1,4 +1,5 @@
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart' as db;
+import 'package:coozy_the_cafe/packages/synchronise/coozy_synchronise.dart';
 
 import '../models/inventory_item_model.dart';
 import '../models/stock_adjustment_model.dart';
@@ -63,19 +64,51 @@ class InventoryLocalDataSourceImpl implements InventoryLocalDataSource {
 
   @override
   Future<int> insertInventoryItem(InventoryItemModel item) async {
-    return await _inventoryDao.insertInventory(item.toCompanion());
+    final id = await _inventoryDao.insertInventory(item.toCompanion());
+    if (id > 0) {
+      SyncDispatcher.dispatch(
+        entityType: SyncEntityType.inventory.key,
+        operation: SyncOperationType.create,
+        payload: {
+          'id': id,
+          'name': item.name,
+          'currentStock': item.currentStock,
+        },
+      );
+    }
+    return id;
   }
 
   @override
   Future<bool> updateInventoryItem(InventoryItemModel item) async {
     final result = await _inventoryDao.updateInventory(item.toCompanion());
-    return result > 0;
+    final updated = result > 0;
+    if (updated) {
+      SyncDispatcher.dispatch(
+        entityType: SyncEntityType.inventory.key,
+        operation: SyncOperationType.update,
+        payload: {
+          'id': item.id,
+          'name': item.name,
+          'currentStock': item.currentStock,
+        },
+      );
+    }
+    return updated;
   }
 
   @override
   Future<bool> deleteInventoryItem(int id) async {
     final deletedRows = await _inventoryDao.deleteInventory(id);
-    return deletedRows > 0;
+    final deleted = deletedRows > 0;
+    if (deleted) {
+      SyncDispatcher.dispatch(
+        entityType: SyncEntityType.inventory.key,
+        operation: SyncOperationType.delete,
+        payload: {'id': id},
+      );
+    }
+    return deleted;
   }
 
   @override
@@ -85,12 +118,25 @@ class InventoryLocalDataSourceImpl implements InventoryLocalDataSource {
     required bool isIncrement,
     String? reason,
   }) async {
-    return await _inventoryDao.adjustInventoryStock(
+    final adjusted = await _inventoryDao.adjustInventoryStock(
       inventoryId: inventoryId,
       adjustedQty: adjustedQty,
       isIncrement: isIncrement,
       reason: reason,
     );
+    if (adjusted) {
+      SyncDispatcher.dispatch(
+        entityType: SyncEntityType.inventoryStockAdjustments.key,
+        operation: SyncOperationType.create,
+        payload: {
+          'inventoryId': inventoryId,
+          'adjustedQty': adjustedQty,
+          'isIncrement': isIncrement,
+          'reason': reason,
+        },
+      );
+    }
+    return adjusted;
   }
 
   @override
