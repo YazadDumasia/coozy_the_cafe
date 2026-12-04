@@ -1877,6 +1877,32 @@ abstract class LocaleKeys {
       'report_page_category_sales_trends_title';
   static const String reportPageCategorySalesTrendsSubtitle =
       'report_page_category_sales_trends_subtitle';
+  static const String reportPageBusinessPulseTitle =
+      'report_page_business_pulse_title';
+  static const String reportPageCategoryCategorySalesTitle =
+      'report_page_category_category_sales_title';
+  static const String reportPageCategoryCategorySalesSubtitle =
+      'report_page_category_category_sales_subtitle';
+  static const String reportPageCategoryMenuEngineeringTitle =
+      'report_page_category_menu_engineering_title';
+  static const String reportPageCategoryMenuEngineeringSubtitle =
+      'report_page_category_menu_engineering_subtitle';
+  static const String reportPageCategoryPeakHoursTitle =
+      'report_page_category_peak_hours_title';
+  static const String reportPageCategoryPeakHoursSubtitle =
+      'report_page_category_peak_hours_subtitle';
+  static const String reportPageCategoryProfitLossTitle =
+      'report_page_category_profit_loss_title';
+  static const String reportPageCategoryProfitLossSubtitle =
+      'report_page_category_profit_loss_subtitle';
+  static const String reportPageLowStockAlerts = 'report_page_low_stock_alerts';
+  static const String reportPageNetProfit = 'report_page_net_profit';
+  static const String reportPageOrdersToday = 'report_page_orders_today';
+  static const String reportPageOutOfStockCount =
+      'report_page_out_of_stock_count';
+  static const String reportPageLowStockCount = 'report_page_low_stock_count';
+  static const String reportPageRevenueToday = 'report_page_revenue_today';
+  static const String reportPageVsYesterday = 'report_page_vs_yesterday';
   static const String reportPageCategoryStockAdjustmentsTitle =
       'report_page_category_stock_adjustments_title';
   static const String reportPageCategoryStockAdjustmentsSubtitle =

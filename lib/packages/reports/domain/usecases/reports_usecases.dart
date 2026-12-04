@@ -10,6 +10,11 @@ import '../entities/purchase_summary_entry.dart';
 import '../entities/expenditure_summary_entry.dart';
 import '../entities/stock_adjustment_entry.dart';
 import '../entities/demand_insights.dart';
+import '../entities/business_overview.dart';
+import '../entities/profit_loss_summary.dart';
+import '../entities/menu_engineering_entry.dart';
+import '../entities/peak_hour_entry.dart';
+import '../entities/category_sales_entry.dart';
 import '../repositories/reports_repository.dart';
 
 class GetSalesTrendsReportUseCase {
@@ -131,4 +136,53 @@ class GetAiDemandInsightsUseCase {
 
   Future<AiDemandInsights> call(String startIso, String endIso) =>
       repository.getAiDemandInsights(startIso: startIso, endIso: endIso);
+}
+
+class GetBusinessOverviewUseCase {
+  GetBusinessOverviewUseCase(this.repository);
+  final ReportsRepository repository;
+
+  Future<BusinessOverview> call({
+    required String todayStartIso,
+    required String todayEndIso,
+    required String yesterdayStartIso,
+    required String yesterdayEndIso,
+  }) => repository.getBusinessOverview(
+    todayStartIso: todayStartIso,
+    todayEndIso: todayEndIso,
+    yesterdayStartIso: yesterdayStartIso,
+    yesterdayEndIso: yesterdayEndIso,
+  );
+}
+
+class GetProfitLossSummaryUseCase {
+  GetProfitLossSummaryUseCase(this.repository);
+  final ReportsRepository repository;
+
+  Future<ProfitLossSummary> call(String startIso, String endIso) =>
+      repository.getProfitLossSummary(startIso, endIso);
+}
+
+class GetMenuEngineeringReportUseCase {
+  GetMenuEngineeringReportUseCase(this.repository);
+  final ReportsRepository repository;
+
+  Future<List<MenuEngineeringEntry>> call(String startIso, String endIso) =>
+      repository.getMenuEngineeringReport(startIso, endIso);
+}
+
+class GetPeakHoursReportUseCase {
+  GetPeakHoursReportUseCase(this.repository);
+  final ReportsRepository repository;
+
+  Future<List<PeakHourEntry>> call(String startIso, String endIso) =>
+      repository.getPeakHoursReport(startIso, endIso);
+}
+
+class GetCategorySalesReportUseCase {
+  GetCategorySalesReportUseCase(this.repository);
+  final ReportsRepository repository;
+
+  Future<List<CategorySalesEntry>> call(String startIso, String endIso) =>
+      repository.getCategorySalesReport(startIso, endIso);
 }

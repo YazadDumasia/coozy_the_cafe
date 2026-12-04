@@ -10,6 +10,11 @@ import '../../domain/entities/purchase_summary_entry.dart';
 import '../../domain/entities/expenditure_summary_entry.dart';
 import '../../domain/entities/stock_adjustment_entry.dart';
 import '../../domain/entities/demand_insights.dart';
+import '../../domain/entities/business_overview.dart';
+import '../../domain/entities/profit_loss_summary.dart';
+import '../../domain/entities/menu_engineering_entry.dart';
+import '../../domain/entities/peak_hour_entry.dart';
+import '../../domain/entities/category_sales_entry.dart';
 import '../../domain/utils/offline_forecasting_engine.dart';
 import '../../domain/repositories/reports_repository.dart';
 import '../datasources/reports_local_data_source.dart';
@@ -219,5 +224,215 @@ class ReportsRepositoryImpl implements ReportsRepository {
       expectedTomorrowSales: double.parse(expectedTomorrow.toStringAsFixed(2)),
       growthTrendPercentage: double.parse(growthTrend.toStringAsFixed(1)),
     );
+  }
+
+  @override
+  Future<BusinessOverview> getBusinessOverview({
+    required String todayStartIso,
+    required String todayEndIso,
+    required String yesterdayStartIso,
+    required String yesterdayEndIso,
+  }) async {
+    final results = await Future.wait([
+      localDataSource.getSalesDashboard(todayStartIso, todayEndIso),
+      localDataSource.getSalesDashboard(yesterdayStartIso, yesterdayEndIso),
+      localDataSource.getExpenditureSummaryReport(todayStartIso, todayEndIso),
+      localDataSource.getInventoryStockReport(),
+    ]);
+
+    final todayDash = SalesDashboard.fromMap(results[0] as Map<String, dynamic>);
+    final yesterdayDash = SalesDashboard.fromMap(
+      results[1] as Map<String, dynamic>,
+    );
+    final expMaps = results[2] as List<Map<String, dynamic>>;
+    final stockMaps = results[3] as List<Map<String, dynamic>>;
+
+    final todayExpenses = expMaps.fold<double>(
+      0.0,
+      (sum, m) => sum + ((m['totalAmount'] as num?)?.toDouble() ?? 0.0),
+    );
+
+    final todayNetProfit = todayDash.totalProfit - todayExpenses;
+    final todayNetMarginPct = todayDash.netTotal > 0
+        ? (todayNetProfit / todayDash.netTotal) * 100
+        : null;
+
+    int lowStockCount = 0;
+    int outOfStockCount = 0;
+    for (final s in stockMaps) {
+      final qty = (s['quantity'] as num?)?.toDouble() ?? 0.0;
+      final minQty = (s['minStockLevel'] as num?)?.toDouble() ?? 0.0;
+      if (qty <= 0) {
+        outOfStockCount++;
+      } else if (minQty > 0 && qty <= minQty) {
+        lowStockCount++;
+      }
+    }
+
+    double? pctChange(double current, double previous) {
+      if (previous <= 0) return current > 0 ? 100.0 : null;
+      return ((current - previous) / previous) * 100;
+    }
+
+    return BusinessOverview(
+      todayRevenue: todayDash.netTotal,
+      yesterdayRevenue: yesterdayDash.netTotal,
+      revenueChangePct: pctChange(todayDash.netTotal, yesterdayDash.netTotal),
+      todayOrders: todayDash.totalInvoices,
+      yesterdayOrders: yesterdayDash.totalInvoices,
+      ordersChangePct: pctChange(
+        todayDash.totalInvoices.toDouble(),
+        yesterdayDash.totalInvoices.toDouble(),
+      ),
+      todayAov: todayDash.averageOrderValue,
+      yesterdayAov: yesterdayDash.averageOrderValue,
+      aovChangePct: pctChange(
+        todayDash.averageOrderValue,
+        yesterdayDash.averageOrderValue,
+      ),
+      todayNetProfit: todayNetProfit,
+      todayNetMarginPct: todayNetMarginPct,
+      lowStockCount: lowStockCount,
+      outOfStockCount: outOfStockCount,
+    );
+  }
+
+  @override
+  Future<ProfitLossSummary> getProfitLossSummary(
+    String startIso,
+    String endIso,
+  ) async {
+    final results = await Future.wait([
+      localDataSource.getSalesDashboard(startIso, endIso),
+      localDataSource.getPurchaseSummaryReport(startIso, endIso),
+      localDataSource.getExpenditureSummaryReport(startIso, endIso),
+    ]);
+
+    final dash = SalesDashboard.fromMap(results[0] as Map<String, dynamic>);
+    final purchaseMaps = results[1] as List<Map<String, dynamic>>;
+    final expMaps = results[2] as List<Map<String, dynamic>>;
+
+    final totalPurchases = purchaseMaps.fold<double>(
+      0.0,
+      (sum, m) => sum + ((m['totalAmount'] as num?)?.toDouble() ?? 0.0),
+    );
+    final totalExpenditure = expMaps.fold<double>(
+      0.0,
+      (sum, m) => sum + ((m['totalAmount'] as num?)?.toDouble() ?? 0.0),
+    );
+
+    final grossProfit = dash.netTotal - dash.totalCost;
+    final grossMarginPct = dash.netTotal > 0
+        ? (grossProfit / dash.netTotal) * 100
+        : null;
+    final netProfit = grossProfit - totalExpenditure;
+    final netMarginPct = dash.netTotal > 0
+        ? (netProfit / dash.netTotal) * 100
+        : null;
+
+    return ProfitLossSummary(
+      totalInvoices: dash.totalInvoices,
+      grossSales: dash.totalSales,
+      totalDiscount: dash.totalDiscount,
+      totalTax: dash.totalTax,
+      netRevenue: dash.netTotal,
+      totalCogs: dash.totalCost,
+      grossProfit: grossProfit,
+      grossMarginPct: grossMarginPct,
+      totalPurchases: totalPurchases,
+      totalExpenditure: totalExpenditure,
+      netProfit: netProfit,
+      netMarginPct: netMarginPct,
+    );
+  }
+
+  @override
+  Future<List<MenuEngineeringEntry>> getMenuEngineeringReport(
+    String startIso,
+    String endIso,
+  ) async {
+    final raw = await localDataSource.getMenuEngineeringRawData(
+      startIso: startIso,
+      endIso: endIso,
+    );
+    if (raw.isEmpty) return [];
+
+    final parsed = raw.map((m) {
+      final name = (m['itemName'] as String?) ?? 'Unknown';
+      final qty = (m['quantitySold'] as num?)?.toInt() ?? 0;
+      final revenue = (m['revenue'] as num?)?.toDouble() ?? 0.0;
+      final cost = (m['cost'] as num?)?.toDouble() ?? 0.0;
+      final profit = revenue - cost;
+      final marginPct = revenue > 0 ? (profit / revenue) * 100 : 0.0;
+      return (
+        name: name,
+        qty: qty,
+        revenue: revenue,
+        cost: cost,
+        profit: profit,
+        marginPct: marginPct,
+      );
+    }).toList();
+
+    final avgQty =
+        parsed.fold<int>(0, (s, e) => s + e.qty) / parsed.length;
+    final avgMargin =
+        parsed.fold<double>(0.0, (s, e) => s + e.marginPct) / parsed.length;
+
+    return parsed.map((e) {
+      final highPop = e.qty >= avgQty;
+      final highMargin = e.marginPct >= avgMargin;
+      final MenuQuadrant quadrant;
+      if (highPop && highMargin) {
+        quadrant = MenuQuadrant.star;
+      } else if (highPop && !highMargin) {
+        quadrant = MenuQuadrant.plowhorse;
+      } else if (!highPop && highMargin) {
+        quadrant = MenuQuadrant.puzzle;
+      } else {
+        quadrant = MenuQuadrant.dog;
+      }
+      return MenuEngineeringEntry(
+        itemName: e.name,
+        quantitySold: e.qty,
+        revenue: e.revenue,
+        cost: e.cost,
+        profit: e.profit,
+        profitMarginPct: e.marginPct,
+        quadrant: quadrant,
+      );
+    }).toList();
+  }
+
+  @override
+  Future<List<PeakHourEntry>> getPeakHoursReport(
+    String startIso,
+    String endIso,
+  ) async {
+    final raw = await localDataSource.getHourlyOrderDistribution(
+      startIso: startIso,
+      endIso: endIso,
+    );
+    return raw.map((m) {
+      final hour = (m['hour'] as num?)?.toInt() ?? 0;
+      final count = (m['orderCount'] as num?)?.toInt() ?? 0;
+      final revenue = (m['totalRevenue'] as num?)?.toDouble() ?? 0.0;
+      final aov = count > 0 ? revenue / count : 0.0;
+      return PeakHourEntry(
+        hour: hour,
+        orderCount: count,
+        totalRevenue: revenue,
+        averageOrderValue: aov,
+      );
+    }).toList()..sort((a, b) => a.hour.compareTo(b.hour));
+  }
+
+  @override
+  Future<List<CategorySalesEntry>> getCategorySalesReport(
+    String startIso,
+    String endIso,
+  ) async {
+    final maps = await localDataSource.getCategorySalesReport(startIso, endIso);
+    return maps.map(CategorySalesEntry.fromMap).toList();
   }
 }

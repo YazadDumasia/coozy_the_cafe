@@ -13,6 +13,11 @@ import '../../../domain/entities/expenditure_summary_entry.dart';
 import '../../../domain/entities/menu_item_sales_entry.dart';
 import '../../../domain/entities/stock_adjustment_entry.dart';
 import '../../../domain/entities/demand_insights.dart';
+import '../../../domain/entities/business_overview.dart';
+import '../../../domain/entities/profit_loss_summary.dart';
+import '../../../domain/entities/menu_engineering_entry.dart';
+import '../../../domain/entities/peak_hour_entry.dart';
+import '../../../domain/entities/category_sales_entry.dart';
 import '../../../domain/entities/report_category.dart';
 import '../../../domain/usecases/reports_usecases.dart';
 
@@ -34,6 +39,11 @@ class ReportsCubit extends Cubit<ReportsState> {
     required this.getMenuItemSalesReportUseCase,
     required this.getStockAdjustmentsReportUseCase,
     required this.getAiDemandInsightsUseCase,
+    required this.getBusinessOverviewUseCase,
+    required this.getProfitLossSummaryUseCase,
+    required this.getMenuEngineeringReportUseCase,
+    required this.getPeakHoursReportUseCase,
+    required this.getCategorySalesReportUseCase,
   }) : super(ReportsInitial());
 
   final GetSalesTrendsReportUseCase getSalesTrendsReportUseCase;
@@ -48,6 +58,11 @@ class ReportsCubit extends Cubit<ReportsState> {
   final GetMenuItemSalesReportUseCase getMenuItemSalesReportUseCase;
   final GetStockAdjustmentsReportUseCase getStockAdjustmentsReportUseCase;
   final GetAiDemandInsightsUseCase getAiDemandInsightsUseCase;
+  final GetBusinessOverviewUseCase getBusinessOverviewUseCase;
+  final GetProfitLossSummaryUseCase getProfitLossSummaryUseCase;
+  final GetMenuEngineeringReportUseCase getMenuEngineeringReportUseCase;
+  final GetPeakHoursReportUseCase getPeakHoursReportUseCase;
+  final GetCategorySalesReportUseCase getCategorySalesReportUseCase;
 
   DateTimeRange _currentRange = DateTimeRange(
     start: DateUtil.startOfDay(
@@ -101,6 +116,14 @@ class ReportsCubit extends Cubit<ReportsState> {
         _loadStockAdjustments();
       case ReportType.aiDemandInsights:
         _loadAiDemandInsights();
+      case ReportType.profitAndLoss:
+        _loadProfitLoss();
+      case ReportType.menuEngineering:
+        _loadMenuEngineering();
+      case ReportType.peakHours:
+        _loadPeakHours();
+      case ReportType.categorySales:
+        _loadCategorySales();
     }
   }
 
@@ -236,6 +259,69 @@ class ReportsCubit extends Cubit<ReportsState> {
     try {
       final insights = await getAiDemandInsightsUseCase(_startIso(), _endIso());
       emit(ReportsAiInsightsLoaded(insights, _currentPeriodFormat));
+    } catch (e) {
+      emit(ReportsError(e.toString()));
+    }
+  }
+
+  Future<void> loadBusinessOverview() async {
+    emit(ReportsLoading());
+    try {
+      final now = DateTime.now();
+      final yesterday = now.subtract(const Duration(days: 1));
+      final overview = await getBusinessOverviewUseCase(
+        todayStartIso: DateUtil.startOfDay(now).toIso8601String(),
+        todayEndIso: DateUtil.endOfDay(now).toIso8601String(),
+        yesterdayStartIso: DateUtil.startOfDay(yesterday).toIso8601String(),
+        yesterdayEndIso: DateUtil.endOfDay(yesterday).toIso8601String(),
+      );
+      emit(ReportsBusinessOverviewLoaded(overview));
+    } catch (e) {
+      emit(ReportsError(e.toString()));
+    }
+  }
+
+  Future<void> _loadProfitLoss() async {
+    emit(ReportsLoading());
+    try {
+      final summary = await getProfitLossSummaryUseCase(_startIso(), _endIso());
+      emit(ReportsProfitLossLoaded(summary));
+    } catch (e) {
+      emit(ReportsError(e.toString()));
+    }
+  }
+
+  Future<void> _loadMenuEngineering() async {
+    emit(ReportsLoading());
+    try {
+      final entries = await getMenuEngineeringReportUseCase(
+        _startIso(),
+        _endIso(),
+      );
+      emit(ReportsMenuEngineeringLoaded(entries));
+    } catch (e) {
+      emit(ReportsError(e.toString()));
+    }
+  }
+
+  Future<void> _loadPeakHours() async {
+    emit(ReportsLoading());
+    try {
+      final entries = await getPeakHoursReportUseCase(_startIso(), _endIso());
+      emit(ReportsPeakHoursLoaded(entries));
+    } catch (e) {
+      emit(ReportsError(e.toString()));
+    }
+  }
+
+  Future<void> _loadCategorySales() async {
+    emit(ReportsLoading());
+    try {
+      final entries = await getCategorySalesReportUseCase(
+        _startIso(),
+        _endIso(),
+      );
+      emit(ReportsCategorySalesLoaded(entries));
     } catch (e) {
       emit(ReportsError(e.toString()));
     }

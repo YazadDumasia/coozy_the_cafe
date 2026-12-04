@@ -6,6 +6,7 @@ import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import '../../bloc/reports_cubit/reports_cubit.dart';
 import '../../../domain/entities/report_category.dart';
 import '../report_detail/report_detail_page.dart';
+import 'widget/business_pulse_banner.dart';
 import 'widget/report_category_card.dart';
 
 class ReportsMainPage extends StatelessWidget {
@@ -97,6 +98,74 @@ class ReportsMainPage extends StatelessWidget {
             'KPI overview — profit, averages, totals',
         type: ReportType.salesDashboard,
         icon: Icons.dashboard_rounded,
+      ),
+      ReportCategory(
+        id: 'profit_and_loss',
+        title:
+            context.tr(
+              shared.LocaleKeys.reportPageCategoryProfitLossTitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Profit & Loss (P&L)',
+        subtitle:
+            context.tr(
+              shared.LocaleKeys.reportPageCategoryProfitLossSubtitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Revenue, COGS, expenses & true net margin',
+        type: ReportType.profitAndLoss,
+        icon: Icons.account_balance_rounded,
+      ),
+      ReportCategory(
+        id: 'menu_engineering',
+        title:
+            context.tr(
+              shared.LocaleKeys.reportPageCategoryMenuEngineeringTitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Menu Engineering',
+        subtitle:
+            context.tr(
+              shared.LocaleKeys.reportPageCategoryMenuEngineeringSubtitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Stars, Plowhorses, Puzzles & Dogs matrix',
+        type: ReportType.menuEngineering,
+        icon: Icons.grid_view_rounded,
+      ),
+      ReportCategory(
+        id: 'peak_hours',
+        title:
+            context.tr(
+              shared.LocaleKeys.reportPageCategoryPeakHoursTitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Peak Hours',
+        subtitle:
+            context.tr(
+              shared.LocaleKeys.reportPageCategoryPeakHoursSubtitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Busiest hours for staffing & prep planning',
+        type: ReportType.peakHours,
+        icon: Icons.schedule_rounded,
+      ),
+      ReportCategory(
+        id: 'category_sales',
+        title:
+            context.tr(
+              shared.LocaleKeys.reportPageCategoryCategorySalesTitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Category Sales',
+        subtitle:
+            context.tr(
+              shared.LocaleKeys.reportPageCategoryCategorySalesSubtitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Items sold & revenue per menu category',
+        type: ReportType.categorySales,
+        icon: Icons.category_rounded,
       ),
       ReportCategory(
         id: 'inventory_stock',
@@ -297,6 +366,32 @@ class ReportsMainPage extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: BlocProvider(
+              create: (_) =>
+                  GetIt.instance<ReportsCubit>()..loadBusinessOverview(),
+              child: BlocBuilder<ReportsCubit, ReportsState>(
+                builder: (context, state) {
+                  if (state is ReportsBusinessOverviewLoaded) {
+                    return BusinessPulseBanner(
+                      overview: state.overview,
+                      onStockAlertTap: () {
+                        final stockCat = categories.firstWhere(
+                          (c) => c.type == ReportType.inventoryStock,
+                          orElse: () => categories.first,
+                        );
+                        _openReport(context, stockCat);
+                      },
+                    );
+                  }
+                  return const SizedBox.shrink();
+                },
               ),
             ),
           ),

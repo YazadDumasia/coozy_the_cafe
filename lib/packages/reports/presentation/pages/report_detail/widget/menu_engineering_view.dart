@@ -1,0 +1,228 @@
+import 'package:flutter/material.dart';
+import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
+
+import '../../../../domain/entities/menu_engineering_entry.dart';
+
+class MenuEngineeringView extends StatelessWidget {
+  const MenuEngineeringView({super.key, required this.entries});
+
+  final List<MenuEngineeringEntry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    if (entries.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            context.tr(
+                  shared.LocaleKeys.reportPageEmptyData,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'No data found for the selected range',
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      );
+    }
+
+    final stars = entries
+        .where((e) => e.quadrant == MenuQuadrant.star)
+        .length;
+    final plowhorses = entries
+        .where((e) => e.quadrant == MenuQuadrant.plowhorse)
+        .length;
+    final puzzles = entries
+        .where((e) => e.quadrant == MenuQuadrant.puzzle)
+        .length;
+    final dogs = entries.where((e) => e.quadrant == MenuQuadrant.dog).length;
+
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      addAutomaticKeepAlives: false,
+      addRepaintBoundaries: true,
+      itemCount: entries.length + 1,
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                _QuadrantChip(
+                  label: 'Stars ($stars)',
+                  subtitle: 'High Pop · High Margin',
+                  color: Colors.green,
+                ),
+                _QuadrantChip(
+                  label: 'Plowhorses ($plowhorses)',
+                  subtitle: 'High Pop · Low Margin',
+                  color: Colors.amber.shade700,
+                ),
+                _QuadrantChip(
+                  label: 'Puzzles ($puzzles)',
+                  subtitle: 'Low Pop · High Margin',
+                  color: colorScheme.primary,
+                ),
+                _QuadrantChip(
+                  label: 'Dogs ($dogs)',
+                  subtitle: 'Low Pop · Low Margin',
+                  color: colorScheme.error,
+                ),
+              ],
+            ),
+          );
+        }
+
+        final entry = entries[index - 1];
+        final (badgeLabel, badgeColor, tip) = switch (entry.quadrant) {
+          MenuQuadrant.star => (
+            'Star',
+            Colors.green,
+            'Keep quality consistent & promote prominently',
+          ),
+          MenuQuadrant.plowhorse => (
+            'Plowhorse',
+            Colors.amber.shade700,
+            'Consider slight price increase or portion optimization',
+          ),
+          MenuQuadrant.puzzle => (
+            'Puzzle',
+            colorScheme.primary,
+            'High margin — feature in combos or staff upsells',
+          ),
+          MenuQuadrant.dog => (
+            'Dog',
+            colorScheme.error,
+            'Review recipe cost or consider removing from menu',
+          ),
+        };
+
+        return Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: colorScheme.outlineVariant.withValues(alpha: 0.45),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    entry.itemName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ).inExpandedRow(),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: badgeColor.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      badgeLabel,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: badgeColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 16,
+                runSpacing: 4,
+                children: [
+                  Text(
+                    'Sold: ${entry.quantitySold}',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  Text(
+                    'Revenue: ₹${entry.revenue.toStringAsFixed(2)}',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  Text(
+                    'Profit: ₹${entry.profit.toStringAsFixed(2)} (${entry.profitMarginPct.toStringAsFixed(1)}%)',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                tip,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _QuadrantChip extends StatelessWidget {
+  const _QuadrantChip({
+    required this.label,
+    required this.subtitle,
+    required this.color,
+  });
+
+  final String label;
+  final String subtitle;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          Text(
+            subtitle,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

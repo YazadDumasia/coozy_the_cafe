@@ -21,6 +21,10 @@ import 'widget/sales_period_format_selector.dart';
 import 'widget/sales_trends_chart.dart';
 import 'widget/report_data_table.dart';
 import 'widget/insights_dashboard_view.dart';
+import 'widget/profit_loss_view.dart';
+import 'widget/menu_engineering_view.dart';
+import 'widget/peak_hours_view.dart';
+import 'widget/category_sales_view.dart';
 import 'widget/report_empty_view.dart';
 
 class ReportDetailPage extends StatefulWidget {
@@ -1155,6 +1159,22 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
       ReportType.aiDemandInsights =>
         state is ReportsAiInsightsLoaded
             ? InsightsDashboardView(insights: state.insights)
+            : _buildEmptyState(),
+      ReportType.profitAndLoss =>
+        state is ReportsProfitLossLoaded
+            ? ProfitLossView(summary: state.summary)
+            : _buildEmptyState(),
+      ReportType.menuEngineering =>
+        state is ReportsMenuEngineeringLoaded
+            ? MenuEngineeringView(entries: state.entries)
+            : _buildEmptyState(),
+      ReportType.peakHours =>
+        state is ReportsPeakHoursLoaded
+            ? PeakHoursView(entries: state.entries)
+            : _buildEmptyState(),
+      ReportType.categorySales =>
+        state is ReportsCategorySalesLoaded
+            ? CategorySalesView(entries: state.entries)
             : _buildEmptyState(),
     };
   }

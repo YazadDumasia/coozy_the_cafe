@@ -10,6 +10,11 @@ import '../entities/purchase_summary_entry.dart';
 import '../entities/expenditure_summary_entry.dart';
 import '../entities/stock_adjustment_entry.dart';
 import '../entities/demand_insights.dart';
+import '../entities/business_overview.dart';
+import '../entities/profit_loss_summary.dart';
+import '../entities/menu_engineering_entry.dart';
+import '../entities/peak_hour_entry.dart';
+import '../entities/category_sales_entry.dart';
 
 abstract class ReportsRepository {
   Future<List<SalesTrendEntry>> getSalesTrendsReport(
@@ -72,4 +77,31 @@ abstract class ReportsRepository {
     required String startIso,
     required String endIso,
   });
+
+  Future<BusinessOverview> getBusinessOverview({
+    required String todayStartIso,
+    required String todayEndIso,
+    required String yesterdayStartIso,
+    required String yesterdayEndIso,
+  });
+
+  Future<ProfitLossSummary> getProfitLossSummary(
+    String startIso,
+    String endIso,
+  );
+
+  Future<List<MenuEngineeringEntry>> getMenuEngineeringReport(
+    String startIso,
+    String endIso,
+  );
+
+  Future<List<PeakHourEntry>> getPeakHoursReport(
+    String startIso,
+    String endIso,
+  );
+
+  Future<List<CategorySalesEntry>> getCategorySalesReport(
+    String startIso,
+    String endIso,
+  );
 }

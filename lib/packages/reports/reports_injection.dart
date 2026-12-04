@@ -31,6 +31,11 @@ void registerReportsDependencies(GetIt sl) {
   sl.registerLazySingleton(() => GetExpenditureSummaryReportUseCase(sl()));
   sl.registerLazySingleton(() => GetStockAdjustmentsReportUseCase(sl()));
   sl.registerLazySingleton(() => GetAiDemandInsightsUseCase(sl()));
+  sl.registerLazySingleton(() => GetBusinessOverviewUseCase(sl()));
+  sl.registerLazySingleton(() => GetProfitLossSummaryUseCase(sl()));
+  sl.registerLazySingleton(() => GetMenuEngineeringReportUseCase(sl()));
+  sl.registerLazySingleton(() => GetPeakHoursReportUseCase(sl()));
+  sl.registerLazySingleton(() => GetCategorySalesReportUseCase(sl()));
 
   // Cubit
   sl.registerFactory(
@@ -47,6 +52,11 @@ void registerReportsDependencies(GetIt sl) {
       getMenuItemSalesReportUseCase: sl(),
       getStockAdjustmentsReportUseCase: sl(),
       getAiDemandInsightsUseCase: sl(),
+      getBusinessOverviewUseCase: sl(),
+      getProfitLossSummaryUseCase: sl(),
+      getMenuEngineeringReportUseCase: sl(),
+      getPeakHoursReportUseCase: sl(),
+      getCategorySalesReportUseCase: sl(),
     ),
   );
 }

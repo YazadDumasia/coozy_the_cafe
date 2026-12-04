@@ -661,4 +661,33 @@ class ReportsDao extends DatabaseAccessor<CoozyDatabase>
     ).get();
     return rows.map((r) => Map<String, dynamic>.from(r.data)).toList();
   }
+
+  Future<List<Map<String, dynamic>>> getCategorySalesReport(
+    String startIso,
+    String endIso,
+  ) async {
+    const sql = '''
+      SELECT
+        COALESCE(mc.name, 'Uncategorized')            AS categoryName,
+        SUM(ii.quantity)                              AS quantitySold,
+        COALESCE(SUM(ii.total_price), 0)              AS totalAmount,
+        COALESCE(SUM(ii.quantity * oi.cost_price), 0) AS totalCost
+      FROM invoice_items ii
+      INNER JOIN invoices i ON ii.invoice_id = i.id
+      LEFT JOIN  order_items oi ON oi.id = ii.order_item_id
+      LEFT JOIN  menu_items mi ON mi.id = oi.item_id
+      LEFT JOIN  menu_categories mc ON mc.id = mi.category_id
+      WHERE i.created_date >= ?
+        AND i.created_date <= ?
+        AND (i.is_deleted IS NULL OR i.is_deleted = 0)
+      GROUP BY COALESCE(mc.name, 'Uncategorized')
+      ORDER BY quantitySold DESC, totalAmount DESC
+    ''';
+
+    final rows = await customSelect(
+      sql,
+      variables: [Variable.withString(startIso), Variable.withString(endIso)],
+    ).get();
+    return rows.map((r) => Map<String, dynamic>.from(r.data)).toList();
+  }
 }

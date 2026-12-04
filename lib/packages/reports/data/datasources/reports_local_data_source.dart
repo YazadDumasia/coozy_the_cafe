@@ -65,6 +65,10 @@ abstract class ReportsLocalDataSource {
     required String startIso,
     required String endIso,
   });
+  Future<List<Map<String, dynamic>>> getCategorySalesReport(
+    String startIso,
+    String endIso,
+  );
 }
 
 class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
@@ -198,4 +202,10 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
     startIso: startIso,
     endIso: endIso,
   );
+
+  @override
+  Future<List<Map<String, dynamic>>> getCategorySalesReport(
+    String startIso,
+    String endIso,
+  ) => database.reportsDao.getCategorySalesReport(startIso, endIso);
 }

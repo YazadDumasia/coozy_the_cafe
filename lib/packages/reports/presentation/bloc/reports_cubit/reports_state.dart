@@ -93,6 +93,31 @@ final class ReportsAiInsightsLoaded extends ReportsState {
   final SalesPeriodFormat format;
 }
 
+final class ReportsBusinessOverviewLoaded extends ReportsState {
+  ReportsBusinessOverviewLoaded(this.overview);
+  final BusinessOverview overview;
+}
+
+final class ReportsProfitLossLoaded extends ReportsState {
+  ReportsProfitLossLoaded(this.summary);
+  final ProfitLossSummary summary;
+}
+
+final class ReportsMenuEngineeringLoaded extends ReportsState {
+  ReportsMenuEngineeringLoaded(this.entries);
+  final List<MenuEngineeringEntry> entries;
+}
+
+final class ReportsPeakHoursLoaded extends ReportsState {
+  ReportsPeakHoursLoaded(this.entries);
+  final List<PeakHourEntry> entries;
+}
+
+final class ReportsCategorySalesLoaded extends ReportsState {
+  ReportsCategorySalesLoaded(this.entries);
+  final List<CategorySalesEntry> entries;
+}
+
 final class ReportsError extends ReportsState {
   ReportsError(this.message);
   final String message;

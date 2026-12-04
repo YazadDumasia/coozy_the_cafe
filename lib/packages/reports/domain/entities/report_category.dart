@@ -13,6 +13,10 @@ enum ReportType {
   menuItemSales,
   stockAdjustments,
   aiDemandInsights,
+  profitAndLoss,
+  menuEngineering,
+  peakHours,
+  categorySales,
 }
 
 class ReportCategory {
