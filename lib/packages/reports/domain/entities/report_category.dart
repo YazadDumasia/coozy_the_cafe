@@ -17,6 +17,11 @@ enum ReportType {
   menuEngineering,
   peakHours,
   categorySales,
+  orderTypes,
+  customerInsights,
+  tablePerformance,
+  discountAndTax,
+  staffSummary,
 }
 
 class ReportCategory {

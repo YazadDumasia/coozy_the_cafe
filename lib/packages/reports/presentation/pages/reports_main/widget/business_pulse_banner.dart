@@ -89,7 +89,14 @@ class BusinessPulseBanner extends StatelessWidget {
         label: netProfitLabel,
         value: '₹${overview.todayNetProfit.toStringAsFixed(2)}',
         subtitle: overview.todayNetMarginPct != null
-            ? '${overview.todayNetMarginPct!.toStringAsFixed(1)}% margin'
+            ? (context.tr(
+                    shared.LocaleKeys.reportPageMarginBadge,
+                    track: shared.TrackConstants.reportPageTrack,
+                    params: {
+                      'pct': overview.todayNetMarginPct!.toStringAsFixed(1),
+                    },
+                  ) ??
+                  '${overview.todayNetMarginPct!.toStringAsFixed(1)}% margin')
             : null,
         icon: Icons.account_balance_wallet_outlined,
         accentColor: overview.todayNetProfit >= 0
@@ -100,8 +107,20 @@ class BusinessPulseBanner extends StatelessWidget {
         label: stockAlertsLabel,
         value: '$totalAlerts',
         subtitle: totalAlerts > 0
-            ? '${overview.outOfStockCount} out · ${overview.lowStockCount} low'
-            : 'All stocked',
+            ? (context.tr(
+                    shared.LocaleKeys.reportPageStockAlertSummary,
+                    track: shared.TrackConstants.reportPageTrack,
+                    params: {
+                      'out': '${overview.outOfStockCount}',
+                      'low': '${overview.lowStockCount}',
+                    },
+                  ) ??
+                  '${overview.outOfStockCount} out · ${overview.lowStockCount} low')
+            : (context.tr(
+                    shared.LocaleKeys.reportPageAllStocked,
+                    track: shared.TrackConstants.reportPageTrack,
+                  ) ??
+                  'All stocked'),
         icon: Icons.inventory_2_outlined,
         accentColor: totalAlerts > 0 ? colorScheme.error : Colors.green,
         onTap: onStockAlertTap,
@@ -262,7 +281,9 @@ class _TrendBadge extends StatelessWidget {
     return Row(
       children: [
         Icon(
-          isPositive ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
+          isPositive
+              ? Icons.arrow_upward_rounded
+              : Icons.arrow_downward_rounded,
           size: 13,
           color: color,
         ),

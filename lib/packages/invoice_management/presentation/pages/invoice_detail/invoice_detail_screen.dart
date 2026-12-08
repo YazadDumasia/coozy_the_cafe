@@ -909,6 +909,10 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                                       (detailsMap['discountDetails']
                                           as List<dynamic>?) ??
                                       [];
+                                  final tipAmount =
+                                      (detailsMap['tipAmount'] as num?)
+                                          ?.toDouble() ??
+                                      0.0;
 
                                   return Column(
                                     crossAxisAlignment:
@@ -1027,6 +1031,40 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                                               ),
                                             );
                                           }),
+                                      if (tipAmount > 0)
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            top: 4,
+                                          ),
+                                          child: Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Text(
+                                                context.tr(
+                                                      shared
+                                                          .LocaleKeys
+                                                          .invoiceTipLabel,
+                                                      track: shared
+                                                          .TrackConstants
+                                                          .invoicePageTrack,
+                                                    ) ??
+                                                    'Tip',
+                                                style: TextStyle(
+                                                  color: colorScheme.primary,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                              ),
+                                              Text(
+                                                '+${core.CurrencyFormatter.format(value: tipAmount)}',
+                                                style: TextStyle(
+                                                  color: colorScheme.primary,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
                                     ],
                                   );
                                 } catch (_) {
@@ -1124,6 +1162,67 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                                 ),
                               ],
                             ),
+                            if ((details?.paymentTransactions.length ?? 0) >
+                                1) ...[
+                              const SizedBox(height: 8),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  context.tr(
+                                        shared
+                                            .LocaleKeys
+                                            .invoicePaymentBreakdown,
+                                        track: shared
+                                            .TrackConstants
+                                            .invoicePageTrack,
+                                      ) ??
+                                      'Payment Breakdown',
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              ...details!.paymentTransactions.map((tx) {
+                                final method = tx.paymentMethodName ?? 'Cash';
+                                final amt = tx.amount ?? 0.0;
+                                final ref = tx.transactionReference ?? '';
+                                final label = ref.startsWith('Split Guest')
+                                    ? '$method (${ref.split(' | ').first.split(' - ').first})'
+                                    : method;
+                                return Padding(
+                                  padding: const EdgeInsets.only(top: 3),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          label,
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                                color: colorScheme
+                                                    .onSurfaceVariant,
+                                              ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        core.CurrencyFormatter.format(
+                                          value: amt,
+                                        ),
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }),
+                            ],
                             if (inv.cashReceived != null &&
                                 inv.cashReceived! > 0) ...[
                               const SizedBox(height: 4),

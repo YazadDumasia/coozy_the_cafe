@@ -9,6 +9,8 @@ class BusinessOverview {
     this.todayAov = 0,
     this.yesterdayAov = 0,
     this.aovChangePct,
+    this.todayOtherIncome = 0,
+    this.todayExpenses = 0,
     this.todayNetProfit = 0,
     this.todayNetMarginPct,
     this.lowStockCount = 0,
@@ -27,6 +29,8 @@ class BusinessOverview {
   final double yesterdayAov;
   final double? aovChangePct;
 
+  final double todayOtherIncome;
+  final double todayExpenses;
   final double todayNetProfit;
   final double? todayNetMarginPct;
 

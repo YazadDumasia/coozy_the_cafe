@@ -63,11 +63,13 @@ class OrderManagementEntity extends Equatable {
   final double taxAmount;
   final double taxPercentage;
   final double otherChargesAmount;
+  final double tipAmount;
   final double cashReceivedAmount;
   final double changeAmount;
   final List<Map<String, dynamic>> taxDetailsList;
   final List<Map<String, dynamic>> discountDetailsList;
   final List<Map<String, dynamic>> chargeDetailsList;
+  final List<Map<String, dynamic>> paymentSplitsList;
 
   const OrderManagementEntity({
     required this.id,
@@ -95,11 +97,13 @@ class OrderManagementEntity extends Equatable {
     this.taxAmount = 0.0,
     this.taxPercentage = 0.0,
     this.otherChargesAmount = 0.0,
+    this.tipAmount = 0.0,
     this.cashReceivedAmount = 0.0,
     this.changeAmount = 0.0,
     this.taxDetailsList = const [],
     this.discountDetailsList = const [],
     this.chargeDetailsList = const [],
+    this.paymentSplitsList = const [],
   });
 
   @override
@@ -129,10 +133,12 @@ class OrderManagementEntity extends Equatable {
     taxAmount,
     taxPercentage,
     otherChargesAmount,
+    tipAmount,
     cashReceivedAmount,
     changeAmount,
     taxDetailsList,
     discountDetailsList,
     chargeDetailsList,
+    paymentSplitsList,
   ];
 }

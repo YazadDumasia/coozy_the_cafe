@@ -15,6 +15,11 @@ import '../../domain/entities/profit_loss_summary.dart';
 import '../../domain/entities/menu_engineering_entry.dart';
 import '../../domain/entities/peak_hour_entry.dart';
 import '../../domain/entities/category_sales_entry.dart';
+import '../../domain/entities/order_type_entry.dart';
+import '../../domain/entities/customer_insight_entry.dart';
+import '../../domain/entities/table_performance_entry.dart';
+import '../../domain/entities/discount_tax_entry.dart';
+import '../../domain/entities/staff_attendance_entry.dart';
 import '../../domain/utils/offline_forecasting_engine.dart';
 import '../../domain/repositories/reports_repository.dart';
 import '../datasources/reports_local_data_source.dart';
@@ -240,28 +245,39 @@ class ReportsRepositoryImpl implements ReportsRepository {
       localDataSource.getInventoryStockReport(),
     ]);
 
-    final todayDash = SalesDashboard.fromMap(results[0] as Map<String, dynamic>);
+    final todayDash = SalesDashboard.fromMap(
+      results[0] as Map<String, dynamic>,
+    );
     final yesterdayDash = SalesDashboard.fromMap(
       results[1] as Map<String, dynamic>,
     );
     final expMaps = results[2] as List<Map<String, dynamic>>;
     final stockMaps = results[3] as List<Map<String, dynamic>>;
 
-    final todayExpenses = expMaps.fold<double>(
-      0.0,
-      (sum, m) => sum + ((m['totalAmount'] as num?)?.toDouble() ?? 0.0),
-    );
+    double todayExpenses = 0.0;
+    double todayOtherIncome = 0.0;
+    for (final m in expMaps) {
+      final amount = (m['totalAmount'] as num?)?.toDouble() ?? 0.0;
+      final type = (m['type'] as String? ?? 'EXPENSE').toUpperCase();
+      if (type == 'INCOME') {
+        todayOtherIncome += amount;
+      } else {
+        todayExpenses += amount;
+      }
+    }
 
-    final todayNetProfit = todayDash.totalProfit - todayExpenses;
-    final todayNetMarginPct = todayDash.netTotal > 0
-        ? (todayNetProfit / todayDash.netTotal) * 100
+    final todayNetProfit =
+        todayDash.totalProfit + todayOtherIncome - todayExpenses;
+    final totalInflow = todayDash.netTotal + todayOtherIncome;
+    final todayNetMarginPct = totalInflow > 0
+        ? (todayNetProfit / totalInflow) * 100
         : null;
 
     int lowStockCount = 0;
     int outOfStockCount = 0;
     for (final s in stockMaps) {
-      final qty = (s['quantity'] as num?)?.toDouble() ?? 0.0;
-      final minQty = (s['minStockLevel'] as num?)?.toDouble() ?? 0.0;
+      final qty = (s['currentStock'] as num?)?.toDouble() ?? 0.0;
+      final minQty = (s['minThreshold'] as num?)?.toDouble() ?? 5.0;
       if (qty <= 0) {
         outOfStockCount++;
       } else if (minQty > 0 && qty <= minQty) {
@@ -290,6 +306,8 @@ class ReportsRepositoryImpl implements ReportsRepository {
         todayDash.averageOrderValue,
         yesterdayDash.averageOrderValue,
       ),
+      todayOtherIncome: todayOtherIncome,
+      todayExpenses: todayExpenses,
       todayNetProfit: todayNetProfit,
       todayNetMarginPct: todayNetMarginPct,
       lowStockCount: lowStockCount,
@@ -314,20 +332,28 @@ class ReportsRepositoryImpl implements ReportsRepository {
 
     final totalPurchases = purchaseMaps.fold<double>(
       0.0,
-      (sum, m) => sum + ((m['totalAmount'] as num?)?.toDouble() ?? 0.0),
+      (sum, m) => sum + ((m['totalCost'] as num?)?.toDouble() ?? 0.0),
     );
-    final totalExpenditure = expMaps.fold<double>(
-      0.0,
-      (sum, m) => sum + ((m['totalAmount'] as num?)?.toDouble() ?? 0.0),
-    );
+    double totalExpenditure = 0.0;
+    double otherIncome = 0.0;
+    for (final m in expMaps) {
+      final amount = (m['totalAmount'] as num?)?.toDouble() ?? 0.0;
+      final type = (m['type'] as String? ?? 'EXPENSE').toUpperCase();
+      if (type == 'INCOME') {
+        otherIncome += amount;
+      } else {
+        totalExpenditure += amount;
+      }
+    }
 
     final grossProfit = dash.netTotal - dash.totalCost;
     final grossMarginPct = dash.netTotal > 0
         ? (grossProfit / dash.netTotal) * 100
         : null;
-    final netProfit = grossProfit - totalExpenditure;
-    final netMarginPct = dash.netTotal > 0
-        ? (netProfit / dash.netTotal) * 100
+    final netProfit = grossProfit + otherIncome - totalExpenditure;
+    final totalInflow = dash.netTotal + otherIncome;
+    final netMarginPct = totalInflow > 0
+        ? (netProfit / totalInflow) * 100
         : null;
 
     return ProfitLossSummary(
@@ -339,6 +365,7 @@ class ReportsRepositoryImpl implements ReportsRepository {
       totalCogs: dash.totalCost,
       grossProfit: grossProfit,
       grossMarginPct: grossMarginPct,
+      otherIncome: otherIncome,
       totalPurchases: totalPurchases,
       totalExpenditure: totalExpenditure,
       netProfit: netProfit,
@@ -359,9 +386,9 @@ class ReportsRepositoryImpl implements ReportsRepository {
 
     final parsed = raw.map((m) {
       final name = (m['itemName'] as String?) ?? 'Unknown';
-      final qty = (m['quantitySold'] as num?)?.toInt() ?? 0;
-      final revenue = (m['revenue'] as num?)?.toDouble() ?? 0.0;
-      final cost = (m['cost'] as num?)?.toDouble() ?? 0.0;
+      final qty = (m['totalQuantity'] as num?)?.toInt() ?? 0;
+      final revenue = (m['totalRevenue'] as num?)?.toDouble() ?? 0.0;
+      final cost = (m['totalCost'] as num?)?.toDouble() ?? 0.0;
       final profit = revenue - cost;
       final marginPct = revenue > 0 ? (profit / revenue) * 100 : 0.0;
       return (
@@ -374,8 +401,7 @@ class ReportsRepositoryImpl implements ReportsRepository {
       );
     }).toList();
 
-    final avgQty =
-        parsed.fold<int>(0, (s, e) => s + e.qty) / parsed.length;
+    final avgQty = parsed.fold<int>(0, (s, e) => s + e.qty) / parsed.length;
     final avgMargin =
         parsed.fold<double>(0.0, (s, e) => s + e.marginPct) / parsed.length;
 
@@ -415,8 +441,8 @@ class ReportsRepositoryImpl implements ReportsRepository {
     );
     return raw.map((m) {
       final hour = (m['hour'] as num?)?.toInt() ?? 0;
-      final count = (m['orderCount'] as num?)?.toInt() ?? 0;
-      final revenue = (m['totalRevenue'] as num?)?.toDouble() ?? 0.0;
+      final count = (m['orders'] as num?)?.toInt() ?? 0;
+      final revenue = (m['sales'] as num?)?.toDouble() ?? 0.0;
       final aov = count > 0 ? revenue / count : 0.0;
       return PeakHourEntry(
         hour: hour,
@@ -434,5 +460,62 @@ class ReportsRepositoryImpl implements ReportsRepository {
   ) async {
     final maps = await localDataSource.getCategorySalesReport(startIso, endIso);
     return maps.map(CategorySalesEntry.fromMap).toList();
+  }
+
+  @override
+  Future<List<OrderTypeEntry>> getOrderTypeReport(
+    String startIso,
+    String endIso,
+  ) async {
+    final maps = await localDataSource.getOrderTypeReport(startIso, endIso);
+    return maps.map(OrderTypeEntry.fromMap).toList();
+  }
+
+  @override
+  Future<List<CustomerInsightEntry>> getCustomerInsightsReport(
+    String startIso,
+    String endIso,
+  ) async {
+    final maps = await localDataSource.getCustomerInsightsReport(
+      startIso,
+      endIso,
+    );
+    return maps.map(CustomerInsightEntry.fromMap).toList();
+  }
+
+  @override
+  Future<List<TablePerformanceEntry>> getTablePerformanceReport(
+    String startIso,
+    String endIso,
+  ) async {
+    final maps = await localDataSource.getTablePerformanceReport(
+      startIso,
+      endIso,
+    );
+    return maps.map(TablePerformanceEntry.fromMap).toList();
+  }
+
+  @override
+  Future<List<DiscountTaxEntry>> getDiscountAndTaxReport(
+    String startIso,
+    String endIso,
+  ) async {
+    final maps = await localDataSource.getDiscountAndTaxReport(
+      startIso,
+      endIso,
+    );
+    return maps.map(DiscountTaxEntry.fromMap).toList();
+  }
+
+  @override
+  Future<List<StaffAttendanceEntry>> getStaffAttendanceReport(
+    String startIso,
+    String endIso,
+  ) async {
+    final maps = await localDataSource.getStaffAttendanceReport(
+      startIso,
+      endIso,
+    );
+    return maps.map(StaffAttendanceEntry.fromMap).toList();
   }
 }

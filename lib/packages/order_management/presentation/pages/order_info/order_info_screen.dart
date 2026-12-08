@@ -553,6 +553,22 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                                 ),
                               ],
 
+                              if (order.tipAmount > 0)
+                                _buildBreakdownRow(
+                                  context,
+                                  label:
+                                      context.tr(
+                                        shared.LocaleKeys.checkoutTipRowLabel,
+                                        track: shared
+                                            .TrackConstants
+                                            .checkoutPageTrack,
+                                      ) ??
+                                      'Tip',
+                                  value:
+                                      '+${CurrencyFormatter.format(value: order.tipAmount)}',
+                                  valueColor: colorScheme.primary,
+                                ),
+
                               const Divider(),
                               _buildBreakdownRow(
                                 context,
@@ -564,6 +580,24 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                                 fontSize: 16,
                                 valueColor: colorScheme.primary,
                               ),
+                              if (order.paymentSplitsList.length > 1) ...[
+                                const SizedBox(height: 6),
+                                ...order.paymentSplitsList.map((split) {
+                                  final method =
+                                      split['methodName']?.toString() ??
+                                      'Payment';
+                                  final amt =
+                                      (split['appliedAmount'] as num?)
+                                          ?.toDouble() ??
+                                      0.0;
+                                  return _buildBreakdownRow(
+                                    context,
+                                    label: method,
+                                    value: CurrencyFormatter.format(value: amt),
+                                    valueColor: colorScheme.onSurfaceVariant,
+                                  );
+                                }),
+                              ],
                               if (order.cashReceivedAmount > 0) ...[
                                 const SizedBox(height: 4),
                                 _buildBreakdownRow(

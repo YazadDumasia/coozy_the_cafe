@@ -12,6 +12,8 @@ class CheckoutCalculator {
     required List<Tax> appliedTaxes,
     required List<Discount> appliedDiscounts,
     required List<ExtraCharge> appliedOtherCharges,
+    double tipAmount = 0.0,
+    double? tipPercentage,
     required bool isRoundOffEnabled,
   }) {
     // 1. Subtotal = Sum(Item Selling Price × Quantity - Item Discounts)
@@ -84,9 +86,20 @@ class CheckoutCalculator {
       );
     }
 
-    // 5. Grand Total = Taxable Base + Total Taxes + Total Other Fees (± Rounding if enabled)
-    final double unroundedGrandTotal =
-        taxableBase + totalTaxes + totalOtherCharges;
+    // 5. Optional Tip (calculated on pre-tip total if percentage, or fixed amount)
+    final double preTipTotal = taxableBase + totalTaxes + totalOtherCharges;
+    double resolvedTip = 0.0;
+    if (preTipTotal > 0) {
+      if (tipPercentage != null && tipPercentage > 0) {
+        resolvedTip =
+            ((preTipTotal * (tipPercentage / 100.0)) * 100).round() / 100.0;
+      } else if (tipAmount > 0) {
+        resolvedTip = (tipAmount * 100).round() / 100.0;
+      }
+    }
+
+    // 6. Grand Total = Taxable Base + Total Taxes + Total Other Fees + Tip (± Rounding)
+    final double unroundedGrandTotal = preTipTotal + resolvedTip;
     double finalGrandTotal = unroundedGrandTotal;
     double roundingAmount = 0.0;
 
@@ -101,6 +114,7 @@ class CheckoutCalculator {
       totalTaxes: totalTaxes,
       totalDiscounts: totalDiscounts,
       totalOtherCharges: totalOtherCharges,
+      tipAmount: resolvedTip,
       roundingAmount: roundingAmount,
       grandTotal: finalGrandTotal,
       taxDetails: taxDetails,

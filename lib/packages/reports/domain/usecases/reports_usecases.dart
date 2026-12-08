@@ -15,6 +15,11 @@ import '../entities/profit_loss_summary.dart';
 import '../entities/menu_engineering_entry.dart';
 import '../entities/peak_hour_entry.dart';
 import '../entities/category_sales_entry.dart';
+import '../entities/order_type_entry.dart';
+import '../entities/customer_insight_entry.dart';
+import '../entities/table_performance_entry.dart';
+import '../entities/discount_tax_entry.dart';
+import '../entities/staff_attendance_entry.dart';
 import '../repositories/reports_repository.dart';
 
 class GetSalesTrendsReportUseCase {
@@ -185,4 +190,44 @@ class GetCategorySalesReportUseCase {
 
   Future<List<CategorySalesEntry>> call(String startIso, String endIso) =>
       repository.getCategorySalesReport(startIso, endIso);
+}
+
+class GetOrderTypeReportUseCase {
+  GetOrderTypeReportUseCase(this.repository);
+  final ReportsRepository repository;
+
+  Future<List<OrderTypeEntry>> call(String startIso, String endIso) =>
+      repository.getOrderTypeReport(startIso, endIso);
+}
+
+class GetCustomerInsightsReportUseCase {
+  GetCustomerInsightsReportUseCase(this.repository);
+  final ReportsRepository repository;
+
+  Future<List<CustomerInsightEntry>> call(String startIso, String endIso) =>
+      repository.getCustomerInsightsReport(startIso, endIso);
+}
+
+class GetTablePerformanceReportUseCase {
+  GetTablePerformanceReportUseCase(this.repository);
+  final ReportsRepository repository;
+
+  Future<List<TablePerformanceEntry>> call(String startIso, String endIso) =>
+      repository.getTablePerformanceReport(startIso, endIso);
+}
+
+class GetDiscountAndTaxReportUseCase {
+  GetDiscountAndTaxReportUseCase(this.repository);
+  final ReportsRepository repository;
+
+  Future<List<DiscountTaxEntry>> call(String startIso, String endIso) =>
+      repository.getDiscountAndTaxReport(startIso, endIso);
+}
+
+class GetStaffAttendanceReportUseCase {
+  GetStaffAttendanceReportUseCase(this.repository);
+  final ReportsRepository repository;
+
+  Future<List<StaffAttendanceEntry>> call(String startIso, String endIso) =>
+      repository.getStaffAttendanceReport(startIso, endIso);
 }

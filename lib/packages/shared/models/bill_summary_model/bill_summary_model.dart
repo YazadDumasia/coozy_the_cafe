@@ -66,6 +66,7 @@ class BillSummary extends Equatable {
   final double totalTaxes;
   final double totalDiscounts;
   final double totalOtherCharges;
+  final double tipAmount;
   final double roundingAmount;
   final double grandTotal;
 
@@ -79,6 +80,7 @@ class BillSummary extends Equatable {
     required this.totalTaxes,
     required this.totalDiscounts,
     required this.totalOtherCharges,
+    this.tipAmount = 0.0,
     required this.roundingAmount,
     required this.grandTotal,
     required this.taxDetails,
@@ -92,6 +94,7 @@ class BillSummary extends Equatable {
     totalTaxes: 0.0,
     totalDiscounts: 0.0,
     totalOtherCharges: 0.0,
+    tipAmount: 0.0,
     roundingAmount: 0.0,
     grandTotal: 0.0,
     taxDetails: [],
@@ -106,6 +109,7 @@ class BillSummary extends Equatable {
     totalTaxes,
     totalDiscounts,
     totalOtherCharges,
+    tipAmount,
     roundingAmount,
     grandTotal,
     taxDetails,
@@ -122,6 +126,7 @@ class BillCalculator {
     required List<Tax> appliedTaxes,
     required List<Discount> appliedDiscounts,
     required List<ExtraCharge> appliedOtherCharges,
+    double tipAmount = 0.0,
     required bool isRoundOffEnabled,
   }) {
     // 1. Order Level Discounts & Taxable Base = Subtotal - Sum(Order Level Discounts)
@@ -188,9 +193,10 @@ class BillCalculator {
       );
     }
 
-    // 4. Grand Total = Taxable Base + Total Taxes + Total Other Fees (± Rounding if enabled)
+    // 4. Grand Total = Taxable Base + Total Taxes + Total Other Fees + Tip (± Rounding if enabled)
+    final double safeTip = tipAmount > 0 ? tipAmount : 0.0;
     final double unroundedGrandTotal =
-        taxableBase + totalTaxes + totalOtherCharges;
+        taxableBase + totalTaxes + totalOtherCharges + safeTip;
     double finalGrandTotal = unroundedGrandTotal;
     double roundingAmount = 0.0;
 
@@ -205,6 +211,7 @@ class BillCalculator {
       totalTaxes: totalTaxes,
       totalDiscounts: totalDiscounts,
       totalOtherCharges: totalOtherCharges,
+      tipAmount: safeTip,
       roundingAmount: roundingAmount,
       grandTotal: finalGrandTotal,
       taxDetails: taxDetails,

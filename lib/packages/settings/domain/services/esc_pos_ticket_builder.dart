@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
@@ -174,6 +176,28 @@ class EscPosTicketBuilder {
       ]);
     }
 
+    double tipAmount = 0.0;
+    if (invoice.paymentMethodDetails != null &&
+        invoice.paymentMethodDetails!.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(invoice.paymentMethodDetails!);
+        if (decoded is Map && decoded['tipAmount'] != null) {
+          tipAmount = (decoded['tipAmount'] as num).toDouble();
+        }
+      } catch (_) {}
+    }
+
+    if (tipAmount > 0) {
+      bytes += generator.row([
+        PosColumn(text: 'Tip:', width: 6),
+        PosColumn(
+          text: tipAmount.toStringAsFixed(2),
+          width: 6,
+          styles: const PosStyles(align: PosAlign.right),
+        ),
+      ]);
+    }
+
     bytes += generator.hr();
     bytes += generator.row([
       PosColumn(
@@ -202,6 +226,21 @@ class EscPosTicketBuilder {
           styles: const PosStyles(align: PosAlign.right),
         ),
       ]);
+    }
+
+    if (details.paymentTransactions.length > 1) {
+      for (final tx in details.paymentTransactions) {
+        final label = tx.paymentMethodName ?? 'Payment';
+        final amt = (tx.amount ?? 0.0).toStringAsFixed(2);
+        bytes += generator.row([
+          PosColumn(text: '  $label:', width: 6),
+          PosColumn(
+            text: amt,
+            width: 6,
+            styles: const PosStyles(align: PosAlign.right),
+          ),
+        ]);
+      }
     }
 
     bytes += generator.hr();

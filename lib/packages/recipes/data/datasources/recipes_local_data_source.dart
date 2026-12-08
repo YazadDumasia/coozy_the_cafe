@@ -139,7 +139,9 @@ class RecipesLocalDataSourceImpl implements RecipesLocalDataSource {
 
   @override
   Future<int> insertRecipe(RecipeModel recipe) async {
-    final id = await database.recipesDao.insertSingleRecipe(recipe.toCompanion());
+    final id = await database.recipesDao.insertSingleRecipe(
+      recipe.toCompanion(),
+    );
     if (id > 0) {
       SyncDispatcher.dispatch(
         entityType: SyncEntityType.recipes.key,
@@ -152,7 +154,9 @@ class RecipesLocalDataSourceImpl implements RecipesLocalDataSource {
 
   @override
   Future<bool> updateRecipe(RecipeModel recipe) async {
-    final updated = await database.recipesDao.updateSingleRecipe(recipe.toCompanion());
+    final updated = await database.recipesDao.updateSingleRecipe(
+      recipe.toCompanion(),
+    );
     if (updated) {
       SyncDispatcher.dispatch(
         entityType: SyncEntityType.recipes.key,

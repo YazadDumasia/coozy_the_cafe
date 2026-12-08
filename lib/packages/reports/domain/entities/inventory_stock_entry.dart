@@ -5,6 +5,8 @@ class InventoryStockEntry {
     this.currentStock = 0.0,
     this.purchaseUnit = '',
     this.isEnabled = true,
+    this.minThreshold = 5.0,
+    this.reorderQuantity = 20.0,
   });
 
   factory InventoryStockEntry.fromMap(Map<String, dynamic> map) {
@@ -14,6 +16,8 @@ class InventoryStockEntry {
       currentStock: (map['currentStock'] as num?)?.toDouble() ?? 0.0,
       purchaseUnit: map['purchaseUnit'] as String? ?? '',
       isEnabled: (map['isEnabled'] == 1 || map['isEnabled'] == true),
+      minThreshold: (map['minThreshold'] as num?)?.toDouble() ?? 5.0,
+      reorderQuantity: (map['reorderQuantity'] as num?)?.toDouble() ?? 20.0,
     );
   }
 
@@ -22,4 +26,9 @@ class InventoryStockEntry {
   final double currentStock;
   final String purchaseUnit;
   final bool isEnabled;
+  final double minThreshold;
+  final double reorderQuantity;
+
+  bool get isOutOfStock => currentStock <= 0;
+  bool get isLowStock => currentStock > 0 && currentStock <= minThreshold;
 }

@@ -9,6 +9,9 @@ class SubtotalSummaryCard extends StatelessWidget {
   final List<AppliedTaxDetail> taxDetails;
   final List<AppliedDiscountDetail> discountDetails;
   final List<AppliedChargeDetail> chargeDetails;
+  final double tipAmount;
+  final double paidAmount;
+  final double? remainingAmount;
   final double grandTotal;
   final int totalItemCount;
   final int totalUnitCount;
@@ -18,9 +21,11 @@ class SubtotalSummaryCard extends StatelessWidget {
   final VoidCallback? onAddTax;
   final VoidCallback? onAddDiscount;
   final VoidCallback? onAddOtherCharges;
+  final VoidCallback? onAddTip;
   final ValueChanged<AppliedTaxDetail>? onRemoveTax;
   final ValueChanged<AppliedDiscountDetail>? onRemoveDiscount;
   final ValueChanged<AppliedChargeDetail>? onRemoveCharge;
+  final VoidCallback? onRemoveTip;
   final VoidCallback? onClearCart;
   final bool showClearButton;
 
@@ -30,6 +35,9 @@ class SubtotalSummaryCard extends StatelessWidget {
     this.taxDetails = const [],
     this.discountDetails = const [],
     this.chargeDetails = const [],
+    this.tipAmount = 0.0,
+    this.paidAmount = 0.0,
+    this.remainingAmount,
     required this.grandTotal,
     required this.totalItemCount,
     required this.totalUnitCount,
@@ -39,9 +47,11 @@ class SubtotalSummaryCard extends StatelessWidget {
     this.onAddTax,
     this.onAddDiscount,
     this.onAddOtherCharges,
+    this.onAddTip,
     this.onRemoveTax,
     this.onRemoveDiscount,
     this.onRemoveCharge,
+    this.onRemoveTip,
     this.onClearCart,
     this.showClearButton = false,
   });
@@ -251,6 +261,59 @@ class SubtotalSummaryCard extends StatelessWidget {
               );
             }),
 
+            // Optional Tip Line
+            if (tipAmount > 0)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Row(
+                        children: [
+                          if (onRemoveTip != null) ...[
+                            InkWell(
+                              onTap: onRemoveTip,
+                              borderRadius: BorderRadius.circular(12),
+                              child: Padding(
+                                padding: const EdgeInsets.all(2.0),
+                                child: Icon(
+                                  Icons.remove_circle_outline,
+                                  size: 16,
+                                  color: colorScheme.error,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          Expanded(
+                            child: Text(
+                              context.tr(
+                                    shared.LocaleKeys.checkoutTipRowLabel,
+                                    track:
+                                        shared.TrackConstants.checkoutPageTrack,
+                                  ) ??
+                                  'Tip',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.primary,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      '+ ${core.CurrencyFormatter.format(value: tipAmount)}',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
             const SizedBox(height: 4),
 
             // Interactive Toggle: Round Off
@@ -334,9 +397,62 @@ class SubtotalSummaryCard extends StatelessWidget {
               ],
             ),
 
+            if (paidAmount > 0.009) ...[
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    context.tr(
+                          shared.LocaleKeys.checkoutPaidSoFar,
+                          track: shared.TrackConstants.checkoutPageTrack,
+                        ) ??
+                        'Paid So Far',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.tertiary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    '- ${core.CurrencyFormatter.format(value: paidAmount)}',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.tertiary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+              if (remainingAmount != null) ...[
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      context.tr(
+                            shared.LocaleKeys.checkoutRemainingDue,
+                            track: shared.TrackConstants.checkoutPageTrack,
+                          ) ??
+                          'Remaining Due',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: colorScheme.secondary,
+                      ),
+                    ),
+                    Text(
+                      core.CurrencyFormatter.format(value: remainingAmount!),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: colorScheme.secondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+
             const SizedBox(height: 16),
 
-            // Actions Row: Add Tax, Add Discount, Add Other Charges
+            // Actions Row: Add Tax, Add Discount, Add Other Charges, Add Tip
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -376,6 +492,21 @@ class SubtotalSummaryCard extends StatelessWidget {
                           'Add Other Charges',
                     ),
                     onPressed: onAddOtherCharges,
+                  ),
+                if (onAddTip != null)
+                  ActionChip(
+                    avatar: const Icon(
+                      Icons.volunteer_activism_outlined,
+                      size: 16,
+                    ),
+                    label: Text(
+                      context.tr(
+                            shared.LocaleKeys.checkoutAddTip,
+                            track: shared.TrackConstants.checkoutPageTrack,
+                          ) ??
+                          'Add Tip',
+                    ),
+                    onPressed: onAddTip,
                   ),
               ],
             ),

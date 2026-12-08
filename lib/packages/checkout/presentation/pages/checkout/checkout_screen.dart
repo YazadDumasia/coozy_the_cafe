@@ -9,6 +9,7 @@ import 'widget/cart_item_tile.dart';
 import 'widget/checkout_summary_card.dart';
 import 'widget/edit_cart_item_dialog.dart';
 import 'widget/sticky_charge_bar.dart';
+import 'widget/tip_selector_card.dart';
 
 class CheckoutScreen extends StatefulWidget {
   final String orderId;
@@ -138,26 +139,28 @@ class _CheckoutScreenState extends State<CheckoutScreen>
                               final item = state.cartItems[index];
                               return CartItemTile(
                                 item: item,
-                                onEdit: () {
-                                  showResponsiveModal(
-                                    context: context,
-                                    child: EditCartItemDialog(
-                                      initialName: item.name,
-                                      initialQuantity: item.quantity,
-                                      initialUnitPrice: item.unitPrice,
-                                      onSave: (newQty, newPrice) {
-                                        context.read<CheckoutBloc>().add(
-                                          CheckoutItemUpdated(
-                                            item.copyWith(
-                                              quantity: newQty,
-                                              unitPrice: newPrice,
-                                            ),
+                                onEdit: state.hasPartialPayment
+                                    ? null
+                                    : () {
+                                        showResponsiveModal(
+                                          context: context,
+                                          child: EditCartItemDialog(
+                                            initialName: item.name,
+                                            initialQuantity: item.quantity,
+                                            initialUnitPrice: item.unitPrice,
+                                            onSave: (newQty, newPrice) {
+                                              context.read<CheckoutBloc>().add(
+                                                CheckoutItemUpdated(
+                                                  item.copyWith(
+                                                    quantity: newQty,
+                                                    unitPrice: newPrice,
+                                                  ),
+                                                ),
+                                              );
+                                            },
                                           ),
                                         );
                                       },
-                                    ),
-                                  );
-                                },
                               );
                             },
                           );
@@ -183,7 +186,9 @@ class _CheckoutScreenState extends State<CheckoutScreen>
                                 ),
                                 icon: const Icon(Icons.add),
                                 label: const Text('Add Item'),
-                                onPressed: () => handleAddItem(context),
+                                onPressed: state.hasPartialPayment
+                                    ? null
+                                    : () => handleAddItem(context),
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -199,13 +204,20 @@ class _CheckoutScreenState extends State<CheckoutScreen>
                               ),
                               icon: const Icon(Icons.qr_code_scanner_rounded),
                               label: const Text('Scan'),
-                              onPressed: () => handleBarcodeScanner(context),
+                              onPressed: state.hasPartialPayment
+                                  ? null
+                                  : () => handleBarcodeScanner(context),
                             ),
                           ],
                         ),
                       ),
 
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
+
+                      // Optional Tip Box
+                      const TipSelectorCard(),
+
+                      const SizedBox(height: 4),
 
                       // Dynamic Summary Card
                       const CheckoutSummaryCard(),

@@ -118,6 +118,31 @@ final class ReportsCategorySalesLoaded extends ReportsState {
   final List<CategorySalesEntry> entries;
 }
 
+final class ReportsOrderTypesLoaded extends ReportsState {
+  ReportsOrderTypesLoaded(this.entries);
+  final List<OrderTypeEntry> entries;
+}
+
+final class ReportsCustomerInsightsLoaded extends ReportsState {
+  ReportsCustomerInsightsLoaded(this.entries);
+  final List<CustomerInsightEntry> entries;
+}
+
+final class ReportsTablePerformanceLoaded extends ReportsState {
+  ReportsTablePerformanceLoaded(this.entries);
+  final List<TablePerformanceEntry> entries;
+}
+
+final class ReportsDiscountTaxLoaded extends ReportsState {
+  ReportsDiscountTaxLoaded(this.entries);
+  final List<DiscountTaxEntry> entries;
+}
+
+final class ReportsStaffAttendanceLoaded extends ReportsState {
+  ReportsStaffAttendanceLoaded(this.entries);
+  final List<StaffAttendanceEntry> entries;
+}
+
 final class ReportsError extends ReportsState {
   ReportsError(this.message);
   final String message;

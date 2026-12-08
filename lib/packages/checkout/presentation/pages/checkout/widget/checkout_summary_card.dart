@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../bloc/checkout_bloc.dart';
+import 'tip_selector_card.dart';
 
 class CheckoutSummaryCard extends StatelessWidget {
   const CheckoutSummaryCard({super.key});
@@ -82,6 +83,8 @@ class CheckoutSummaryCard extends StatelessWidget {
             )
             .toList();
 
+        final isLocked = state.hasPartialPayment;
+
         return Padding(
           padding: const EdgeInsets.all(16.0),
           child: shared.SubtotalSummaryCard(
@@ -89,113 +92,155 @@ class CheckoutSummaryCard extends StatelessWidget {
             taxDetails: sharedTaxDetails,
             discountDetails: sharedDiscountDetails,
             chargeDetails: sharedChargeDetails,
+            tipAmount: summary.tipAmount,
+            paidAmount: state.paidSoFar,
+            remainingAmount: isLocked ? state.remainingDue : null,
             grandTotal: summary.grandTotal,
             totalItemCount: state.totalItemCount,
             totalUnitCount: state.totalUnitCount,
             isRoundOffEnabled: state.isRoundOffEnabled,
             roundingAmount: summary.roundingAmount,
-            showClearButton: true,
-            onRoundOffToggled: () {
-              context.read<CheckoutBloc>().add(const CheckoutRoundOffToggled());
-            },
-            onAddTax: () {
-              shared.showResponsiveModal(
-                context: context,
-                child: shared.SelectTaxDialog(
-                  appliedTaxes: sharedAppliedTaxes,
-                  onTaxAdded: (tax) {
+            showClearButton: !isLocked,
+            onRoundOffToggled: isLocked
+                ? null
+                : () {
                     context.read<CheckoutBloc>().add(
-                      CheckoutTaxAdded(
-                        checkout.Tax(
-                          id: tax.id,
-                          name: tax.name,
-                          ratePercent: tax.ratePercent,
-                          isDefaultAdd: tax.isDefaultAdd,
-                        ),
+                      const CheckoutRoundOffToggled(),
+                    );
+                  },
+            onAddTax: isLocked
+                ? null
+                : () {
+                    shared.showResponsiveModal(
+                      context: context,
+                      child: shared.SelectTaxDialog(
+                        appliedTaxes: sharedAppliedTaxes,
+                        onTaxAdded: (tax) {
+                          context.read<CheckoutBloc>().add(
+                            CheckoutTaxAdded(
+                              checkout.Tax(
+                                id: tax.id,
+                                name: tax.name,
+                                ratePercent: tax.ratePercent,
+                                isDefaultAdd: tax.isDefaultAdd,
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     );
                   },
-                ),
-              );
-            },
-            onAddDiscount: () {
-              shared.showResponsiveModal(
-                context: context,
-                child: shared.SelectDiscountDialog(
-                  appliedDiscounts: sharedAppliedDiscounts,
-                  onDiscountAdded: (discount) {
-                    context.read<CheckoutBloc>().add(
-                      CheckoutDiscountAdded(
-                        checkout.Discount(
-                          id: discount.id,
-                          name: discount.name,
-                          value: discount.value,
-                          isPercentage: discount.isPercentage,
-                          isDefaultAdd: discount.isDefaultAdd,
-                        ),
+            onAddDiscount: isLocked
+                ? null
+                : () {
+                    shared.showResponsiveModal(
+                      context: context,
+                      child: shared.SelectDiscountDialog(
+                        appliedDiscounts: sharedAppliedDiscounts,
+                        onDiscountAdded: (discount) {
+                          context.read<CheckoutBloc>().add(
+                            CheckoutDiscountAdded(
+                              checkout.Discount(
+                                id: discount.id,
+                                name: discount.name,
+                                value: discount.value,
+                                isPercentage: discount.isPercentage,
+                                isDefaultAdd: discount.isDefaultAdd,
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     );
                   },
-                ),
-              );
-            },
-            onAddOtherCharges: () {
-              shared.showResponsiveModal(
-                context: context,
-                child: shared.SelectChargeDialog(
-                  appliedOtherCharges: sharedAppliedCharges,
-                  onChargeAdded: (charge) {
-                    context.read<CheckoutBloc>().add(
-                      CheckoutOtherChargeAdded(
-                        checkout.ExtraCharge(
-                          id: charge.id,
-                          name: charge.name,
-                          value: charge.value,
-                          isPercentage: charge.isPercentage,
-                          isDefaultAdd: charge.isDefaultAdd,
-                        ),
+            onAddOtherCharges: isLocked
+                ? null
+                : () {
+                    shared.showResponsiveModal(
+                      context: context,
+                      child: shared.SelectChargeDialog(
+                        appliedOtherCharges: sharedAppliedCharges,
+                        onChargeAdded: (charge) {
+                          context.read<CheckoutBloc>().add(
+                            CheckoutOtherChargeAdded(
+                              checkout.ExtraCharge(
+                                id: charge.id,
+                                name: charge.name,
+                                value: charge.value,
+                                isPercentage: charge.isPercentage,
+                                isDefaultAdd: charge.isDefaultAdd,
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     );
                   },
-                ),
-              );
-            },
-            onRemoveTax: (taxDetail) {
-              final target = state.appliedTaxes.firstWhere(
-                (t) => t.name == taxDetail.name,
-                orElse: () => checkout.Tax(id: '', name: '', ratePercent: 0),
-              );
-              if (target.id.isNotEmpty) {
-                context.read<CheckoutBloc>().add(CheckoutTaxRemoved(target.id));
-              }
-            },
-            onRemoveDiscount: (discountDetail) {
-              final target = state.appliedDiscounts.firstWhere(
-                (d) => d.name == discountDetail.name,
-                orElse: () =>
-                    const checkout.Discount(id: '', name: '', value: 0),
-              );
-              if (target.id.isNotEmpty) {
-                context.read<CheckoutBloc>().add(
-                  CheckoutDiscountRemoved(target.id),
-                );
-              }
-            },
-            onRemoveCharge: (chargeDetail) {
-              final target = state.appliedOtherCharges.firstWhere(
-                (c) => c.name == chargeDetail.name,
-                orElse: () =>
-                    const checkout.ExtraCharge(id: '', name: '', value: 0),
-              );
-              if (target.id.isNotEmpty) {
-                context.read<CheckoutBloc>().add(
-                  CheckoutOtherChargeRemoved(target.id),
-                );
-              }
-            },
-            onClearCart: () {
-              context.read<CheckoutBloc>().add(const CheckoutCleared());
-            },
+            onAddTip: isLocked
+                ? null
+                : () => TipSelectorCard.openCustomTipDialog(
+                    context,
+                    initialTip: state.customTipAmount > 0
+                        ? state.customTipAmount
+                        : summary.tipAmount,
+                  ),
+            onRemoveTax: isLocked
+                ? null
+                : (taxDetail) {
+                    final target = state.appliedTaxes.firstWhere(
+                      (t) => t.name == taxDetail.name,
+                      orElse: () =>
+                          checkout.Tax(id: '', name: '', ratePercent: 0),
+                    );
+                    if (target.id.isNotEmpty) {
+                      context.read<CheckoutBloc>().add(
+                        CheckoutTaxRemoved(target.id),
+                      );
+                    }
+                  },
+            onRemoveDiscount: isLocked
+                ? null
+                : (discountDetail) {
+                    final target = state.appliedDiscounts.firstWhere(
+                      (d) => d.name == discountDetail.name,
+                      orElse: () =>
+                          const checkout.Discount(id: '', name: '', value: 0),
+                    );
+                    if (target.id.isNotEmpty) {
+                      context.read<CheckoutBloc>().add(
+                        CheckoutDiscountRemoved(target.id),
+                      );
+                    }
+                  },
+            onRemoveCharge: isLocked
+                ? null
+                : (chargeDetail) {
+                    final target = state.appliedOtherCharges.firstWhere(
+                      (c) => c.name == chargeDetail.name,
+                      orElse: () => const checkout.ExtraCharge(
+                        id: '',
+                        name: '',
+                        value: 0,
+                      ),
+                    );
+                    if (target.id.isNotEmpty) {
+                      context.read<CheckoutBloc>().add(
+                        CheckoutOtherChargeRemoved(target.id),
+                      );
+                    }
+                  },
+            onRemoveTip: isLocked
+                ? null
+                : () {
+                    context.read<CheckoutBloc>().add(
+                      const CheckoutTipUpdated(clearTip: true),
+                    );
+                  },
+            onClearCart: isLocked
+                ? null
+                : () {
+                    context.read<CheckoutBloc>().add(const CheckoutCleared());
+                  },
           ),
         );
       },

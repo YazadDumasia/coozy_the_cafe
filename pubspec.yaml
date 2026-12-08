@@ -9,6 +9,7 @@ version: 1.0.0+1
 # flutter build web --wasm --release --tree-shake-icons --base-href /coozy_the_cafe/
 # flutter build apk --release --tree-shake-icons
 # flutter pub upgrade --major-versions
+# flutter pub upgrade --tighten
 # dart run scripts/sync_drift_web_assets.dart
 
 environment:
@@ -20,19 +21,19 @@ dependencies:
   flutter_web_plugins:
     sdk: flutter
   cupertino_icons: ^2.0.0
-  material_ui: ^1.11.1
-  cupertino_ui: ^1.1.7
+  material_ui: ^1.13.0
+  cupertino_ui: ^1.1.8
 #  database
 #  Note: After updating drift and sqlite3 versions, sync web assets with:
 #  dart run scripts/sync_drift_web_assets.dart
   synchronized: ^3.6.1+1
   drift: ^2.35.4
   drift_flutter: ^0.3.1
-  sqlite3: ^3.9.1
+  sqlite3: ^3.9.3
   path_provider: ^2.1.6
   path: ^1.9.1
 #
-  go_router: ^18.1.4
+  go_router: ^18.2.0
 #
   platform: ^3.2.0
   platform_info: ^5.0.0
@@ -47,7 +48,7 @@ dependencies:
   encrypt: ^5.0.3
   crypto: ^3.0.8
   shared_preferences: ^2.5.6
-  flutter_bloc: ^9.1.1
+  flutter_bloc: ^9.1.2
   equatable: ^3.0.0
   rxdart: ^0.28.0
 
@@ -58,10 +59,10 @@ dependencies:
   material_design_icons_flutter: ^7.0.7296
 
 #
-  csv: ^8.0.0
+  csv: ^8.0.2
   flutter_localization: ^1.0.0
 #
-  pin_code_fields: ^10.1.1
+  pin_code_fields: ^10.1.2
   sms_autofill: ^2.6.1
 #
 #  firebase_auth: ^6.7.0
@@ -69,7 +70,7 @@ dependencies:
 #  google_sign_in: ^7.2.0
 #  flutter_webview_plugin_ios_android: ^0.3.13+12
 #
-  fluttertoast: ^10.0.2
+  fluttertoast: ^10.0.3
   another_flushbar: ^2.2.4
   share_plus: ^13.3.1
 #
@@ -87,11 +88,11 @@ dependencies:
   flutter_thermal_printer: ^2.3.0
   mobile_scanner: ^7.5.0
 #
-  cached_network_image_ce: ^4.13.2
-  flutter_cache_manager: ^3.5.0
+  cached_network_image_ce: ^4.14.0
+  flutter_cache_manager: ^3.6.0
   shimmer: ^4.0.0
 #  flutter_image: ^4.1.11
-  image_cropper: ^13.0.0
+  image_cropper: ^14.0.0
   image_picker: ^1.2.4
   flutter_image_compress: ^2.5.1
   flutter_colorpicker: ^1.1.0
@@ -102,13 +103,13 @@ dependencies:
   #
   animations: ^3.0.0
   animate_to: ^0.1.0
-  animated_text_kit: ^4.2.3
+  animated_text_kit: ^4.3.0
   flutter_neumorphism_ui: ^1.0.2
   flutter_floating_particles: ^2.0.0
   #
-  permission_handler: ^13.0.2
+  permission_handler: ^13.1.1
   http: ^1.6.0
-  internet_connection_checker_plus: ^3.1.2
+  internet_connection_checker_plus: ^3.1.3
   url_launcher: ^6.3.3
   #
 #  url_strategy: ^0.3.0
@@ -116,37 +117,37 @@ dependencies:
   translator: ^1.0.4+1
   #
   intl: ^0.20.3
-  uuid: ^4.5.1
+  uuid: ^4.6.0
   collection: ^1.19.1
-  fast_immutable_collections: ^12.0.1
+  fast_immutable_collections: ^12.0.2
   reorderable_grid_view: ^2.2.8
   scrollable_positioned_list: ^0.3.8
   #
-  carousel_slider: ^5.0.0
+  carousel_slider: ^5.1.2
   skeletonizer: ^3.0.0
 #  fancy_shimmer_image: ^2.0.3
-  flutter_spinkit: ^5.2.1
+  flutter_spinkit: ^5.2.2
   #permission_handler: ^11.3.1
   lottie: ^3.8.2
-  geolocator: ^14.1.2
-  geocoding: ^5.0.1
+  geolocator: ^14.2.0
+  geocoding: ^5.1.0
   #
-  app_settings: ^9.0.1
+  app_settings: ^9.1.0
   #  rate_my_app:
   #  store_redirect:
-  feedback: ^3.1.0
+  feedback: ^3.2.0
   #  Range Slider
-  syncfusion_flutter_core: ^35.2.12
-  syncfusion_flutter_sliders: ^35.2.12
-  syncfusion_flutter_charts: ^35.2.12
-  syncfusion_flutter_xlsio: ^35.2.12
-  syncfusion_flutter_pdf: ^35.2.12
-  syncfusion_flutter_pdfviewer: ^35.2.12
+  syncfusion_flutter_core: ^35.2.17
+  syncfusion_flutter_sliders: ^35.2.17
+  syncfusion_flutter_charts: ^35.2.17
+  syncfusion_flutter_xlsio: ^35.2.17
+  syncfusion_flutter_pdf: ^35.2.17
+  syncfusion_flutter_pdfviewer: ^35.2.17
   barcode: ^2.2.9
-  syncfusion_flutter_barcodes: ^35.2.12
+  syncfusion_flutter_barcodes: ^35.2.17
   #Notification
-  flutter_local_notifications: ^23.0.2
-  flutter_timezone: ^5.1.0
+  flutter_local_notifications: ^23.0.4
+  flutter_timezone: ^5.1.1
   timezone: ^0.11.2
   #
   flutter_slidable: ^5.2.0
@@ -155,13 +156,13 @@ dependencies:
   world_countries: ^4.6.0
   open_filex: ^5.0.0
   timelines_plus: ^2.0.1
-  easy_stepper: ^1.2.0
+  easy_stepper: ^1.2.1
   # MCP Support for testing
   marionette_flutter: ^0.7.0
   marionette_mcp: ^0.7.0
   marionette_logging: ^0.7.0
   #
-  file_picker: ^13.4.0
+  file_picker: ^13.6.0
   desktop_drop: ^0.8.4
   
 
@@ -180,9 +181,9 @@ dev_dependencies:
   #  flutter pub run build_runner build
   #  flutter packages pub run build_runner build --delete-conflicting-outputs
   drift_dev: ^2.35.3
-  build_runner: ^2.16.1
-  flutter_gen: ^5.15.0
-  flutter_gen_runner: ^5.15.0
+  build_runner: ^2.17.1
+  flutter_gen: ^5.15.1
+  flutter_gen_runner: ^5.15.1
 
 flutter_gen:
   output: lib/packages/shared/gen/

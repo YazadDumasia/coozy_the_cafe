@@ -67,10 +67,7 @@ class CustomerRepositoryImpl implements CustomerRepository {
       SyncDispatcher.dispatch(
         entityType: SyncEntityType.customers.key,
         operation: SyncOperationType.create,
-        payload: {
-          'id': id,
-          'name': customer.name,
-        },
+        payload: {'id': id, 'name': customer.name},
       );
     }
     return id;
@@ -86,10 +83,7 @@ class CustomerRepositoryImpl implements CustomerRepository {
       SyncDispatcher.dispatch(
         entityType: SyncEntityType.customers.key,
         operation: SyncOperationType.update,
-        payload: {
-          'id': customer.id,
-          'name': customer.name,
-        },
+        payload: {'id': customer.id, 'name': customer.name},
       );
     }
     return updated;

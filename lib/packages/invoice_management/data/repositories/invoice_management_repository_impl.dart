@@ -203,10 +203,7 @@ class InvoiceManagementRepositoryImpl implements InvoiceManagementRepository {
           entityType: SyncEntityType.invoices.key,
           operation: SyncOperationType.update,
           recordHashId: invoice.hashId,
-          payload: {
-            'id': invoice.id,
-            'hashId': invoice.hashId,
-          },
+          payload: {'id': invoice.id, 'hashId': invoice.hashId},
         );
       }
       return Right(success);

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart' as db;
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
@@ -12,12 +14,14 @@ import 'package:coozy_the_cafe/packages/customer/domain/entities/customer_loyalt
 import 'package:coozy_the_cafe/packages/customer/domain/usecases/customer_usecases.dart';
 import 'package:coozy_the_cafe/packages/checkout/checkout.dart' as checkout;
 
+import '../../../../domain/entities/payment_tender_entry.dart';
 import '../../../bloc/checkout_bloc.dart';
 import '../../../../domain/entities/customer_details.dart';
 import '../../../utils/responsive_modal.dart';
 import 'add_payment_method_dialog.dart';
 import 'card_or_other_payment_view.dart';
 import 'cash_payment_view.dart';
+import 'multi_payment_view.dart';
 import 'payment_settings_modal.dart';
 import 'payment_success_view.dart';
 
@@ -50,6 +54,7 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
   int _phoneFieldKey = 0;
   CustomerLoyaltyEntity? _customerLoyalty;
   bool _isLoyaltyPointsApplied = false;
+  final ValueNotifier<bool> _isMultiTenderNotifier = ValueNotifier<bool>(false);
 
   @override
   void initState() {
@@ -283,6 +288,7 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
     _nameFocusNode.dispose();
     _emailFocusNode.dispose();
     _addressFocusNode.dispose();
+    _isMultiTenderNotifier.dispose();
     super.dispose();
   }
 
@@ -300,7 +306,11 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
     );
   }
 
-  void _triggerAutoPrintCustomerReceipt(CheckoutState state) {
+  void _triggerAutoPrintCustomerReceipt(
+    CheckoutState state, {
+    String? paymentMethodOverride,
+    List<PaymentTenderEntry>? entriesOverride,
+  }) {
     Future.microtask(() async {
       try {
         final autoPrint = shared.LocalManager.instance.getBoolValue(
@@ -355,6 +365,26 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
             )
             .toList();
 
+        final allEntries = [
+          ...state.recordedPayments,
+          ...?entriesOverride,
+        ];
+        final receiptTransactions = allEntries
+            .asMap()
+            .entries
+            .map(
+              (entry) => db.PaymentTransaction(
+                id: entry.key + 1,
+                isDirty: false,
+                invoiceId: orderIdInt,
+                paymentMethodName: entry.value.methodName,
+                amount: entry.value.appliedAmount,
+                transactionReference: entry.value.note,
+                paymentStatus: 'completed',
+              ),
+            )
+            .toList();
+
         final details = InvoiceDetailsEntity(
           invoice: InvoiceEntity(
             id: orderIdInt,
@@ -371,9 +401,16 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
                 ? state.customerDetails.mobileNumber
                 : null,
             createdDate: DateTime.now().toIso8601String(),
-            paymentMethodName: state.selectedPaymentMethod?.name ?? 'Cash',
+            paymentMethodName:
+                paymentMethodOverride ??
+                state.selectedPaymentMethod?.name ??
+                'Cash',
+            paymentMethodDetails: jsonEncode({
+              'tipAmount': state.summary.tipAmount,
+            }),
           ),
           items: items,
+          paymentTransactions: receiptTransactions,
           tableName: state.orderId != null ? 'Table ${state.orderId}' : null,
         );
 
@@ -439,28 +476,74 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
             .where((m) => m.isEnabled)
             .toList();
         final selectedMethod = state.selectedPaymentMethod;
+        final amountDue = state.hasPartialPayment
+            ? state.remainingDue
+            : state.summary.grandTotal;
 
         if (_activeStep == _PaymentStep.success) {
+          if (state.isSubmittingPayment) {
+            return const Padding(
+              padding: EdgeInsets.all(40.0),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+          if (state.errorMessage != null && !state.isOrderCompleted) {
+            return Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.error_outline,
+                    size: 48,
+                    color: theme.colorScheme.error,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    state.errorMessage!,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () {
+                      setState(() {
+                        _activeStep = _PaymentStep.details;
+                      });
+                    },
+                    child: Text(
+                      context.tr(
+                            shared.LocaleKeys.commonBack,
+                            track: shared.TrackConstants.commonTrack,
+                          ) ??
+                          'Back',
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
           return PaymentSuccessView(
             grandTotal: state.summary.grandTotal,
             itemCount: state.totalItemCount,
             receiptId: state.orderId != null
                 ? 'EN-${state.orderId}'
                 : 'EN-11196',
-            onGetReceipt: () {
-              if (Navigator.of(context).canPop()) {
-                Navigator.of(context).pop();
-              }
-              final invoiceId =
-                  state.lastCreatedInvoiceId ??
-                  (int.tryParse(state.orderId ?? '') ?? 1);
-              context.push(
-                core.AppRoutePath.invoiceDetailRoute(
-                  invoiceId,
-                  fromCheckout: true,
-                ),
-              );
-            },
+            onGetReceipt: state.lastCreatedInvoiceId == null
+                ? null
+                : () {
+                    final latestState = widget.checkoutBloc.state;
+                    final invoiceId = latestState.lastCreatedInvoiceId!;
+                    if (Navigator.of(context).canPop()) {
+                      Navigator.of(context).pop('receipt');
+                    }
+                    context.push(
+                      core.AppRoutePath.invoiceDetailRoute(
+                        invoiceId,
+                        fromCheckout: true,
+                      ),
+                    );
+                  },
             onNewSale: () {
               widget.checkoutBloc.add(const CheckoutCleared());
               if (Navigator.of(context).canPop()) {
@@ -473,7 +556,7 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
 
         if (_activeStep == _PaymentStep.cash) {
           return CashPaymentView(
-            grandTotal: state.summary.grandTotal,
+            grandTotal: amountDue,
             onBack: () {
               setState(() {
                 _activeStep = _PaymentStep.details;
@@ -499,7 +582,7 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
         if (_activeStep == _PaymentStep.other && selectedMethod != null) {
           return CardOrOtherPaymentView(
             paymentModeName: selectedMethod.name,
-            grandTotal: state.summary.grandTotal,
+            grandTotal: amountDue,
             onBack: () {
               setState(() {
                 _activeStep = _PaymentStep.details;
@@ -784,7 +867,8 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
                           ],
                         ),
                       ),
-                      if (_customerLoyalty!.pointsBalance > 0)
+                      if (_customerLoyalty!.pointsBalance > 0 &&
+                          !state.hasPartialPayment)
                         TextButton(
                           style: TextButton.styleFrom(
                             backgroundColor: _isLoyaltyPointsApplied
@@ -865,163 +949,243 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
               ),
               const SizedBox(height: 12),
 
-              // Responsive 2-column Grid of Payment Modes
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisExtent: 70,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                ),
-                itemCount: enabledMethods.length + 1,
-                itemBuilder: (context, index) {
-                  // Special "+ Add New" Tile at the end
-                  if (index == enabledMethods.length) {
-                    return InkWell(
-                      onTap: () => _openPaymentSettings(context),
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest
-                              .withValues(alpha: 0.4),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: theme.colorScheme.outlineVariant,
-                            style: BorderStyle.solid,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.add_circle_outline,
-                              color: theme.colorScheme.primary,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
+              // Toggle: Single Method vs Pay Multiple Ways
+              ValueListenableBuilder<bool>(
+                valueListenable: _isMultiTenderNotifier,
+                builder: (context, isMultiTender, _) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SegmentedButton<bool>(
+                        segments: [
+                          ButtonSegment<bool>(
+                            value: false,
+                            icon: const Icon(Icons.payment, size: 18),
+                            label: Text(
                               context.tr(
-                                    shared.LocaleKeys.checkoutAddNew,
+                                    shared.LocaleKeys.checkoutSinglePayTab,
                                     track:
                                         shared.TrackConstants.checkoutPageTrack,
                                   ) ??
-                                  '+ Add New',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: theme.colorScheme.primary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }
-
-                  final method = enabledMethods[index];
-                  final isSelected = selectedMethod?.id == method.id;
-
-                  return InkWell(
-                    onTap: () {
-                      widget.checkoutBloc.add(CheckoutPaymentSelected(method));
-                    },
-                    borderRadius: BorderRadius.circular(12),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? theme.colorScheme.primaryContainer
-                            : theme.colorScheme.surface,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: isSelected
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.outlineVariant,
-                          width: isSelected ? 2 : 1,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            method.icon,
-                            color: isSelected
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              method.name,
-                              style: TextStyle(
-                                fontWeight: isSelected
-                                    ? FontWeight.bold
-                                    : FontWeight.w500,
-                                color: isSelected
-                                    ? theme.colorScheme.onPrimaryContainer
-                                    : theme.colorScheme.onSurface,
-                              ),
-                              overflow: TextOverflow.ellipsis,
+                                  'Single Method',
                             ),
                           ),
-                          if (isSelected)
-                            Icon(
-                              Icons.check_circle,
-                              color: theme.colorScheme.primary,
-                              size: 20,
+                          ButtonSegment<bool>(
+                            value: true,
+                            icon: const Icon(Icons.call_split, size: 18),
+                            label: Text(
+                              context.tr(
+                                    shared.LocaleKeys.checkoutMultiPayTab,
+                                    track:
+                                        shared.TrackConstants.checkoutPageTrack,
+                                  ) ??
+                                  'Pay Multiple Ways',
                             ),
+                          ),
                         ],
+                        selected: {isMultiTender},
+                        onSelectionChanged: (selection) {
+                          _isMultiTenderNotifier.value = selection.first;
+                        },
                       ),
-                    ),
+                      const SizedBox(height: 14),
+                      if (isMultiTender)
+                        MultiPaymentView(
+                          totalDue: amountDue,
+                          availableMethods: state.availablePaymentMethods,
+                          onPaymentConfirmed: (result) {
+                            widget.checkoutBloc.add(
+                              CheckoutMultiPaymentConfirmed(
+                                entries: result.entries,
+                                note: result.note,
+                              ),
+                            );
+                            final methodLabel = result.entries
+                                .map((e) => e.methodName)
+                                .toSet()
+                                .join(' + ');
+                            _triggerAutoPrintCustomerReceipt(
+                              state,
+                              paymentMethodOverride: methodLabel,
+                              entriesOverride: result.entries,
+                            );
+                            setState(() {
+                              _activeStep = _PaymentStep.success;
+                            });
+                          },
+                        )
+                      else ...[
+                        // Responsive 2-column Grid of Payment Modes
+                        GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                mainAxisExtent: 70,
+                                crossAxisSpacing: 12,
+                                mainAxisSpacing: 12,
+                              ),
+                          itemCount: enabledMethods.length + 1,
+                          itemBuilder: (context, index) {
+                            // Special "+ Add New" Tile at the end
+                            if (index == enabledMethods.length) {
+                              return InkWell(
+                                onTap: () => _openPaymentSettings(context),
+                                borderRadius: BorderRadius.circular(12),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: theme
+                                        .colorScheme
+                                        .surfaceContainerHighest
+                                        .withValues(alpha: 0.4),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: theme.colorScheme.outlineVariant,
+                                      style: BorderStyle.solid,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        Icons.add_circle_outline,
+                                        color: theme.colorScheme.primary,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        context.tr(
+                                              shared.LocaleKeys.checkoutAddNew,
+                                              track: shared
+                                                  .TrackConstants
+                                                  .checkoutPageTrack,
+                                            ) ??
+                                            '+ Add New',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: theme.colorScheme.primary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            }
+
+                            final method = enabledMethods[index];
+                            final isSelected = selectedMethod?.id == method.id;
+
+                            return InkWell(
+                              onTap: () {
+                                widget.checkoutBloc.add(
+                                  CheckoutPaymentSelected(method),
+                                );
+                              },
+                              borderRadius: BorderRadius.circular(12),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? theme.colorScheme.primaryContainer
+                                      : theme.colorScheme.surface,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? theme.colorScheme.primary
+                                        : theme.colorScheme.outlineVariant,
+                                    width: isSelected ? 2 : 1,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      method.icon,
+                                      color: isSelected
+                                          ? theme.colorScheme.primary
+                                          : theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        method.name,
+                                        style: TextStyle(
+                                          fontWeight: isSelected
+                                              ? FontWeight.bold
+                                              : FontWeight.w500,
+                                          color: isSelected
+                                              ? theme
+                                                    .colorScheme
+                                                    .onPrimaryContainer
+                                              : theme.colorScheme.onSurface,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    if (isSelected)
+                                      Icon(
+                                        Icons.check_circle,
+                                        color: theme.colorScheme.primary,
+                                        size: 20,
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+
+                        const SizedBox(height: 24),
+
+                        // Final Confirm Payment Button
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: theme.colorScheme.primary,
+                            foregroundColor: theme.colorScheme.onPrimary,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: () {
+                            final method = selectedMethod;
+                            if (method == null) return;
+
+                            if (method.name.toLowerCase().contains('cash')) {
+                              setState(() {
+                                _activeStep = _PaymentStep.cash;
+                              });
+                            } else {
+                              setState(() {
+                                _activeStep = _PaymentStep.other;
+                              });
+                            }
+                          },
+                          child: Text(
+                            context.tr(
+                                  shared.LocaleKeys.checkoutConfirmPayment,
+                                  track:
+                                      shared.TrackConstants.checkoutPageTrack,
+                                  params: {
+                                    'amount': core.CurrencyFormatter.format(
+                                      value: amountDue,
+                                    ),
+                                  },
+                                ) ??
+                                'CONFIRM PAYMENT (${core.CurrencyFormatter.format(value: amountDue)})',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   );
                 },
-              ),
-
-              const SizedBox(height: 24),
-
-              // Final Confirm Payment Button
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: theme.colorScheme.primary,
-                  foregroundColor: theme.colorScheme.onPrimary,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                onPressed: () {
-                  final method = selectedMethod;
-                  if (method == null) return;
-
-                  if (method.name.toLowerCase().contains('cash')) {
-                    setState(() {
-                      _activeStep = _PaymentStep.cash;
-                    });
-                  } else {
-                    setState(() {
-                      _activeStep = _PaymentStep.other;
-                    });
-                  }
-                },
-                child: Text(
-                  context.tr(
-                        shared.LocaleKeys.checkoutConfirmPayment,
-                        track: shared.TrackConstants.checkoutPageTrack,
-                        params: {
-                          'amount': core.CurrencyFormatter.format(
-                            value: state.summary.grandTotal,
-                          ),
-                        },
-                      ) ??
-                      'CONFIRM PAYMENT (${core.CurrencyFormatter.format(value: state.summary.grandTotal)})',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
               ),
             ],
           ),

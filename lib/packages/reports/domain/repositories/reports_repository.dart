@@ -15,6 +15,11 @@ import '../entities/profit_loss_summary.dart';
 import '../entities/menu_engineering_entry.dart';
 import '../entities/peak_hour_entry.dart';
 import '../entities/category_sales_entry.dart';
+import '../entities/order_type_entry.dart';
+import '../entities/customer_insight_entry.dart';
+import '../entities/table_performance_entry.dart';
+import '../entities/discount_tax_entry.dart';
+import '../entities/staff_attendance_entry.dart';
 
 abstract class ReportsRepository {
   Future<List<SalesTrendEntry>> getSalesTrendsReport(
@@ -101,6 +106,31 @@ abstract class ReportsRepository {
   );
 
   Future<List<CategorySalesEntry>> getCategorySalesReport(
+    String startIso,
+    String endIso,
+  );
+
+  Future<List<OrderTypeEntry>> getOrderTypeReport(
+    String startIso,
+    String endIso,
+  );
+
+  Future<List<CustomerInsightEntry>> getCustomerInsightsReport(
+    String startIso,
+    String endIso,
+  );
+
+  Future<List<TablePerformanceEntry>> getTablePerformanceReport(
+    String startIso,
+    String endIso,
+  );
+
+  Future<List<DiscountTaxEntry>> getDiscountAndTaxReport(
+    String startIso,
+    String endIso,
+  );
+
+  Future<List<StaffAttendanceEntry>> getStaffAttendanceReport(
     String startIso,
     String endIso,
   );

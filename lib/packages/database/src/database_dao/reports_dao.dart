@@ -87,8 +87,8 @@ class ReportsDao extends DatabaseAccessor<CoozyDatabase>
       final totalCost = (data['totalCost'] as num?)?.toDouble() ?? 0.0;
       final totalProfit = netTotal - totalCost;
       data['totalProfit'] = totalProfit;
-      data['profitPercentage'] = totalCost != 0
-          ? (totalProfit / totalCost) * 100
+      data['profitPercentage'] = netTotal != 0
+          ? (totalProfit / netTotal) * 100
           : null;
       return data;
     }).toList();
@@ -140,8 +140,8 @@ class ReportsDao extends DatabaseAccessor<CoozyDatabase>
       final dailyCost = (data['dailyCost'] as num?)?.toDouble() ?? 0.0;
       final dailyProfit = netTotal - dailyCost;
       data['dailyProfit'] = dailyProfit;
-      data['profitPercentage'] = dailyCost != 0
-          ? (dailyProfit / dailyCost) * 100
+      data['profitPercentage'] = netTotal != 0
+          ? (dailyProfit / netTotal) * 100
           : null;
       return data;
     }).toList();
@@ -192,8 +192,8 @@ class ReportsDao extends DatabaseAccessor<CoozyDatabase>
       final monthlyCost = (data['monthlyCost'] as num?)?.toDouble() ?? 0.0;
       final monthlyProfit = netTotal - monthlyCost;
       data['monthlyProfit'] = monthlyProfit;
-      data['profitPercentage'] = monthlyCost != 0
-          ? (monthlyProfit / monthlyCost) * 100
+      data['profitPercentage'] = netTotal != 0
+          ? (monthlyProfit / netTotal) * 100
           : null;
       return data;
     }).toList();
@@ -300,8 +300,8 @@ class ReportsDao extends DatabaseAccessor<CoozyDatabase>
     final netTotal = (data['netTotal'] as num?)?.toDouble() ?? 0.0;
     final totalCost = (data['totalCost'] as num?)?.toDouble() ?? 0.0;
     data['totalProfit'] = netTotal - totalCost;
-    data['profitPercentage'] = totalCost != 0
-        ? ((netTotal - totalCost) / totalCost) * 100
+    data['profitPercentage'] = netTotal != 0
+        ? ((netTotal - totalCost) / netTotal) * 100
         : null;
     return data;
   }
@@ -403,14 +403,17 @@ class ReportsDao extends DatabaseAccessor<CoozyDatabase>
   Future<List<Map<String, dynamic>>> getInventoryStockReport() async {
     const sql = '''
       SELECT
-        id,
-        name,
-        COALESCE(current_stock, 0) AS currentStock,
-        purchase_unit AS purchaseUnit,
-        is_enabled AS isEnabled
-      FROM inventory
-      WHERE is_enabled = 1 OR is_enabled = 1.0 OR is_enabled IS NULL
-      ORDER BY current_stock ASC, name ASC
+        inv.id,
+        inv.name,
+        COALESCE(inv.current_stock, 0) AS currentStock,
+        inv.purchase_unit AS purchaseUnit,
+        inv.is_enabled AS isEnabled,
+        COALESCE(st.min_threshold, 5.0) AS minThreshold,
+        COALESCE(st.reorder_quantity, 20.0) AS reorderQuantity
+      FROM inventory inv
+      LEFT JOIN stock_thresholds st ON st.inventory_id = inv.id
+      WHERE inv.is_enabled = 1 OR inv.is_enabled = 1.0 OR inv.is_enabled IS NULL
+      ORDER BY currentStock ASC, inv.name ASC
     ''';
     final rows = await customSelect(sql).get();
     return rows.map((r) => Map<String, dynamic>.from(r.data)).toList();
@@ -581,6 +584,7 @@ class ReportsDao extends DatabaseAccessor<CoozyDatabase>
         COALESCE(SUM(total_cost), 0) AS sales
       FROM invoices
       WHERE created_date >= ? AND created_date <= ?
+        AND (is_deleted IS NULL OR is_deleted = 0)
       GROUP BY DATE(created_date)
       ORDER BY date ASC
     ''';
@@ -600,9 +604,10 @@ class ReportsDao extends DatabaseAccessor<CoozyDatabase>
       SELECT
         CAST(STRFTIME('%H', created_date) AS INTEGER) AS hour,
         COUNT(DISTINCT id) AS orders,
-        COALESCE(SUM(total_cost), 0) AS sales
+        COALESCE(SUM(net_payment_amount), 0) AS sales
       FROM invoices
       WHERE created_date >= ? AND created_date <= ?
+        AND (is_deleted IS NULL OR is_deleted = 0)
       GROUP BY CAST(STRFTIME('%H', created_date) AS INTEGER)
       ORDER BY hour ASC
     ''';
@@ -651,6 +656,7 @@ class ReportsDao extends DatabaseAccessor<CoozyDatabase>
       LEFT JOIN order_items oi ON oi.id = ii.order_item_id
       LEFT JOIN menu_items mi ON mi.id = oi.item_id
       WHERE inv.created_date >= ? AND inv.created_date <= ?
+        AND (inv.is_deleted IS NULL OR inv.is_deleted = 0)
         AND mi.id IS NOT NULL
       GROUP BY mi.id, mi.name
       ORDER BY totalQuantity DESC
@@ -684,6 +690,151 @@ class ReportsDao extends DatabaseAccessor<CoozyDatabase>
       ORDER BY quantitySold DESC, totalAmount DESC
     ''';
 
+    final rows = await customSelect(
+      sql,
+      variables: [Variable.withString(startIso), Variable.withString(endIso)],
+    ).get();
+    return rows.map((r) => Map<String, dynamic>.from(r.data)).toList();
+  }
+
+  /// Order type breakdown (Dine-In, Takeaway, Delivery) + Canceled orders
+  Future<List<Map<String, dynamic>>> getOrderTypeReport(
+    String startIso,
+    String endIso,
+  ) async {
+    const sql = '''
+      SELECT
+        COALESCE(NULLIF(TRIM(o.order_type), ''), 'Dine-In') AS orderType,
+        COUNT(DISTINCT CASE WHEN (o.is_canceled IS NULL OR o.is_canceled = 0) THEN o.id END) AS completedOrders,
+        COUNT(DISTINCT CASE WHEN o.is_canceled = 1 THEN o.id END) AS canceledOrders,
+        COALESCE(SUM(CASE WHEN (o.is_canceled IS NULL OR o.is_canceled = 0) THEN o.grand_total ELSE 0 END), 0) AS totalRevenue,
+        COALESCE(SUM(CASE WHEN o.is_canceled = 1 THEN o.grand_total ELSE 0 END), 0) AS canceledAmount
+      FROM orders o
+      WHERE o.creation_date >= ?
+        AND o.creation_date <= ?
+        AND (o.is_deleted IS NULL OR o.is_deleted = 0)
+      GROUP BY COALESCE(NULLIF(TRIM(o.order_type), ''), 'Dine-In')
+      ORDER BY totalRevenue DESC
+    ''';
+    final rows = await customSelect(
+      sql,
+      variables: [Variable.withString(startIso), Variable.withString(endIso)],
+    ).get();
+    return rows.map((r) => Map<String, dynamic>.from(r.data)).toList();
+  }
+
+  /// Top Customers & Loyalty Insights in range
+  Future<List<Map<String, dynamic>>> getCustomerInsightsReport(
+    String startIso,
+    String endIso,
+  ) async {
+    const sql = '''
+      SELECT
+        COALESCE(c.id, i.customer_id, 0) AS customerId,
+        COALESCE(NULLIF(TRIM(c.name), ''), NULLIF(TRIM(i.customer_name), ''), 'Walk-in Customer') AS customerName,
+        COALESCE(c.phone_number, i.phone_number, '') AS phoneNumber,
+        COUNT(DISTINCT i.id) AS orderCount,
+        COALESCE(SUM(i.net_payment_amount), 0) AS totalSpent,
+        COALESCE(AVG(i.net_payment_amount), 0) AS avgOrderValue,
+        COALESCE(cl.tier, 'Standard') AS loyaltyTier,
+        COALESCE(cl.points_balance, 0) AS pointsBalance
+      FROM invoices i
+      LEFT JOIN customers c ON c.id = i.customer_id
+      LEFT JOIN customer_loyalty cl ON cl.customer_id = i.customer_id
+      WHERE i.created_date >= ?
+        AND i.created_date <= ?
+        AND (i.is_deleted IS NULL OR i.is_deleted = 0)
+      GROUP BY COALESCE(c.id, i.customer_id, 0), customerName, phoneNumber, loyaltyTier, pointsBalance
+      ORDER BY totalSpent DESC, orderCount DESC
+    ''';
+    final rows = await customSelect(
+      sql,
+      variables: [Variable.withString(startIso), Variable.withString(endIso)],
+    ).get();
+    return rows.map((r) => Map<String, dynamic>.from(r.data)).toList();
+  }
+
+  /// Table Performance & Turnover in range
+  Future<List<Map<String, dynamic>>> getTablePerformanceReport(
+    String startIso,
+    String endIso,
+  ) async {
+    const sql = '''
+      SELECT
+        COALESCE(NULLIF(TRIM(ti.table_label), ''), NULLIF(TRIM(ti.table_no), ''), NULLIF(TRIM(o.table_name_text), ''), 'Takeaway / Counter') AS tableName,
+        COALESCE(ti.nos_of_chairs, 0) AS seatCount,
+        COUNT(DISTINCT o.id) AS orderCount,
+        COALESCE(SUM(o.grand_total), 0) AS totalRevenue,
+        COALESCE(AVG(o.grand_total), 0) AS avgOrderValue
+      FROM orders o
+      LEFT JOIN table_info ti ON ti.id = o.table_info_id
+      WHERE o.creation_date >= ?
+        AND o.creation_date <= ?
+        AND (o.is_deleted IS NULL OR o.is_deleted = 0)
+        AND (o.is_canceled IS NULL OR o.is_canceled = 0)
+      GROUP BY tableName, seatCount
+      ORDER BY totalRevenue DESC, orderCount DESC
+    ''';
+    final rows = await customSelect(
+      sql,
+      variables: [Variable.withString(startIso), Variable.withString(endIso)],
+    ).get();
+    return rows.map((r) => Map<String, dynamic>.from(r.data)).toList();
+  }
+
+  /// Daily Discount & Tax Summary (for GST/tax filing and discount leakage tracking)
+  Future<List<Map<String, dynamic>>> getDiscountAndTaxReport(
+    String startIso,
+    String endIso,
+  ) async {
+    const sql = '''
+      SELECT
+        DATE(i.created_date) AS period,
+        COUNT(DISTINCT i.id) AS invoiceCount,
+        COALESCE(SUM(i.total_cost), 0) AS grossSales,
+        COALESCE(SUM(i.discount_amount), 0) AS totalDiscount,
+        COALESCE(SUM(i.taxable_amount), 0) AS taxableAmount,
+        COALESCE(SUM(i.tax_cost), 0) AS totalTax,
+        COALESCE(SUM(i.net_payment_amount), 0) AS netTotal
+      FROM invoices i
+      WHERE i.created_date >= ?
+        AND i.created_date <= ?
+        AND (i.is_deleted IS NULL OR i.is_deleted = 0)
+      GROUP BY DATE(i.created_date)
+      ORDER BY period DESC
+    ''';
+    final rows = await customSelect(
+      sql,
+      variables: [Variable.withString(startIso), Variable.withString(endIso)],
+    ).get();
+    return rows.map((r) => Map<String, dynamic>.from(r.data)).toList();
+  }
+
+  /// Staff Attendance & Shift Summary in range
+  Future<List<Map<String, dynamic>>> getStaffAttendanceReport(
+    String startIso,
+    String endIso,
+  ) async {
+    const sql = '''
+      SELECT
+        e.id AS employeeId,
+        COALESCE(NULLIF(TRIM(e.name), ''), NULLIF(TRIM(a.employee_name), ''), 'Staff') AS employeeName,
+        COALESCE(NULLIF(TRIM(e.position), ''), NULLIF(TRIM(a.employee_position), ''), 'Staff') AS position,
+        COALESCE(e.salary, 0) AS monthlySalary,
+        COUNT(CASE WHEN a.current_status = 1 THEN 1 END) AS presentDays,
+        COUNT(CASE WHEN a.current_status = 2 THEN 1 END) AS halfDays,
+        COUNT(CASE WHEN a.current_status = 3 THEN 1 END) AS absentDays,
+        COUNT(a.id) AS totalRecords
+      FROM employees e
+      LEFT JOIN attendance a
+        ON a.employee_id = e.id
+        AND a.creation_date >= ?
+        AND a.creation_date <= ?
+        AND (a.is_deleted IS NULL OR a.is_deleted = 0)
+      WHERE (e.is_deleted IS NULL OR e.is_deleted = 0)
+      GROUP BY e.id, employeeName, position, monthlySalary
+      ORDER BY presentDays DESC, employeeName ASC
+    ''';
     final rows = await customSelect(
       sql,
       variables: [Variable.withString(startIso), Variable.withString(endIso)],

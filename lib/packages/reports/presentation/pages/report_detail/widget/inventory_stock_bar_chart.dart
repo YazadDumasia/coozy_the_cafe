@@ -61,14 +61,15 @@ class InventoryStockBarChart extends StatelessWidget {
               e.currentStock == e.currentStock.toInt()
               ? '${e.currentStock.toInt()}'
               : '${e.currentStock}',
-          pointColorMapper: (InventoryStockEntry e, _) =>
-              e.currentStock <= 5 ? Colors.red : scheme.primary,
+          pointColorMapper: (InventoryStockEntry e, _) => e.isOutOfStock
+              ? scheme.error
+              : (e.isLowStock ? Colors.orange : scheme.primary),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-          dataLabelSettings: const DataLabelSettings(
+          dataLabelSettings: DataLabelSettings(
             isVisible: true,
             labelAlignment: ChartDataLabelAlignment.top,
             textStyle: TextStyle(
-              color: Colors.white,
+              color: scheme.onSurface,
               fontSize: 9,
               fontWeight: FontWeight.bold,
             ),

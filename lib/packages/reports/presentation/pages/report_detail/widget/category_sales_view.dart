@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
 import '../../../../domain/entities/category_sales_entry.dart';
+import 'report_empty_view.dart';
 
 class CategorySalesView extends StatelessWidget {
   const CategorySalesView({super.key, required this.entries});
@@ -14,20 +15,20 @@ class CategorySalesView extends StatelessWidget {
     final colorScheme = theme.colorScheme;
 
     if (entries.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
+      return ReportEmptyView(
+        icon: Icons.category_rounded,
+        title:
             context.tr(
-                  shared.LocaleKeys.reportPageEmptyData,
-                  track: shared.TrackConstants.reportPageTrack,
-                ) ??
-                'No data found for the selected range',
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
+              shared.LocaleKeys.reportPageEmptyCategorySalesTitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'No Category Sales Data',
+        subtitle:
+            context.tr(
+              shared.LocaleKeys.reportPageEmptyCategorySalesSubtitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'No menu item sales match the selected date range.',
       );
     }
 
@@ -57,7 +58,15 @@ class CategorySalesView extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    '$totalQty total items sold across ${entries.length} categories',
+                    context.tr(
+                          shared.LocaleKeys.reportPageCategorySalesSummary,
+                          track: shared.TrackConstants.reportPageTrack,
+                          params: {
+                            'qty': '$totalQty',
+                            'categories': '${entries.length}',
+                          },
+                        ) ??
+                        '$totalQty total items sold across ${entries.length} categories',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -89,17 +98,27 @@ class CategorySalesView extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Text(
-                    entry.categoryName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
+                  Expanded(
+                    child: Text(
+                      entry.categoryName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ).inExpandedRow(),
+                  ),
                   const SizedBox(width: 8),
                   Text(
-                    '${entry.quantitySold} sold (${sharePct.toStringAsFixed(1)}%)',
+                    context.tr(
+                          shared.LocaleKeys.reportPageCategorySalesSoldShare,
+                          track: shared.TrackConstants.reportPageTrack,
+                          params: {
+                            'qty': '${entry.quantitySold}',
+                            'pct': sharePct.toStringAsFixed(1),
+                          },
+                        ) ??
+                        '${entry.quantitySold} sold (${sharePct.toStringAsFixed(1)}%)',
                     style: theme.textTheme.labelLarge?.copyWith(
                       color: colorScheme.primary,
                       fontWeight: FontWeight.w700,
@@ -122,11 +141,23 @@ class CategorySalesView extends StatelessWidget {
                 runSpacing: 4,
                 children: [
                   Text(
-                    'Revenue: ₹${entry.totalAmount.toStringAsFixed(2)}',
+                    context.tr(
+                          shared.LocaleKeys.reportPageRevenueValue,
+                          track: shared.TrackConstants.reportPageTrack,
+                          params: {
+                            'amount': entry.totalAmount.toStringAsFixed(2),
+                          },
+                        ) ??
+                        'Revenue: ₹${entry.totalAmount.toStringAsFixed(2)}',
                     style: theme.textTheme.bodySmall,
                   ),
                   Text(
-                    'Profit: ₹${entry.profit.toStringAsFixed(2)}',
+                    context.tr(
+                          shared.LocaleKeys.reportPageProfitValue,
+                          track: shared.TrackConstants.reportPageTrack,
+                          params: {'amount': entry.profit.toStringAsFixed(2)},
+                        ) ??
+                        'Profit: ₹${entry.profit.toStringAsFixed(2)}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),

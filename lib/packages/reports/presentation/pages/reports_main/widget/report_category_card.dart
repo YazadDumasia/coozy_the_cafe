@@ -119,5 +119,10 @@ class ReportCategoryCard extends StatelessWidget {
     ReportType.menuEngineering => const Color(0xFFD81B60),
     ReportType.peakHours => const Color(0xFF00838F),
     ReportType.categorySales => const Color(0xFF5E35B1),
+    ReportType.orderTypes => const Color(0xFF1E88E5),
+    ReportType.customerInsights => const Color(0xFF8E24AA),
+    ReportType.tablePerformance => const Color(0xFF00897B),
+    ReportType.discountAndTax => const Color(0xFFF4511E),
+    ReportType.staffSummary => const Color(0xFF3949AB),
   };
 }

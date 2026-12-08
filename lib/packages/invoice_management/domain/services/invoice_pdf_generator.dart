@@ -12,6 +12,7 @@ import '../entities/invoice_management_entity.dart';
 class _InvoicePdfComputeParams {
   final InvoiceEntity invoice;
   final List<InvoiceItemEntity> items;
+  final List<Map<String, dynamic>> paymentTransactions;
   final String? tableName;
   final Uint8List? fontBytes;
   final Uint8List? boldFontBytes;
@@ -26,6 +27,7 @@ class _InvoicePdfComputeParams {
   _InvoicePdfComputeParams({
     required this.invoice,
     required this.items,
+    this.paymentTransactions = const [],
     this.tableName,
     this.fontBytes,
     this.boldFontBytes,
@@ -81,6 +83,14 @@ class InvoicePdfGenerator {
     final params = _InvoicePdfComputeParams(
       invoice: details.invoice,
       items: details.items,
+      paymentTransactions: details.paymentTransactions
+          .map(
+            (tx) => <String, dynamic>{
+              'method': tx.paymentMethodName ?? 'Payment',
+              'amount': tx.amount ?? 0.0,
+            },
+          )
+          .toList(),
       tableName: details.tableName,
       fontBytes: fontBytes,
       boldFontBytes: boldFontBytes,
@@ -136,9 +146,16 @@ class InvoicePdfGenerator {
             (detailsMap['chargeDetails'] as List<dynamic>?) ?? [];
         final discountList =
             (detailsMap['discountDetails'] as List<dynamic>?) ?? [];
+        final tipAmount = (detailsMap['tipAmount'] as num?)?.toDouble() ?? 0.0;
         breakdownRowsCount +=
-            taxList.length + chargeList.length + discountList.length;
+            taxList.length +
+            chargeList.length +
+            discountList.length +
+            (tipAmount > 0 ? 1 : 0);
       } catch (_) {}
+    }
+    if (params.paymentTransactions.length > 1) {
+      breakdownRowsCount += params.paymentTransactions.length + 1;
     }
     if (inv.cashReceived != null && inv.cashReceived! > 0) {
       breakdownRowsCount += 2;
@@ -414,6 +431,7 @@ class InvoicePdfGenerator {
             (detailsMap['chargeDetails'] as List<dynamic>?) ?? [];
         final discountList =
             (detailsMap['discountDetails'] as List<dynamic>?) ?? [];
+        final tipAmount = (detailsMap['tipAmount'] as num?)?.toDouble() ?? 0.0;
 
         for (final d in discountList) {
           final amt = (d['amount'] as num?)?.toDouble() ?? 0.0;
@@ -436,6 +454,9 @@ class InvoicePdfGenerator {
               showSign: true,
             );
           }
+        }
+        if (tipAmount > 0) {
+          drawAmountRow('Tip:', tipAmount, showSign: true);
         }
       } catch (_) {}
     } else {
@@ -475,6 +496,22 @@ class InvoicePdfGenerator {
       Offset(clientSize.width, currentY),
     );
     currentY += 4;
+
+    // Payment Breakdown if paid with multiple methods or split bill
+    if (params.paymentTransactions.length > 1) {
+      for (final tx in params.paymentTransactions) {
+        final method = tx['method']?.toString() ?? 'Payment';
+        final amt = (tx['amount'] as num?)?.toDouble() ?? 0.0;
+        drawAmountRow('$method:', amt);
+      }
+      currentY += 2;
+      graphics.drawLine(
+        greyPen,
+        Offset(0, currentY),
+        Offset(clientSize.width, currentY),
+      );
+      currentY += 4;
+    }
 
     // Cash Breakdown if available
     if (inv.cashReceived != null && inv.cashReceived! > 0) {

@@ -125,10 +125,7 @@ class PurchaseLocalDataSourceImpl implements PurchaseLocalDataSource {
       SyncDispatcher.dispatch(
         entityType: SyncEntityType.purchases.key,
         operation: SyncOperationType.create,
-        payload: {
-          'id': id,
-          'inventoryId': record.inventoryId,
-        },
+        payload: {'id': id, 'inventoryId': record.inventoryId},
       );
     }
     return id;
@@ -141,10 +138,7 @@ class PurchaseLocalDataSourceImpl implements PurchaseLocalDataSource {
       SyncDispatcher.dispatch(
         entityType: SyncEntityType.purchases.key,
         operation: SyncOperationType.update,
-        payload: {
-          'id': record.id,
-          'inventoryId': record.inventoryId,
-        },
+        payload: {'id': record.id, 'inventoryId': record.inventoryId},
       );
     }
     return updated;

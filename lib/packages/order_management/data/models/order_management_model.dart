@@ -66,11 +66,13 @@ class OrderManagementModel extends OrderManagementEntity {
     super.taxAmount,
     super.taxPercentage,
     super.otherChargesAmount,
+    super.tipAmount,
     super.cashReceivedAmount,
     super.changeAmount,
     super.taxDetailsList,
     super.discountDetailsList,
     super.chargeDetailsList,
+    super.paymentSplitsList,
   });
 
   factory OrderManagementModel.fromDrift(
@@ -106,6 +108,8 @@ class OrderManagementModel extends OrderManagementEntity {
     List<Map<String, dynamic>> parsedTaxDetails = [];
     List<Map<String, dynamic>> parsedDiscountDetails = [];
     List<Map<String, dynamic>> parsedChargeDetails = [];
+    List<Map<String, dynamic>> parsedPaymentSplits = [];
+    double tipAmount = 0.0;
 
     double cashReceived = (inv?.cashReceived != null && inv!.cashReceived! > 0)
         ? inv.cashReceived!
@@ -149,6 +153,18 @@ class OrderManagementModel extends OrderManagementEntity {
               decoded['chargeDetails'] is List) {
             parsedChargeDetails = List<Map<String, dynamic>>.from(
               (decoded['chargeDetails'] as List).map(
+                (e) => Map<String, dynamic>.from(e as Map),
+              ),
+            );
+          }
+          if (decoded.containsKey('tipAmount') &&
+              decoded['tipAmount'] != null) {
+            tipAmount = (decoded['tipAmount'] as num).toDouble();
+          }
+          if (decoded.containsKey('paymentSplits') &&
+              decoded['paymentSplits'] is List) {
+            parsedPaymentSplits = List<Map<String, dynamic>>.from(
+              (decoded['paymentSplits'] as List).map(
                 (e) => Map<String, dynamic>.from(e as Map),
               ),
             );
@@ -199,11 +215,13 @@ class OrderManagementModel extends OrderManagementEntity {
           (o.otherChargesAmount != null && o.otherChargesAmount! > 0)
           ? o.otherChargesAmount!
           : otherCharges,
+      tipAmount: tipAmount,
       cashReceivedAmount: cashReceived,
       changeAmount: changeAmount,
       taxDetailsList: parsedTaxDetails,
       discountDetailsList: parsedDiscountDetails,
       chargeDetailsList: parsedChargeDetails,
+      paymentSplitsList: parsedPaymentSplits,
     );
   }
 }

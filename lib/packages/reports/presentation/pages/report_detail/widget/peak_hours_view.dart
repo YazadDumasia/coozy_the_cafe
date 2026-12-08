@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
 import '../../../../domain/entities/peak_hour_entry.dart';
+import 'report_empty_view.dart';
 
 class PeakHoursView extends StatelessWidget {
   const PeakHoursView({super.key, required this.entries});
@@ -21,20 +22,20 @@ class PeakHoursView extends StatelessWidget {
     final colorScheme = theme.colorScheme;
 
     if (entries.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
+      return ReportEmptyView(
+        icon: Icons.schedule_rounded,
+        title:
             context.tr(
-                  shared.LocaleKeys.reportPageEmptyData,
-                  track: shared.TrackConstants.reportPageTrack,
-                ) ??
-                'No data found for the selected range',
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
+              shared.LocaleKeys.reportPageEmptyPeakHoursTitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'No Peak Hours Data',
+        subtitle:
+            context.tr(
+              shared.LocaleKeys.reportPageEmptyPeakHoursSubtitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'No orders match the selected date range.',
       );
     }
 
@@ -53,6 +54,7 @@ class PeakHoursView extends StatelessWidget {
       itemCount: entries.length + 1,
       itemBuilder: (context, index) {
         if (index == 0) {
+          final busiestFormatted = _formatHour(busiest.hour);
           return Container(
             margin: const EdgeInsets.only(bottom: 16),
             padding: const EdgeInsets.all(16),
@@ -69,13 +71,28 @@ class PeakHoursView extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Busiest Hour: ${_formatHour(busiest.hour)}',
+                        context.tr(
+                              shared.LocaleKeys.reportPageBusiestHour,
+                              track: shared.TrackConstants.reportPageTrack,
+                              params: {'hour': busiestFormatted},
+                            ) ??
+                            'Busiest Hour: $busiestFormatted',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       Text(
-                        '${busiest.orderCount} orders · ₹${busiest.totalRevenue.toStringAsFixed(2)} revenue',
+                        context.tr(
+                              shared.LocaleKeys.reportPageOrdersRevenuePair,
+                              track: shared.TrackConstants.reportPageTrack,
+                              params: {
+                                'count': '${busiest.orderCount}',
+                                'amount': busiest.totalRevenue.toStringAsFixed(
+                                  2,
+                                ),
+                              },
+                            ) ??
+                            '${busiest.orderCount} orders · ₹${busiest.totalRevenue.toStringAsFixed(2)} revenue',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
@@ -114,7 +131,15 @@ class PeakHoursView extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '${entry.orderCount} orders · ₹${entry.totalRevenue.toStringAsFixed(2)}',
+                    context.tr(
+                          shared.LocaleKeys.reportPageOrdersRevenueShort,
+                          track: shared.TrackConstants.reportPageTrack,
+                          params: {
+                            'count': '${entry.orderCount}',
+                            'amount': entry.totalRevenue.toStringAsFixed(2),
+                          },
+                        ) ??
+                        '${entry.orderCount} orders · ₹${entry.totalRevenue.toStringAsFixed(2)}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),

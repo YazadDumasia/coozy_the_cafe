@@ -54,7 +54,15 @@ class ProfitLossView extends StatelessWidget {
                 if (summary.netMarginPct != null) ...[
                   const SizedBox(height: 4),
                   Text(
-                    'Net Margin: ${summary.netMarginPct!.toStringAsFixed(1)}% · ${summary.totalInvoices} invoices',
+                    context.tr(
+                          shared.LocaleKeys.reportPagePnlNetMarginInvoices,
+                          track: shared.TrackConstants.reportPageTrack,
+                          params: {
+                            'pct': summary.netMarginPct!.toStringAsFixed(1),
+                            'count': '${summary.totalInvoices}',
+                          },
+                        ) ??
+                        'Net Margin: ${summary.netMarginPct!.toStringAsFixed(1)}% · ${summary.totalInvoices} invoices',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
@@ -65,23 +73,48 @@ class ProfitLossView extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           _SectionCard(
-            title: 'Revenue Breakdown',
+            title:
+                context.tr(
+                  shared.LocaleKeys.reportPagePnlRevenueBreakdown,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'Revenue Breakdown',
             rows: [
               _PnlRow(
-                label: 'Gross Sales',
+                label:
+                    context.tr(
+                      shared.LocaleKeys.reportPagePnlGrossSales,
+                      track: shared.TrackConstants.reportPageTrack,
+                    ) ??
+                    'Gross Sales',
                 value: '₹${summary.grossSales.toStringAsFixed(2)}',
               ),
               _PnlRow(
-                label: 'Discounts',
+                label:
+                    context.tr(
+                      shared.LocaleKeys.reportPagePnlDiscounts,
+                      track: shared.TrackConstants.reportPageTrack,
+                    ) ??
+                    'Discounts',
                 value: '-₹${summary.totalDiscount.toStringAsFixed(2)}',
                 valueColor: colorScheme.error,
               ),
               _PnlRow(
-                label: 'Taxes Collected',
+                label:
+                    context.tr(
+                      shared.LocaleKeys.reportPagePnlTaxesCollected,
+                      track: shared.TrackConstants.reportPageTrack,
+                    ) ??
+                    'Taxes Collected',
                 value: '₹${summary.totalTax.toStringAsFixed(2)}',
               ),
               _PnlRow(
-                label: 'Net Revenue',
+                label:
+                    context.tr(
+                      shared.LocaleKeys.reportPagePnlNetRevenue,
+                      track: shared.TrackConstants.reportPageTrack,
+                    ) ??
+                    'Net Revenue',
                 value: '₹${summary.netRevenue.toStringAsFixed(2)}',
                 isBold: true,
               ),
@@ -89,38 +122,90 @@ class ProfitLossView extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           _SectionCard(
-            title: 'Cost & Gross Profit',
+            title:
+                context.tr(
+                  shared.LocaleKeys.reportPagePnlCostGrossProfit,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'Cost & Gross Profit',
             rows: [
               _PnlRow(
-                label: 'Cost of Goods Sold (COGS)',
+                label:
+                    context.tr(
+                      shared.LocaleKeys.reportPagePnlCogs,
+                      track: shared.TrackConstants.reportPageTrack,
+                    ) ??
+                    'Cost of Goods Sold (COGS)',
                 value: '-₹${summary.totalCogs.toStringAsFixed(2)}',
                 valueColor: colorScheme.error,
               ),
               _PnlRow(
-                label: 'Gross Profit',
+                label:
+                    context.tr(
+                      shared.LocaleKeys.reportPagePnlGrossProfit,
+                      track: shared.TrackConstants.reportPageTrack,
+                    ) ??
+                    'Gross Profit',
                 value: '₹${summary.grossProfit.toStringAsFixed(2)}',
                 isBold: true,
                 subtitle: summary.grossMarginPct != null
-                    ? '${summary.grossMarginPct!.toStringAsFixed(1)}% gross margin'
+                    ? (context.tr(
+                            shared.LocaleKeys.reportPagePnlGrossMarginSub,
+                            track: shared.TrackConstants.reportPageTrack,
+                            params: {
+                              'pct': summary.grossMarginPct!.toStringAsFixed(1),
+                            },
+                          ) ??
+                          '${summary.grossMarginPct!.toStringAsFixed(1)}% gross margin')
                     : null,
               ),
             ],
           ),
           const SizedBox(height: 16),
           _SectionCard(
-            title: 'Operating Expenses & Purchases',
+            title:
+                context.tr(
+                  shared.LocaleKeys.reportPagePnlOtherIncomeExpenses,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'Other Income, Expenses & Purchases',
             rows: [
               _PnlRow(
-                label: 'Operating Expenditure',
+                label:
+                    context.tr(
+                      shared.LocaleKeys.reportPagePnlOtherIncome,
+                      track: shared.TrackConstants.reportPageTrack,
+                    ) ??
+                    'Other Income (Cash / Rental / Register)',
+                value: '+₹${summary.otherIncome.toStringAsFixed(2)}',
+                valueColor: Colors.green,
+              ),
+              _PnlRow(
+                label:
+                    context.tr(
+                      shared.LocaleKeys.reportPagePnlOperatingExpenditure,
+                      track: shared.TrackConstants.reportPageTrack,
+                    ) ??
+                    'Operating Expenditure',
                 value: '-₹${summary.totalExpenditure.toStringAsFixed(2)}',
                 valueColor: colorScheme.error,
               ),
               _PnlRow(
-                label: 'Inventory Purchases (Cash Outflow)',
+                label:
+                    context.tr(
+                      shared.LocaleKeys.reportPagePnlPurchasesOutflow,
+                      track: shared.TrackConstants.reportPageTrack,
+                    ) ??
+                    'Inventory Purchases (Cash Outflow)',
                 value: '₹${summary.totalPurchases.toStringAsFixed(2)}',
               ),
               _PnlRow(
-                label: 'Net Profit (Gross Profit - Expenses)',
+                label:
+                    context.tr(
+                      shared.LocaleKeys.reportPagePnlNetProfitFormula,
+                      track: shared.TrackConstants.reportPageTrack,
+                    ) ??
+                    'Net Profit (Gross Profit + Other Income - Expenses)',
                 value: '₹${summary.netProfit.toStringAsFixed(2)}',
                 isBold: true,
                 valueColor: isNetPositive ? Colors.green : colorScheme.error,

@@ -168,6 +168,91 @@ class ReportsMainPage extends StatelessWidget {
         icon: Icons.category_rounded,
       ),
       ReportCategory(
+        id: 'order_types',
+        title:
+            context.tr(
+              shared.LocaleKeys.reportPageCategoryOrderTypesTitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Order Channels',
+        subtitle:
+            context.tr(
+              shared.LocaleKeys.reportPageCategoryOrderTypesSubtitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Dine-in vs Takeaway, Delivery & cancellations',
+        type: ReportType.orderTypes,
+        icon: Icons.storefront_rounded,
+      ),
+      ReportCategory(
+        id: 'customer_insights',
+        title:
+            context.tr(
+              shared.LocaleKeys.reportPageCategoryCustomerInsightsTitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Customers & Loyalty',
+        subtitle:
+            context.tr(
+              shared.LocaleKeys.reportPageCategoryCustomerInsightsSubtitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Top repeat customers, spend & loyalty tiers',
+        type: ReportType.customerInsights,
+        icon: Icons.people_alt_rounded,
+      ),
+      ReportCategory(
+        id: 'table_performance',
+        title:
+            context.tr(
+              shared.LocaleKeys.reportPageCategoryTablePerformanceTitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Table Performance',
+        subtitle:
+            context.tr(
+              shared.LocaleKeys.reportPageCategoryTablePerformanceSubtitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Revenue, orders & avg check per table',
+        type: ReportType.tablePerformance,
+        icon: Icons.table_restaurant_rounded,
+      ),
+      ReportCategory(
+        id: 'discount_and_tax',
+        title:
+            context.tr(
+              shared.LocaleKeys.reportPageCategoryDiscountTaxTitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Discounts & Tax',
+        subtitle:
+            context.tr(
+              shared.LocaleKeys.reportPageCategoryDiscountTaxSubtitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Discount leakage, taxable base & tax collected',
+        type: ReportType.discountAndTax,
+        icon: Icons.receipt_long_rounded,
+      ),
+      ReportCategory(
+        id: 'staff_summary',
+        title:
+            context.tr(
+              shared.LocaleKeys.reportPageCategoryStaffSummaryTitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Staff & Attendance',
+        subtitle:
+            context.tr(
+              shared.LocaleKeys.reportPageCategoryStaffSummarySubtitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Attendance rate, absences & base payroll',
+        type: ReportType.staffSummary,
+        icon: Icons.badge_rounded,
+      ),
+      ReportCategory(
         id: 'inventory_stock',
         title:
             context.tr(

@@ -38,7 +38,9 @@ class _EditInvoiceScreenState extends State<EditInvoiceScreen> {
   late final ValueNotifier<List<shared.Discount>> _appliedDiscountsNotifier;
   late final ValueNotifier<List<shared.ExtraCharge>> _appliedChargesNotifier;
   late final ValueNotifier<bool> _isRoundOffEnabledNotifier;
+  late final ValueNotifier<double> _tipAmountNotifier;
   late final ValueNotifier<shared.BillSummary> _summaryNotifier;
+  Map<String, dynamic> _preservedExtraDetails = const {};
 
   @override
   void initState() {
@@ -67,12 +69,29 @@ class _EditInvoiceScreenState extends State<EditInvoiceScreen> {
     List<shared.Discount> initialDiscounts = [];
     List<shared.ExtraCharge> initialCharges = [];
     bool initialRoundOff = false;
+    double initialTipAmount = 0.0;
+    Map<String, dynamic> preservedExtra = {};
 
     if (invoice.paymentMethodDetails != null &&
         invoice.paymentMethodDetails!.trim().isNotEmpty) {
       try {
         final decoded = jsonDecode(invoice.paymentMethodDetails!);
         if (decoded is Map<String, dynamic>) {
+          if (decoded['tipAmount'] != null) {
+            initialTipAmount = (decoded['tipAmount'] as num).toDouble();
+          }
+          for (final key in [
+            'tipPercentage',
+            'cashReceived',
+            'changeAmount',
+            'note',
+            'paymentSplits',
+            'splitBillSession',
+          ]) {
+            if (decoded.containsKey(key) && decoded[key] != null) {
+              preservedExtra[key] = decoded[key];
+            }
+          }
           if (decoded['taxDetails'] is List) {
             for (final t in decoded['taxDetails']) {
               if (t is Map<String, dynamic>) {
@@ -157,6 +176,8 @@ class _EditInvoiceScreenState extends State<EditInvoiceScreen> {
       initialCharges,
     );
     _isRoundOffEnabledNotifier = ValueNotifier<bool>(initialRoundOff);
+    _tipAmountNotifier = ValueNotifier<double>(initialTipAmount);
+    _preservedExtraDetails = preservedExtra;
     _summaryNotifier = ValueNotifier<shared.BillSummary>(
       shared.BillSummary.empty(),
     );
@@ -178,6 +199,7 @@ class _EditInvoiceScreenState extends State<EditInvoiceScreen> {
     _appliedDiscountsNotifier.dispose();
     _appliedChargesNotifier.dispose();
     _isRoundOffEnabledNotifier.dispose();
+    _tipAmountNotifier.dispose();
     _summaryNotifier.dispose();
     super.dispose();
   }
@@ -194,11 +216,13 @@ class _EditInvoiceScreenState extends State<EditInvoiceScreen> {
       appliedTaxes: _appliedTaxesNotifier.value,
       appliedDiscounts: _appliedDiscountsNotifier.value,
       appliedOtherCharges: _appliedChargesNotifier.value,
+      tipAmount: _tipAmountNotifier.value,
       isRoundOffEnabled: _isRoundOffEnabledNotifier.value,
     );
     _summaryNotifier.value = summary;
 
     final breakdownJson = jsonEncode({
+      ..._preservedExtraDetails,
       'taxDetails': summary.taxDetails
           .map(
             (t) => {
@@ -214,6 +238,7 @@ class _EditInvoiceScreenState extends State<EditInvoiceScreen> {
       'chargeDetails': summary.chargeDetails
           .map((c) => {'name': c.name, 'amount': c.calculatedAmount})
           .toList(),
+      'tipAmount': summary.tipAmount,
       'roundingAmount': summary.roundingAmount,
     });
 
@@ -644,7 +669,17 @@ class _EditInvoiceScreenState extends State<EditInvoiceScreen> {
                                 taxDetails: summary.taxDetails,
                                 discountDetails: summary.discountDetails,
                                 chargeDetails: summary.chargeDetails,
+                                tipAmount: summary.tipAmount,
                                 grandTotal: summary.grandTotal,
+                                onRemoveTip: summary.tipAmount > 0
+                                    ? () {
+                                        _tipAmountNotifier.value = 0.0;
+                                        _preservedExtraDetails.remove(
+                                          'tipPercentage',
+                                        );
+                                        _recalculateTotals();
+                                      }
+                                    : null,
                                 totalItemCount: totalItems,
                                 totalUnitCount: totalUnits,
                                 isRoundOffEnabled: isRoundOffEnabled,

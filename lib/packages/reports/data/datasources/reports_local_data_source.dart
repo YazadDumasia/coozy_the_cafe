@@ -69,6 +69,26 @@ abstract class ReportsLocalDataSource {
     String startIso,
     String endIso,
   );
+  Future<List<Map<String, dynamic>>> getOrderTypeReport(
+    String startIso,
+    String endIso,
+  );
+  Future<List<Map<String, dynamic>>> getCustomerInsightsReport(
+    String startIso,
+    String endIso,
+  );
+  Future<List<Map<String, dynamic>>> getTablePerformanceReport(
+    String startIso,
+    String endIso,
+  );
+  Future<List<Map<String, dynamic>>> getDiscountAndTaxReport(
+    String startIso,
+    String endIso,
+  );
+  Future<List<Map<String, dynamic>>> getStaffAttendanceReport(
+    String startIso,
+    String endIso,
+  );
 }
 
 class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
@@ -208,4 +228,34 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
     String startIso,
     String endIso,
   ) => database.reportsDao.getCategorySalesReport(startIso, endIso);
+
+  @override
+  Future<List<Map<String, dynamic>>> getOrderTypeReport(
+    String startIso,
+    String endIso,
+  ) => database.reportsDao.getOrderTypeReport(startIso, endIso);
+
+  @override
+  Future<List<Map<String, dynamic>>> getCustomerInsightsReport(
+    String startIso,
+    String endIso,
+  ) => database.reportsDao.getCustomerInsightsReport(startIso, endIso);
+
+  @override
+  Future<List<Map<String, dynamic>>> getTablePerformanceReport(
+    String startIso,
+    String endIso,
+  ) => database.reportsDao.getTablePerformanceReport(startIso, endIso);
+
+  @override
+  Future<List<Map<String, dynamic>>> getDiscountAndTaxReport(
+    String startIso,
+    String endIso,
+  ) => database.reportsDao.getDiscountAndTaxReport(startIso, endIso);
+
+  @override
+  Future<List<Map<String, dynamic>>> getStaffAttendanceReport(
+    String startIso,
+    String endIso,
+  ) => database.reportsDao.getStaffAttendanceReport(startIso, endIso);
 }

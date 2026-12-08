@@ -8,6 +8,7 @@ class ProfitLossSummary {
     this.totalCogs = 0,
     this.grossProfit = 0,
     this.grossMarginPct,
+    this.otherIncome = 0,
     this.totalPurchases = 0,
     this.totalExpenditure = 0,
     this.netProfit = 0,
@@ -22,6 +23,7 @@ class ProfitLossSummary {
   final double totalCogs;
   final double grossProfit;
   final double? grossMarginPct;
+  final double otherIncome;
   final double totalPurchases;
   final double totalExpenditure;
   final double netProfit;

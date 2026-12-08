@@ -4,6 +4,8 @@ class CheckoutState extends Equatable {
   final String? orderId;
   final int? lastCreatedInvoiceId;
   final bool isLoading;
+  final bool isSubmittingPayment;
+  final bool isOrderCompleted;
   final String? errorMessage;
   final List<CartItem> cartItems;
   final List<Tax> appliedTaxes;
@@ -13,12 +15,19 @@ class CheckoutState extends Equatable {
   final PaymentMethod? selectedPaymentMethod;
   final CustomerDetails customerDetails;
   final bool isRoundOffEnabled;
+  final double customTipAmount;
+  final double? tipPercentage;
+  final double paidSoFar;
+  final List<PaymentTenderEntry> recordedPayments;
+  final SplitBillSession? splitSession;
   final CheckoutSummary summary;
 
   const CheckoutState({
     this.orderId,
     this.lastCreatedInvoiceId,
     this.isLoading = false,
+    this.isSubmittingPayment = false,
+    this.isOrderCompleted = false,
     this.errorMessage,
     required this.cartItems,
     required this.appliedTaxes,
@@ -28,6 +37,11 @@ class CheckoutState extends Equatable {
     this.selectedPaymentMethod,
     required this.customerDetails,
     required this.isRoundOffEnabled,
+    this.customTipAmount = 0.0,
+    this.tipPercentage,
+    this.paidSoFar = 0.0,
+    this.recordedPayments = const [],
+    this.splitSession,
     required this.summary,
   });
 
@@ -80,6 +94,11 @@ class CheckoutState extends Equatable {
       selectedPaymentMethod: defaultMethods.first,
       customerDetails: const CustomerDetails(),
       isRoundOffEnabled: false,
+      customTipAmount: 0.0,
+      tipPercentage: null,
+      paidSoFar: 0.0,
+      recordedPayments: const [],
+      splitSession: null,
       summary: CheckoutSummary.empty(),
     );
   }
@@ -94,10 +113,20 @@ class CheckoutState extends Equatable {
     return total;
   }
 
+  double get remainingDue {
+    final diff = summary.grandTotal - paidSoFar;
+    if (diff <= 0.009) return 0.0;
+    return (diff * 100).round() / 100.0;
+  }
+
+  bool get hasPartialPayment => paidSoFar > 0.009;
+
   CheckoutState copyWith({
     String? orderId,
     int? lastCreatedInvoiceId,
     bool? isLoading,
+    bool? isSubmittingPayment,
+    bool? isOrderCompleted,
     String? errorMessage,
     List<CartItem>? cartItems,
     List<Tax>? appliedTaxes,
@@ -107,12 +136,21 @@ class CheckoutState extends Equatable {
     PaymentMethod? selectedPaymentMethod,
     CustomerDetails? customerDetails,
     bool? isRoundOffEnabled,
+    double? customTipAmount,
+    double? tipPercentage,
+    bool clearTipPercentage = false,
+    double? paidSoFar,
+    List<PaymentTenderEntry>? recordedPayments,
+    SplitBillSession? splitSession,
+    bool clearSplitSession = false,
     CheckoutSummary? summary,
   }) {
     return CheckoutState(
       orderId: orderId ?? this.orderId,
       lastCreatedInvoiceId: lastCreatedInvoiceId ?? this.lastCreatedInvoiceId,
       isLoading: isLoading ?? this.isLoading,
+      isSubmittingPayment: isSubmittingPayment ?? this.isSubmittingPayment,
+      isOrderCompleted: isOrderCompleted ?? this.isOrderCompleted,
       errorMessage: errorMessage,
       cartItems: cartItems ?? this.cartItems,
       appliedTaxes: appliedTaxes ?? this.appliedTaxes,
@@ -124,6 +162,15 @@ class CheckoutState extends Equatable {
           selectedPaymentMethod ?? this.selectedPaymentMethod,
       customerDetails: customerDetails ?? this.customerDetails,
       isRoundOffEnabled: isRoundOffEnabled ?? this.isRoundOffEnabled,
+      customTipAmount: customTipAmount ?? this.customTipAmount,
+      tipPercentage: clearTipPercentage
+          ? null
+          : (tipPercentage ?? this.tipPercentage),
+      paidSoFar: paidSoFar ?? this.paidSoFar,
+      recordedPayments: recordedPayments ?? this.recordedPayments,
+      splitSession: clearSplitSession
+          ? null
+          : (splitSession ?? this.splitSession),
       summary: summary ?? this.summary,
     );
   }
@@ -133,6 +180,8 @@ class CheckoutState extends Equatable {
     orderId,
     lastCreatedInvoiceId,
     isLoading,
+    isSubmittingPayment,
+    isOrderCompleted,
     errorMessage,
     cartItems,
     appliedTaxes,
@@ -142,6 +191,11 @@ class CheckoutState extends Equatable {
     selectedPaymentMethod,
     customerDetails,
     isRoundOffEnabled,
+    customTipAmount,
+    tipPercentage,
+    paidSoFar,
+    recordedPayments,
+    splitSession,
     summary,
   ];
 }

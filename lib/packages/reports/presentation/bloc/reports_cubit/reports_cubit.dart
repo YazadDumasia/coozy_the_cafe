@@ -18,6 +18,11 @@ import '../../../domain/entities/profit_loss_summary.dart';
 import '../../../domain/entities/menu_engineering_entry.dart';
 import '../../../domain/entities/peak_hour_entry.dart';
 import '../../../domain/entities/category_sales_entry.dart';
+import '../../../domain/entities/order_type_entry.dart';
+import '../../../domain/entities/customer_insight_entry.dart';
+import '../../../domain/entities/table_performance_entry.dart';
+import '../../../domain/entities/discount_tax_entry.dart';
+import '../../../domain/entities/staff_attendance_entry.dart';
 import '../../../domain/entities/report_category.dart';
 import '../../../domain/usecases/reports_usecases.dart';
 
@@ -44,6 +49,11 @@ class ReportsCubit extends Cubit<ReportsState> {
     required this.getMenuEngineeringReportUseCase,
     required this.getPeakHoursReportUseCase,
     required this.getCategorySalesReportUseCase,
+    required this.getOrderTypeReportUseCase,
+    required this.getCustomerInsightsReportUseCase,
+    required this.getTablePerformanceReportUseCase,
+    required this.getDiscountAndTaxReportUseCase,
+    required this.getStaffAttendanceReportUseCase,
   }) : super(ReportsInitial());
 
   final GetSalesTrendsReportUseCase getSalesTrendsReportUseCase;
@@ -63,6 +73,11 @@ class ReportsCubit extends Cubit<ReportsState> {
   final GetMenuEngineeringReportUseCase getMenuEngineeringReportUseCase;
   final GetPeakHoursReportUseCase getPeakHoursReportUseCase;
   final GetCategorySalesReportUseCase getCategorySalesReportUseCase;
+  final GetOrderTypeReportUseCase getOrderTypeReportUseCase;
+  final GetCustomerInsightsReportUseCase getCustomerInsightsReportUseCase;
+  final GetTablePerformanceReportUseCase getTablePerformanceReportUseCase;
+  final GetDiscountAndTaxReportUseCase getDiscountAndTaxReportUseCase;
+  final GetStaffAttendanceReportUseCase getStaffAttendanceReportUseCase;
 
   DateTimeRange _currentRange = DateTimeRange(
     start: DateUtil.startOfDay(
@@ -124,6 +139,16 @@ class ReportsCubit extends Cubit<ReportsState> {
         _loadPeakHours();
       case ReportType.categorySales:
         _loadCategorySales();
+      case ReportType.orderTypes:
+        _loadOrderTypes();
+      case ReportType.customerInsights:
+        _loadCustomerInsights();
+      case ReportType.tablePerformance:
+        _loadTablePerformance();
+      case ReportType.discountAndTax:
+        _loadDiscountAndTax();
+      case ReportType.staffSummary:
+        _loadStaffAttendance();
     }
   }
 
@@ -322,6 +347,68 @@ class ReportsCubit extends Cubit<ReportsState> {
         _endIso(),
       );
       emit(ReportsCategorySalesLoaded(entries));
+    } catch (e) {
+      emit(ReportsError(e.toString()));
+    }
+  }
+
+  Future<void> _loadOrderTypes() async {
+    emit(ReportsLoading());
+    try {
+      final entries = await getOrderTypeReportUseCase(_startIso(), _endIso());
+      emit(ReportsOrderTypesLoaded(entries));
+    } catch (e) {
+      emit(ReportsError(e.toString()));
+    }
+  }
+
+  Future<void> _loadCustomerInsights() async {
+    emit(ReportsLoading());
+    try {
+      final entries = await getCustomerInsightsReportUseCase(
+        _startIso(),
+        _endIso(),
+      );
+      emit(ReportsCustomerInsightsLoaded(entries));
+    } catch (e) {
+      emit(ReportsError(e.toString()));
+    }
+  }
+
+  Future<void> _loadTablePerformance() async {
+    emit(ReportsLoading());
+    try {
+      final entries = await getTablePerformanceReportUseCase(
+        _startIso(),
+        _endIso(),
+      );
+      emit(ReportsTablePerformanceLoaded(entries));
+    } catch (e) {
+      emit(ReportsError(e.toString()));
+    }
+  }
+
+  Future<void> _loadDiscountAndTax() async {
+    emit(ReportsLoading());
+    try {
+      final entries = await getDiscountAndTaxReportUseCase(
+        _startIso(),
+        _endIso(),
+      );
+      emit(ReportsDiscountTaxLoaded(entries));
+    } catch (e) {
+      emit(ReportsError(e.toString()));
+    }
+  }
+
+  Future<void> _loadStaffAttendance() async {
+    emit(ReportsLoading());
+    try {
+      final entries = await getStaffAttendanceReportUseCase(
+        _startIso(),
+        _endIso(),
+      );
+      emit(ReportsStaffAttendanceLoaded(entries));
     } catch (e) {
       emit(ReportsError(e.toString()));
     }

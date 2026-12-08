@@ -25,6 +25,11 @@ import 'widget/profit_loss_view.dart';
 import 'widget/menu_engineering_view.dart';
 import 'widget/peak_hours_view.dart';
 import 'widget/category_sales_view.dart';
+import 'widget/order_type_view.dart';
+import 'widget/customer_insights_view.dart';
+import 'widget/table_performance_view.dart';
+import 'widget/discount_tax_view.dart';
+import 'widget/staff_attendance_view.dart';
 import 'widget/report_empty_view.dart';
 
 class ReportDetailPage extends StatefulWidget {
@@ -695,6 +700,229 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
       );
     }
 
+    if (state is ReportsProfitLossLoaded) {
+      final s = state.summary;
+      return ReportExportRowData(
+        reportTitle: title,
+        dateRangeStr: rangeStr,
+        headers: const ['Metric', 'Amount'],
+        rows: [
+          ['Total Invoices', s.totalInvoices],
+          ['Gross Sales', s.grossSales],
+          ['Discounts', -s.totalDiscount],
+          ['Tax Collected', s.totalTax],
+          ['Net Revenue', s.netRevenue],
+          ['Cost of Goods Sold (COGS)', -s.totalCogs],
+          ['Gross Profit', s.grossProfit],
+          ['Other Income', s.otherIncome],
+          ['Operating Expenditure', -s.totalExpenditure],
+          ['Inventory Purchases', s.totalPurchases],
+          ['Net Profit', s.netProfit],
+        ],
+      );
+    }
+
+    if (state is ReportsMenuEngineeringLoaded) {
+      return ReportExportRowData(
+        reportTitle: title,
+        dateRangeStr: rangeStr,
+        headers: const [
+          'Item Name',
+          'Quadrant',
+          'Qty Sold',
+          'Revenue',
+          'Cost',
+          'Profit',
+          'Margin %',
+        ],
+        rows: state.entries
+            .map(
+              (e) => [
+                e.itemName,
+                e.quadrant.name.toUpperCase(),
+                e.quantitySold,
+                e.revenue,
+                e.cost,
+                e.profit,
+                '${e.profitMarginPct.toStringAsFixed(1)}%',
+              ],
+            )
+            .toList(),
+      );
+    }
+
+    if (state is ReportsPeakHoursLoaded) {
+      return ReportExportRowData(
+        reportTitle: title,
+        dateRangeStr: rangeStr,
+        headers: const ['Hour', 'Orders', 'Revenue', 'Avg Order Value'],
+        rows: state.entries
+            .map(
+              (e) => [
+                '${e.hour.toString().padLeft(2, '0')}:00',
+                e.orderCount,
+                e.totalRevenue,
+                e.averageOrderValue,
+              ],
+            )
+            .toList(),
+      );
+    }
+
+    if (state is ReportsCategorySalesLoaded) {
+      return ReportExportRowData(
+        reportTitle: title,
+        dateRangeStr: rangeStr,
+        headers: const ['Category', 'Items Sold', 'Revenue', 'Cost', 'Profit'],
+        rows: state.entries
+            .map(
+              (e) => [
+                e.categoryName,
+                e.quantitySold,
+                e.totalAmount,
+                e.totalCost,
+                e.profit,
+              ],
+            )
+            .toList(),
+      );
+    }
+
+    if (state is ReportsOrderTypesLoaded) {
+      return ReportExportRowData(
+        reportTitle: title,
+        dateRangeStr: rangeStr,
+        headers: const [
+          'Order Channel',
+          'Completed',
+          'Canceled',
+          'Revenue',
+          'Canceled Value',
+          'Avg Ticket',
+        ],
+        rows: state.entries
+            .map(
+              (e) => [
+                e.orderType,
+                e.completedOrders,
+                e.canceledOrders,
+                e.totalRevenue,
+                e.canceledAmount,
+                e.averageOrderValue,
+              ],
+            )
+            .toList(),
+      );
+    }
+
+    if (state is ReportsCustomerInsightsLoaded) {
+      return ReportExportRowData(
+        reportTitle: title,
+        dateRangeStr: rangeStr,
+        headers: const [
+          'Customer',
+          'Phone',
+          'Loyalty Tier',
+          'Orders',
+          'Total Spent',
+          'Avg Order',
+          'Points',
+        ],
+        rows: state.entries
+            .map(
+              (e) => [
+                e.customerName,
+                e.phoneNumber,
+                e.loyaltyTier,
+                e.orderCount,
+                e.totalSpent,
+                e.avgOrderValue,
+                e.pointsBalance,
+              ],
+            )
+            .toList(),
+      );
+    }
+
+    if (state is ReportsTablePerformanceLoaded) {
+      return ReportExportRowData(
+        reportTitle: title,
+        dateRangeStr: rangeStr,
+        headers: const ['Table', 'Seats', 'Orders', 'Revenue', 'Avg Check'],
+        rows: state.entries
+            .map(
+              (e) => [
+                e.tableName,
+                e.seatCount,
+                e.orderCount,
+                e.totalRevenue,
+                e.avgOrderValue,
+              ],
+            )
+            .toList(),
+      );
+    }
+
+    if (state is ReportsDiscountTaxLoaded) {
+      return ReportExportRowData(
+        reportTitle: title,
+        dateRangeStr: rangeStr,
+        headers: const [
+          'Date',
+          'Invoices',
+          'Gross Sales',
+          'Discount',
+          'Discount %',
+          'Taxable Amount',
+          'Tax Collected',
+          'Net Total',
+        ],
+        rows: state.entries
+            .map(
+              (e) => [
+                e.period,
+                e.invoiceCount,
+                e.grossSales,
+                e.totalDiscount,
+                '${e.discountRatePct.toStringAsFixed(1)}%',
+                e.taxableAmount,
+                e.totalTax,
+                e.netTotal,
+              ],
+            )
+            .toList(),
+      );
+    }
+
+    if (state is ReportsStaffAttendanceLoaded) {
+      return ReportExportRowData(
+        reportTitle: title,
+        dateRangeStr: rangeStr,
+        headers: const [
+          'Staff Name',
+          'Position',
+          'Present',
+          'Half Day',
+          'Absent',
+          'Attendance %',
+          'Base Salary',
+        ],
+        rows: state.entries
+            .map(
+              (e) => [
+                e.employeeName,
+                e.position,
+                e.presentDays,
+                e.halfDays,
+                e.absentDays,
+                '${e.attendanceRatePct.toStringAsFixed(1)}%',
+                e.monthlySalary,
+              ],
+            )
+            .toList(),
+      );
+    }
+
     return null;
   }
 
@@ -959,7 +1187,11 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
             )
           else
             const SizedBox.shrink(),
-          if (widget.category.type != ReportType.inventoryStock)
+          if (widget.category.type == ReportType.salesTrends ||
+              widget.category.type == ReportType.purchases ||
+              widget.category.type == ReportType.expenditure ||
+              widget.category.type == ReportType.menuItemSales ||
+              widget.category.type == ReportType.stockAdjustments)
             BlocBuilder<ReportsCubit, ReportsState>(
               builder: (context, state) {
                 final format = context.read<ReportsCubit>().currentPeriodFormat;
@@ -1175,6 +1407,26 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
       ReportType.categorySales =>
         state is ReportsCategorySalesLoaded
             ? CategorySalesView(entries: state.entries)
+            : _buildEmptyState(),
+      ReportType.orderTypes =>
+        state is ReportsOrderTypesLoaded
+            ? OrderTypeView(entries: state.entries)
+            : _buildEmptyState(),
+      ReportType.customerInsights =>
+        state is ReportsCustomerInsightsLoaded
+            ? CustomerInsightsView(entries: state.entries)
+            : _buildEmptyState(),
+      ReportType.tablePerformance =>
+        state is ReportsTablePerformanceLoaded
+            ? TablePerformanceView(entries: state.entries)
+            : _buildEmptyState(),
+      ReportType.discountAndTax =>
+        state is ReportsDiscountTaxLoaded
+            ? DiscountTaxView(entries: state.entries)
+            : _buildEmptyState(),
+      ReportType.staffSummary =>
+        state is ReportsStaffAttendanceLoaded
+            ? StaffAttendanceView(entries: state.entries)
             : _buildEmptyState(),
     };
   }

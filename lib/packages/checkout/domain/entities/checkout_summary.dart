@@ -62,6 +62,7 @@ class CheckoutSummary extends Equatable {
   final double totalTaxes;
   final double totalDiscounts;
   final double totalOtherCharges;
+  final double tipAmount;
   final double roundingAmount;
   final double grandTotal;
 
@@ -75,6 +76,7 @@ class CheckoutSummary extends Equatable {
     required this.totalTaxes,
     required this.totalDiscounts,
     required this.totalOtherCharges,
+    this.tipAmount = 0.0,
     required this.roundingAmount,
     required this.grandTotal,
     required this.taxDetails,
@@ -88,6 +90,7 @@ class CheckoutSummary extends Equatable {
     totalTaxes: 0.0,
     totalDiscounts: 0.0,
     totalOtherCharges: 0.0,
+    tipAmount: 0.0,
     roundingAmount: 0.0,
     grandTotal: 0.0,
     taxDetails: [],
@@ -102,6 +105,7 @@ class CheckoutSummary extends Equatable {
     totalTaxes,
     totalDiscounts,
     totalOtherCharges,
+    tipAmount,
     roundingAmount,
     grandTotal,
     taxDetails,

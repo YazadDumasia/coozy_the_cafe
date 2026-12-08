@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
 import '../../../../domain/entities/menu_engineering_entry.dart';
+import 'report_empty_view.dart';
 
 class MenuEngineeringView extends StatelessWidget {
   const MenuEngineeringView({super.key, required this.entries});
@@ -14,26 +15,24 @@ class MenuEngineeringView extends StatelessWidget {
     final colorScheme = theme.colorScheme;
 
     if (entries.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
+      return ReportEmptyView(
+        icon: Icons.grid_view_rounded,
+        title:
             context.tr(
-                  shared.LocaleKeys.reportPageEmptyData,
-                  track: shared.TrackConstants.reportPageTrack,
-                ) ??
-                'No data found for the selected range',
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
+              shared.LocaleKeys.reportPageEmptyMenuEngineeringTitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'No Menu Engineering Data',
+        subtitle:
+            context.tr(
+              shared.LocaleKeys.reportPageEmptyMenuEngineeringSubtitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'No menu item sales match the selected date range.',
       );
     }
 
-    final stars = entries
-        .where((e) => e.quadrant == MenuQuadrant.star)
-        .length;
+    final stars = entries.where((e) => e.quadrant == MenuQuadrant.star).length;
     final plowhorses = entries
         .where((e) => e.quadrant == MenuQuadrant.plowhorse)
         .length;
@@ -56,23 +55,67 @@ class MenuEngineeringView extends StatelessWidget {
               runSpacing: 10,
               children: [
                 _QuadrantChip(
-                  label: 'Stars ($stars)',
-                  subtitle: 'High Pop · High Margin',
+                  label:
+                      context.tr(
+                        shared.LocaleKeys.reportPageMenuStarsCount,
+                        track: shared.TrackConstants.reportPageTrack,
+                        params: {'count': '$stars'},
+                      ) ??
+                      'Stars ($stars)',
+                  subtitle:
+                      context.tr(
+                        shared.LocaleKeys.reportPageMenuHighPopHighMargin,
+                        track: shared.TrackConstants.reportPageTrack,
+                      ) ??
+                      'High Pop · High Margin',
                   color: Colors.green,
                 ),
                 _QuadrantChip(
-                  label: 'Plowhorses ($plowhorses)',
-                  subtitle: 'High Pop · Low Margin',
+                  label:
+                      context.tr(
+                        shared.LocaleKeys.reportPageMenuPlowhorsesCount,
+                        track: shared.TrackConstants.reportPageTrack,
+                        params: {'count': '$plowhorses'},
+                      ) ??
+                      'Plowhorses ($plowhorses)',
+                  subtitle:
+                      context.tr(
+                        shared.LocaleKeys.reportPageMenuHighPopLowMargin,
+                        track: shared.TrackConstants.reportPageTrack,
+                      ) ??
+                      'High Pop · Low Margin',
                   color: Colors.amber.shade700,
                 ),
                 _QuadrantChip(
-                  label: 'Puzzles ($puzzles)',
-                  subtitle: 'Low Pop · High Margin',
+                  label:
+                      context.tr(
+                        shared.LocaleKeys.reportPageMenuPuzzlesCount,
+                        track: shared.TrackConstants.reportPageTrack,
+                        params: {'count': '$puzzles'},
+                      ) ??
+                      'Puzzles ($puzzles)',
+                  subtitle:
+                      context.tr(
+                        shared.LocaleKeys.reportPageMenuLowPopHighMargin,
+                        track: shared.TrackConstants.reportPageTrack,
+                      ) ??
+                      'Low Pop · High Margin',
                   color: colorScheme.primary,
                 ),
                 _QuadrantChip(
-                  label: 'Dogs ($dogs)',
-                  subtitle: 'Low Pop · Low Margin',
+                  label:
+                      context.tr(
+                        shared.LocaleKeys.reportPageMenuDogsCount,
+                        track: shared.TrackConstants.reportPageTrack,
+                        params: {'count': '$dogs'},
+                      ) ??
+                      'Dogs ($dogs)',
+                  subtitle:
+                      context.tr(
+                        shared.LocaleKeys.reportPageMenuLowPopLowMargin,
+                        track: shared.TrackConstants.reportPageTrack,
+                      ) ??
+                      'Low Pop · Low Margin',
                   color: colorScheme.error,
                 ),
               ],
@@ -83,24 +126,56 @@ class MenuEngineeringView extends StatelessWidget {
         final entry = entries[index - 1];
         final (badgeLabel, badgeColor, tip) = switch (entry.quadrant) {
           MenuQuadrant.star => (
-            'Star',
+            context.tr(
+                  shared.LocaleKeys.reportPageMenuStarLabel,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'Star',
             Colors.green,
-            'Keep quality consistent & promote prominently',
+            context.tr(
+                  shared.LocaleKeys.reportPageMenuStarTip,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'Keep quality consistent & promote prominently',
           ),
           MenuQuadrant.plowhorse => (
-            'Plowhorse',
+            context.tr(
+                  shared.LocaleKeys.reportPageMenuPlowhorseLabel,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'Plowhorse',
             Colors.amber.shade700,
-            'Consider slight price increase or portion optimization',
+            context.tr(
+                  shared.LocaleKeys.reportPageMenuPlowhorseTip,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'Consider slight price increase or portion optimization',
           ),
           MenuQuadrant.puzzle => (
-            'Puzzle',
+            context.tr(
+                  shared.LocaleKeys.reportPageMenuPuzzleLabel,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'Puzzle',
             colorScheme.primary,
-            'High margin — feature in combos or staff upsells',
+            context.tr(
+                  shared.LocaleKeys.reportPageMenuPuzzleTip,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'High margin — feature in combos or staff upsells',
           ),
           MenuQuadrant.dog => (
-            'Dog',
+            context.tr(
+                  shared.LocaleKeys.reportPageMenuDogLabel,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'Dog',
             colorScheme.error,
-            'Review recipe cost or consider removing from menu',
+            context.tr(
+                  shared.LocaleKeys.reportPageMenuDogTip,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'Review recipe cost or consider removing from menu',
           ),
         };
 
@@ -119,14 +194,16 @@ class MenuEngineeringView extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Text(
-                    entry.itemName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
+                  Expanded(
+                    child: Text(
+                      entry.itemName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ).inExpandedRow(),
+                  ),
                   const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -153,15 +230,33 @@ class MenuEngineeringView extends StatelessWidget {
                 runSpacing: 4,
                 children: [
                   Text(
-                    'Sold: ${entry.quantitySold}',
+                    context.tr(
+                          shared.LocaleKeys.reportPageMenuSoldQty,
+                          track: shared.TrackConstants.reportPageTrack,
+                          params: {'qty': '${entry.quantitySold}'},
+                        ) ??
+                        'Sold: ${entry.quantitySold}',
                     style: theme.textTheme.bodySmall,
                   ),
                   Text(
-                    'Revenue: ₹${entry.revenue.toStringAsFixed(2)}',
+                    context.tr(
+                          shared.LocaleKeys.reportPageRevenueValue,
+                          track: shared.TrackConstants.reportPageTrack,
+                          params: {'amount': entry.revenue.toStringAsFixed(2)},
+                        ) ??
+                        'Revenue: ₹${entry.revenue.toStringAsFixed(2)}',
                     style: theme.textTheme.bodySmall,
                   ),
                   Text(
-                    'Profit: ₹${entry.profit.toStringAsFixed(2)} (${entry.profitMarginPct.toStringAsFixed(1)}%)',
+                    context.tr(
+                          shared.LocaleKeys.reportPageMenuProfitMarginValue,
+                          track: shared.TrackConstants.reportPageTrack,
+                          params: {
+                            'profit': entry.profit.toStringAsFixed(2),
+                            'pct': entry.profitMarginPct.toStringAsFixed(1),
+                          },
+                        ) ??
+                        'Profit: ₹${entry.profit.toStringAsFixed(2)} (${entry.profitMarginPct.toStringAsFixed(1)}%)',
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),

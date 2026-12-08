@@ -7,11 +7,14 @@ export 'domain/entities/customer_details.dart';
 export 'domain/entities/discount.dart';
 export 'domain/entities/extra_charge.dart';
 export 'domain/entities/payment_method.dart';
+export 'domain/entities/payment_tender_entry.dart';
+export 'domain/entities/split_bill_models.dart';
 export 'domain/entities/tax.dart';
 
 // Domain Use Cases
 export 'domain/usecases/checkout_calculator.dart';
 export 'domain/usecases/get_order_checkout_data.dart';
+export 'domain/usecases/split_bill_calculator.dart';
 export 'domain/repositories/checkout_repository.dart';
 
 // Presentation

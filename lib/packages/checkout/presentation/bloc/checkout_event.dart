@@ -145,3 +145,99 @@ final class CheckoutPaymentConfirmed extends CheckoutEvent {
   @override
   List<Object?> get props => [note, cashReceived, changeAmount];
 }
+
+final class CheckoutTipUpdated extends CheckoutEvent {
+  final double? customTipAmount;
+  final double? tipPercentage;
+  final bool clearTip;
+
+  const CheckoutTipUpdated({
+    this.customTipAmount,
+    this.tipPercentage,
+    this.clearTip = false,
+  });
+
+  @override
+  List<Object?> get props => [customTipAmount, tipPercentage, clearTip];
+}
+
+final class CheckoutMultiPaymentConfirmed extends CheckoutEvent {
+  final List<PaymentTenderEntry> entries;
+  final String? note;
+
+  const CheckoutMultiPaymentConfirmed({required this.entries, this.note});
+
+  @override
+  List<Object?> get props => [entries, note];
+}
+
+final class CheckoutSplitSessionStarted extends CheckoutEvent {
+  final SplitMode mode;
+  final int guestCount;
+
+  const CheckoutSplitSessionStarted({required this.mode, this.guestCount = 2});
+
+  @override
+  List<Object?> get props => [mode, guestCount];
+}
+
+final class CheckoutSplitModeChanged extends CheckoutEvent {
+  final SplitMode mode;
+
+  const CheckoutSplitModeChanged(this.mode);
+
+  @override
+  List<Object?> get props => [mode];
+}
+
+final class CheckoutSplitGuestCountChanged extends CheckoutEvent {
+  final int guestCount;
+
+  const CheckoutSplitGuestCountChanged(this.guestCount);
+
+  @override
+  List<Object?> get props => [guestCount];
+}
+
+final class CheckoutSplitItemQuantityUpdated extends CheckoutEvent {
+  final int guestIndex;
+  final String cartItemId;
+  final int quantity;
+
+  const CheckoutSplitItemQuantityUpdated({
+    required this.guestIndex,
+    required this.cartItemId,
+    required this.quantity,
+  });
+
+  @override
+  List<Object?> get props => [guestIndex, cartItemId, quantity];
+}
+
+final class CheckoutSplitAssignRemainingToGuest extends CheckoutEvent {
+  final int guestIndex;
+
+  const CheckoutSplitAssignRemainingToGuest(this.guestIndex);
+
+  @override
+  List<Object?> get props => [guestIndex];
+}
+
+final class CheckoutSplitGuestPaymentConfirmed extends CheckoutEvent {
+  final int guestIndex;
+  final List<PaymentTenderEntry> entries;
+  final String? note;
+
+  const CheckoutSplitGuestPaymentConfirmed({
+    required this.guestIndex,
+    required this.entries,
+    this.note,
+  });
+
+  @override
+  List<Object?> get props => [guestIndex, entries, note];
+}
+
+final class CheckoutSplitSessionCleared extends CheckoutEvent {
+  const CheckoutSplitSessionCleared();
+}

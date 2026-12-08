@@ -5,7 +5,7 @@ import '../../../../domain/entities/cart_item.dart';
 
 class CartItemTile extends StatelessWidget {
   final CartItem item;
-  final VoidCallback onEdit;
+  final VoidCallback? onEdit;
 
   const CartItemTile({super.key, required this.item, required this.onEdit});
 

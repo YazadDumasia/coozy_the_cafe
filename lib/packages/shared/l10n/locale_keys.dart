@@ -1652,25 +1652,56 @@ abstract class LocaleKeys {
   static const String checkoutAddOtherCharges = 'checkout_add_other_charges';
   static const String checkoutAddOtherFee = 'checkout_add_other_fee';
   static const String checkoutAddTax = 'checkout_add_tax';
+  static const String checkoutAddTip = 'checkout_add_tip';
   static const String checkoutCash = 'checkout_cash';
   static const String checkoutCashReceivedOptional =
       'checkout_cash_received_optional';
   static const String checkoutCgst = 'checkout_cgst';
   static const String checkoutChange = 'checkout_change';
+  static const String checkoutChargeLabel = 'checkout_charge_label';
+  static const String checkoutChargeRemaining = 'checkout_charge_remaining';
   static const String checkoutConfirmPayment = 'checkout_confirm_payment';
+  static const String checkoutCustomTip = 'checkout_custom_tip';
+  static const String checkoutCustomTipTitle = 'checkout_custom_tip_title';
   static const String checkoutCustomerDetailsOptional =
       'checkout_customer_details_optional';
   static const String checkoutDefaultAddToBill = 'checkout_default_add_to_bill';
   static const String checkoutDeliveryCharge = 'checkout_delivery_charge';
   static const String checkoutEnterFeeName = 'checkout_enter_fee_name';
   static const String checkoutEnterFeeValue = 'checkout_enter_fee_value';
+  static const String checkoutEnterTipAmount = 'checkout_enter_tip_amount';
   static const String checkoutFestivalOffer = 'checkout_festival_offer';
   static const String checkoutFlatDiscount = 'checkout_flat_discount';
   static const String checkoutGetReceipt = 'checkout_get_receipt';
   static const String checkoutGrandTotal = 'checkout_grand_total';
   static const String checkoutIgst = 'checkout_igst';
   static const String checkoutItemCount = 'checkout_item_count';
+  static const String checkoutMultiPayAddMethod =
+      'checkout_multi_pay_add_method';
+  static const String checkoutMultiPayAmountLabel =
+      'checkout_multi_pay_amount_label';
+  static const String checkoutMultiPayBalanced = 'checkout_multi_pay_balanced';
+  static const String checkoutMultiPayCashChange =
+      'checkout_multi_pay_cash_change';
+  static const String checkoutMultiPayCashTendered =
+      'checkout_multi_pay_cash_tendered';
+  static const String checkoutMultiPayConfirm = 'checkout_multi_pay_confirm';
+  static const String checkoutMultiPayFillRemaining =
+      'checkout_multi_pay_fill_remaining';
+  static const String checkoutMultiPayMethodLabel =
+      'checkout_multi_pay_method_label';
+  static const String checkoutMultiPayOverWarning =
+      'checkout_multi_pay_over_warning';
+  static const String checkoutMultiPayPaymentLine =
+      'checkout_multi_pay_payment_line';
+  static const String checkoutMultiPayRemaining =
+      'checkout_multi_pay_remaining';
+  static const String checkoutMultiPayTab = 'checkout_multi_pay_tab';
+  static const String checkoutMultiPayTotalDue = 'checkout_multi_pay_total_due';
+  static const String checkoutMultiPayUnderWarning =
+      'checkout_multi_pay_under_warning';
   static const String checkoutNewSale = 'checkout_new_sale';
+  static const String checkoutNoTip = 'checkout_no_tip';
   static const String checkoutOtherCharge = 'checkout_other_charge';
   static const String checkoutOtherDiscount = 'checkout_other_discount';
   static const String checkoutOtherName = 'checkout_other_name';
@@ -1679,6 +1710,11 @@ abstract class LocaleKeys {
   static const String checkoutOtherValuePercent =
       'checkout_other_value_percent';
   static const String checkoutPackingCharge = 'checkout_packing_charge';
+  static const String checkoutPaidSoFar = 'checkout_paid_so_far';
+  static const String checkoutPartialPaymentLocked =
+      'checkout_partial_payment_locked';
+  static const String checkoutPayAmount = 'checkout_pay_amount';
+  static const String checkoutPaymentTitle = 'checkout_payment_title';
   static const String checkoutPercentageDiscount =
       'checkout_percentage_discount';
   static const String checkoutPercentageQuestion =
@@ -1688,6 +1724,8 @@ abstract class LocaleKeys {
       'checkout_receipt_note_optional';
   static const String checkoutReceivedByCash = 'checkout_received_by_cash';
   static const String checkoutReceivedByMode = 'checkout_received_by_mode';
+  static const String checkoutRemainingDue = 'checkout_remaining_due';
+  static const String checkoutRemoveTip = 'checkout_remove_tip';
   static const String checkoutRoundOff = 'checkout_round_off';
   static const String checkoutSelectCharge = 'checkout_select_charge';
   static const String checkoutSelectDiscount = 'checkout_select_discount';
@@ -1698,9 +1736,47 @@ abstract class LocaleKeys {
       'checkout_send_transaction_sms';
   static const String checkoutServiceChargeFee = 'checkout_service_charge_fee';
   static const String checkoutSgst = 'checkout_sgst';
+  static const String checkoutSinglePayTab = 'checkout_single_pay_tab';
   static const String checkoutSmsLeftZero = 'checkout_sms_left_zero';
+  static const String checkoutSplitAllItemsAssigned =
+      'checkout_split_all_items_assigned';
+  static const String checkoutSplitAllPaidTitle =
+      'checkout_split_all_paid_title';
+  static const String checkoutSplitAssignRemaining =
+      'checkout_split_assign_remaining';
+  static const String checkoutSplitBillBtn = 'checkout_split_bill_btn';
+  static const String checkoutSplitBillTitle = 'checkout_split_bill_title';
+  static const String checkoutSplitByItemsTab = 'checkout_split_by_items_tab';
+  static const String checkoutSplitEqualTab = 'checkout_split_equal_tab';
+  static const String checkoutSplitGuestCountLabel =
+      'checkout_split_guest_count_label';
+  static const String checkoutSplitGuestLabel = 'checkout_split_guest_label';
+  static const String checkoutSplitGuestPaidBadge =
+      'checkout_split_guest_paid_badge';
+  static const String checkoutSplitGuestPayBtn = 'checkout_split_guest_pay_btn';
+  static const String checkoutSplitGuestUnpaidBadge =
+      'checkout_split_guest_unpaid_badge';
+  static const String checkoutSplitItemLeft = 'checkout_split_item_left';
+  static const String checkoutSplitItemsEmptyMsg =
+      'checkout_split_items_empty_msg';
+  static const String checkoutSplitLockedHint = 'checkout_split_locked_hint';
+  static const String checkoutSplitNoItemsAssigned =
+      'checkout_split_no_items_assigned';
+  static const String checkoutSplitPayingForGuest =
+      'checkout_split_paying_for_guest';
+  static const String checkoutSplitProgressLabel =
+      'checkout_split_progress_label';
+  static const String checkoutSplitUnassignedItems =
+      'checkout_split_unassigned_items';
+  static const String checkoutSplitUnassignedRemainingWarning =
+      'checkout_split_unassigned_remaining_warning';
   static const String checkoutStaffDiscount = 'checkout_staff_discount';
   static const String checkoutSubtotal = 'checkout_subtotal';
+  static const String checkoutTipLabel = 'checkout_tip_label';
+  static const String checkoutTipPercentLabel = 'checkout_tip_percent_label';
+  static const String checkoutTipRowLabel = 'checkout_tip_row_label';
+  static const String checkoutTipValidationInvalid =
+      'checkout_tip_validation_invalid';
   static const String checkoutVat = 'checkout_vat';
 
   // order_management keys
@@ -1780,6 +1856,7 @@ abstract class LocaleKeys {
       'invoice_item_count_units_short';
   static const String invoiceCopySummary = 'invoice_copy_summary';
   static const String invoiceListTitle = 'invoice_list_title';
+  static const String invoicePaymentBreakdown = 'invoice_payment_breakdown';
   static const String invoicePreviewA4 = 'invoice_preview_a4';
   static const String invoicePreviewBillTitle = 'invoice_preview_bill_title';
   static const String invoicePreviewError = 'invoice_preview_error';
@@ -1796,6 +1873,7 @@ abstract class LocaleKeys {
   static const String invoiceTableQty = 'invoice_table_qty';
   static const String invoiceTableTotal = 'invoice_table_total';
   static const String invoiceTableUnitsCount = 'invoice_table_units_count';
+  static const String invoiceTipLabel = 'invoice_tip_label';
   static const String invoiceSubtotal = 'invoice_subtotal';
 
   // expenditure_page
@@ -1903,6 +1981,175 @@ abstract class LocaleKeys {
   static const String reportPageLowStockCount = 'report_page_low_stock_count';
   static const String reportPageRevenueToday = 'report_page_revenue_today';
   static const String reportPageVsYesterday = 'report_page_vs_yesterday';
+  static const String reportPageCategoryOrderTypesTitle =
+      'report_page_category_order_types_title';
+  static const String reportPageCategoryOrderTypesSubtitle =
+      'report_page_category_order_types_subtitle';
+  static const String reportPageCategoryCustomerInsightsTitle =
+      'report_page_category_customer_insights_title';
+  static const String reportPageCategoryCustomerInsightsSubtitle =
+      'report_page_category_customer_insights_subtitle';
+  static const String reportPageCategoryTablePerformanceTitle =
+      'report_page_category_table_performance_title';
+  static const String reportPageCategoryTablePerformanceSubtitle =
+      'report_page_category_table_performance_subtitle';
+  static const String reportPageCategoryDiscountTaxTitle =
+      'report_page_category_discount_tax_title';
+  static const String reportPageCategoryDiscountTaxSubtitle =
+      'report_page_category_discount_tax_subtitle';
+  static const String reportPageCategoryStaffSummaryTitle =
+      'report_page_category_staff_summary_title';
+  static const String reportPageCategoryStaffSummarySubtitle =
+      'report_page_category_staff_summary_subtitle';
+  static const String reportPageAllStocked = 'report_page_all_stocked';
+  static const String reportPageAttendanceAbsent =
+      'report_page_attendance_absent';
+  static const String reportPageAttendanceBaseSalary =
+      'report_page_attendance_base_salary';
+  static const String reportPageAttendanceHalfDay =
+      'report_page_attendance_half_day';
+  static const String reportPageAttendancePresent =
+      'report_page_attendance_present';
+  static const String reportPageAttendanceRateBadge =
+      'report_page_attendance_rate_badge';
+  static const String reportPageAttendanceStaffPayrollSummary =
+      'report_page_attendance_staff_payroll_summary';
+  static const String reportPageBusiestHour = 'report_page_busiest_hour';
+  static const String reportPageCategorySalesSoldShare =
+      'report_page_category_sales_sold_share';
+  static const String reportPageCategorySalesSummary =
+      'report_page_category_sales_summary';
+  static const String reportPageCustomerAvgOrder =
+      'report_page_customer_avg_order';
+  static const String reportPageCustomerIdentified =
+      'report_page_customer_identified';
+  static const String reportPageCustomerOrdersCount =
+      'report_page_customer_orders_count';
+  static const String reportPageCustomerPoints = 'report_page_customer_points';
+  static const String reportPageCustomerRepeatVisitors =
+      'report_page_customer_repeat_visitors';
+  static const String reportPageCustomerTotalSpend =
+      'report_page_customer_total_spend';
+  static const String reportPageCustomerTotalSpentAmount =
+      'report_page_customer_total_spent_amount';
+  static const String reportPageDiscountRateValue =
+      'report_page_discount_rate_value';
+  static const String reportPageDiscountTaxInvoicesCount =
+      'report_page_discount_tax_invoices_count';
+  static const String reportPageDiscountTaxTaxableAmount =
+      'report_page_discount_tax_taxable_amount';
+  static const String reportPageDiscountTaxTotalDiscounts =
+      'report_page_discount_tax_total_discounts';
+  static const String reportPageDiscountTaxTotalTaxCollected =
+      'report_page_discount_tax_total_tax_collected';
+  static const String reportPageEmptyCategorySalesSubtitle =
+      'report_page_empty_category_sales_subtitle';
+  static const String reportPageEmptyCategorySalesTitle =
+      'report_page_empty_category_sales_title';
+  static const String reportPageEmptyCustomerSubtitle =
+      'report_page_empty_customer_subtitle';
+  static const String reportPageEmptyCustomerTitle =
+      'report_page_empty_customer_title';
+  static const String reportPageEmptyDiscountTaxSubtitle =
+      'report_page_empty_discount_tax_subtitle';
+  static const String reportPageEmptyDiscountTaxTitle =
+      'report_page_empty_discount_tax_title';
+  static const String reportPageEmptyMenuEngineeringSubtitle =
+      'report_page_empty_menu_engineering_subtitle';
+  static const String reportPageEmptyMenuEngineeringTitle =
+      'report_page_empty_menu_engineering_title';
+  static const String reportPageEmptyOrderTypeSubtitle =
+      'report_page_empty_order_type_subtitle';
+  static const String reportPageEmptyOrderTypeTitle =
+      'report_page_empty_order_type_title';
+  static const String reportPageEmptyPeakHoursSubtitle =
+      'report_page_empty_peak_hours_subtitle';
+  static const String reportPageEmptyPeakHoursTitle =
+      'report_page_empty_peak_hours_title';
+  static const String reportPageEmptyStaffSubtitle =
+      'report_page_empty_staff_subtitle';
+  static const String reportPageEmptyStaffTitle =
+      'report_page_empty_staff_title';
+  static const String reportPageEmptyTablePerfSubtitle =
+      'report_page_empty_table_perf_subtitle';
+  static const String reportPageEmptyTablePerfTitle =
+      'report_page_empty_table_perf_title';
+  static const String reportPageGrossAmount = 'report_page_gross_amount';
+  static const String reportPageMarginBadge = 'report_page_margin_badge';
+  static const String reportPageMenuDogLabel = 'report_page_menu_dog_label';
+  static const String reportPageMenuDogTip = 'report_page_menu_dog_tip';
+  static const String reportPageMenuDogsCount = 'report_page_menu_dogs_count';
+  static const String reportPageMenuHighPopHighMargin =
+      'report_page_menu_high_pop_high_margin';
+  static const String reportPageMenuHighPopLowMargin =
+      'report_page_menu_high_pop_low_margin';
+  static const String reportPageMenuLowPopHighMargin =
+      'report_page_menu_low_pop_high_margin';
+  static const String reportPageMenuLowPopLowMargin =
+      'report_page_menu_low_pop_low_margin';
+  static const String reportPageMenuPlowhorseLabel =
+      'report_page_menu_plowhorse_label';
+  static const String reportPageMenuPlowhorseTip =
+      'report_page_menu_plowhorse_tip';
+  static const String reportPageMenuPlowhorsesCount =
+      'report_page_menu_plowhorses_count';
+  static const String reportPageMenuProfitMarginValue =
+      'report_page_menu_profit_margin_value';
+  static const String reportPageMenuPuzzleLabel =
+      'report_page_menu_puzzle_label';
+  static const String reportPageMenuPuzzleTip = 'report_page_menu_puzzle_tip';
+  static const String reportPageMenuPuzzlesCount =
+      'report_page_menu_puzzles_count';
+  static const String reportPageMenuSoldQty = 'report_page_menu_sold_qty';
+  static const String reportPageMenuStarLabel = 'report_page_menu_star_label';
+  static const String reportPageMenuStarTip = 'report_page_menu_star_tip';
+  static const String reportPageMenuStarsCount = 'report_page_menu_stars_count';
+  static const String reportPageNetAmount = 'report_page_net_amount';
+  static const String reportPageOrderAvgTicket = 'report_page_order_avg_ticket';
+  static const String reportPageOrderCanceledDetail =
+      'report_page_order_canceled_detail';
+  static const String reportPageOrderCanceledOrders =
+      'report_page_order_canceled_orders';
+  static const String reportPageOrderChannelRevenue =
+      'report_page_order_channel_revenue';
+  static const String reportPageOrderCompletedOrders =
+      'report_page_order_completed_orders';
+  static const String reportPageOrdersRevenuePair =
+      'report_page_orders_revenue_pair';
+  static const String reportPageOrdersRevenueShort =
+      'report_page_orders_revenue_short';
+  static const String reportPagePnlCogs = 'report_page_pnl_cogs';
+  static const String reportPagePnlCostGrossProfit =
+      'report_page_pnl_cost_gross_profit';
+  static const String reportPagePnlDiscounts = 'report_page_pnl_discounts';
+  static const String reportPagePnlGrossMarginSub =
+      'report_page_pnl_gross_margin_sub';
+  static const String reportPagePnlGrossProfit = 'report_page_pnl_gross_profit';
+  static const String reportPagePnlGrossSales = 'report_page_pnl_gross_sales';
+  static const String reportPagePnlNetMarginInvoices =
+      'report_page_pnl_net_margin_invoices';
+  static const String reportPagePnlNetProfitFormula =
+      'report_page_pnl_net_profit_formula';
+  static const String reportPagePnlNetRevenue = 'report_page_pnl_net_revenue';
+  static const String reportPagePnlOperatingExpenditure =
+      'report_page_pnl_operating_expenditure';
+  static const String reportPagePnlOtherIncome = 'report_page_pnl_other_income';
+  static const String reportPagePnlOtherIncomeExpenses =
+      'report_page_pnl_other_income_expenses';
+  static const String reportPagePnlPurchasesOutflow =
+      'report_page_pnl_purchases_outflow';
+  static const String reportPagePnlRevenueBreakdown =
+      'report_page_pnl_revenue_breakdown';
+  static const String reportPagePnlTaxesCollected =
+      'report_page_pnl_taxes_collected';
+  static const String reportPageProfitValue = 'report_page_profit_value';
+  static const String reportPageRevenueValue = 'report_page_revenue_value';
+  static const String reportPageStockAlertSummary =
+      'report_page_stock_alert_summary';
+  static const String reportPageTableAvgCheck = 'report_page_table_avg_check';
+  static const String reportPageTableNameSeats = 'report_page_table_name_seats';
+  static const String reportPageTableTopTable = 'report_page_table_top_table';
+  static const String reportPageTaxValue = 'report_page_tax_value';
   static const String reportPageCategoryStockAdjustmentsTitle =
       'report_page_category_stock_adjustments_title';
   static const String reportPageCategoryStockAdjustmentsSubtitle =
