@@ -226,7 +226,9 @@ class _ReportDataTableState extends State<ReportDataTable> {
                               Tooltip(
                                 message:
                                     context.tr(
-                                      shared.LocaleKeys.reportPageTableClearSort,
+                                      shared
+                                          .LocaleKeys
+                                          .reportPageTableClearSort,
                                       track:
                                           shared.TrackConstants.reportPageTrack,
                                     ) ??

@@ -215,10 +215,8 @@ class WasteShelfCountCubit extends Cubit<WasteShelfCountState> {
     try {
       final entries = current.countedByItemId.entries
           .map(
-            (e) => ShelfCountEntryInput(
-              inventoryId: e.key,
-              countedStock: e.value,
-            ),
+            (e) =>
+                ShelfCountEntryInput(inventoryId: e.key, countedStock: e.value),
           )
           .toList();
 

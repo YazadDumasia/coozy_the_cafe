@@ -52,55 +52,61 @@ class StickyChargeBar extends StatelessWidget {
                   defaultValue: true,
                 )) ...[
                   OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 18,
-                      horizontal: 16,
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 18,
+                        horizontal: 16,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                    icon: const Icon(Icons.call_split),
+                    label: Text(
+                      context.tr(
+                            shared.LocaleKeys.checkoutSplitBillBtn,
+                            track: shared.TrackConstants.checkoutPageTrack,
+                          ) ??
+                          'Split Bill',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                  icon: const Icon(Icons.call_split),
-                  label: Text(
-                    context.tr(
-                          shared.LocaleKeys.checkoutSplitBillBtn,
-                          track: shared.TrackConstants.checkoutPageTrack,
-                        ) ??
-                        'Split Bill',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  onPressed: !hasItems
-                      ? null
-                      : () async {
-                          final checkoutBloc = context.read<CheckoutBloc>();
-                          final result = await shared.showResponsiveModal<dynamic>(
-                            context: context,
-                            fullScreenOnMobile: true,
-                            title:
-                                context.tr(
-                                  shared.LocaleKeys.checkoutSplitBillTitle,
-                                  track:
-                                      shared.TrackConstants.checkoutPageTrack,
-                                ) ??
-                                'Split Bill',
-                            maxWidth: isDesktop ? 760.0 : 620.0,
-                            child: SplitBillModal(checkoutBloc: checkoutBloc),
-                          );
-                          if (context.mounted && result != 'receipt') {
-                            final bloc = context.read<CheckoutBloc>();
-                            if (bloc.state.cartItems.isEmpty ||
-                                bloc.state.isOrderCompleted) {
-                              if (bloc.state.isOrderCompleted) {
-                                bloc.add(const CheckoutCleared());
+                    onPressed: !hasItems
+                        ? null
+                        : () async {
+                            final checkoutBloc = context.read<CheckoutBloc>();
+                            final result = await shared
+                                .showResponsiveModal<dynamic>(
+                                  context: context,
+                                  fullScreenOnMobile: true,
+                                  title:
+                                      context.tr(
+                                        shared
+                                            .LocaleKeys
+                                            .checkoutSplitBillTitle,
+                                        track: shared
+                                            .TrackConstants
+                                            .checkoutPageTrack,
+                                      ) ??
+                                      'Split Bill',
+                                  maxWidth: isDesktop ? 760.0 : 620.0,
+                                  child: SplitBillModal(
+                                    checkoutBloc: checkoutBloc,
+                                  ),
+                                );
+                            if (context.mounted && result != 'receipt') {
+                              final bloc = context.read<CheckoutBloc>();
+                              if (bloc.state.cartItems.isEmpty ||
+                                  bloc.state.isOrderCompleted) {
+                                if (bloc.state.isOrderCompleted) {
+                                  bloc.add(const CheckoutCleared());
+                                }
+                                context.go(core.AppRoutePath.homeRoute);
                               }
-                              context.go(core.AppRoutePath.homeRoute);
                             }
-                          }
-                        },
-                ),
+                          },
+                  ),
                   const SizedBox(width: 10),
                 ],
                 Expanded(
@@ -118,20 +124,21 @@ class StickyChargeBar extends StatelessWidget {
                         ? null
                         : () async {
                             final checkoutBloc = context.read<CheckoutBloc>();
-                            final result =
-                                await shared.showResponsiveModal<dynamic>(
-                              context: context,
-                              title:
-                                  context.tr(
-                                    shared.LocaleKeys.checkoutPaymentTitle,
-                                    track:
-                                        shared.TrackConstants.checkoutPageTrack,
-                                  ) ??
-                                  'PAYMENT',
-                              child: PaymentSheetModal(
-                                checkoutBloc: checkoutBloc,
-                              ),
-                            );
+                            final result = await shared
+                                .showResponsiveModal<dynamic>(
+                                  context: context,
+                                  title:
+                                      context.tr(
+                                        shared.LocaleKeys.checkoutPaymentTitle,
+                                        track: shared
+                                            .TrackConstants
+                                            .checkoutPageTrack,
+                                      ) ??
+                                      'PAYMENT',
+                                  child: PaymentSheetModal(
+                                    checkoutBloc: checkoutBloc,
+                                  ),
+                                );
                             if (context.mounted && result != 'receipt') {
                               final bloc = context.read<CheckoutBloc>();
                               if (bloc.state.cartItems.isEmpty ||

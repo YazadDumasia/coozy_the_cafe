@@ -1886,8 +1886,7 @@ abstract class LocaleKeys {
       'checkout_add_payment_mode_title';
   static const String checkoutBarcodeScanBtn = 'checkout_barcode_scan_btn';
   static const String checkoutCartEmpty = 'checkout_cart_empty';
-  static const String checkoutClearCartTooltip =
-      'checkout_clear_cart_tooltip';
+  static const String checkoutClearCartTooltip = 'checkout_clear_cart_tooltip';
   static const String checkoutCustomTipWithAmount =
       'checkout_custom_tip_with_amount';
   static const String checkoutCustomerAddressLabel =
@@ -1927,8 +1926,7 @@ abstract class LocaleKeys {
       'checkout_search_customer_title';
   static const String checkoutSplitPaymentDefaultMethod =
       'checkout_split_payment_default_method';
-  static const String checkoutTaxRateBaseLabel =
-      'checkout_tax_rate_base_label';
+  static const String checkoutTaxRateBaseLabel = 'checkout_tax_rate_base_label';
 
   // order_management keys
   static const String orderManagementAllStatuses = 'all_statuses';
@@ -1982,8 +1980,7 @@ abstract class LocaleKeys {
       'order_info_subtotal_label';
   static const String orderManagementOrderInfoTableShortLabel =
       'order_info_table_short_label';
-  static const String orderManagementOrderInfoTaxLabel =
-      'order_info_tax_label';
+  static const String orderManagementOrderInfoTaxLabel = 'order_info_tax_label';
   static const String orderManagementOrderInfoTaxWithRateLabel =
       'order_info_tax_with_rate_label';
   static const String orderManagementOrderInfoTotalAmountLabel =
@@ -2499,7 +2496,8 @@ abstract class LocaleKeys {
       'report_page_ai_predicted_sales_series';
   static const String reportPageAiProjectedTomorrowTitle =
       'report_page_ai_projected_tomorrow_title';
-  static const String reportPageAiStarItemsSub = 'report_page_ai_star_items_sub';
+  static const String reportPageAiStarItemsSub =
+      'report_page_ai_star_items_sub';
   static const String reportPageAiStarItemsTitle =
       'report_page_ai_star_items_title';
   static const String reportPageAiStarsCount = 'report_page_ai_stars_count';
@@ -2521,7 +2519,8 @@ abstract class LocaleKeys {
       'report_page_category_ai_insights_subtitle';
   static const String reportPageCategoryAiInsightsTitle =
       'report_page_category_ai_insights_title';
-  static const String reportPageChartAddedStock = 'report_page_chart_added_stock';
+  static const String reportPageChartAddedStock =
+      'report_page_chart_added_stock';
   static const String reportPageChartCurrentStock =
       'report_page_chart_current_stock';
   static const String reportPageChartItemFallback =
@@ -2550,7 +2549,8 @@ abstract class LocaleKeys {
   static const String reportPageColumnCanceled = 'report_page_column_canceled';
   static const String reportPageColumnCanceledValue =
       'report_page_column_canceled_value';
-  static const String reportPageColumnCompleted = 'report_page_column_completed';
+  static const String reportPageColumnCompleted =
+      'report_page_column_completed';
   static const String reportPageColumnCustomer = 'report_page_column_customer';
   static const String reportPageColumnDiscountPct =
       'report_page_column_discount_pct';
@@ -2578,7 +2578,8 @@ abstract class LocaleKeys {
       'report_page_column_projected_sales';
   static const String reportPageColumnQuadrant = 'report_page_column_quadrant';
   static const String reportPageColumnSeats = 'report_page_column_seats';
-  static const String reportPageColumnStaffName = 'report_page_column_staff_name';
+  static const String reportPageColumnStaffName =
+      'report_page_column_staff_name';
   static const String reportPageColumnTable = 'report_page_column_table';
   static const String reportPageColumnTaxableAmount =
       'report_page_column_taxable_amount';

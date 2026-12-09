@@ -237,9 +237,7 @@ class _CheckoutScreenState extends State<CheckoutScreen>
                               icon: const Icon(Icons.qr_code_scanner_rounded),
                               label: Text(
                                 context.tr(
-                                      shared
-                                          .LocaleKeys
-                                          .checkoutBarcodeScanBtn,
+                                      shared.LocaleKeys.checkoutBarcodeScanBtn,
                                       track: shared
                                           .TrackConstants
                                           .checkoutPageTrack,

@@ -290,7 +290,8 @@ class InsightsDashboardView extends StatelessWidget {
                         numberFormat: null,
                         axisLine: const AxisLine(width: 0),
                         majorTickLines: const MajorTickLines(size: 0),
-                        labelFormat: '${core.CurrencyFormatter.activeSymbol}{value}',
+                        labelFormat:
+                            '${core.CurrencyFormatter.activeSymbol}{value}',
                       ),
                       tooltipBehavior: TooltipBehavior(enable: true),
                       series: <CartesianSeries<SalesForecastPoint, String>>[

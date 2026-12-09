@@ -638,9 +638,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                               children: [
                                 Text(
                                   context.tr(
-                                        shared
-                                            .LocaleKeys
-                                            .invoiceReceiptNoLabel,
+                                        shared.LocaleKeys.invoiceReceiptNoLabel,
                                         track: shared
                                             .TrackConstants
                                             .invoicePageTrack,
@@ -722,7 +720,9 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                                                 track: shared
                                                     .TrackConstants
                                                     .invoicePageTrack,
-                                                params: {'id': '${inv.orderId}'},
+                                                params: {
+                                                  'id': '${inv.orderId}',
+                                                },
                                               ) ??
                                               'Table ${inv.orderId}')
                                         : (context.tr(

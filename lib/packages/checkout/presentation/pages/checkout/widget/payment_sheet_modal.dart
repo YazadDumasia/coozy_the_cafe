@@ -370,10 +370,7 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
             )
             .toList();
 
-        final allEntries = [
-          ...state.recordedPayments,
-          ...?entriesOverride,
-        ];
+        final allEntries = [...state.recordedPayments, ...?entriesOverride];
         final receiptTransactions = allEntries
             .asMap()
             .entries
@@ -1062,242 +1059,250 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
                 defaultValue: true,
               ))
                 ValueListenableBuilder<bool>(
-                valueListenable: _isMultiTenderNotifier,
-                builder: (context, isMultiTender, _) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SegmentedButton<bool>(
-                        segments: [
-                          ButtonSegment<bool>(
-                            value: false,
-                            icon: const Icon(Icons.payment, size: 18),
-                            label: Text(
-                              context.tr(
-                                    shared.LocaleKeys.checkoutSinglePayTab,
-                                    track:
-                                        shared.TrackConstants.checkoutPageTrack,
-                                  ) ??
-                                  'Single Method',
-                            ),
-                          ),
-                          ButtonSegment<bool>(
-                            value: true,
-                            icon: const Icon(Icons.call_split, size: 18),
-                            label: Text(
-                              context.tr(
-                                    shared.LocaleKeys.checkoutMultiPayTab,
-                                    track:
-                                        shared.TrackConstants.checkoutPageTrack,
-                                  ) ??
-                                  'Pay Multiple Ways',
-                            ),
-                          ),
-                        ],
-                        selected: {isMultiTender},
-                        onSelectionChanged: (selection) {
-                          _isMultiTenderNotifier.value = selection.first;
-                        },
-                      ),
-                      const SizedBox(height: 14),
-                      if (isMultiTender)
-                        MultiPaymentView(
-                          totalDue: amountDue,
-                          availableMethods: state.availablePaymentMethods,
-                          onPaymentConfirmed: (result) {
-                            widget.checkoutBloc.add(
-                              CheckoutMultiPaymentConfirmed(
-                                entries: result.entries,
-                                note: result.note,
+                  valueListenable: _isMultiTenderNotifier,
+                  builder: (context, isMultiTender, _) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SegmentedButton<bool>(
+                          segments: [
+                            ButtonSegment<bool>(
+                              value: false,
+                              icon: const Icon(Icons.payment, size: 18),
+                              label: Text(
+                                context.tr(
+                                      shared.LocaleKeys.checkoutSinglePayTab,
+                                      track: shared
+                                          .TrackConstants
+                                          .checkoutPageTrack,
+                                    ) ??
+                                    'Single Method',
                               ),
-                            );
-                            final methodLabel = result.entries
-                                .map((e) => e.methodName)
-                                .toSet()
-                                .join(' + ');
-                            _triggerAutoPrintCustomerReceipt(
-                              state,
-                              paymentMethodOverride: methodLabel,
-                              entriesOverride: result.entries,
-                            );
-                            setState(() {
-                              _activeStep = _PaymentStep.success;
-                            });
+                            ),
+                            ButtonSegment<bool>(
+                              value: true,
+                              icon: const Icon(Icons.call_split, size: 18),
+                              label: Text(
+                                context.tr(
+                                      shared.LocaleKeys.checkoutMultiPayTab,
+                                      track: shared
+                                          .TrackConstants
+                                          .checkoutPageTrack,
+                                    ) ??
+                                    'Pay Multiple Ways',
+                              ),
+                            ),
+                          ],
+                          selected: {isMultiTender},
+                          onSelectionChanged: (selection) {
+                            _isMultiTenderNotifier.value = selection.first;
                           },
-                        )
-                      else ...[
-                        // Responsive 2-column Grid of Payment Modes
-                        GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          gridDelegate:
-                              const SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: 2,
-                                mainAxisExtent: 70,
-                                crossAxisSpacing: 12,
-                                mainAxisSpacing: 12,
-                              ),
-                          itemCount: enabledMethods.length + 1,
-                          itemBuilder: (context, index) {
-                            // Special "+ Add New" Tile at the end
-                            if (index == enabledMethods.length) {
+                        ),
+                        const SizedBox(height: 14),
+                        if (isMultiTender)
+                          MultiPaymentView(
+                            totalDue: amountDue,
+                            availableMethods: state.availablePaymentMethods,
+                            onPaymentConfirmed: (result) {
+                              widget.checkoutBloc.add(
+                                CheckoutMultiPaymentConfirmed(
+                                  entries: result.entries,
+                                  note: result.note,
+                                ),
+                              );
+                              final methodLabel = result.entries
+                                  .map((e) => e.methodName)
+                                  .toSet()
+                                  .join(' + ');
+                              _triggerAutoPrintCustomerReceipt(
+                                state,
+                                paymentMethodOverride: methodLabel,
+                                entriesOverride: result.entries,
+                              );
+                              setState(() {
+                                _activeStep = _PaymentStep.success;
+                              });
+                            },
+                          )
+                        else ...[
+                          // Responsive 2-column Grid of Payment Modes
+                          GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2,
+                                  mainAxisExtent: 70,
+                                  crossAxisSpacing: 12,
+                                  mainAxisSpacing: 12,
+                                ),
+                            itemCount: enabledMethods.length + 1,
+                            itemBuilder: (context, index) {
+                              // Special "+ Add New" Tile at the end
+                              if (index == enabledMethods.length) {
+                                return InkWell(
+                                  onTap: () => _openPaymentSettings(context),
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: theme
+                                          .colorScheme
+                                          .surfaceContainerHighest
+                                          .withValues(alpha: 0.4),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: theme.colorScheme.outlineVariant,
+                                        style: BorderStyle.solid,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.add_circle_outline,
+                                          color: theme.colorScheme.primary,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          context.tr(
+                                                shared
+                                                    .LocaleKeys
+                                                    .checkoutAddNew,
+                                                track: shared
+                                                    .TrackConstants
+                                                    .checkoutPageTrack,
+                                              ) ??
+                                              '+ Add New',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            color: theme.colorScheme.primary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              }
+
+                              final method = enabledMethods[index];
+                              final isSelected =
+                                  selectedMethod?.id == method.id;
+
                               return InkWell(
-                                onTap: () => _openPaymentSettings(context),
+                                onTap: () {
+                                  widget.checkoutBloc.add(
+                                    CheckoutPaymentSelected(method),
+                                  );
+                                },
                                 borderRadius: BorderRadius.circular(12),
-                                child: Container(
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 200),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: theme
-                                        .colorScheme
-                                        .surfaceContainerHighest
-                                        .withValues(alpha: 0.4),
+                                    color: isSelected
+                                        ? theme.colorScheme.primaryContainer
+                                        : theme.colorScheme.surface,
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
-                                      color: theme.colorScheme.outlineVariant,
-                                      style: BorderStyle.solid,
+                                      color: isSelected
+                                          ? theme.colorScheme.primary
+                                          : theme.colorScheme.outlineVariant,
+                                      width: isSelected ? 2 : 1,
                                     ),
                                   ),
                                   child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Icon(
-                                        Icons.add_circle_outline,
-                                        color: theme.colorScheme.primary,
+                                        method.icon,
+                                        color: isSelected
+                                            ? theme.colorScheme.primary
+                                            : theme
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
                                       ),
                                       const SizedBox(width: 8),
-                                      Text(
-                                        context.tr(
-                                              shared.LocaleKeys.checkoutAddNew,
-                                              track: shared
-                                                  .TrackConstants
-                                                  .checkoutPageTrack,
-                                            ) ??
-                                            '+ Add New',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          color: theme.colorScheme.primary,
+                                      Expanded(
+                                        child: Text(
+                                          method.name,
+                                          style: TextStyle(
+                                            fontWeight: isSelected
+                                                ? FontWeight.bold
+                                                : FontWeight.w500,
+                                            color: isSelected
+                                                ? theme
+                                                      .colorScheme
+                                                      .onPrimaryContainer
+                                                : theme.colorScheme.onSurface,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
+                                      if (isSelected)
+                                        Icon(
+                                          Icons.check_circle,
+                                          color: theme.colorScheme.primary,
+                                          size: 20,
+                                        ),
                                     ],
                                   ),
                                 ),
                               );
-                            }
+                            },
+                          ),
 
-                            final method = enabledMethods[index];
-                            final isSelected = selectedMethod?.id == method.id;
+                          const SizedBox(height: 24),
 
-                            return InkWell(
-                              onTap: () {
-                                widget.checkoutBloc.add(
-                                  CheckoutPaymentSelected(method),
-                                );
-                              },
-                              borderRadius: BorderRadius.circular(12),
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 200),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: isSelected
-                                      ? theme.colorScheme.primaryContainer
-                                      : theme.colorScheme.surface,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: isSelected
-                                        ? theme.colorScheme.primary
-                                        : theme.colorScheme.outlineVariant,
-                                    width: isSelected ? 2 : 1,
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      method.icon,
-                                      color: isSelected
-                                          ? theme.colorScheme.primary
-                                          : theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        method.name,
-                                        style: TextStyle(
-                                          fontWeight: isSelected
-                                              ? FontWeight.bold
-                                              : FontWeight.w500,
-                                          color: isSelected
-                                              ? theme
-                                                    .colorScheme
-                                                    .onPrimaryContainer
-                                              : theme.colorScheme.onSurface,
-                                        ),
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    if (isSelected)
-                                      Icon(
-                                        Icons.check_circle,
-                                        color: theme.colorScheme.primary,
-                                        size: 20,
-                                      ),
-                                  ],
-                                ),
+                          // Final Confirm Payment Button
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: theme.colorScheme.primary,
+                              foregroundColor: theme.colorScheme.onPrimary,
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
                               ),
-                            );
-                          },
-                        ),
+                            ),
+                            onPressed: () {
+                              final method = selectedMethod;
+                              if (method == null) return;
 
-                        const SizedBox(height: 24),
-
-                        // Final Confirm Payment Button
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: theme.colorScheme.primary,
-                            foregroundColor: theme.colorScheme.onPrimary,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              if (method.name.toLowerCase().contains('cash')) {
+                                setState(() {
+                                  _activeStep = _PaymentStep.cash;
+                                });
+                              } else {
+                                setState(() {
+                                  _activeStep = _PaymentStep.other;
+                                });
+                              }
+                            },
+                            child: Text(
+                              context.tr(
+                                    shared.LocaleKeys.checkoutConfirmPayment,
+                                    track:
+                                        shared.TrackConstants.checkoutPageTrack,
+                                    params: {
+                                      'amount': core.CurrencyFormatter.format(
+                                        value: amountDue,
+                                      ),
+                                    },
+                                  ) ??
+                                  'CONFIRM PAYMENT (${core.CurrencyFormatter.format(value: amountDue)})',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
                             ),
                           ),
-                          onPressed: () {
-                            final method = selectedMethod;
-                            if (method == null) return;
-
-                            if (method.name.toLowerCase().contains('cash')) {
-                              setState(() {
-                                _activeStep = _PaymentStep.cash;
-                              });
-                            } else {
-                              setState(() {
-                                _activeStep = _PaymentStep.other;
-                              });
-                            }
-                          },
-                          child: Text(
-                            context.tr(
-                                  shared.LocaleKeys.checkoutConfirmPayment,
-                                  track:
-                                      shared.TrackConstants.checkoutPageTrack,
-                                  params: {
-                                    'amount': core.CurrencyFormatter.format(
-                                      value: amountDue,
-                                    ),
-                                  },
-                                ) ??
-                                'CONFIRM PAYMENT (${core.CurrencyFormatter.format(value: amountDue)})',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                        ),
+                        ],
                       ],
-                    ],
-                  );
-                },
-              ),
+                    );
+                  },
+                ),
             ],
           ),
         );

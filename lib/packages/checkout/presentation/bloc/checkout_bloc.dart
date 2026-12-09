@@ -765,7 +765,8 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
     Emitter<CheckoutState> emit,
   ) {
     final existing = state.splitSession;
-    if (state.hasPartialPayment || (existing != null && existing.hasAnyPaidShare)) {
+    if (state.hasPartialPayment ||
+        (existing != null && existing.hasAnyPaidShare)) {
       return;
     }
 
@@ -1044,8 +1045,8 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
           : (state.selectedPaymentMethod?.name ?? 'Cash');
 
       final effectiveSplitSession =
-        updatedSplitSession ??
-        ((forceComplete && isFullyPaid) ? null : state.splitSession);
+          updatedSplitSession ??
+          ((forceComplete && isFullyPaid) ? null : state.splitSession);
 
       final breakdownDetails = jsonEncode({
         'taxDetails': summary.taxDetails

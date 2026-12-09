@@ -125,7 +125,8 @@ class WasteAndShelfCountCalculator {
         normalized.contains('waste')) {
       return StockAdjustmentLogKind.waste;
     }
-    if (normalized.startsWith('shelf count') || normalized.contains('recount')) {
+    if (normalized.startsWith('shelf count') ||
+        normalized.contains('recount')) {
       return StockAdjustmentLogKind.shelfCount;
     }
     return StockAdjustmentLogKind.manual;

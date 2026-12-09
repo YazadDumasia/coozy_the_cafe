@@ -2240,8 +2240,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           titleFallback: 'Checkout Tip Box',
                           subtitleKey:
                               shared.LocaleKeys.settingsCheckoutTipSubtitle,
-                          subtitleFallback:
-                              'Show optional tip selector on the checkout screen',
+                          subtitleFallback: 'Show optional tip selector on the checkout screen',
                         ),
                         const SizedBox(height: 8),
                         _buildCheckoutFeatureSwitch(
@@ -2250,14 +2249,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           notifier: _enableMultiTenderPaymentNotifier,
                           prefKey:
                               shared.PreferencesKeys.enableMultiTenderPayment,
-                          titleKey:
-                              shared.LocaleKeys.settingsCheckoutMultiTenderTitle,
+                          titleKey: shared
+                              .LocaleKeys
+                              .settingsCheckoutMultiTenderTitle,
                           titleFallback: 'Pay Multiple Ways (Multi-Tender)',
                           subtitleKey: shared
                               .LocaleKeys
                               .settingsCheckoutMultiTenderSubtitle,
-                          subtitleFallback:
-                              'Allow paying one bill using multiple payment methods',
+                          subtitleFallback: 'Allow paying one bill using multiple payment methods',
                         ),
                         const SizedBox(height: 8),
                         _buildCheckoutFeatureSwitch(
@@ -2271,8 +2270,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           subtitleKey: shared
                               .LocaleKeys
                               .settingsCheckoutSplitBillSubtitle,
-                          subtitleFallback:
-                              'Allow splitting a bill evenly or by items across guests',
+                          subtitleFallback: 'Allow splitting a bill evenly or by items across guests',
                         ),
                         const Divider(height: 24),
                         SizedBox(

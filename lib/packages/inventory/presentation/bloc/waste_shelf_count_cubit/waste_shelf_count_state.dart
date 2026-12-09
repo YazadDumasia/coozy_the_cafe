@@ -54,8 +54,9 @@ class WasteShelfCountLoaded extends WasteShelfCountState {
     return items.where((item) {
       if (query.isNotEmpty) {
         final nameMatch = (item.name ?? '').toLowerCase().contains(query);
-        final unitMatch =
-            (item.purchaseUnit ?? '').toLowerCase().contains(query);
+        final unitMatch = (item.purchaseUnit ?? '').toLowerCase().contains(
+          query,
+        );
         if (!nameMatch && !unitMatch) return false;
       }
       if (onlyDiscrepancies) {

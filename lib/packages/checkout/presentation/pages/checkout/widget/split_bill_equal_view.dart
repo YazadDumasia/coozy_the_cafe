@@ -234,9 +234,7 @@ class _GuestShareTile extends StatelessWidget {
           horizontal: 14,
           vertical: isMobile ? 12 : 10,
         ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       child: Text(
         context.tr(
@@ -265,10 +263,7 @@ class _GuestShareTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 guestInfoRow,
-                if (!share.isPaid) ...[
-                  const SizedBox(height: 12),
-                  payButton,
-                ],
+                if (!share.isPaid) ...[const SizedBox(height: 12), payButton],
               ],
             )
           : Row(
@@ -284,10 +279,7 @@ class _GuestShareTile extends StatelessWidget {
                         : colorScheme.onSurface,
                   ),
                 ),
-                if (!share.isPaid) ...[
-                  const SizedBox(width: 12),
-                  payButton,
-                ],
+                if (!share.isPaid) ...[const SizedBox(width: 12), payButton],
               ],
             ),
     );

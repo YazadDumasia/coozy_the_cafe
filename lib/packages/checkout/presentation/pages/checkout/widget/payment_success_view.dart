@@ -239,9 +239,7 @@ class _PaymentSuccessViewState extends State<PaymentSuccessView>
                           context,
                           message:
                               context.tr(
-                                shared
-                                    .LocaleKeys
-                                    .checkoutReceiptDownloadedMsg,
+                                shared.LocaleKeys.checkoutReceiptDownloadedMsg,
                                 track: shared.TrackConstants.checkoutPageTrack,
                               ) ??
                               'Receipt downloaded',

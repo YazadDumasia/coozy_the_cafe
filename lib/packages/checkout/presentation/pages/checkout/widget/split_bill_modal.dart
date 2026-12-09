@@ -122,10 +122,7 @@ class _SplitBillModalState extends State<SplitBillModal> {
             paymentMethodOverride ??
             state.recordedPayments.map((e) => e.methodName).toSet().join(' + ');
 
-        final allEntries = [
-          ...state.recordedPayments,
-          ...?entriesOverride,
-        ];
+        final allEntries = [...state.recordedPayments, ...?entriesOverride];
         final receiptTransactions = allEntries
             .asMap()
             .entries
@@ -670,14 +667,14 @@ class _SplitBillModalState extends State<SplitBillModal> {
                     physics: const NeverScrollableScrollPhysics(),
                     addAutomaticKeepAlives: false,
                     addRepaintBoundaries: true,
-                    gridDelegate:
-                        SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount:
-                              MediaQuery.of(context).size.width < 380 ? 1 : 2,
-                          mainAxisExtent: 66,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
-                        ),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: MediaQuery.of(context).size.width < 380
+                          ? 1
+                          : 2,
+                      mainAxisExtent: 66,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                    ),
                     itemCount: enabledMethods.length,
                     itemBuilder: (context, index) {
                       final method = enabledMethods[index];

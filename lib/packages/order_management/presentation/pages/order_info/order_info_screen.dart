@@ -174,7 +174,9 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                             children: [
                               Text(
                                 context.tr(
-                                      shared.LocaleKeys.orderManagementOrderIdPrefix,
+                                      shared
+                                          .LocaleKeys
+                                          .orderManagementOrderIdPrefix,
                                       track: shared
                                           .TrackConstants
                                           .orderManagementPageTrack,
