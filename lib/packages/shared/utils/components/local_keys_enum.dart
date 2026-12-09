@@ -31,4 +31,7 @@ enum PreferencesKeys {
   loyaltyDefaultTier,
   loyaltyTierThresholds,
   businessProfileInfo,
+  enableCheckoutTip,
+  enableMultiTenderPayment,
+  enableSplitBill,
 }

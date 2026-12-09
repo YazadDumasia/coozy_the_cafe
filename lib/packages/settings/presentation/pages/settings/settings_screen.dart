@@ -43,6 +43,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final ValueNotifier<bool> _enableCustomerLoyaltyNotifier = ValueNotifier(
     false,
   );
+  final ValueNotifier<bool> _enableCheckoutTipNotifier = ValueNotifier(true);
+  final ValueNotifier<bool> _enableMultiTenderPaymentNotifier = ValueNotifier(
+    true,
+  );
+  final ValueNotifier<bool> _enableSplitBillNotifier = ValueNotifier(true);
   final ValueNotifier<double> _loyaltyExchangeRateNotifier = ValueNotifier(
     0.50,
   );
@@ -127,6 +132,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _enableDetailedItemRemarksNotifier.dispose();
     _enableQrScannerOrderPlacementNotifier.dispose();
     _enableCustomerLoyaltyNotifier.dispose();
+    _enableCheckoutTipNotifier.dispose();
+    _enableMultiTenderPaymentNotifier.dispose();
+    _enableSplitBillNotifier.dispose();
     _selectedCurrencySymbolNotifier.dispose();
     _selectedSecondaryCurrencySymbolNotifier.dispose();
     _enableSecondaryCurrencyNotifier.dispose();
@@ -138,6 +146,59 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _totalStepsNotifier.dispose();
     _currentStepDescNotifier.dispose();
     super.dispose();
+  }
+
+  Widget _buildCheckoutFeatureSwitch({
+    required BuildContext context,
+    required ThemeData theme,
+    required ValueNotifier<bool> notifier,
+    required shared.PreferencesKeys prefKey,
+    required String titleKey,
+    required String titleFallback,
+    required String subtitleKey,
+    required String subtitleFallback,
+  }) {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _tr(context, titleKey, titleFallback),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                _tr(context, subtitleKey, subtitleFallback),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.textTheme.bodySmall?.color?.withValues(
+                    alpha: 0.7,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        ValueListenableBuilder<bool>(
+          valueListenable: notifier,
+          builder: (context, isEnabled, _) {
+            return Switch.adaptive(
+              value: isEnabled,
+              activeThumbColor: theme.primaryColor,
+              onChanged: (value) async {
+                notifier.value = value;
+                await shared.LocalManager.instance.setBoolValue(
+                  key: prefKey,
+                  value: value,
+                );
+              },
+            );
+          },
+        ),
+      ],
+    );
   }
 
   Future<void> _loadSettings() async {
@@ -156,6 +217,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
         );
     _enableCustomerLoyaltyNotifier.value = shared.LocalManager.instance
         .getBoolValue(key: shared.PreferencesKeys.enableCustomerLoyalty);
+    _enableCheckoutTipNotifier.value = shared.LocalManager.instance
+        .getBoolValue(
+          key: shared.PreferencesKeys.enableCheckoutTip,
+          defaultValue: true,
+        );
+    _enableMultiTenderPaymentNotifier.value = shared.LocalManager.instance
+        .getBoolValue(
+          key: shared.PreferencesKeys.enableMultiTenderPayment,
+          defaultValue: true,
+        );
+    _enableSplitBillNotifier.value = shared.LocalManager.instance.getBoolValue(
+      key: shared.PreferencesKeys.enableSplitBill,
+      defaultValue: true,
+    );
     final savedExchangeRate =
         shared.LocalManager.instance.getDoubleValue(
           key: shared.PreferencesKeys.loyaltyPointsExchangeRate,
@@ -2142,6 +2217,62 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               },
                             ),
                           ],
+                        ),
+                        const Divider(height: 24),
+                        Text(
+                          _tr(
+                            context,
+                            shared.LocaleKeys.settingsCheckoutFeaturesSection,
+                            'Checkout Features',
+                          ),
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        _buildCheckoutFeatureSwitch(
+                          context: context,
+                          theme: theme,
+                          notifier: _enableCheckoutTipNotifier,
+                          prefKey: shared.PreferencesKeys.enableCheckoutTip,
+                          titleKey: shared.LocaleKeys.settingsCheckoutTipTitle,
+                          titleFallback: 'Checkout Tip Box',
+                          subtitleKey:
+                              shared.LocaleKeys.settingsCheckoutTipSubtitle,
+                          subtitleFallback:
+                              'Show optional tip selector on the checkout screen',
+                        ),
+                        const SizedBox(height: 8),
+                        _buildCheckoutFeatureSwitch(
+                          context: context,
+                          theme: theme,
+                          notifier: _enableMultiTenderPaymentNotifier,
+                          prefKey:
+                              shared.PreferencesKeys.enableMultiTenderPayment,
+                          titleKey:
+                              shared.LocaleKeys.settingsCheckoutMultiTenderTitle,
+                          titleFallback: 'Pay Multiple Ways (Multi-Tender)',
+                          subtitleKey: shared
+                              .LocaleKeys
+                              .settingsCheckoutMultiTenderSubtitle,
+                          subtitleFallback:
+                              'Allow paying one bill using multiple payment methods',
+                        ),
+                        const SizedBox(height: 8),
+                        _buildCheckoutFeatureSwitch(
+                          context: context,
+                          theme: theme,
+                          notifier: _enableSplitBillNotifier,
+                          prefKey: shared.PreferencesKeys.enableSplitBill,
+                          titleKey:
+                              shared.LocaleKeys.settingsCheckoutSplitBillTitle,
+                          titleFallback: 'Split Bill',
+                          subtitleKey: shared
+                              .LocaleKeys
+                              .settingsCheckoutSplitBillSubtitle,
+                          subtitleFallback:
+                              'Allow splitting a bill evenly or by items across guests',
                         ),
                         const Divider(height: 24),
                         SizedBox(

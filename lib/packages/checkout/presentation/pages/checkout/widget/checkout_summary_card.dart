@@ -176,7 +176,12 @@ class CheckoutSummaryCard extends StatelessWidget {
                       ),
                     );
                   },
-            onAddTip: isLocked
+            onAddTip:
+                (isLocked ||
+                    !shared.LocalManager.instance.getBoolValue(
+                      key: shared.PreferencesKeys.enableCheckoutTip,
+                      defaultValue: true,
+                    ))
                 ? null
                 : () => TipSelectorCard.openCustomTipDialog(
                     context,

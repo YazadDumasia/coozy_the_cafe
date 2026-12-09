@@ -47,7 +47,11 @@ class StickyChargeBar extends StatelessWidget {
             top: false,
             child: Row(
               children: [
-                OutlinedButton.icon(
+                if (shared.LocalManager.instance.getBoolValue(
+                  key: shared.PreferencesKeys.enableSplitBill,
+                  defaultValue: true,
+                )) ...[
+                  OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
                       vertical: 18,
@@ -96,7 +100,8 @@ class StickyChargeBar extends StatelessWidget {
                           }
                         },
                 ),
-                const SizedBox(width: 10),
+                  const SizedBox(width: 10),
+                ],
                 Expanded(
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(

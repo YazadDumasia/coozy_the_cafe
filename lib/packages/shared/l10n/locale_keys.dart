@@ -1373,6 +1373,19 @@ abstract class LocaleKeys {
       'settings_auto_print_customer_receipt_disabled';
   static const String settingsThermalPrintersBtn =
       'settings_thermal_printers_btn';
+  static const String settingsCheckoutFeaturesSection =
+      'settings_checkout_features_section';
+  static const String settingsCheckoutMultiTenderSubtitle =
+      'settings_checkout_multi_tender_subtitle';
+  static const String settingsCheckoutMultiTenderTitle =
+      'settings_checkout_multi_tender_title';
+  static const String settingsCheckoutSplitBillSubtitle =
+      'settings_checkout_split_bill_subtitle';
+  static const String settingsCheckoutSplitBillTitle =
+      'settings_checkout_split_bill_title';
+  static const String settingsCheckoutTipSubtitle =
+      'settings_checkout_tip_subtitle';
+  static const String settingsCheckoutTipTitle = 'settings_checkout_tip_title';
   static const String settingsThermalPrintersDialogTitle =
       'settings_thermal_printers_dialog_title';
   static const String settingsThermalPrintersCustomerTitle =

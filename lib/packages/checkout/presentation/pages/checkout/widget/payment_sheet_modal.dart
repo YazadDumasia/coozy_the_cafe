@@ -1057,7 +1057,11 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
               const SizedBox(height: 12),
 
               // Toggle: Single Method vs Pay Multiple Ways
-              ValueListenableBuilder<bool>(
+              if (shared.LocalManager.instance.getBoolValue(
+                key: shared.PreferencesKeys.enableMultiTenderPayment,
+                defaultValue: true,
+              ))
+                ValueListenableBuilder<bool>(
                 valueListenable: _isMultiTenderNotifier,
                 builder: (context, isMultiTender, _) {
                   return Column(

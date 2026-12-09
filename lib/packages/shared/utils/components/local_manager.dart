@@ -85,8 +85,10 @@ class LocalManager {
     await _preferences!.setBool(key.toString(), value);
   }
 
-  bool getBoolValue({required PreferencesKeys? key}) =>
-      _preferences?.getBool(key.toString()) ?? false;
+  bool getBoolValue({
+    required PreferencesKeys? key,
+    bool defaultValue = false,
+  }) => _preferences?.getBool(key.toString()) ?? defaultValue;
 
   Future<void> setStringList({
     required PreferencesKeys key,

@@ -256,8 +256,12 @@ class _CheckoutScreenState extends State<CheckoutScreen>
 
                       const SizedBox(height: 12),
 
-                      // Optional Tip Box
-                      const TipSelectorCard(),
+                      // Optional Tip Box (controlled by Settings flag)
+                      if (shared.LocalManager.instance.getBoolValue(
+                        key: shared.PreferencesKeys.enableCheckoutTip,
+                        defaultValue: true,
+                      ))
+                        const TipSelectorCard(),
 
                       const SizedBox(height: 4),
 

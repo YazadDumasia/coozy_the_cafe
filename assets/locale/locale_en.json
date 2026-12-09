@@ -1272,7 +1272,14 @@
     "settings_thermal_printers_dialog_title": "Thermal Printers Setup",
     "settings_thermal_printers_kitchen_title": "Kitchen KOT Station",
     "settings_thermal_printers_network_tab": "Network (LAN / Wi-Fi)",
-    "settings_title": "Settings"
+    "settings_title": "Settings",
+    "settings_checkout_features_section": "Checkout Features",
+    "settings_checkout_multi_tender_subtitle": "Allow paying one bill using multiple payment methods",
+    "settings_checkout_multi_tender_title": "Pay Multiple Ways (Multi-Tender)",
+    "settings_checkout_split_bill_subtitle": "Allow splitting a bill evenly or by items across guests",
+    "settings_checkout_split_bill_title": "Split Bill",
+    "settings_checkout_tip_subtitle": "Show optional tip selector on the checkout screen",
+    "settings_checkout_tip_title": "Checkout Tip Box"
   },
   "staff_management_page": {
     "add_attendance_tooltip": "Add Employee Attendance",
