@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
+import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
 import 'report_empty_view.dart';
 import '../../../../domain/entities/stock_adjustment_entry.dart';
@@ -11,10 +12,20 @@ class StockAdjustmentsBarChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (entries.isEmpty) {
-      return const ReportEmptyView(
+      return ReportEmptyView(
         icon: Icons.tune_rounded,
-        title: 'No Adjustments Recorded',
-        subtitle: 'No manual inventory adjustments were logged for this range.',
+        title:
+            context.tr(
+              shared.LocaleKeys.reportPageEmptyStockAdjustmentsTitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'No Adjustments Recorded',
+        subtitle:
+            context.tr(
+              shared.LocaleKeys.reportPageEmptyStockAdjustmentsSubtitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'No manual inventory adjustments were logged for this range.',
       );
     }
     final scheme = Theme.of(context).colorScheme;
@@ -24,7 +35,12 @@ class StockAdjustmentsBarChart extends StatelessWidget {
     for (final e in entries) {
       final name = e.inventoryName.isNotEmpty
           ? e.inventoryName
-          : 'Item #${e.inventoryId ?? e.id}';
+          : (context.tr(
+                  shared.LocaleKeys.reportPageChartItemFallback,
+                  track: shared.TrackConstants.reportPageTrack,
+                  params: {'id': '${e.inventoryId ?? e.id}'},
+                ) ??
+                'Item #${e.inventoryId ?? e.id}');
       final current = itemMap.putIfAbsent(
         name,
         () => _AggregatedAdjustment(name: name),
@@ -86,7 +102,12 @@ class StockAdjustmentsBarChart extends StatelessWidget {
       ),
       series: <CartesianSeries>[
         ColumnSeries<_AggregatedAdjustment, String>(
-          name: 'Added Stock',
+          name:
+              context.tr(
+                shared.LocaleKeys.reportPageChartAddedStock,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Added Stock',
           dataSource: chartData,
           xValueMapper: (_AggregatedAdjustment a, _) => a.name,
           yValueMapper: (_AggregatedAdjustment a, _) => a.addedQty,
@@ -108,7 +129,12 @@ class StockAdjustmentsBarChart extends StatelessWidget {
           ),
         ),
         ColumnSeries<_AggregatedAdjustment, String>(
-          name: 'Removed / Waste Stock',
+          name:
+              context.tr(
+                shared.LocaleKeys.reportPageChartRemovedWasteStock,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Removed / Waste Stock',
           dataSource: chartData,
           xValueMapper: (_AggregatedAdjustment a, _) => a.name,
           yValueMapper: (_AggregatedAdjustment a, _) => a.removedQty,

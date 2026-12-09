@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
+import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
 import 'report_empty_view.dart';
 import '../../../../domain/entities/monthly_sales_entry.dart';
@@ -38,7 +39,12 @@ class MonthlyBarChart extends StatelessWidget {
       ),
       series: <CartesianSeries>[
         ColumnSeries<MonthlySalesEntry, String>(
-          name: 'Net Sales',
+          name:
+              context.tr(
+                shared.LocaleKeys.reportPageChartNetSales,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Net Sales',
           dataSource: ordered,
           xValueMapper: (MonthlySalesEntry e, _) => e.saleMonth,
           yValueMapper: (MonthlySalesEntry e, _) => e.netTotal,
@@ -57,7 +63,12 @@ class MonthlyBarChart extends StatelessWidget {
           ),
         ),
         ColumnSeries<MonthlySalesEntry, String>(
-          name: 'Profit',
+          name:
+              context.tr(
+                shared.LocaleKeys.reportPageChartProfit,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Profit',
           dataSource: ordered,
           xValueMapper: (MonthlySalesEntry e, _) => e.saleMonth,
           yValueMapper: (MonthlySalesEntry e, _) => e.monthlyProfit,

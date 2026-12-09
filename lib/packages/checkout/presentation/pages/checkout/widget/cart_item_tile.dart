@@ -1,4 +1,5 @@
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
+import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:flutter/material.dart';
 
 import '../../../../domain/entities/cart_item.dart';
@@ -55,7 +56,12 @@ class CartItemTile extends StatelessWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
             onPressed: onEdit,
-            tooltip: 'Edit item',
+            tooltip:
+                context.tr(
+                  shared.LocaleKeys.checkoutEditItemTooltip,
+                  track: shared.TrackConstants.checkoutPageTrack,
+                ) ??
+                'Edit item',
           ),
         ],
       ),

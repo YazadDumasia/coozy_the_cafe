@@ -518,7 +518,13 @@ class _EditInvoiceScreenState extends State<EditInvoiceScreen> {
                             padding: const EdgeInsets.all(24),
                             child: Center(
                               child: Text(
-                                'No items in this invoice. Tap ADD ITEM to add.',
+                                context.tr(
+                                      shared.LocaleKeys.invoiceEmptyEditItems,
+                                      track: shared
+                                          .TrackConstants
+                                          .invoicePageTrack,
+                                    ) ??
+                                    'No items in this invoice. Tap ADD ITEM to add.',
                                 style: theme.textTheme.bodyMedium?.copyWith(
                                   color: colorScheme.onSurfaceVariant,
                                 ),
@@ -591,7 +597,16 @@ class _EditInvoiceScreenState extends State<EditInvoiceScreen> {
                                       Icons.edit_outlined,
                                       color: colorScheme.primary,
                                     ),
-                                    tooltip: 'Edit Item',
+                                    tooltip:
+                                        context.tr(
+                                          shared
+                                              .LocaleKeys
+                                              .invoiceEditItemTooltip,
+                                          track: shared
+                                              .TrackConstants
+                                              .invoicePageTrack,
+                                        ) ??
+                                        'Edit Item',
                                     onPressed: () => _onEditItem(item, idx),
                                   ),
                                 ],
@@ -642,7 +657,13 @@ class _EditInvoiceScreenState extends State<EditInvoiceScreen> {
                         ),
                         onPressed: _onAddCustomItem,
                         icon: const Icon(Icons.add),
-                        label: const Text('CUSTOM'),
+                        label: Text(
+                          context.tr(
+                                shared.LocaleKeys.invoiceCustomBtn,
+                                track: shared.TrackConstants.invoicePageTrack,
+                              ) ??
+                              'CUSTOM',
+                        ),
                       ),
                     ],
                   ),

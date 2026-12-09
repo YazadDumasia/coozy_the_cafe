@@ -26,7 +26,7 @@ dependencies:
 #  database
 #  Note: After updating drift and sqlite3 versions, sync web assets with:
 #  dart run scripts/sync_drift_web_assets.dart
-  synchronized: ^3.6.1+1
+  synchronized: ^3.6.1+2
   drift: ^2.35.4
   drift_flutter: ^0.3.1
   sqlite3: ^3.9.3
@@ -117,7 +117,7 @@ dependencies:
   translator: ^1.0.4+1
   #
   intl: ^0.20.3
-  uuid: ^4.6.0
+  uuid: ^4.7.0
   collection: ^1.19.1
   fast_immutable_collections: ^12.0.2
   reorderable_grid_view: ^2.2.8

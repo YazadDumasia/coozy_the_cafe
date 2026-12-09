@@ -637,7 +637,15 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
                                 Text(
-                                  'Receipt No',
+                                  context.tr(
+                                        shared
+                                            .LocaleKeys
+                                            .invoiceReceiptNoLabel,
+                                        track: shared
+                                            .TrackConstants
+                                            .invoicePageTrack,
+                                      ) ??
+                                      'Receipt No',
                                   style: theme.textTheme.labelMedium?.copyWith(
                                     color: colorScheme.onSurfaceVariant,
                                     fontWeight: FontWeight.w500,
@@ -669,7 +677,13 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
                                 Text(
-                                  'Date',
+                                  context.tr(
+                                        shared.LocaleKeys.invoiceDateLabel,
+                                        track: shared
+                                            .TrackConstants
+                                            .invoicePageTrack,
+                                      ) ??
+                                      'Date',
                                   style: theme.textTheme.labelMedium?.copyWith(
                                     color: colorScheme.onSurfaceVariant,
                                     fontWeight: FontWeight.w500,
@@ -701,13 +715,38 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                                       details!.tableName!.isNotEmpty)
                                   ? details.tableName!
                                   : (inv.orderId != null
-                                        ? 'Table ${inv.orderId}'
-                                        : 'Dine-In');
+                                        ? (context.tr(
+                                                shared
+                                                    .LocaleKeys
+                                                    .invoiceTableNumberLabel,
+                                                track: shared
+                                                    .TrackConstants
+                                                    .invoicePageTrack,
+                                                params: {'id': '${inv.orderId}'},
+                                              ) ??
+                                              'Table ${inv.orderId}')
+                                        : (context.tr(
+                                                shared
+                                                    .LocaleKeys
+                                                    .invoiceDineInLabel,
+                                                track: shared
+                                                    .TrackConstants
+                                                    .invoicePageTrack,
+                                              ) ??
+                                              'Dine-In'));
                               return Row(
                                 crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
                                   Text(
-                                    'Table / Dine-In',
+                                    context.tr(
+                                          shared
+                                              .LocaleKeys
+                                              .invoiceTableDineInLabel,
+                                          track: shared
+                                              .TrackConstants
+                                              .invoicePageTrack,
+                                        ) ??
+                                        'Table / Dine-In',
                                     style: theme.textTheme.labelMedium
                                         ?.copyWith(
                                           color: colorScheme.onSurfaceVariant,
@@ -740,7 +779,15 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
                                 Text(
-                                  'Payment Mode',
+                                  context.tr(
+                                        shared
+                                            .LocaleKeys
+                                            .invoicePaymentModeLabel,
+                                        track: shared
+                                            .TrackConstants
+                                            .invoicePageTrack,
+                                      ) ??
+                                      'Payment Mode',
                                   style: theme.textTheme.labelMedium?.copyWith(
                                     color: colorScheme.onSurfaceVariant,
                                     fontWeight: FontWeight.w500,
@@ -752,7 +799,16 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                                     fit: BoxFit.scaleDown,
                                     alignment: Alignment.centerRight,
                                     child: Text(
-                                      inv.paymentMethodName ?? 'Cash',
+                                      inv.paymentMethodName ??
+                                          context.tr(
+                                            shared
+                                                .LocaleKeys
+                                                .invoiceDefaultPaymentCash,
+                                            track: shared
+                                                .TrackConstants
+                                                .invoicePageTrack,
+                                          ) ??
+                                          'Cash',
                                       textAlign: TextAlign.end,
                                       maxLines: 1,
                                       style: theme.textTheme.bodyMedium
@@ -774,12 +830,18 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                                 horizontal: 8,
                               ),
                               child: Row(
-                                children: const [
+                                children: [
                                   Expanded(
                                     flex: 3,
                                     child: Text(
-                                      'Name',
-                                      style: TextStyle(
+                                      context.tr(
+                                            shared.LocaleKeys.invoiceTableName,
+                                            track: shared
+                                                .TrackConstants
+                                                .invoicePageTrack,
+                                          ) ??
+                                          'Name',
+                                      style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
@@ -787,8 +849,14 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                                   Expanded(
                                     flex: 2,
                                     child: Text(
-                                      'Price',
-                                      style: TextStyle(
+                                      context.tr(
+                                            shared.LocaleKeys.invoiceTablePrice,
+                                            track: shared
+                                                .TrackConstants
+                                                .invoicePageTrack,
+                                          ) ??
+                                          'Price',
+                                      style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                       ),
                                       textAlign: TextAlign.center,
@@ -796,8 +864,14 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                                   ),
                                   Expanded(
                                     child: Text(
-                                      'Qty',
-                                      style: TextStyle(
+                                      context.tr(
+                                            shared.LocaleKeys.invoiceTableQty,
+                                            track: shared
+                                                .TrackConstants
+                                                .invoicePageTrack,
+                                          ) ??
+                                          'Qty',
+                                      style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                       ),
                                       textAlign: TextAlign.center,
@@ -806,8 +880,14 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                                   Expanded(
                                     flex: 2,
                                     child: Text(
-                                      'Total',
-                                      style: TextStyle(
+                                      context.tr(
+                                            shared.LocaleKeys.invoiceTableTotal,
+                                            track: shared
+                                                .TrackConstants
+                                                .invoicePageTrack,
+                                          ) ??
+                                          'Total',
+                                      style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                       ),
                                       textAlign: TextAlign.right,
@@ -826,12 +906,22 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                                   const Divider(height: 1),
                               itemBuilder: (context, idx) {
                                 if (items.isEmpty) {
-                                  return const Padding(
-                                    padding: EdgeInsets.symmetric(
+                                  return Padding(
+                                    padding: const EdgeInsets.symmetric(
                                       vertical: 12,
                                       horizontal: 8,
                                     ),
-                                    child: Text('No items in receipt'),
+                                    child: Text(
+                                      context.tr(
+                                            shared
+                                                .LocaleKeys
+                                                .invoiceEmptyReceiptItems,
+                                            track: shared
+                                                .TrackConstants
+                                                .invoicePageTrack,
+                                          ) ??
+                                          'No items in receipt',
+                                    ),
                                   );
                                 }
                                 final item = items[idx];
@@ -879,9 +969,15 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
-                                  'Subtotal',
-                                  style: TextStyle(color: Colors.grey),
+                                Text(
+                                  context.tr(
+                                        shared.LocaleKeys.invoiceSubtotal,
+                                        track: shared
+                                            .TrackConstants
+                                            .invoicePageTrack,
+                                      ) ??
+                                      'Subtotal',
+                                  style: const TextStyle(color: Colors.grey),
                                 ),
                                 Text(
                                   core.CurrencyFormatter.format(
@@ -928,7 +1024,16 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                                           )
                                           .map((d) {
                                             final name =
-                                                d['name'] ?? 'Discount';
+                                                d['name'] ??
+                                                (context.tr(
+                                                      shared
+                                                          .LocaleKeys
+                                                          .invoiceDiscountLabel,
+                                                      track: shared
+                                                          .TrackConstants
+                                                          .invoicePageTrack,
+                                                    ) ??
+                                                    'Discount');
                                             final amt =
                                                 (d['amount'] as num?)
                                                     ?.toDouble() ??
@@ -967,7 +1072,17 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                                                 0,
                                           )
                                           .map((t) {
-                                            final name = t['name'] ?? 'Tax';
+                                            final name =
+                                                t['name'] ??
+                                                (context.tr(
+                                                      shared
+                                                          .LocaleKeys
+                                                          .invoiceTaxLabel,
+                                                      track: shared
+                                                          .TrackConstants
+                                                          .invoicePageTrack,
+                                                    ) ??
+                                                    'Tax');
                                             final amt =
                                                 (t['amount'] as num?)
                                                     ?.toDouble() ??
@@ -1004,7 +1119,16 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                                           )
                                           .map((c) {
                                             final name =
-                                                c['name'] ?? 'Extra Charge';
+                                                c['name'] ??
+                                                (context.tr(
+                                                      shared
+                                                          .LocaleKeys
+                                                          .invoiceExtraChargeDefaultName,
+                                                      track: shared
+                                                          .TrackConstants
+                                                          .invoicePageTrack,
+                                                    ) ??
+                                                    'Extra Charge');
                                             final amt =
                                                 (c['amount'] as num?)
                                                     ?.toDouble() ??
@@ -1080,9 +1204,19 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      const Text(
-                                        'Discount',
-                                        style: TextStyle(color: Colors.grey),
+                                      Text(
+                                        context.tr(
+                                              shared
+                                                  .LocaleKeys
+                                                  .invoiceDiscountLabel,
+                                              track: shared
+                                                  .TrackConstants
+                                                  .invoicePageTrack,
+                                            ) ??
+                                            'Discount',
+                                        style: const TextStyle(
+                                          color: Colors.grey,
+                                        ),
                                       ),
                                       Text(
                                         '-${core.CurrencyFormatter.format(value: inv.discountAmount)}',
@@ -1100,9 +1234,17 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      const Text(
-                                        'Tax',
-                                        style: TextStyle(color: Colors.grey),
+                                      Text(
+                                        context.tr(
+                                              shared.LocaleKeys.invoiceTaxLabel,
+                                              track: shared
+                                                  .TrackConstants
+                                                  .invoicePageTrack,
+                                            ) ??
+                                            'Tax',
+                                        style: const TextStyle(
+                                          color: Colors.grey,
+                                        ),
                                       ),
                                       Text(
                                         '+${core.CurrencyFormatter.format(value: inv.taxCost)}',
@@ -1115,9 +1257,15 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
-                                  'Grand Total',
-                                  style: TextStyle(
+                                Text(
+                                  context.tr(
+                                        shared.LocaleKeys.invoiceGrandTotal,
+                                        track: shared
+                                            .TrackConstants
+                                            .invoicePageTrack,
+                                      ) ??
+                                      'Grand Total',
+                                  style: const TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 16,
                                   ),
@@ -1145,14 +1293,33 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text('Payment Method'),
+                                Text(
+                                  context.tr(
+                                        shared
+                                            .LocaleKeys
+                                            .invoicePaymentMethodLabel,
+                                        track: shared
+                                            .TrackConstants
+                                            .invoicePageTrack,
+                                      ) ??
+                                      'Payment Method',
+                                ),
                                 const SizedBox(width: 12),
                                 Flexible(
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
                                     alignment: Alignment.centerRight,
                                     child: Text(
-                                      inv.paymentMethodName ?? 'Cash',
+                                      inv.paymentMethodName ??
+                                          context.tr(
+                                            shared
+                                                .LocaleKeys
+                                                .invoiceDefaultPaymentCash,
+                                            track: shared
+                                                .TrackConstants
+                                                .invoicePageTrack,
+                                          ) ??
+                                          'Cash',
                                       maxLines: 1,
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w600,
@@ -1185,11 +1352,37 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                               ),
                               const SizedBox(height: 4),
                               ...details!.paymentTransactions.map((tx) {
-                                final method = tx.paymentMethodName ?? 'Cash';
+                                final method =
+                                    tx.paymentMethodName ??
+                                    context.tr(
+                                      shared
+                                          .LocaleKeys
+                                          .invoiceDefaultPaymentCash,
+                                      track: shared
+                                          .TrackConstants
+                                          .invoicePageTrack,
+                                    ) ??
+                                    'Cash';
                                 final amt = tx.amount ?? 0.0;
                                 final ref = tx.transactionReference ?? '';
+                                final shareToken = ref
+                                    .split(' | ')
+                                    .first
+                                    .split(' - ')
+                                    .first
+                                    .replaceFirst('Split Guest ', '')
+                                    .trim();
+                                final guestTag =
+                                    context.tr(
+                                      shared.LocaleKeys.invoiceSplitGuestTag,
+                                      track: shared
+                                          .TrackConstants
+                                          .invoicePageTrack,
+                                      params: {'share': shareToken},
+                                    ) ??
+                                    'Guest $shareToken';
                                 final label = ref.startsWith('Split Guest')
-                                    ? '$method (${ref.split(' | ').first.split(' - ').first})'
+                                    ? '$method ($guestTag)'
                                     : method;
                                 return Padding(
                                   padding: const EdgeInsets.only(top: 3),
@@ -1230,7 +1423,15 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text('Cash Received'),
+                                  Text(
+                                    context.tr(
+                                          shared.LocaleKeys.invoiceCashReceived,
+                                          track: shared
+                                              .TrackConstants
+                                              .invoicePageTrack,
+                                        ) ??
+                                        'Cash Received',
+                                  ),
                                   const SizedBox(width: 12),
                                   Flexible(
                                     child: FittedBox(
@@ -1254,7 +1455,15 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text('Change Amount'),
+                                  Text(
+                                    context.tr(
+                                          shared.LocaleKeys.invoiceChangeAmount,
+                                          track: shared
+                                              .TrackConstants
+                                              .invoicePageTrack,
+                                        ) ??
+                                        'Change Amount',
+                                  ),
                                   const SizedBox(width: 12),
                                   Flexible(
                                     child: FittedBox(

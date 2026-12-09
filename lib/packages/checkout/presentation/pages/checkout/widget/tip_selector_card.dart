@@ -124,7 +124,20 @@ class TipSelectorCard extends StatelessWidget {
                       ChoiceChip(
                         label: Text(
                           isCustom && currentTip > 0
-                              ? '${context.tr(shared.LocaleKeys.checkoutCustomTip, track: shared.TrackConstants.checkoutPageTrack) ?? 'Custom'} (${core.CurrencyFormatter.format(value: currentTip)})'
+                              ? (context.tr(
+                                      shared
+                                          .LocaleKeys
+                                          .checkoutCustomTipWithAmount,
+                                      track: shared
+                                          .TrackConstants
+                                          .checkoutPageTrack,
+                                      params: {
+                                        'amount': core.CurrencyFormatter.format(
+                                          value: currentTip,
+                                        ),
+                                      },
+                                    ) ??
+                                    'Custom (${core.CurrencyFormatter.format(value: currentTip)})')
                               : (context.tr(
                                       shared.LocaleKeys.checkoutCustomTip,
                                       track: shared

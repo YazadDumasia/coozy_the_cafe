@@ -82,7 +82,14 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
             actions: [
               IconButton(
                 icon: const Icon(Icons.share),
-                tooltip: 'Share Order',
+                tooltip:
+                    context.tr(
+                      shared
+                          .LocaleKeys
+                          .orderManagementOrderInfoShareOrderTooltip,
+                      track: shared.TrackConstants.orderManagementPageTrack,
+                    ) ??
+                    'Share Order',
                 onPressed: () {
                   OrderInfoScreenActions.onShareOrder(
                     context,
@@ -166,7 +173,14 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                'Order #${order.id}',
+                                context.tr(
+                                      shared.LocaleKeys.orderManagementOrderIdPrefix,
+                                      track: shared
+                                          .TrackConstants
+                                          .orderManagementPageTrack,
+                                      params: {'id': '${order.id}'},
+                                    ) ??
+                                    'Order #${order.id}',
                                 style: theme.textTheme.headlineSmall?.copyWith(
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -193,7 +207,16 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'Date: $creationFormatted',
+                            context.tr(
+                                  shared
+                                      .LocaleKeys
+                                      .orderManagementOrderInfoDateValueLabel,
+                                  track: shared
+                                      .TrackConstants
+                                      .orderManagementPageTrack,
+                                  params: {'date': creationFormatted},
+                                ) ??
+                                'Date: $creationFormatted',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: colorScheme.onSurfaceVariant,
                             ),
@@ -253,7 +276,15 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Order Details',
+                            context.tr(
+                                  shared
+                                      .LocaleKeys
+                                      .orderManagementOrderDetailsTitle,
+                                  track: shared
+                                      .TrackConstants
+                                      .orderManagementPageTrack,
+                                ) ??
+                                'Order Details',
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),
@@ -262,21 +293,64 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                           _buildDetailRow(
                             context,
                             icon: Icons.table_restaurant,
-                            label: 'Table',
-                            value: order.tableNameText ?? 'N/A',
+                            label:
+                                context.tr(
+                                  shared
+                                      .LocaleKeys
+                                      .orderManagementOrderInfoTableShortLabel,
+                                  track: shared
+                                      .TrackConstants
+                                      .orderManagementPageTrack,
+                                ) ??
+                                'Table',
+                            value:
+                                order.tableNameText ??
+                                (context.tr(
+                                      shared.LocaleKeys.commonNil,
+                                      track: shared.TrackConstants.commonTrack,
+                                    ) ??
+                                    'N/A'),
                           ),
                           _buildDetailRow(
                             context,
                             icon: Icons.room_service,
-                            label: 'Order Type',
-                            value: order.orderType ?? 'Dine-In',
+                            label:
+                                context.tr(
+                                  shared
+                                      .LocaleKeys
+                                      .orderManagementOrderInfoOrderTypeShortLabel,
+                                  track: shared
+                                      .TrackConstants
+                                      .orderManagementPageTrack,
+                                ) ??
+                                'Order Type',
+                            value:
+                                order.orderType ??
+                                (context.tr(
+                                      shared
+                                          .LocaleKeys
+                                          .orderManagementOrderInfoOrderTypeDineIn,
+                                      track: shared
+                                          .TrackConstants
+                                          .orderManagementPageTrack,
+                                    ) ??
+                                    'Dine-In'),
                           ),
                           if (order.customerName != null &&
                               order.customerName!.isNotEmpty)
                             _buildDetailRow(
                               context,
                               icon: Icons.person,
-                              label: 'Customer',
+                              label:
+                                  context.tr(
+                                    shared
+                                        .LocaleKeys
+                                        .orderManagementOrderInfoCustomerLabel,
+                                    track: shared
+                                        .TrackConstants
+                                        .orderManagementPageTrack,
+                                  ) ??
+                                  'Customer',
                               value: order.customerName!,
                             ),
                           if (order.phoneNumber != null &&
@@ -284,18 +358,44 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                             _buildDetailRow(
                               context,
                               icon: Icons.phone,
-                              label: 'Phone',
+                              label:
+                                  context.tr(
+                                    shared
+                                        .LocaleKeys
+                                        .orderManagementOrderInfoPhoneShortLabel,
+                                    track: shared
+                                        .TrackConstants
+                                        .orderManagementPageTrack,
+                                  ) ??
+                                  'Phone',
                               value: order.phoneNumber!,
                             ),
                           _buildDetailRow(
                             context,
                             icon: Icons.payment,
-                            label: 'Payment Method',
+                            label:
+                                context.tr(
+                                  shared
+                                      .LocaleKeys
+                                      .orderManagementOrderInfoPaymentMethodShortLabel,
+                                  track: shared
+                                      .TrackConstants
+                                      .orderManagementPageTrack,
+                                ) ??
+                                'Payment Method',
                             value:
                                 (order.paymentMethodName != null &&
                                     order.paymentMethodName!.isNotEmpty)
                                 ? order.paymentMethodName!
-                                : 'Pending / Not Selected',
+                                : (context.tr(
+                                        shared
+                                            .LocaleKeys
+                                            .orderManagementOrderInfoPaymentPendingNotSelected,
+                                        track: shared
+                                            .TrackConstants
+                                            .orderManagementPageTrack,
+                                      ) ??
+                                      'Pending / Not Selected'),
                           ),
                         ],
                       ),
@@ -315,7 +415,16 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Ordered Items (${order.items.length})',
+                            context.tr(
+                                  shared
+                                      .LocaleKeys
+                                      .orderManagementOrderInfoOrderedItemsHeaderCount,
+                                  track: shared
+                                      .TrackConstants
+                                      .orderManagementPageTrack,
+                                  params: {'count': '${order.items.length}'},
+                                ) ??
+                                'Ordered Items (${order.items.length})',
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),
@@ -325,7 +434,15 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                             Padding(
                               padding: const EdgeInsets.symmetric(vertical: 12),
                               child: Text(
-                                'No items attached to this order',
+                                context.tr(
+                                      shared
+                                          .LocaleKeys
+                                          .orderManagementOrderInfoNoItemsAttachedMsg,
+                                      track: shared
+                                          .TrackConstants
+                                          .orderManagementPageTrack,
+                                    ) ??
+                                    'No items attached to this order',
                                 style: theme.textTheme.bodyMedium?.copyWith(
                                   color: colorScheme.onSurfaceVariant,
                                 ),
@@ -347,14 +464,42 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                                             CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            item.itemName ?? 'Item #${item.id}',
+                                            item.itemName ??
+                                                (context.tr(
+                                                      shared
+                                                          .LocaleKeys
+                                                          .orderManagementOrderInfoItemFallbackName,
+                                                      track: shared
+                                                          .TrackConstants
+                                                          .orderManagementPageTrack,
+                                                      params: {
+                                                        'id': '${item.id}',
+                                                      },
+                                                    ) ??
+                                                    'Item #${item.id}'),
                                             style: theme.textTheme.bodyMedium
                                                 ?.copyWith(
                                                   fontWeight: FontWeight.w600,
                                                 ),
                                           ),
                                           Text(
-                                            'Qty: ${item.quantity} x ${CurrencyFormatter.format(value: item.sellingPrice)}',
+                                            context.tr(
+                                                  shared
+                                                      .LocaleKeys
+                                                      .orderManagementOrderInfoQtyPriceLine,
+                                                  track: shared
+                                                      .TrackConstants
+                                                      .orderManagementPageTrack,
+                                                  params: {
+                                                    'qty': '${item.quantity}',
+                                                    'price':
+                                                        CurrencyFormatter.format(
+                                                          value:
+                                                              item.sellingPrice,
+                                                        ),
+                                                  },
+                                                ) ??
+                                                'Qty: ${item.quantity} x ${CurrencyFormatter.format(value: item.sellingPrice)}',
                                             style: theme.textTheme.bodySmall
                                                 ?.copyWith(
                                                   color: colorScheme
@@ -382,7 +527,15 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                'Total Amount',
+                                context.tr(
+                                      shared
+                                          .LocaleKeys
+                                          .orderManagementOrderInfoTotalAmountLabel,
+                                      track: shared
+                                          .TrackConstants
+                                          .orderManagementPageTrack,
+                                    ) ??
+                                    'Total Amount',
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -423,13 +576,34 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                         vertical: 4,
                       ),
                       title: Text(
-                        'Billing & Payment Breakdown',
+                        context.tr(
+                              shared
+                                  .LocaleKeys
+                                  .orderManagementOrderInfoBillingBreakdownTitle,
+                              track: shared
+                                  .TrackConstants
+                                  .orderManagementPageTrack,
+                            ) ??
+                            'Billing & Payment Breakdown',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       subtitle: Text(
-                        'Grand Total: ${CurrencyFormatter.format(value: order.totalAmount)}',
+                        context.tr(
+                              shared
+                                  .LocaleKeys
+                                  .orderManagementOrderInfoGrandTotalValueLabel,
+                              track: shared
+                                  .TrackConstants
+                                  .orderManagementPageTrack,
+                              params: {
+                                'amount': CurrencyFormatter.format(
+                                  value: order.totalAmount,
+                                ),
+                              },
+                            ) ??
+                            'Grand Total: ${CurrencyFormatter.format(value: order.totalAmount)}',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colorScheme.primary,
                           fontWeight: FontWeight.w600,
@@ -446,17 +620,43 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                               const Divider(height: 1),
                               _buildBreakdownRow(
                                 context,
-                                label: 'Payment Method',
+                                label:
+                                    context.tr(
+                                      shared
+                                          .LocaleKeys
+                                          .orderManagementOrderInfoPaymentMethodShortLabel,
+                                      track: shared
+                                          .TrackConstants
+                                          .orderManagementPageTrack,
+                                    ) ??
+                                    'Payment Method',
                                 value:
                                     (order.paymentMethodName != null &&
                                         order.paymentMethodName!.isNotEmpty)
                                     ? order.paymentMethodName!
-                                    : 'Pending / Not Selected',
+                                    : (context.tr(
+                                            shared
+                                                .LocaleKeys
+                                                .orderManagementOrderInfoPaymentPendingNotSelected,
+                                            track: shared
+                                                .TrackConstants
+                                                .orderManagementPageTrack,
+                                          ) ??
+                                          'Pending / Not Selected'),
                                 isBold: true,
                               ),
                               _buildBreakdownRow(
                                 context,
-                                label: 'Subtotal',
+                                label:
+                                    context.tr(
+                                      shared
+                                          .LocaleKeys
+                                          .orderManagementOrderInfoSubtotalLabel,
+                                      track: shared
+                                          .TrackConstants
+                                          .orderManagementPageTrack,
+                                    ) ??
+                                    'Subtotal',
                                 value: CurrencyFormatter.format(
                                   value: order.subtotalAmount > 0
                                       ? order.subtotalAmount
@@ -493,8 +693,28 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                                 _buildBreakdownRow(
                                   context,
                                   label: order.taxPercentage > 0
-                                      ? 'Tax (${order.taxPercentage}%)'
-                                      : 'Tax',
+                                      ? (context.tr(
+                                              shared
+                                                  .LocaleKeys
+                                                  .orderManagementOrderInfoTaxWithRateLabel,
+                                              track: shared
+                                                  .TrackConstants
+                                                  .orderManagementPageTrack,
+                                              params: {
+                                                'rate':
+                                                    '${order.taxPercentage}',
+                                              },
+                                            ) ??
+                                            'Tax (${order.taxPercentage}%)')
+                                      : (context.tr(
+                                              shared
+                                                  .LocaleKeys
+                                                  .orderManagementOrderInfoTaxLabel,
+                                              track: shared
+                                                  .TrackConstants
+                                                  .orderManagementPageTrack,
+                                            ) ??
+                                            'Tax'),
                                   value:
                                       '+${CurrencyFormatter.format(value: order.taxAmount)}',
                                   valueColor: colorScheme.onSurfaceVariant,
@@ -504,7 +724,17 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                               // Render Individual Discounts if discountDetailsList is available
                               if (order.discountDetailsList.isNotEmpty) ...[
                                 ...order.discountDetailsList.map((disc) {
-                                  final name = disc['name'] ?? 'Discount';
+                                  final name =
+                                      disc['name'] ??
+                                      (context.tr(
+                                            shared
+                                                .LocaleKeys
+                                                .orderManagementOrderInfoDiscountLabel,
+                                            track: shared
+                                                .TrackConstants
+                                                .orderManagementPageTrack,
+                                          ) ??
+                                          'Discount');
                                   final amt =
                                       (disc['amount'] as num?)?.toDouble() ??
                                       0.0;
@@ -520,7 +750,16 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                               ] else if (order.discountAmount > 0) ...[
                                 _buildBreakdownRow(
                                   context,
-                                  label: 'Discount',
+                                  label:
+                                      context.tr(
+                                        shared
+                                            .LocaleKeys
+                                            .orderManagementOrderInfoDiscountLabel,
+                                        track: shared
+                                            .TrackConstants
+                                            .orderManagementPageTrack,
+                                      ) ??
+                                      'Discount',
                                   value:
                                       '-${CurrencyFormatter.format(value: order.discountAmount)}',
                                   valueColor: Colors.red.shade700,
@@ -530,7 +769,17 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                               // Render Individual Charges if chargeDetailsList is available
                               if (order.chargeDetailsList.isNotEmpty) ...[
                                 ...order.chargeDetailsList.map((chg) {
-                                  final name = chg['name'] ?? 'Other Charge';
+                                  final name =
+                                      chg['name'] ??
+                                      (context.tr(
+                                            shared
+                                                .LocaleKeys
+                                                .orderManagementOrderInfoOtherChargeDefaultName,
+                                            track: shared
+                                                .TrackConstants
+                                                .orderManagementPageTrack,
+                                          ) ??
+                                          'Other Charge');
                                   final amt =
                                       (chg['amount'] as num?)?.toDouble() ??
                                       0.0;
@@ -546,7 +795,16 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                               ] else if (order.otherChargesAmount > 0) ...[
                                 _buildBreakdownRow(
                                   context,
-                                  label: 'Other Charges',
+                                  label:
+                                      context.tr(
+                                        shared
+                                            .LocaleKeys
+                                            .orderManagementOrderInfoOtherChargesLabel,
+                                        track: shared
+                                            .TrackConstants
+                                            .orderManagementPageTrack,
+                                      ) ??
+                                      'Other Charges',
                                   value:
                                       '+${CurrencyFormatter.format(value: order.otherChargesAmount)}',
                                   valueColor: colorScheme.onSurfaceVariant,
@@ -572,7 +830,16 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                               const Divider(),
                               _buildBreakdownRow(
                                 context,
-                                label: 'Grand Total',
+                                label:
+                                    context.tr(
+                                      shared
+                                          .LocaleKeys
+                                          .orderManagementOrderInfoGrandTotalLabel,
+                                      track: shared
+                                          .TrackConstants
+                                          .orderManagementPageTrack,
+                                    ) ??
+                                    'Grand Total',
                                 value: CurrencyFormatter.format(
                                   value: order.totalAmount,
                                 ),
@@ -585,7 +852,15 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                                 ...order.paymentSplitsList.map((split) {
                                   final method =
                                       split['methodName']?.toString() ??
-                                      'Payment';
+                                      (context.tr(
+                                            shared
+                                                .LocaleKeys
+                                                .orderManagementOrderInfoPaymentDefaultLabel,
+                                            track: shared
+                                                .TrackConstants
+                                                .orderManagementPageTrack,
+                                          ) ??
+                                          'Payment');
                                   final amt =
                                       (split['appliedAmount'] as num?)
                                           ?.toDouble() ??
@@ -602,7 +877,16 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                                 const SizedBox(height: 4),
                                 _buildBreakdownRow(
                                   context,
-                                  label: 'Cash Received',
+                                  label:
+                                      context.tr(
+                                        shared
+                                            .LocaleKeys
+                                            .orderManagementOrderInfoCashReceivedLabel,
+                                        track: shared
+                                            .TrackConstants
+                                            .orderManagementPageTrack,
+                                      ) ??
+                                      'Cash Received',
                                   value: CurrencyFormatter.format(
                                     value: order.cashReceivedAmount,
                                   ),
@@ -611,7 +895,16 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                                 if (order.changeAmount > 0)
                                   _buildBreakdownRow(
                                     context,
-                                    label: 'Change Given',
+                                    label:
+                                        context.tr(
+                                          shared
+                                              .LocaleKeys
+                                              .orderManagementOrderInfoChangeGivenLabel,
+                                          track: shared
+                                              .TrackConstants
+                                              .orderManagementPageTrack,
+                                        ) ??
+                                        'Change Given',
                                     value: CurrencyFormatter.format(
                                       value: order.changeAmount,
                                     ),
@@ -641,7 +934,17 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                               );
                             },
                             icon: const Icon(Icons.cancel_outlined),
-                            label: const Text('Cancel Order'),
+                            label: Text(
+                              context.tr(
+                                    shared
+                                        .LocaleKeys
+                                        .orderManagementOrderInfoCancelOrderBtn,
+                                    track: shared
+                                        .TrackConstants
+                                        .orderManagementPageTrack,
+                                  ) ??
+                                  'Cancel Order',
+                            ),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: colorScheme.error,
                               side: BorderSide(color: colorScheme.error),
@@ -660,7 +963,17 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                               );
                             },
                             icon: const Icon(Icons.check_circle_outline),
-                            label: const Text('Mark Complete'),
+                            label: Text(
+                              context.tr(
+                                    shared
+                                        .LocaleKeys
+                                        .orderManagementOrderInfoMarkCompleteBtn,
+                                    track: shared
+                                        .TrackConstants
+                                        .orderManagementPageTrack,
+                                  ) ??
+                                  'Mark Complete',
+                            ),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.green,
                               foregroundColor: Colors.white,

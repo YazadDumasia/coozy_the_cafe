@@ -1778,9 +1778,114 @@ abstract class LocaleKeys {
   static const String checkoutTipValidationInvalid =
       'checkout_tip_validation_invalid';
   static const String checkoutVat = 'checkout_vat';
+  static const String checkoutAddEmailAddress = 'checkout_add_email_address';
+  static const String checkoutAddItem = 'checkout_add_item';
+  static const String checkoutAddPaymentModeTitle =
+      'checkout_add_payment_mode_title';
+  static const String checkoutBarcodeScanBtn = 'checkout_barcode_scan_btn';
+  static const String checkoutCartEmpty = 'checkout_cart_empty';
+  static const String checkoutClearCartTooltip =
+      'checkout_clear_cart_tooltip';
+  static const String checkoutCustomTipWithAmount =
+      'checkout_custom_tip_with_amount';
+  static const String checkoutCustomerAddressLabel =
+      'checkout_customer_address_label';
+  static const String checkoutEditItemTooltip = 'checkout_edit_item_tooltip';
+  static const String checkoutErrorLoadingOrder =
+      'checkout_error_loading_order';
+  static const String checkoutHideAdditionalDetails =
+      'checkout_hide_additional_details';
+  static const String checkoutItemsUnitsSummary =
+      'checkout_items_units_summary';
+  static const String checkoutLoyaltyAppliedSubtitle =
+      'checkout_loyalty_applied_subtitle';
+  static const String checkoutLoyaltyMemberTier =
+      'checkout_loyalty_member_tier';
+  static const String checkoutLoyaltyPointsValue =
+      'checkout_loyalty_points_value';
+  static const String checkoutLoyaltyRedeemBtn = 'checkout_loyalty_redeem_btn';
+  static const String checkoutLoyaltyRedeemSubtitle =
+      'checkout_loyalty_redeem_subtitle';
+  static const String checkoutLoyaltyRemoveBtn = 'checkout_loyalty_remove_btn';
+  static const String checkoutLoyaltyRewardsName =
+      'checkout_loyalty_rewards_name';
+  static const String checkoutNoCustomersFound = 'checkout_no_customers_found';
+  static const String checkoutPaymentSettingsTitle =
+      'checkout_payment_settings_title';
+  static const String checkoutPosTitleOrder = 'checkout_pos_title_order';
+  static const String checkoutReceiptDownloadedMsg =
+      'checkout_receipt_downloaded_msg';
+  static const String checkoutRoundOffToggleDisable =
+      'checkout_round_off_toggle_disable';
+  static const String checkoutRoundOffToggleEnable =
+      'checkout_round_off_toggle_enable';
+  static const String checkoutSearchCustomerHint =
+      'checkout_search_customer_hint';
+  static const String checkoutSearchCustomerTitle =
+      'checkout_search_customer_title';
+  static const String checkoutSplitPaymentDefaultMethod =
+      'checkout_split_payment_default_method';
+  static const String checkoutTaxRateBaseLabel =
+      'checkout_tax_rate_base_label';
 
   // order_management keys
   static const String orderManagementAllStatuses = 'all_statuses';
+  static const String orderManagementOrderInfoBillingBreakdownTitle =
+      'order_info_billing_breakdown_title';
+  static const String orderManagementOrderInfoCancelOrderBtn =
+      'order_info_cancel_order_btn';
+  static const String orderManagementOrderInfoCashReceivedLabel =
+      'order_info_cash_received_label';
+  static const String orderManagementOrderInfoChangeGivenLabel =
+      'order_info_change_given_label';
+  static const String orderManagementOrderInfoCustomerLabel =
+      'order_info_customer_label';
+  static const String orderManagementOrderInfoDateValueLabel =
+      'order_info_date_value_label';
+  static const String orderManagementOrderInfoDiscountLabel =
+      'order_info_discount_label';
+  static const String orderManagementOrderInfoGrandTotalLabel =
+      'order_info_grand_total_label';
+  static const String orderManagementOrderInfoGrandTotalValueLabel =
+      'order_info_grand_total_value_label';
+  static const String orderManagementOrderInfoItemFallbackName =
+      'order_info_item_fallback_name';
+  static const String orderManagementOrderInfoMarkCompleteBtn =
+      'order_info_mark_complete_btn';
+  static const String orderManagementOrderInfoNoItemsAttachedMsg =
+      'order_info_no_items_attached_msg';
+  static const String orderManagementOrderInfoOrderTypeDineIn =
+      'order_info_order_type_dine_in';
+  static const String orderManagementOrderInfoOrderTypeShortLabel =
+      'order_info_order_type_short_label';
+  static const String orderManagementOrderInfoOrderedItemsHeaderCount =
+      'order_info_ordered_items_header_count';
+  static const String orderManagementOrderInfoOtherChargeDefaultName =
+      'order_info_other_charge_default_name';
+  static const String orderManagementOrderInfoOtherChargesLabel =
+      'order_info_other_charges_label';
+  static const String orderManagementOrderInfoPaymentDefaultLabel =
+      'order_info_payment_default_label';
+  static const String orderManagementOrderInfoPaymentMethodShortLabel =
+      'order_info_payment_method_short_label';
+  static const String orderManagementOrderInfoPaymentPendingNotSelected =
+      'order_info_payment_pending_not_selected';
+  static const String orderManagementOrderInfoPhoneShortLabel =
+      'order_info_phone_short_label';
+  static const String orderManagementOrderInfoQtyPriceLine =
+      'order_info_qty_price_line';
+  static const String orderManagementOrderInfoShareOrderTooltip =
+      'order_info_share_order_tooltip';
+  static const String orderManagementOrderInfoSubtotalLabel =
+      'order_info_subtotal_label';
+  static const String orderManagementOrderInfoTableShortLabel =
+      'order_info_table_short_label';
+  static const String orderManagementOrderInfoTaxLabel =
+      'order_info_tax_label';
+  static const String orderManagementOrderInfoTaxWithRateLabel =
+      'order_info_tax_with_rate_label';
+  static const String orderManagementOrderInfoTotalAmountLabel =
+      'order_info_total_amount_label';
   static const String orderManagementClearDateRange = 'clear_date_range';
   static const String orderManagementCustomerNameLabel = 'customer_name_label';
   static const String orderManagementDateRangePickerTitle =
@@ -1875,6 +1980,26 @@ abstract class LocaleKeys {
   static const String invoiceTableUnitsCount = 'invoice_table_units_count';
   static const String invoiceTipLabel = 'invoice_tip_label';
   static const String invoiceSubtotal = 'invoice_subtotal';
+  static const String invoiceChargeDefaultName = 'invoice_charge_default_name';
+  static const String invoiceCustomBtn = 'invoice_custom_btn';
+  static const String invoiceDateLabel = 'invoice_date_label';
+  static const String invoiceDefaultPaymentCash =
+      'invoice_default_payment_cash';
+  static const String invoiceDineInLabel = 'invoice_dine_in_label';
+  static const String invoiceDiscountLabel = 'invoice_discount_label';
+  static const String invoiceEditItemTooltip = 'invoice_edit_item_tooltip';
+  static const String invoiceEmptyEditItems = 'invoice_empty_edit_items';
+  static const String invoiceEmptyReceiptItems = 'invoice_empty_receipt_items';
+  static const String invoiceExtraChargeDefaultName =
+      'invoice_extra_charge_default_name';
+  static const String invoicePaymentMethodLabel =
+      'invoice_payment_method_label';
+  static const String invoicePaymentModeLabel = 'invoice_payment_mode_label';
+  static const String invoiceReceiptNoLabel = 'invoice_receipt_no_label';
+  static const String invoiceSplitGuestTag = 'invoice_split_guest_tag';
+  static const String invoiceTableDineInLabel = 'invoice_table_dine_in_label';
+  static const String invoiceTableNumberLabel = 'invoice_table_number_label';
+  static const String invoiceTaxLabel = 'invoice_tax_label';
 
   // expenditure_page
   static const String expenditureAdd = 'expenditure_add';
@@ -2229,6 +2354,163 @@ abstract class LocaleKeys {
   static const String reportPageTotalTax = 'report_page_total_tax';
   static const String reportPageViewItemSalesAction =
       'report_page_view_item_sales_action';
+  static const String reportPageAiAmpleStock = 'report_page_ai_ample_stock';
+  static const String reportPageAiBurnRateSubtitle =
+      'report_page_ai_burn_rate_subtitle';
+  static const String reportPageAiBurnRateTitle =
+      'report_page_ai_burn_rate_title';
+  static const String reportPageAiDaysLeft = 'report_page_ai_days_left';
+  static const String reportPageAiDepletingSoonSub =
+      'report_page_ai_depleting_soon_sub';
+  static const String reportPageAiForecastEmptySubtitle =
+      'report_page_ai_forecast_empty_subtitle';
+  static const String reportPageAiForecastEmptyTitle =
+      'report_page_ai_forecast_empty_title';
+  static const String reportPageAiForecastSubtitle =
+      'report_page_ai_forecast_subtitle';
+  static const String reportPageAiForecastTitle =
+      'report_page_ai_forecast_title';
+  static const String reportPageAiHiddenGemLabel =
+      'report_page_ai_hidden_gem_label';
+  static const String reportPageAiHoltWintersSub =
+      'report_page_ai_holt_winters_sub';
+  static const String reportPageAiInventoryEmptySubtitle =
+      'report_page_ai_inventory_empty_subtitle';
+  static const String reportPageAiInventoryEmptyTitle =
+      'report_page_ai_inventory_empty_title';
+  static const String reportPageAiItemsCount = 'report_page_ai_items_count';
+  static const String reportPageAiMatrixEmptySubtitle =
+      'report_page_ai_matrix_empty_subtitle';
+  static const String reportPageAiMatrixEmptyTitle =
+      'report_page_ai_matrix_empty_title';
+  static const String reportPageAiMatrixItemSummary =
+      'report_page_ai_matrix_item_summary';
+  static const String reportPageAiMatrixSubtitle =
+      'report_page_ai_matrix_subtitle';
+  static const String reportPageAiMatrixTitle = 'report_page_ai_matrix_title';
+  static const String reportPageAiOrdersSeries = 'report_page_ai_orders_series';
+  static const String reportPageAiPeakHoursSubtitle =
+      'report_page_ai_peak_hours_subtitle';
+  static const String reportPageAiPeakHoursTitle =
+      'report_page_ai_peak_hours_title';
+  static const String reportPageAiPredictedSalesSeries =
+      'report_page_ai_predicted_sales_series';
+  static const String reportPageAiProjectedTomorrowTitle =
+      'report_page_ai_projected_tomorrow_title';
+  static const String reportPageAiStarItemsSub = 'report_page_ai_star_items_sub';
+  static const String reportPageAiStarItemsTitle =
+      'report_page_ai_star_items_title';
+  static const String reportPageAiStarsCount = 'report_page_ai_stars_count';
+  static const String reportPageAiStockBurnLine =
+      'report_page_ai_stock_burn_line';
+  static const String reportPageAiUnderperformerLabel =
+      'report_page_ai_underperformer_label';
+  static const String reportPageAiUpperBoundSeries =
+      'report_page_ai_upper_bound_series';
+  static const String reportPageAiUrgentStockoutsTitle =
+      'report_page_ai_urgent_stockouts_title';
+  static const String reportPageAiVelocityMomentumSub =
+      'report_page_ai_velocity_momentum_sub';
+  static const String reportPageAiVelocityTrendTitle =
+      'report_page_ai_velocity_trend_title';
+  static const String reportPageAiWorkhorseLabel =
+      'report_page_ai_workhorse_label';
+  static const String reportPageCategoryAiInsightsSubtitle =
+      'report_page_category_ai_insights_subtitle';
+  static const String reportPageCategoryAiInsightsTitle =
+      'report_page_category_ai_insights_title';
+  static const String reportPageChartAddedStock = 'report_page_chart_added_stock';
+  static const String reportPageChartCurrentStock =
+      'report_page_chart_current_stock';
+  static const String reportPageChartItemFallback =
+      'report_page_chart_item_fallback';
+  static const String reportPageChartNetSales = 'report_page_chart_net_sales';
+  static const String reportPageChartProfit = 'report_page_chart_profit';
+  static const String reportPageChartQtyBought = 'report_page_chart_qty_bought';
+  static const String reportPageChartQtySold = 'report_page_chart_qty_sold';
+  static const String reportPageChartRemovedWasteStock =
+      'report_page_chart_removed_waste_stock';
+  static const String reportPageChartRevenue = 'report_page_chart_revenue';
+  static const String reportPageChartSwitchToBar =
+      'report_page_chart_switch_to_bar';
+  static const String reportPageChartSwitchToLine =
+      'report_page_chart_switch_to_line';
+  static const String reportPageChartTotalSpent =
+      'report_page_chart_total_spent';
+  static const String reportPageColumnAbsent = 'report_page_column_absent';
+  static const String reportPageColumnAttendancePct =
+      'report_page_column_attendance_pct';
+  static const String reportPageColumnAvgCheck = 'report_page_column_avg_check';
+  static const String reportPageColumnAvgTicket =
+      'report_page_column_avg_ticket';
+  static const String reportPageColumnBaseSalary =
+      'report_page_column_base_salary';
+  static const String reportPageColumnCanceled = 'report_page_column_canceled';
+  static const String reportPageColumnCanceledValue =
+      'report_page_column_canceled_value';
+  static const String reportPageColumnCompleted = 'report_page_column_completed';
+  static const String reportPageColumnCustomer = 'report_page_column_customer';
+  static const String reportPageColumnDiscountPct =
+      'report_page_column_discount_pct';
+  static const String reportPageColumnForecastDate =
+      'report_page_column_forecast_date';
+  static const String reportPageColumnHalfDay = 'report_page_column_half_day';
+  static const String reportPageColumnHour = 'report_page_column_hour';
+  static const String reportPageColumnItemsSold =
+      'report_page_column_items_sold';
+  static const String reportPageColumnLowerBound80 =
+      'report_page_column_lower_bound_80';
+  static const String reportPageColumnLoyaltyTier =
+      'report_page_column_loyalty_tier';
+  static const String reportPageColumnMetric = 'report_page_column_metric';
+  static const String reportPageColumnOrderChannel =
+      'report_page_column_order_channel';
+  static const String reportPageColumnOrders = 'report_page_column_orders';
+  static const String reportPageColumnPhone = 'report_page_column_phone';
+  static const String reportPageColumnPoints = 'report_page_column_points';
+  static const String reportPageColumnPosition = 'report_page_column_position';
+  static const String reportPageColumnPresent = 'report_page_column_present';
+  static const String reportPageColumnProjectedOrders =
+      'report_page_column_projected_orders';
+  static const String reportPageColumnProjectedSales =
+      'report_page_column_projected_sales';
+  static const String reportPageColumnQuadrant = 'report_page_column_quadrant';
+  static const String reportPageColumnSeats = 'report_page_column_seats';
+  static const String reportPageColumnStaffName = 'report_page_column_staff_name';
+  static const String reportPageColumnTable = 'report_page_column_table';
+  static const String reportPageColumnTaxableAmount =
+      'report_page_column_taxable_amount';
+  static const String reportPageColumnTotalSpent =
+      'report_page_column_total_spent';
+  static const String reportPageColumnUpperBound80 =
+      'report_page_column_upper_bound_80';
+  static const String reportPageCurrentStatus = 'report_page_current_status';
+  static const String reportPageDateRangeTo = 'report_page_date_range_to';
+  static const String reportPageEmptyExpenditureSubtitle =
+      'report_page_empty_expenditure_subtitle';
+  static const String reportPageEmptyExpenditureTitle =
+      'report_page_empty_expenditure_title';
+  static const String reportPageEmptyInventorySubtitle =
+      'report_page_empty_inventory_subtitle';
+  static const String reportPageEmptyInventoryTitle =
+      'report_page_empty_inventory_title';
+  static const String reportPageEmptyPurchasesSubtitle =
+      'report_page_empty_purchases_subtitle';
+  static const String reportPageEmptyPurchasesTitle =
+      'report_page_empty_purchases_title';
+  static const String reportPageEmptyStockAdjustmentsSubtitle =
+      'report_page_empty_stock_adjustments_subtitle';
+  static const String reportPageEmptyStockAdjustmentsTitle =
+      'report_page_empty_stock_adjustments_title';
+  static const String reportPageProfitMarginPctLabel =
+      'report_page_profit_margin_pct_label';
+  static const String reportPageTableClearSearch =
+      'report_page_table_clear_search';
+  static const String reportPageTableClearSort = 'report_page_table_clear_sort';
+  static const String reportPageTableRowsCount = 'report_page_table_rows_count';
+  static const String reportPageTableRowsFilteredCount =
+      'report_page_table_rows_filtered_count';
+  static const String reportPageTableSortBy = 'report_page_table_sort_by';
 
   // forgot_password_page
   static const String forgotPasswordBackToLogin =

@@ -76,18 +76,23 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
     );
   }
 
-  String? _formatDateRangeStr() {
+  String? _formatDateRangeStr(BuildContext context) {
     if (_range == null) return null;
     final s = _range!.start.toIso8601String().substring(0, 10);
     final e = _range!.end.toIso8601String().substring(0, 10);
-    return '$s to $e';
+    return context.tr(
+          shared.LocaleKeys.reportPageDateRangeTo,
+          track: shared.TrackConstants.reportPageTrack,
+          params: {'start': s, 'end': e},
+        ) ??
+        '$s to $e';
   }
 
   ReportExportRowData? _extractExportData(
     ReportsState state,
     BuildContext context,
   ) {
-    final rangeStr = _formatDateRangeStr();
+    final rangeStr = _formatDateRangeStr(context);
     final title = widget.category.title;
 
     if (state is ReportsSalesTrendsLoaded) {
@@ -461,16 +466,76 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
             'Value',
       ];
       final rows = [
-        ['Total Invoices', d.totalInvoices],
-        ['Gross Sales', d.totalSales],
-        ['Total Tax', d.totalTax],
-        ['Total Discount', d.totalDiscount],
-        ['Net Total', d.netTotal],
-        ['Average Order Value', d.averageOrderValue],
-        ['Total Cost', d.totalCost],
-        ['Total Profit', d.totalProfit],
         [
-          'Profit Margin %',
+          context.tr(
+                shared.LocaleKeys.reportPageTotalInvoices,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Total Invoices',
+          d.totalInvoices,
+        ],
+        [
+          context.tr(
+                shared.LocaleKeys.reportPageGrossSales,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Gross Sales',
+          d.totalSales,
+        ],
+        [
+          context.tr(
+                shared.LocaleKeys.reportPageTotalTax,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Total Tax',
+          d.totalTax,
+        ],
+        [
+          context.tr(
+                shared.LocaleKeys.reportPageTotalDiscount,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Total Discount',
+          d.totalDiscount,
+        ],
+        [
+          context.tr(
+                shared.LocaleKeys.reportPageNetTotal,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Net Total',
+          d.netTotal,
+        ],
+        [
+          context.tr(
+                shared.LocaleKeys.reportPageAvgOrderValue,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Average Order Value',
+          d.averageOrderValue,
+        ],
+        [
+          context.tr(
+                shared.LocaleKeys.reportPageTotalCost,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Total Cost',
+          d.totalCost,
+        ],
+        [
+          context.tr(
+                shared.LocaleKeys.reportPageTotalProfit,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Total Profit',
+          d.totalProfit,
+        ],
+        [
+          context.tr(
+                shared.LocaleKeys.reportPageProfitMarginPctLabel,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Profit Margin %',
           d.profitPercentage != null
               ? '${d.profitPercentage!.toStringAsFixed(1)}%'
               : '—',
@@ -507,7 +572,12 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
       }).toList();
       return ReportExportRowData(
         reportTitle: title,
-        dateRangeStr: 'Current Status',
+        dateRangeStr:
+            context.tr(
+              shared.LocaleKeys.reportPageCurrentStatus,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Current Status',
         headers: headers,
         rows: rows,
       );
@@ -677,19 +747,39 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
 
     if (state is ReportsAiInsightsLoaded) {
       final headers = [
-        'Forecast Date',
-        'Projected Sales',
-        'Projected Orders',
-        'Lower Bound (80%)',
-        'Upper Bound (80%)',
+        context.tr(
+              shared.LocaleKeys.reportPageColumnForecastDate,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Forecast Date',
+        context.tr(
+              shared.LocaleKeys.reportPageColumnProjectedSales,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Projected Sales',
+        context.tr(
+              shared.LocaleKeys.reportPageColumnProjectedOrders,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Projected Orders',
+        context.tr(
+              shared.LocaleKeys.reportPageColumnLowerBound80,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Lower Bound (80%)',
+        context.tr(
+              shared.LocaleKeys.reportPageColumnUpperBound80,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Upper Bound (80%)',
       ];
       final rows = state.insights.salesForecasts.map((f) {
         return [
           f.dateIso,
-          '₹${f.predictedSales.toStringAsFixed(2)}',
+          f.predictedSales,
           f.predictedOrders,
-          '₹${f.lowerBound.toStringAsFixed(2)}',
-          '₹${f.upperBound.toStringAsFixed(2)}',
+          f.lowerBound,
+          f.upperBound,
         ];
       }).toList();
       return ReportExportRowData(
@@ -705,19 +795,107 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
       return ReportExportRowData(
         reportTitle: title,
         dateRangeStr: rangeStr,
-        headers: const ['Metric', 'Amount'],
+        headers: [
+          context.tr(
+                shared.LocaleKeys.reportPageColumnMetric,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Metric',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnAmount,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Amount',
+        ],
         rows: [
-          ['Total Invoices', s.totalInvoices],
-          ['Gross Sales', s.grossSales],
-          ['Discounts', -s.totalDiscount],
-          ['Tax Collected', s.totalTax],
-          ['Net Revenue', s.netRevenue],
-          ['Cost of Goods Sold (COGS)', -s.totalCogs],
-          ['Gross Profit', s.grossProfit],
-          ['Other Income', s.otherIncome],
-          ['Operating Expenditure', -s.totalExpenditure],
-          ['Inventory Purchases', s.totalPurchases],
-          ['Net Profit', s.netProfit],
+          [
+            context.tr(
+                  shared.LocaleKeys.reportPageTotalInvoices,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'Total Invoices',
+            s.totalInvoices,
+          ],
+          [
+            context.tr(
+                  shared.LocaleKeys.reportPagePnlGrossSales,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'Gross Sales',
+            s.grossSales,
+          ],
+          [
+            context.tr(
+                  shared.LocaleKeys.reportPagePnlDiscounts,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'Discounts',
+            -s.totalDiscount,
+          ],
+          [
+            context.tr(
+                  shared.LocaleKeys.reportPagePnlTaxesCollected,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'Tax Collected',
+            s.totalTax,
+          ],
+          [
+            context.tr(
+                  shared.LocaleKeys.reportPagePnlNetRevenue,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'Net Revenue',
+            s.netRevenue,
+          ],
+          [
+            context.tr(
+                  shared.LocaleKeys.reportPagePnlCogs,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'Cost of Goods Sold (COGS)',
+            -s.totalCogs,
+          ],
+          [
+            context.tr(
+                  shared.LocaleKeys.reportPagePnlGrossProfit,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'Gross Profit',
+            s.grossProfit,
+          ],
+          [
+            context.tr(
+                  shared.LocaleKeys.reportPagePnlOtherIncome,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'Other Income',
+            s.otherIncome,
+          ],
+          [
+            context.tr(
+                  shared.LocaleKeys.reportPagePnlOperatingExpenditure,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'Operating Expenditure',
+            -s.totalExpenditure,
+          ],
+          [
+            context.tr(
+                  shared.LocaleKeys.reportPagePnlPurchasesOutflow,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'Inventory Purchases',
+            s.totalPurchases,
+          ],
+          [
+            context.tr(
+                  shared.LocaleKeys.reportPageNetProfit,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'Net Profit',
+            s.netProfit,
+          ],
         ],
       );
     }
@@ -726,14 +904,42 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
       return ReportExportRowData(
         reportTitle: title,
         dateRangeStr: rangeStr,
-        headers: const [
-          'Item Name',
-          'Quadrant',
-          'Qty Sold',
-          'Revenue',
-          'Cost',
-          'Profit',
-          'Margin %',
+        headers: [
+          context.tr(
+                shared.LocaleKeys.reportPageColumnItemName,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Item Name',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnQuadrant,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Quadrant',
+          context.tr(
+                shared.LocaleKeys.reportPageChartQtySold,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Qty Sold',
+          context.tr(
+                shared.LocaleKeys.reportPageChartRevenue,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Revenue',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnCost,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Cost',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnProfit,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Profit',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnMargin,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Margin %',
         ],
         rows: state.entries
             .map(
@@ -755,7 +961,28 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
       return ReportExportRowData(
         reportTitle: title,
         dateRangeStr: rangeStr,
-        headers: const ['Hour', 'Orders', 'Revenue', 'Avg Order Value'],
+        headers: [
+          context.tr(
+                shared.LocaleKeys.reportPageColumnHour,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Hour',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnOrders,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Orders',
+          context.tr(
+                shared.LocaleKeys.reportPageChartRevenue,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Revenue',
+          context.tr(
+                shared.LocaleKeys.reportPageAvgOrderValue,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Avg Order Value',
+        ],
         rows: state.entries
             .map(
               (e) => [
@@ -773,7 +1000,33 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
       return ReportExportRowData(
         reportTitle: title,
         dateRangeStr: rangeStr,
-        headers: const ['Category', 'Items Sold', 'Revenue', 'Cost', 'Profit'],
+        headers: [
+          context.tr(
+                shared.LocaleKeys.reportPageColumnCategory,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Category',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnItemsSold,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Items Sold',
+          context.tr(
+                shared.LocaleKeys.reportPageChartRevenue,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Revenue',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnCost,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Cost',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnProfit,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Profit',
+        ],
         rows: state.entries
             .map(
               (e) => [
@@ -792,13 +1045,37 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
       return ReportExportRowData(
         reportTitle: title,
         dateRangeStr: rangeStr,
-        headers: const [
-          'Order Channel',
-          'Completed',
-          'Canceled',
-          'Revenue',
-          'Canceled Value',
-          'Avg Ticket',
+        headers: [
+          context.tr(
+                shared.LocaleKeys.reportPageColumnOrderChannel,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Order Channel',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnCompleted,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Completed',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnCanceled,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Canceled',
+          context.tr(
+                shared.LocaleKeys.reportPageChartRevenue,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Revenue',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnCanceledValue,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Canceled Value',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnAvgTicket,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Avg Ticket',
         ],
         rows: state.entries
             .map(
@@ -819,14 +1096,42 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
       return ReportExportRowData(
         reportTitle: title,
         dateRangeStr: rangeStr,
-        headers: const [
-          'Customer',
-          'Phone',
-          'Loyalty Tier',
-          'Orders',
-          'Total Spent',
-          'Avg Order',
-          'Points',
+        headers: [
+          context.tr(
+                shared.LocaleKeys.reportPageColumnCustomer,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Customer',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnPhone,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Phone',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnLoyaltyTier,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Loyalty Tier',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnOrders,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Orders',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnTotalSpent,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Total Spent',
+          context.tr(
+                shared.LocaleKeys.reportPageAvgOrderValue,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Avg Order',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnPoints,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Points',
         ],
         rows: state.entries
             .map(
@@ -848,7 +1153,33 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
       return ReportExportRowData(
         reportTitle: title,
         dateRangeStr: rangeStr,
-        headers: const ['Table', 'Seats', 'Orders', 'Revenue', 'Avg Check'],
+        headers: [
+          context.tr(
+                shared.LocaleKeys.reportPageColumnTable,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Table',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnSeats,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Seats',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnOrders,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Orders',
+          context.tr(
+                shared.LocaleKeys.reportPageChartRevenue,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Revenue',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnAvgCheck,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Avg Check',
+        ],
         rows: state.entries
             .map(
               (e) => [
@@ -867,15 +1198,47 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
       return ReportExportRowData(
         reportTitle: title,
         dateRangeStr: rangeStr,
-        headers: const [
-          'Date',
-          'Invoices',
-          'Gross Sales',
-          'Discount',
-          'Discount %',
-          'Taxable Amount',
-          'Tax Collected',
-          'Net Total',
+        headers: [
+          context.tr(
+                shared.LocaleKeys.reportPageColumnDate,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Date',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnInvoices,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Invoices',
+          context.tr(
+                shared.LocaleKeys.reportPageGrossSales,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Gross Sales',
+          context.tr(
+                shared.LocaleKeys.reportPageTotalDiscount,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Discount',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnDiscountPct,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Discount %',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnTaxableAmount,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Taxable Amount',
+          context.tr(
+                shared.LocaleKeys.reportPagePnlTaxesCollected,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Tax Collected',
+          context.tr(
+                shared.LocaleKeys.reportPageNetTotal,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Net Total',
         ],
         rows: state.entries
             .map(
@@ -898,14 +1261,42 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
       return ReportExportRowData(
         reportTitle: title,
         dateRangeStr: rangeStr,
-        headers: const [
-          'Staff Name',
-          'Position',
-          'Present',
-          'Half Day',
-          'Absent',
-          'Attendance %',
-          'Base Salary',
+        headers: [
+          context.tr(
+                shared.LocaleKeys.reportPageColumnStaffName,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Staff Name',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnPosition,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Position',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnPresent,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Present',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnHalfDay,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Half Day',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnAbsent,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Absent',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnAttendancePct,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Attendance %',
+          context.tr(
+                shared.LocaleKeys.reportPageColumnBaseSalary,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Base Salary',
         ],
         rows: state.entries
             .map(

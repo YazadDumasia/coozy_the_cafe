@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
+import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
 import 'report_empty_view.dart';
 import '../../../../domain/entities/purchase_summary_entry.dart';
@@ -12,10 +13,20 @@ class PurchaseSummaryBarChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (entries.isEmpty) {
-      return const ReportEmptyView(
+      return ReportEmptyView(
         icon: Icons.shopping_bag_outlined,
-        title: 'No Purchases Recorded',
-        subtitle: 'No purchase or procurement entries found for the selected date range.',
+        title:
+            context.tr(
+              shared.LocaleKeys.reportPageEmptyPurchasesTitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'No Purchases Recorded',
+        subtitle:
+            context.tr(
+              shared.LocaleKeys.reportPageEmptyPurchasesSubtitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'No purchase or procurement entries found for the selected date range.',
       );
     }
     final scheme = Theme.of(context).colorScheme;
@@ -83,7 +94,12 @@ class PurchaseSummaryBarChart extends StatelessWidget {
       ),
       series: <CartesianSeries>[
         ColumnSeries<PurchaseSummaryEntry, String>(
-          name: 'Total Spent',
+          name:
+              context.tr(
+                shared.LocaleKeys.reportPageChartTotalSpent,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Total Spent',
           dataSource: display,
           xValueMapper: (PurchaseSummaryEntry e, _) => e.itemName,
           yValueMapper: (PurchaseSummaryEntry e, _) => e.totalCost,
@@ -104,7 +120,12 @@ class PurchaseSummaryBarChart extends StatelessWidget {
           ),
         ),
         ColumnSeries<PurchaseSummaryEntry, String>(
-          name: 'Qty Bought',
+          name:
+              context.tr(
+                shared.LocaleKeys.reportPageChartQtyBought,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Qty Bought',
           yAxisName: 'qtyAxis',
           dataSource: display,
           xValueMapper: (PurchaseSummaryEntry e, _) => e.itemName,

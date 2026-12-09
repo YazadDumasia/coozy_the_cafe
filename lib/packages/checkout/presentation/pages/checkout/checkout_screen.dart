@@ -1,3 +1,4 @@
+import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -35,7 +36,14 @@ class _CheckoutScreenState extends State<CheckoutScreen>
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('POS Checkout (Order #${widget.orderId})'),
+        title: Text(
+          context.tr(
+                shared.LocaleKeys.checkoutPosTitleOrder,
+                track: shared.TrackConstants.checkoutPageTrack,
+                params: {'orderId': widget.orderId},
+              ) ??
+              'POS Checkout (Order #${widget.orderId})',
+        ),
         elevation: 0,
         scrolledUnderElevation: 2,
       ),
@@ -59,7 +67,11 @@ class _CheckoutScreenState extends State<CheckoutScreen>
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Error loading order details',
+                      context.tr(
+                            shared.LocaleKeys.checkoutErrorLoadingOrder,
+                            track: shared.TrackConstants.checkoutPageTrack,
+                          ) ??
+                          'Error loading order details',
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -79,7 +91,13 @@ class _CheckoutScreenState extends State<CheckoutScreen>
                           CheckoutFetchStarted(widget.orderId),
                         );
                       },
-                      child: const Text('Retry'),
+                      child: Text(
+                        context.tr(
+                              shared.LocaleKeys.commonRetry,
+                              track: shared.TrackConstants.commonTrack,
+                            ) ??
+                            'Retry',
+                      ),
                     ),
                   ],
                 ),
@@ -111,7 +129,13 @@ class _CheckoutScreenState extends State<CheckoutScreen>
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
-                                    'Cart is Empty',
+                                    context.tr(
+                                          shared.LocaleKeys.checkoutCartEmpty,
+                                          track: shared
+                                              .TrackConstants
+                                              .checkoutPageTrack,
+                                        ) ??
+                                        'Cart is Empty',
                                     style: theme.textTheme.titleMedium
                                         ?.copyWith(
                                           color: theme
@@ -185,7 +209,15 @@ class _CheckoutScreenState extends State<CheckoutScreen>
                                   ),
                                 ),
                                 icon: const Icon(Icons.add),
-                                label: const Text('Add Item'),
+                                label: Text(
+                                  context.tr(
+                                        shared.LocaleKeys.checkoutAddItem,
+                                        track: shared
+                                            .TrackConstants
+                                            .checkoutPageTrack,
+                                      ) ??
+                                      'Add Item',
+                                ),
                                 onPressed: state.hasPartialPayment
                                     ? null
                                     : () => handleAddItem(context),
@@ -203,7 +235,17 @@ class _CheckoutScreenState extends State<CheckoutScreen>
                                 ),
                               ),
                               icon: const Icon(Icons.qr_code_scanner_rounded),
-                              label: const Text('Scan'),
+                              label: Text(
+                                context.tr(
+                                      shared
+                                          .LocaleKeys
+                                          .checkoutBarcodeScanBtn,
+                                      track: shared
+                                          .TrackConstants
+                                          .checkoutPageTrack,
+                                    ) ??
+                                    'Scan',
+                              ),
                               onPressed: state.hasPartialPayment
                                   ? null
                                   : () => handleBarcodeScanner(context),

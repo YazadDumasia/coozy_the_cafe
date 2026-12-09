@@ -132,7 +132,17 @@ class SubtotalSummaryCard extends StatelessWidget {
                           ],
                           Expanded(
                             child: Text(
-                              '${tax.name} - ($formattedRate% of $formattedBase)',
+                              context.tr(
+                                    shared.LocaleKeys.checkoutTaxRateBaseLabel,
+                                    track:
+                                        shared.TrackConstants.checkoutPageTrack,
+                                    params: {
+                                      'name': tax.name,
+                                      'rate': formattedRate,
+                                      'base': formattedBase,
+                                    },
+                                  ) ??
+                                  '${tax.name} - ($formattedRate% of $formattedBase)',
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: colorScheme.onSurfaceVariant,
                               ),
@@ -345,7 +355,23 @@ class SubtotalSummaryCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        '(Click here to ${isRoundOffEnabled ? "Disable" : "Enable"})',
+                        isRoundOffEnabled
+                            ? (context.tr(
+                                    shared
+                                        .LocaleKeys
+                                        .checkoutRoundOffToggleDisable,
+                                    track:
+                                        shared.TrackConstants.checkoutPageTrack,
+                                  ) ??
+                                  '(Click here to Disable)')
+                            : (context.tr(
+                                    shared
+                                        .LocaleKeys
+                                        .checkoutRoundOffToggleEnable,
+                                    track:
+                                        shared.TrackConstants.checkoutPageTrack,
+                                  ) ??
+                                  '(Click here to Enable)'),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colorScheme.primary,
                           fontStyle: FontStyle.italic,
@@ -517,7 +543,15 @@ class SubtotalSummaryCard extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  '$totalItemCount Items | $totalUnitCount Units',
+                  context.tr(
+                        shared.LocaleKeys.checkoutItemsUnitsSummary,
+                        track: shared.TrackConstants.checkoutPageTrack,
+                        params: {
+                          'items': '$totalItemCount',
+                          'units': '$totalUnitCount',
+                        },
+                      ) ??
+                      '$totalItemCount Items | $totalUnitCount Units',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                     color: colorScheme.onSurfaceVariant,
@@ -531,7 +565,12 @@ class SubtotalSummaryCard extends StatelessWidget {
                       foregroundColor: colorScheme.onError,
                     ),
                     icon: const Icon(Icons.delete_outline),
-                    tooltip: 'Clear Cart',
+                    tooltip:
+                        context.tr(
+                          shared.LocaleKeys.checkoutClearCartTooltip,
+                          track: shared.TrackConstants.checkoutPageTrack,
+                        ) ??
+                        'Clear Cart',
                     onPressed: onClearCart,
                   ),
                 ],

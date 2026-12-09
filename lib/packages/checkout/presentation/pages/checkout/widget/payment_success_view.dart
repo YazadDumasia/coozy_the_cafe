@@ -237,7 +237,14 @@ class _PaymentSuccessViewState extends State<PaymentSuccessView>
                       () {
                         shared.SnackBarUtils.showSuccess(
                           context,
-                          message: 'Receipt downloaded',
+                          message:
+                              context.tr(
+                                shared
+                                    .LocaleKeys
+                                    .checkoutReceiptDownloadedMsg,
+                                track: shared.TrackConstants.checkoutPageTrack,
+                              ) ??
+                              'Receipt downloaded',
                         );
                       },
                   style: ElevatedButton.styleFrom(

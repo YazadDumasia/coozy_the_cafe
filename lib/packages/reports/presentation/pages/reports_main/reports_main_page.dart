@@ -322,8 +322,18 @@ class ReportsMainPage extends StatelessWidget {
       ),
       ReportCategory(
         id: 'ai_demand_insights',
-        title: 'Insights & Demand Forecasting',
-        subtitle: 'Predict rush hours, 7-day sales trends, stockouts & BCG menu matrix',
+        title:
+            context.tr(
+              shared.LocaleKeys.reportPageCategoryAiInsightsTitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Insights & Demand Forecasting',
+        subtitle:
+            context.tr(
+              shared.LocaleKeys.reportPageCategoryAiInsightsSubtitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Predict rush hours, 7-day sales trends, stockouts & BCG menu matrix',
         type: ReportType.aiDemandInsights,
         icon: Icons.insights_rounded,
       ),

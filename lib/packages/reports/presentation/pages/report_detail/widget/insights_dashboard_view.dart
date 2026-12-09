@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
+import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
+import 'report_empty_view.dart';
 import '../../../../domain/entities/demand_insights.dart';
 
 class InsightsDashboardView extends StatelessWidget {
@@ -54,14 +56,32 @@ class InsightsDashboardView extends StatelessWidget {
 
     final cards = [
       _KpiMiniCard(
-        title: 'Projected Tomorrow Sales',
-        value: '₹${insights.expectedTomorrowSales.toStringAsFixed(0)}',
+        title:
+            context.tr(
+              shared.LocaleKeys.reportPageAiProjectedTomorrowTitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Projected Tomorrow Sales',
+        value: core.CurrencyFormatter.format(
+          value: insights.expectedTomorrowSales,
+          decimalDigits: 0,
+        ),
         icon: Icons.auto_awesome_rounded,
         color: scheme.primary,
-        subtitle: 'Holt-Winters double exponential forecast',
+        subtitle:
+            context.tr(
+              shared.LocaleKeys.reportPageAiHoltWintersSub,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Holt-Winters double exponential forecast',
       ),
       _KpiMiniCard(
-        title: 'Sales Velocity Trend',
+        title:
+            context.tr(
+              shared.LocaleKeys.reportPageAiVelocityTrendTitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Sales Velocity Trend',
         value:
             '${insights.growthTrendPercentage >= 0 ? '+' : ''}${insights.growthTrendPercentage.toStringAsFixed(1)}%',
         icon: insights.growthTrendPercentage >= 0
@@ -70,25 +90,66 @@ class InsightsDashboardView extends StatelessWidget {
         color: insights.growthTrendPercentage >= 0
             ? Colors.green
             : Colors.orange,
-        subtitle: 'Period-over-period momentum',
+        subtitle:
+            context.tr(
+              shared.LocaleKeys.reportPageAiVelocityMomentumSub,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Period-over-period momentum',
       ),
       _KpiMiniCard(
-        title: 'Urgent Stockouts Risk',
+        title:
+            context.tr(
+              shared.LocaleKeys.reportPageAiUrgentStockoutsTitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Urgent Stockouts Risk',
         value:
+            context.tr(
+              shared.LocaleKeys.reportPageAiItemsCount,
+              track: shared.TrackConstants.reportPageTrack,
+              params: {
+                'count':
+                    '${insights.depletionForecasts.where((d) => d.isUrgentReorder).length}',
+              },
+            ) ??
             '${insights.depletionForecasts.where((d) => d.isUrgentReorder).length} Items',
         icon: Icons.warning_amber_rounded,
         color: insights.depletionForecasts.any((d) => d.isUrgentReorder)
             ? Colors.red
             : Colors.teal,
-        subtitle: 'Depleting in ≤ 2.5 days',
+        subtitle:
+            context.tr(
+              shared.LocaleKeys.reportPageAiDepletingSoonSub,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Depleting in ≤ 2.5 days',
       ),
       _KpiMiniCard(
-        title: 'Star Menu Items',
+        title:
+            context.tr(
+              shared.LocaleKeys.reportPageAiStarItemsTitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Star Menu Items',
         value:
+            context.tr(
+              shared.LocaleKeys.reportPageAiStarsCount,
+              track: shared.TrackConstants.reportPageTrack,
+              params: {
+                'count':
+                    '${insights.menuMatrixItems.where((m) => m.category == MenuEngineeringCategory.star).length}',
+              },
+            ) ??
             '${insights.menuMatrixItems.where((m) => m.category == MenuEngineeringCategory.star).length} Stars',
         icon: Icons.star_rounded,
         color: Colors.amber.shade700,
-        subtitle: 'High profit + high sales volume',
+        subtitle:
+            context.tr(
+              shared.LocaleKeys.reportPageAiStarItemsSub,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'High profit + high sales volume',
       ),
     ];
 
@@ -176,13 +237,21 @@ class InsightsDashboardView extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Next 7-Day Demand & Revenue Forecast',
+                        context.tr(
+                              shared.LocaleKeys.reportPageAiForecastTitle,
+                              track: shared.TrackConstants.reportPageTrack,
+                            ) ??
+                            'Next 7-Day Demand & Revenue Forecast',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       Text(
-                        'Projected revenue with confidence interval band',
+                        context.tr(
+                              shared.LocaleKeys.reportPageAiForecastSubtitle,
+                              track: shared.TrackConstants.reportPageTrack,
+                            ) ??
+                            'Projected revenue with confidence interval band',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.textTheme.bodySmall?.color?.withValues(
                             alpha: 0.7,
@@ -198,7 +267,21 @@ class InsightsDashboardView extends StatelessWidget {
             SizedBox(
               height: 260,
               child: points.isEmpty
-                  ? const Center(child: Text('No forecast data available'))
+                  ? ReportEmptyView(
+                      icon: Icons.trending_up_rounded,
+                      title:
+                          context.tr(
+                            shared.LocaleKeys.reportPageAiForecastEmptyTitle,
+                            track: shared.TrackConstants.reportPageTrack,
+                          ) ??
+                          'No Forecast Data Available',
+                      subtitle:
+                          context.tr(
+                            shared.LocaleKeys.reportPageAiForecastEmptySubtitle,
+                            track: shared.TrackConstants.reportPageTrack,
+                          ) ??
+                          'Need more historical sales data to project the next 7 days.',
+                    )
                   : SfCartesianChart(
                       primaryXAxis: const CategoryAxis(
                         majorGridLines: MajorGridLines(width: 0),
@@ -207,12 +290,17 @@ class InsightsDashboardView extends StatelessWidget {
                         numberFormat: null,
                         axisLine: const AxisLine(width: 0),
                         majorTickLines: const MajorTickLines(size: 0),
-                        labelFormat: '₹{value}',
+                        labelFormat: '${core.CurrencyFormatter.activeSymbol}{value}',
                       ),
                       tooltipBehavior: TooltipBehavior(enable: true),
                       series: <CartesianSeries<SalesForecastPoint, String>>[
                         SplineAreaSeries<SalesForecastPoint, String>(
-                          name: 'Upper Bound',
+                          name:
+                              context.tr(
+                                shared.LocaleKeys.reportPageAiUpperBoundSeries,
+                                track: shared.TrackConstants.reportPageTrack,
+                              ) ??
+                              'Upper Bound',
                           dataSource: points,
                           xValueMapper: (f, _) {
                             final parts = f.dateIso.split('-');
@@ -225,7 +313,14 @@ class InsightsDashboardView extends StatelessWidget {
                           borderColor: Colors.transparent,
                         ),
                         SplineSeries<SalesForecastPoint, String>(
-                          name: 'Predicted Sales',
+                          name:
+                              context.tr(
+                                shared
+                                    .LocaleKeys
+                                    .reportPageAiPredictedSalesSeries,
+                                track: shared.TrackConstants.reportPageTrack,
+                              ) ??
+                              'Predicted Sales',
                           dataSource: points,
                           xValueMapper: (f, _) {
                             final parts = f.dateIso.split('-');
@@ -292,13 +387,21 @@ class InsightsDashboardView extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Peak Rush Hours & Demand Curve',
+                        context.tr(
+                              shared.LocaleKeys.reportPageAiPeakHoursTitle,
+                              track: shared.TrackConstants.reportPageTrack,
+                            ) ??
+                            'Peak Rush Hours & Demand Curve',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       Text(
-                        'Order concentration throughout the day for staffing & kitchen prep optimization',
+                        context.tr(
+                              shared.LocaleKeys.reportPageAiPeakHoursSubtitle,
+                              track: shared.TrackConstants.reportPageTrack,
+                            ) ??
+                            'Order concentration throughout the day for staffing & kitchen prep optimization',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.textTheme.bodySmall?.color?.withValues(
                             alpha: 0.7,
@@ -325,7 +428,12 @@ class InsightsDashboardView extends StatelessWidget {
                 tooltipBehavior: TooltipBehavior(enable: true),
                 series: <CartesianSeries<HourlyDemandPoint, String>>[
                   ColumnSeries<HourlyDemandPoint, String>(
-                    name: 'Orders',
+                    name:
+                        context.tr(
+                          shared.LocaleKeys.reportPageAiOrdersSeries,
+                          track: shared.TrackConstants.reportPageTrack,
+                        ) ??
+                        'Orders',
                     dataSource: hours,
                     xValueMapper: (h, _) => h.timeLabel,
                     yValueMapper: (h, _) => h.orderCount,
@@ -381,13 +489,21 @@ class InsightsDashboardView extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Inventory Burn Rate & Runout Forecast',
+                        context.tr(
+                              shared.LocaleKeys.reportPageAiBurnRateTitle,
+                              track: shared.TrackConstants.reportPageTrack,
+                            ) ??
+                            'Inventory Burn Rate & Runout Forecast',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       Text(
-                        'Predicts days until raw stock depletion based on recent consumption velocity',
+                        context.tr(
+                              shared.LocaleKeys.reportPageAiBurnRateSubtitle,
+                              track: shared.TrackConstants.reportPageTrack,
+                            ) ??
+                            'Predicts days until raw stock depletion based on recent consumption velocity',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.textTheme.bodySmall?.color?.withValues(
                             alpha: 0.7,
@@ -401,14 +517,27 @@ class InsightsDashboardView extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             if (items.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
-                child: Center(child: Text('No inventory stock logged yet')),
+              ReportEmptyView(
+                icon: Icons.inventory_2_rounded,
+                title:
+                    context.tr(
+                      shared.LocaleKeys.reportPageAiInventoryEmptyTitle,
+                      track: shared.TrackConstants.reportPageTrack,
+                    ) ??
+                    'No Inventory Stock Logged',
+                subtitle:
+                    context.tr(
+                      shared.LocaleKeys.reportPageAiInventoryEmptySubtitle,
+                      track: shared.TrackConstants.reportPageTrack,
+                    ) ??
+                    'Add and track inventory items to view burn-rate runout forecasts.',
               )
             else
               ListView.separated(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
+                addAutomaticKeepAlives: false,
+                addRepaintBoundaries: true,
                 itemCount: items.take(6).length,
                 separatorBuilder: (_, _) => const Divider(height: 1),
                 itemBuilder: (context, i) {
@@ -420,7 +549,16 @@ class InsightsDashboardView extends StatelessWidget {
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     subtitle: Text(
-                      'Stock: ${item.currentStock} ${item.unit} • Burn rate: ${item.dailyConsumptionRate} ${item.unit}/day',
+                      context.tr(
+                            shared.LocaleKeys.reportPageAiStockBurnLine,
+                            track: shared.TrackConstants.reportPageTrack,
+                            params: {
+                              'stock': '${item.currentStock}',
+                              'unit': item.unit,
+                              'rate': '${item.dailyConsumptionRate}',
+                            },
+                          ) ??
+                          'Stock: ${item.currentStock} ${item.unit} • Burn rate: ${item.dailyConsumptionRate} ${item.unit}/day',
                       style: const TextStyle(fontSize: 12),
                     ),
                     trailing: Container(
@@ -436,8 +574,21 @@ class InsightsDashboardView extends StatelessWidget {
                       ),
                       child: Text(
                         item.estimatedDaysRemaining > 90
-                            ? 'Ample Stock'
-                            : '${item.estimatedDaysRemaining} Days left',
+                            ? (context.tr(
+                                    shared.LocaleKeys.reportPageAiAmpleStock,
+                                    track:
+                                        shared.TrackConstants.reportPageTrack,
+                                  ) ??
+                                  'Ample Stock')
+                            : (context.tr(
+                                    shared.LocaleKeys.reportPageAiDaysLeft,
+                                    track:
+                                        shared.TrackConstants.reportPageTrack,
+                                    params: {
+                                      'days': '${item.estimatedDaysRemaining}',
+                                    },
+                                  ) ??
+                                  '${item.estimatedDaysRemaining} Days left'),
                         style: TextStyle(
                           color: item.isUrgentReorder
                               ? Colors.red
@@ -492,13 +643,21 @@ class InsightsDashboardView extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Smart Menu Engineering (BCG Matrix)',
+                        context.tr(
+                              shared.LocaleKeys.reportPageAiMatrixTitle,
+                              track: shared.TrackConstants.reportPageTrack,
+                            ) ??
+                            'Smart Menu Engineering (BCG Matrix)',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       Text(
-                        'Classifies dishes by Sales Volume vs Profit Margin to optimize pricing & menu placement',
+                        context.tr(
+                              shared.LocaleKeys.reportPageAiMatrixSubtitle,
+                              track: shared.TrackConstants.reportPageTrack,
+                            ) ??
+                            'Classifies dishes by Sales Volume vs Profit Margin to optimize pricing & menu placement',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.textTheme.bodySmall?.color?.withValues(
                             alpha: 0.7,
@@ -512,9 +671,20 @@ class InsightsDashboardView extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             if (items.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
-                child: Center(child: Text('No menu item sales recorded yet')),
+              ReportEmptyView(
+                icon: Icons.grid_view_rounded,
+                title:
+                    context.tr(
+                      shared.LocaleKeys.reportPageAiMatrixEmptyTitle,
+                      track: shared.TrackConstants.reportPageTrack,
+                    ) ??
+                    'No Menu Sales Recorded',
+                subtitle:
+                    context.tr(
+                      shared.LocaleKeys.reportPageAiMatrixEmptySubtitle,
+                      track: shared.TrackConstants.reportPageTrack,
+                    ) ??
+                    'Complete sales orders to classify dishes into the BCG matrix.',
               )
             else
               Wrap(
@@ -527,19 +697,39 @@ class InsightsDashboardView extends StatelessWidget {
                   switch (item.category) {
                     case MenuEngineeringCategory.star:
                       badgeColor = Colors.amber.shade700;
-                      label = 'Star';
+                      label =
+                          context.tr(
+                            shared.LocaleKeys.reportPageMenuStarLabel,
+                            track: shared.TrackConstants.reportPageTrack,
+                          ) ??
+                          'Star';
                       icon = Icons.star_rounded;
                     case MenuEngineeringCategory.plowhorse:
                       badgeColor = Colors.blue.shade700;
-                      label = 'Workhorse';
+                      label =
+                          context.tr(
+                            shared.LocaleKeys.reportPageAiWorkhorseLabel,
+                            track: shared.TrackConstants.reportPageTrack,
+                          ) ??
+                          'Workhorse';
                       icon = Icons.flash_on_rounded;
                     case MenuEngineeringCategory.puzzle:
                       badgeColor = Colors.purple.shade600;
-                      label = 'Hidden Gem';
+                      label =
+                          context.tr(
+                            shared.LocaleKeys.reportPageAiHiddenGemLabel,
+                            track: shared.TrackConstants.reportPageTrack,
+                          ) ??
+                          'Hidden Gem';
                       icon = Icons.lightbulb_rounded;
                     case MenuEngineeringCategory.dog:
                       badgeColor = Colors.grey.shade600;
-                      label = 'Underperformer';
+                      label =
+                          context.tr(
+                            shared.LocaleKeys.reportPageAiUnderperformerLabel,
+                            track: shared.TrackConstants.reportPageTrack,
+                          ) ??
+                          'Underperformer';
                       icon = Icons.low_priority_rounded;
                   }
 
@@ -571,7 +761,19 @@ class InsightsDashboardView extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              '$label • ${item.totalQuantitySold} sold • ${item.marginPercentage}% margin',
+                              context.tr(
+                                    shared
+                                        .LocaleKeys
+                                        .reportPageAiMatrixItemSummary,
+                                    track:
+                                        shared.TrackConstants.reportPageTrack,
+                                    params: {
+                                      'label': label,
+                                      'sold': '${item.totalQuantitySold}',
+                                      'margin': '${item.marginPercentage}',
+                                    },
+                                  ) ??
+                                  '$label • ${item.totalQuantitySold} sold • ${item.marginPercentage}% margin',
                               style: TextStyle(
                                 fontSize: 11,
                                 color: badgeColor,

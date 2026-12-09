@@ -71,6 +71,12 @@ class _SplitBillModalState extends State<SplitBillModal> {
     String? paymentMethodOverride,
     List<PaymentTenderEntry>? entriesOverride,
   }) {
+    final splitFallbackLabel =
+        context.tr(
+          shared.LocaleKeys.checkoutSplitPaymentDefaultMethod,
+          track: shared.TrackConstants.checkoutPageTrack,
+        ) ??
+        'Split';
     Future.microtask(() async {
       try {
         final autoPrint = shared.LocalManager.instance.getBoolValue(
@@ -152,7 +158,9 @@ class _SplitBillModalState extends State<SplitBillModal> {
                 ? state.customerDetails.mobileNumber
                 : null,
             createdDate: DateTime.now().toIso8601String(),
-            paymentMethodName: methodLabel.isNotEmpty ? methodLabel : 'Split',
+            paymentMethodName: methodLabel.isNotEmpty
+                ? methodLabel
+                : splitFallbackLabel,
             paymentMethodDetails: jsonEncode({
               'tipAmount': state.summary.tipAmount,
             }),

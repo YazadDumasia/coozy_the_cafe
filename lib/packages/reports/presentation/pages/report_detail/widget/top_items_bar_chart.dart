@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
+import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
 import 'report_empty_view.dart';
 import '../../../../domain/entities/top_item_entry.dart';
@@ -53,7 +54,12 @@ class TopItemsBarChart extends StatelessWidget {
       ),
       series: <CartesianSeries>[
         BarSeries<TopItemEntry, String>(
-          name: 'Qty Sold',
+          name:
+              context.tr(
+                shared.LocaleKeys.reportPageChartQtySold,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Qty Sold',
           dataSource: display,
           xValueMapper: (TopItemEntry e, _) => e.itemName,
           yValueMapper: (TopItemEntry e, _) => e.totalQuantity,

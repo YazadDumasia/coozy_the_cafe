@@ -266,7 +266,12 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
   void _openCustomerSearchModal(BuildContext context) {
     showResponsiveModal(
       context: context,
-      title: 'Search Customer',
+      title:
+          context.tr(
+            shared.LocaleKeys.checkoutSearchCustomerTitle,
+            track: shared.TrackConstants.checkoutPageTrack,
+          ) ??
+          'Search Customer',
       child: CustomerSearchDialog(
         customers: _customerSuggestions,
         onCustomerSelected: (customer) {
@@ -448,12 +453,22 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
   void _openPaymentSettings(BuildContext context) {
     showResponsiveModal(
       context: context,
-      title: 'Payment Settings',
+      title:
+          context.tr(
+            shared.LocaleKeys.checkoutPaymentSettingsTitle,
+            track: shared.TrackConstants.checkoutPageTrack,
+          ) ??
+          'Payment Settings',
       child: PaymentSettingsModal(
         onOpenAddNew: () {
           showResponsiveModal(
             context: context,
-            title: 'Add Payment Mode',
+            title:
+                context.tr(
+                  shared.LocaleKeys.checkoutAddPaymentModeTitle,
+                  track: shared.TrackConstants.checkoutPageTrack,
+                ) ??
+                'Add Payment Mode',
             child: AddPaymentMethodDialog(
               onPaymentMethodAdded: (newMethod) {
                 widget.checkoutBloc.add(CheckoutPaymentMethodAdded(newMethod));
@@ -741,8 +756,20 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
                     children: [
                       Text(
                         _isExpanderOpen
-                            ? 'Hide Additional Details'
-                            : 'Add Email & Address',
+                            ? (context.tr(
+                                    shared
+                                        .LocaleKeys
+                                        .checkoutHideAdditionalDetails,
+                                    track:
+                                        shared.TrackConstants.checkoutPageTrack,
+                                  ) ??
+                                  'Hide Additional Details')
+                            : (context.tr(
+                                    shared.LocaleKeys.checkoutAddEmailAddress,
+                                    track:
+                                        shared.TrackConstants.checkoutPageTrack,
+                                  ) ??
+                                  'Add Email & Address'),
                         style: TextStyle(
                           color: theme.colorScheme.primary,
                           fontWeight: FontWeight.w600,
@@ -783,9 +810,14 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
                   focusNode: _addressFocusNode,
                   maxLines: 2,
                   onChanged: (_) => _updateCustomer(),
-                  decoration: const InputDecoration(
-                    labelText: 'Customer Address',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText:
+                        context.tr(
+                          shared.LocaleKeys.checkoutCustomerAddressLabel,
+                          track: shared.TrackConstants.checkoutPageTrack,
+                        ) ??
+                        'Customer Address',
+                    border: const OutlineInputBorder(),
                   ),
                 ),
               ],
@@ -823,7 +855,18 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
                             Row(
                               children: [
                                 Text(
-                                  '${_customerLoyalty!.tier} Member',
+                                  context.tr(
+                                        shared
+                                            .LocaleKeys
+                                            .checkoutLoyaltyMemberTier,
+                                        track: shared
+                                            .TrackConstants
+                                            .checkoutPageTrack,
+                                        params: {
+                                          'tier': _customerLoyalty!.tier,
+                                        },
+                                      ) ??
+                                      '${_customerLoyalty!.tier} Member',
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     color: theme.colorScheme.primary,
@@ -843,7 +886,25 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: Text(
-                                    '${_customerLoyalty!.pointsBalance} pts (₹${_customerLoyalty!.discountValueInRupees.toStringAsFixed(0)})',
+                                    context.tr(
+                                          shared
+                                              .LocaleKeys
+                                              .checkoutLoyaltyPointsValue,
+                                          track: shared
+                                              .TrackConstants
+                                              .checkoutPageTrack,
+                                          params: {
+                                            'points':
+                                                '${_customerLoyalty!.pointsBalance}',
+                                            'value':
+                                                core.CurrencyFormatter.format(
+                                                  value: _customerLoyalty!
+                                                      .discountValueInRupees,
+                                                  decimalDigits: 0,
+                                                ),
+                                          },
+                                        ) ??
+                                        '${_customerLoyalty!.pointsBalance} pts (${core.CurrencyFormatter.format(value: _customerLoyalty!.discountValueInRupees, decimalDigits: 0)})',
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
@@ -856,8 +917,24 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
                             const SizedBox(height: 2),
                             Text(
                               _isLoyaltyPointsApplied
-                                  ? 'Loyalty discount applied to invoice!'
-                                  : 'Redeem available points for discount',
+                                  ? (context.tr(
+                                          shared
+                                              .LocaleKeys
+                                              .checkoutLoyaltyAppliedSubtitle,
+                                          track: shared
+                                              .TrackConstants
+                                              .checkoutPageTrack,
+                                        ) ??
+                                        'Loyalty discount applied to invoice!')
+                                  : (context.tr(
+                                          shared
+                                              .LocaleKeys
+                                              .checkoutLoyaltyRedeemSubtitle,
+                                          track: shared
+                                              .TrackConstants
+                                              .checkoutPageTrack,
+                                        ) ??
+                                        'Redeem available points for discount'),
                               style: TextStyle(
                                 fontSize: 11,
                                 color: theme.textTheme.bodySmall?.color
@@ -905,6 +982,18 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
                                     checkout.Discount(
                                       id: 'loyalty_rewards',
                                       name:
+                                          context.tr(
+                                            shared
+                                                .LocaleKeys
+                                                .checkoutLoyaltyRewardsName,
+                                            track: shared
+                                                .TrackConstants
+                                                .checkoutPageTrack,
+                                            params: {
+                                              'points':
+                                                  '${_customerLoyalty!.pointsBalance}',
+                                            },
+                                          ) ??
                                           'Loyalty Rewards (${_customerLoyalty!.pointsBalance} pts)',
                                       value: discountVal,
                                       isPercentage: false,
@@ -919,7 +1008,25 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
                             }
                           },
                           child: Text(
-                            _isLoyaltyPointsApplied ? 'Remove' : 'Redeem',
+                            _isLoyaltyPointsApplied
+                                ? (context.tr(
+                                        shared
+                                            .LocaleKeys
+                                            .checkoutLoyaltyRemoveBtn,
+                                        track: shared
+                                            .TrackConstants
+                                            .checkoutPageTrack,
+                                      ) ??
+                                      'Remove')
+                                : (context.tr(
+                                        shared
+                                            .LocaleKeys
+                                            .checkoutLoyaltyRedeemBtn,
+                                        track: shared
+                                            .TrackConstants
+                                            .checkoutPageTrack,
+                                      ) ??
+                                      'Redeem'),
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 12,
@@ -1268,7 +1375,12 @@ class _CustomerSearchDialogState extends State<CustomerSearchDialog> {
             autofocus: true,
             onChanged: _onSearchChanged,
             decoration: InputDecoration(
-              hintText: 'Search by name or mobile number...',
+              hintText:
+                  context.tr(
+                    shared.LocaleKeys.checkoutSearchCustomerHint,
+                    track: shared.TrackConstants.checkoutPageTrack,
+                  ) ??
+                  'Search by name or mobile number...',
               prefixIcon: const Icon(Icons.search),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
@@ -1288,7 +1400,11 @@ class _CustomerSearchDialogState extends State<CustomerSearchDialog> {
             child: _filteredList.isEmpty
                 ? Center(
                     child: Text(
-                      'No customers found',
+                      context.tr(
+                            shared.LocaleKeys.checkoutNoCustomersFound,
+                            track: shared.TrackConstants.checkoutPageTrack,
+                          ) ??
+                          'No customers found',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),

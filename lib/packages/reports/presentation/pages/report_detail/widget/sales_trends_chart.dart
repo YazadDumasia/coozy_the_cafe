@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
+import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
 import 'report_empty_view.dart';
 import '../../../../domain/entities/sales_trend_entry.dart';
@@ -79,8 +80,16 @@ class _SalesTrendsChartState extends State<SalesTrendsChart> {
                   iconSize: 18,
                   visualDensity: VisualDensity.compact,
                   tooltip: isBar
-                      ? 'Switch to Line Chart'
-                      : 'Switch to Bar Chart',
+                      ? (context.tr(
+                              shared.LocaleKeys.reportPageChartSwitchToLine,
+                              track: shared.TrackConstants.reportPageTrack,
+                            ) ??
+                            'Switch to Line Chart')
+                      : (context.tr(
+                              shared.LocaleKeys.reportPageChartSwitchToBar,
+                              track: shared.TrackConstants.reportPageTrack,
+                            ) ??
+                            'Switch to Bar Chart'),
                   icon: Icon(
                     isBar ? Icons.show_chart_rounded : Icons.bar_chart_rounded,
                   ),
@@ -123,7 +132,12 @@ class _SalesTrendsChartState extends State<SalesTrendsChart> {
                 series: isBar
                     ? <CartesianSeries>[
                         ColumnSeries<SalesTrendEntry, String>(
-                          name: 'Net Sales',
+                          name:
+                              context.tr(
+                                shared.LocaleKeys.reportPageChartNetSales,
+                                track: shared.TrackConstants.reportPageTrack,
+                              ) ??
+                              'Net Sales',
                           dataSource: ordered,
                           xValueMapper: (SalesTrendEntry e, _) =>
                               _formatLabel(e, widget.format),
@@ -144,7 +158,12 @@ class _SalesTrendsChartState extends State<SalesTrendsChart> {
                           ),
                         ),
                         ColumnSeries<SalesTrendEntry, String>(
-                          name: 'Profit',
+                          name:
+                              context.tr(
+                                shared.LocaleKeys.reportPageChartProfit,
+                                track: shared.TrackConstants.reportPageTrack,
+                              ) ??
+                              'Profit',
                           dataSource: ordered,
                           xValueMapper: (SalesTrendEntry e, _) =>
                               _formatLabel(e, widget.format),
@@ -167,7 +186,12 @@ class _SalesTrendsChartState extends State<SalesTrendsChart> {
                       ]
                     : <CartesianSeries>[
                         SplineAreaSeries<SalesTrendEntry, String>(
-                          name: 'Net Sales',
+                          name:
+                              context.tr(
+                                shared.LocaleKeys.reportPageChartNetSales,
+                                track: shared.TrackConstants.reportPageTrack,
+                              ) ??
+                              'Net Sales',
                           dataSource: ordered,
                           xValueMapper: (SalesTrendEntry e, _) =>
                               _formatLabel(e, widget.format),
@@ -184,7 +208,12 @@ class _SalesTrendsChartState extends State<SalesTrendsChart> {
                           ),
                         ),
                         SplineSeries<SalesTrendEntry, String>(
-                          name: 'Profit',
+                          name:
+                              context.tr(
+                                shared.LocaleKeys.reportPageChartProfit,
+                                track: shared.TrackConstants.reportPageTrack,
+                              ) ??
+                              'Profit',
                           dataSource: ordered,
                           xValueMapper: (SalesTrendEntry e, _) =>
                               _formatLabel(e, widget.format),

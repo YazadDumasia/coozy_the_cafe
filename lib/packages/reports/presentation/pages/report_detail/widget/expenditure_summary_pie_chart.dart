@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
+import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
 import 'report_empty_view.dart';
 import '../../../../domain/entities/expenditure_summary_entry.dart';
@@ -11,10 +12,20 @@ class ExpenditureSummaryPieChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (entries.isEmpty) {
-      return const ReportEmptyView(
+      return ReportEmptyView(
         icon: Icons.account_balance_wallet_outlined,
-        title: 'No Expenditure Recorded',
-        subtitle: 'No expense or expenditure entries found for the selected date range.',
+        title:
+            context.tr(
+              shared.LocaleKeys.reportPageEmptyExpenditureTitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'No Expenditure Recorded',
+        subtitle:
+            context.tr(
+              shared.LocaleKeys.reportPageEmptyExpenditureSubtitle,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'No expense or expenditure entries found for the selected date range.',
       );
     }
     // Aggregate by category & type across periods

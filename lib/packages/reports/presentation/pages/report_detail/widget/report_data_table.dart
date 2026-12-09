@@ -224,7 +224,13 @@ class _ReportDataTableState extends State<ReportDataTable> {
                               ),
                               const SizedBox(width: 2),
                               Tooltip(
-                                message: 'Clear sort',
+                                message:
+                                    context.tr(
+                                      shared.LocaleKeys.reportPageTableClearSort,
+                                      track:
+                                          shared.TrackConstants.reportPageTrack,
+                                    ) ??
+                                    'Clear sort',
                                 child: InkWell(
                                   borderRadius: BorderRadius.circular(12),
                                   onTap: () {
@@ -274,8 +280,23 @@ class _ReportDataTableState extends State<ReportDataTable> {
                     const SizedBox(width: 6),
                     Text(
                       filteredCount == totalCount
-                          ? '$totalCount rows'
-                          : '$filteredCount / $totalCount rows',
+                          ? (context.tr(
+                                  shared.LocaleKeys.reportPageTableRowsCount,
+                                  track: shared.TrackConstants.reportPageTrack,
+                                  params: {'count': '$totalCount'},
+                                ) ??
+                                '$totalCount rows')
+                          : (context.tr(
+                                  shared
+                                      .LocaleKeys
+                                      .reportPageTableRowsFilteredCount,
+                                  track: shared.TrackConstants.reportPageTrack,
+                                  params: {
+                                    'filtered': '$filteredCount',
+                                    'total': '$totalCount',
+                                  },
+                                ) ??
+                                '$filteredCount / $totalCount rows'),
                       style: theme.textTheme.bodySmall?.copyWith(
                         fontWeight: FontWeight.w600,
                         color: scheme.onSurfaceVariant,
@@ -329,7 +350,12 @@ class _ReportDataTableState extends State<ReportDataTable> {
               if (query.isEmpty) return const SizedBox.shrink();
               return IconButton(
                 icon: const Icon(Icons.close_rounded, size: 18),
-                tooltip: 'Clear search',
+                tooltip:
+                    context.tr(
+                      shared.LocaleKeys.reportPageTableClearSearch,
+                      track: shared.TrackConstants.reportPageTrack,
+                    ) ??
+                    'Clear search',
                 onPressed: () {
                   _searchController.clear();
                   _queryNotifier.value = '';
@@ -494,7 +520,19 @@ class _ReportDataTableState extends State<ReportDataTable> {
 
                                                   return DataColumn(
                                                     numeric: isNumeric,
-                                                    tooltip: 'Sort by $header',
+                                                    tooltip:
+                                                        context.tr(
+                                                          shared
+                                                              .LocaleKeys
+                                                              .reportPageTableSortBy,
+                                                          track: shared
+                                                              .TrackConstants
+                                                              .reportPageTrack,
+                                                          params: {
+                                                            'header': header,
+                                                          },
+                                                        ) ??
+                                                        'Sort by $header',
                                                     label: Row(
                                                       mainAxisSize:
                                                           MainAxisSize.min,

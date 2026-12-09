@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
+import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
 import 'report_empty_view.dart';
 import '../../../../domain/entities/menu_item_sales_entry.dart';
@@ -98,7 +99,12 @@ class MenuItemSalesBarChart extends StatelessWidget {
       ),
       series: <CartesianSeries>[
         ColumnSeries<MenuItemSalesEntry, String>(
-          name: 'Revenue',
+          name:
+              context.tr(
+                shared.LocaleKeys.reportPageChartRevenue,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Revenue',
           dataSource: display,
           xValueMapper: (MenuItemSalesEntry e, _) => isSingleItem
               ? ReportDateUtils.formatChartLabel(
@@ -122,7 +128,12 @@ class MenuItemSalesBarChart extends StatelessWidget {
           ),
         ),
         ColumnSeries<MenuItemSalesEntry, String>(
-          name: 'Profit',
+          name:
+              context.tr(
+                shared.LocaleKeys.reportPageChartProfit,
+                track: shared.TrackConstants.reportPageTrack,
+              ) ??
+              'Profit',
           dataSource: display,
           xValueMapper: (MenuItemSalesEntry e, _) => isSingleItem
               ? ReportDateUtils.formatChartLabel(
