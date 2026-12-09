@@ -417,8 +417,12 @@ class _SplitBillModalState extends State<SplitBillModal> {
             }
 
             // Overview step: Split Evenly or Split By Items
+            final isMobile = shared.ResponsiveLayout.isMobile(context);
             return Padding(
-              padding: const EdgeInsets.all(20.0),
+              padding: EdgeInsets.symmetric(
+                horizontal: isMobile ? 16.0 : 20.0,
+                vertical: isMobile ? 12.0 : 20.0,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -667,8 +671,9 @@ class _SplitBillModalState extends State<SplitBillModal> {
                     addAutomaticKeepAlives: false,
                     addRepaintBoundaries: true,
                     gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
+                        SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount:
+                              MediaQuery.of(context).size.width < 380 ? 1 : 2,
                           mainAxisExtent: 66,
                           crossAxisSpacing: 12,
                           mainAxisSpacing: 12,

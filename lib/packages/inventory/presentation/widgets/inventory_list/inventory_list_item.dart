@@ -132,6 +132,16 @@ class InventoryListItem extends StatelessWidget {
               ),
             ),
             PopupMenuItem(
+              value: 'waste',
+              child: Text(
+                context.tr(
+                      shared.LocaleKeys.inventoryPopupMenuLogWaste,
+                      track: shared.TrackConstants.inventoryPageTrack,
+                    ) ??
+                    'Log Waste',
+              ),
+            ),
+            PopupMenuItem(
               value: 'purchase',
               child: Text(
                 context.tr(

@@ -78,6 +78,7 @@ class AppRoutePath {
   static const String addPurchaseScreenRoute = '/add-purchase/:id';
   static const String inventoryAddOrEditItemRoute = 'inventory-edit';
   static const String inventoryPickerPageRoute = 'inventory-picker';
+  static const String wasteAndShelfCountScreenRoute = 'waste-shelf-count';
 
   // Sub-routes for Purchases
   static const String purchaseAddOrEditItemRoute = 'purchase-edit';
@@ -228,6 +229,7 @@ class AppRouteName {
   static const String inventoryAdd = 'inventory-add';
   static const String inventoryUpdate = 'inventory-update';
   static const String inventoryPicker = 'inventory-picker';
+  static const String wasteAndShelfCount = 'waste-and-shelf-count';
 
   static const String purchaseList = 'purchase-list';
   static const String addPurchase = 'add-purchase';
@@ -285,6 +287,8 @@ class AppRouteName {
 
   static String getTitleForRouteName(String? name) {
     switch (name) {
+      case wasteAndShelfCount:
+        return 'Waste & Shelf Count';
       case stockAlerts:
         return 'Stock Alerts & Auto-Reorder';
       case combosList:

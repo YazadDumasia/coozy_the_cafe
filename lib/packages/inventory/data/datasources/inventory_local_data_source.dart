@@ -21,6 +21,18 @@ abstract class InventoryLocalDataSource {
     required bool isIncrement,
     String? reason,
   });
+  Future<
+    ({
+      int adjustedCount,
+      int unchangedCount,
+      double totalAdded,
+      double totalRemoved,
+    })
+  >
+  applyShelfCountBatch({
+    required List<({int inventoryId, double countedStock})> counts,
+    required String reason,
+  });
   Future<List<StockAdjustmentModel>> getStockAdjustments({
     int? inventoryId,
     String? fromDate,
@@ -137,6 +149,44 @@ class InventoryLocalDataSourceImpl implements InventoryLocalDataSource {
       );
     }
     return adjusted;
+  }
+
+  @override
+  Future<
+    ({
+      int adjustedCount,
+      int unchangedCount,
+      double totalAdded,
+      double totalRemoved,
+    })
+  >
+  applyShelfCountBatch({
+    required List<({int inventoryId, double countedStock})> counts,
+    required String reason,
+  }) async {
+    final result = await _inventoryDao.applyShelfCountBatch(
+      counts: counts,
+      reason: reason,
+    );
+    if (result.adjustedCount > 0) {
+      SyncDispatcher.dispatch(
+        entityType: SyncEntityType.inventoryStockAdjustments.key,
+        operation: SyncOperationType.create,
+        payload: {
+          'adjustedCount': result.adjustedCount,
+          'reason': reason,
+          'counts': counts
+              .map(
+                (c) => {
+                  'inventoryId': c.inventoryId,
+                  'countedStock': c.countedStock,
+                },
+              )
+              .toList(),
+        },
+      );
+    }
+    return result;
   }
 
   @override

@@ -149,6 +149,103 @@ class _GuestShareTile extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final guestNumber = '${share.guestIndex + 1}';
+    final isMobile = shared.ResponsiveLayout.isMobile(context);
+
+    final guestInfoRow = Row(
+      children: [
+        CircleAvatar(
+          radius: 18,
+          backgroundColor: share.isPaid
+              ? colorScheme.primary
+              : colorScheme.surfaceContainerHighest,
+          child: Icon(
+            share.isPaid ? Icons.check : Icons.person_outline,
+            size: 18,
+            color: share.isPaid
+                ? colorScheme.onPrimary
+                : colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.tr(
+                      shared.LocaleKeys.checkoutSplitGuestLabel,
+                      track: shared.TrackConstants.checkoutPageTrack,
+                      params: {'index': guestNumber},
+                    ) ??
+                    'Guest $guestNumber',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                share.isPaid
+                    ? (context.tr(
+                            shared.LocaleKeys.checkoutSplitGuestPaidBadge,
+                            track: shared.TrackConstants.checkoutPageTrack,
+                            params: {'method': share.paidMethodsSummary},
+                          ) ??
+                          'Paid (${share.paidMethodsSummary})')
+                    : (context.tr(
+                            shared.LocaleKeys.checkoutSplitGuestUnpaidBadge,
+                            track: shared.TrackConstants.checkoutPageTrack,
+                          ) ??
+                          'Unpaid'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: share.isPaid
+                      ? colorScheme.primary
+                      : colorScheme.onSurfaceVariant,
+                  fontWeight: share.isPaid
+                      ? FontWeight.w600
+                      : FontWeight.normal,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (isMobile) ...[
+          const SizedBox(width: 12),
+          Text(
+            core.CurrencyFormatter.format(value: share.allocatedTotal),
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: share.isPaid ? colorScheme.primary : colorScheme.onSurface,
+            ),
+          ),
+        ],
+      ],
+    );
+
+    final payButton = ElevatedButton(
+      onPressed: onPay,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: colorScheme.primary,
+        foregroundColor: colorScheme.onPrimary,
+        padding: EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: isMobile ? 12 : 10,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+      ),
+      child: Text(
+        context.tr(
+              shared.LocaleKeys.checkoutSplitGuestPayBtn,
+              track: shared.TrackConstants.checkoutPageTrack,
+            ) ??
+            'Pay Share',
+      ),
+    );
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -163,120 +260,36 @@ class _GuestShareTile extends StatelessWidget {
               : colorScheme.outlineVariant,
         ),
       ),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 12,
-        runSpacing: 10,
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CircleAvatar(
-                radius: 18,
-                backgroundColor: share.isPaid
-                    ? colorScheme.primary
-                    : colorScheme.surfaceContainerHighest,
-                child: Icon(
-                  share.isPaid ? Icons.check : Icons.person_outline,
-                  size: 18,
-                  color: share.isPaid
-                      ? colorScheme.onPrimary
-                      : colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.tr(
-                            shared.LocaleKeys.checkoutSplitGuestLabel,
-                            track: shared.TrackConstants.checkoutPageTrack,
-                            params: {'index': guestNumber},
-                          ) ??
-                          'Guest $guestNumber',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      share.isPaid
-                          ? (context.tr(
-                                  shared.LocaleKeys.checkoutSplitGuestPaidBadge,
-                                  track:
-                                      shared.TrackConstants.checkoutPageTrack,
-                                  params: {'method': share.paidMethodsSummary},
-                                ) ??
-                                'Paid (${share.paidMethodsSummary})')
-                          : (context.tr(
-                                  shared
-                                      .LocaleKeys
-                                      .checkoutSplitGuestUnpaidBadge,
-                                  track:
-                                      shared.TrackConstants.checkoutPageTrack,
-                                ) ??
-                                'Unpaid'),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: share.isPaid
-                            ? colorScheme.primary
-                            : colorScheme.onSurfaceVariant,
-                        fontWeight: share.isPaid
-                            ? FontWeight.w600
-                            : FontWeight.normal,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                core.CurrencyFormatter.format(value: share.allocatedTotal),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: share.isPaid
-                      ? colorScheme.primary
-                      : colorScheme.onSurface,
-                ),
-              ),
-              if (!share.isPaid) ...[
-                const SizedBox(width: 10),
-                ElevatedButton(
-                  onPressed: onPay,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: colorScheme.primary,
-                    foregroundColor: colorScheme.onPrimary,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: Text(
-                    context.tr(
-                          shared.LocaleKeys.checkoutSplitGuestPayBtn,
-                          track: shared.TrackConstants.checkoutPageTrack,
-                        ) ??
-                        'Pay Share',
-                  ),
-                ),
+      child: isMobile
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                guestInfoRow,
+                if (!share.isPaid) ...[
+                  const SizedBox(height: 12),
+                  payButton,
+                ],
               ],
-            ],
-          ),
-        ],
-      ),
+            )
+          : Row(
+              children: [
+                Expanded(child: guestInfoRow),
+                const SizedBox(width: 12),
+                Text(
+                  core.CurrencyFormatter.format(value: share.allocatedTotal),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: share.isPaid
+                        ? colorScheme.primary
+                        : colorScheme.onSurface,
+                  ),
+                ),
+                if (!share.isPaid) ...[
+                  const SizedBox(width: 12),
+                  payButton,
+                ],
+              ],
+            ),
     );
   }
 }

@@ -253,6 +253,104 @@ class _SplitBillByItemsViewState extends State<SplitBillByItemsView> {
                 final effectiveUnit = item.quantity > 0
                     ? item.lineTotal / item.quantity
                     : item.unitPrice;
+                final isMobile = shared.ResponsiveLayout.isMobile(context);
+
+                final metaWrap = Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    Text(
+                      '${core.CurrencyFormatter.format(value: effectiveUnit)} x ${item.quantity}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (unassignedQty > 0)
+                      Text(
+                        context.tr(
+                              shared.LocaleKeys.checkoutSplitItemLeft,
+                              track: shared.TrackConstants.checkoutPageTrack,
+                              params: {'count': '$unassignedQty'},
+                            ) ??
+                            '($unassignedQty left)',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.secondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                  ],
+                );
+
+                final stepper = Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton.outlined(
+                      onPressed: activeShare.isPaid || guestQty <= 0
+                          ? null
+                          : () => widget.onQuantityUpdated(
+                              safeGuestIndex,
+                              item.id,
+                              guestQty - 1,
+                            ),
+                      icon: const Icon(Icons.remove, size: 18),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Text(
+                        '$guestQty',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: guestQty > 0
+                              ? colorScheme.primary
+                              : colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    IconButton.outlined(
+                      onPressed: activeShare.isPaid || unassignedQty <= 0
+                          ? null
+                          : () => widget.onQuantityUpdated(
+                              safeGuestIndex,
+                              item.id,
+                              guestQty + 1,
+                            ),
+                      icon: const Icon(Icons.add, size: 18),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
+                );
+
+                if (isMobile) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              item.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ).inExpandedRow(),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(child: metaWrap),
+                            const SizedBox(width: 8),
+                            stepper,
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                }
 
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10.0),
@@ -269,75 +367,14 @@ class _SplitBillByItemsViewState extends State<SplitBillByItemsView> {
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 fontWeight: FontWeight.w600,
                               ),
-                            ).inExpandedRow(),
-                            const SizedBox(height: 2),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 4,
-                              children: [
-                                Text(
-                                  '${core.CurrencyFormatter.format(value: effectiveUnit)} x ${item.quantity}',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                                if (unassignedQty > 0)
-                                  Text(
-                                    context.tr(
-                                          shared
-                                              .LocaleKeys
-                                              .checkoutSplitItemLeft,
-                                          track: shared
-                                              .TrackConstants
-                                              .checkoutPageTrack,
-                                          params: {'count': '$unassignedQty'},
-                                        ) ??
-                                        '($unassignedQty left)',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: colorScheme.secondary,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                              ],
                             ),
+                            const SizedBox(height: 2),
+                            metaWrap,
                           ],
                         ),
                       ),
                       const SizedBox(width: 8),
-                      IconButton.outlined(
-                        onPressed: activeShare.isPaid || guestQty <= 0
-                            ? null
-                            : () => widget.onQuantityUpdated(
-                                safeGuestIndex,
-                                item.id,
-                                guestQty - 1,
-                              ),
-                        icon: const Icon(Icons.remove, size: 16),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        child: Text(
-                          '$guestQty',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: guestQty > 0
-                                ? colorScheme.primary
-                                : colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                      IconButton.outlined(
-                        onPressed: activeShare.isPaid || unassignedQty <= 0
-                            ? null
-                            : () => widget.onQuantityUpdated(
-                                safeGuestIndex,
-                                item.id,
-                                guestQty + 1,
-                              ),
-                        icon: const Icon(Icons.add, size: 16),
-                        visualDensity: VisualDensity.compact,
-                      ),
+                      stepper,
                     ],
                   ),
                 );
@@ -391,8 +428,94 @@ class _SplitBillByItemsViewState extends State<SplitBillByItemsView> {
                     share.allocatedTotal > 0.009 &&
                     !isFinalUnpaidWithUnassigned;
 
+                final isMobile = shared.ResponsiveLayout.isMobile(context);
+
+                final guestColumn = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.tr(
+                            shared.LocaleKeys.checkoutSplitGuestLabel,
+                            track: shared.TrackConstants.checkoutPageTrack,
+                            params: {'index': guestNumber},
+                          ) ??
+                          'Guest $guestNumber',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      share.isPaid
+                          ? (context.tr(
+                                  shared.LocaleKeys.checkoutSplitGuestPaidBadge,
+                                  track:
+                                      shared.TrackConstants.checkoutPageTrack,
+                                  params: {'method': share.paidMethodsSummary},
+                                ) ??
+                                'Paid (${share.paidMethodsSummary})')
+                          : (share.allocatedTotal <= 0.009
+                                ? (context.tr(
+                                        shared
+                                            .LocaleKeys
+                                            .checkoutSplitNoItemsAssigned,
+                                        track: shared
+                                            .TrackConstants
+                                            .checkoutPageTrack,
+                                        params: {'guest': guestNumber},
+                                      ) ??
+                                      'Tap + on items above to assign to Guest $guestNumber')
+                                : (context.tr(
+                                        shared
+                                            .LocaleKeys
+                                            .checkoutSplitGuestUnpaidBadge,
+                                        track: shared
+                                            .TrackConstants
+                                            .checkoutPageTrack,
+                                      ) ??
+                                      'Unpaid')),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: share.isPaid
+                            ? colorScheme.primary
+                            : colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                );
+
+                final amountText = Text(
+                  core.CurrencyFormatter.format(value: share.allocatedTotal),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                );
+
+                final payBtn = ElevatedButton(
+                  onPressed: canPay
+                      ? () => widget.onPayGuest(share.guestIndex)
+                      : null,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: colorScheme.primary,
+                    foregroundColor: colorScheme.onPrimary,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: isMobile ? 12 : 8,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: Text(
+                    context.tr(
+                          shared.LocaleKeys.checkoutSplitGuestPayBtn,
+                          track: shared.TrackConstants.checkoutPageTrack,
+                        ) ??
+                        'Pay Share',
+                  ),
+                );
+
                 return Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: share.isPaid
                         ? colorScheme.primaryContainer.withValues(alpha: 0.35)
@@ -410,115 +533,35 @@ class _SplitBillByItemsViewState extends State<SplitBillByItemsView> {
                                 : colorScheme.outlineVariant),
                     ),
                   ),
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 12,
-                    runSpacing: 10,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            context.tr(
-                                  shared.LocaleKeys.checkoutSplitGuestLabel,
-                                  track:
-                                      shared.TrackConstants.checkoutPageTrack,
-                                  params: {'index': guestNumber},
-                                ) ??
-                                'Guest $guestNumber',
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
+                  child: isMobile
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: guestColumn),
+                                const SizedBox(width: 12),
+                                amountText,
+                              ],
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            share.isPaid
-                                ? (context.tr(
-                                        shared
-                                            .LocaleKeys
-                                            .checkoutSplitGuestPaidBadge,
-                                        track: shared
-                                            .TrackConstants
-                                            .checkoutPageTrack,
-                                        params: {
-                                          'method': share.paidMethodsSummary,
-                                        },
-                                      ) ??
-                                      'Paid (${share.paidMethodsSummary})')
-                                : (share.allocatedTotal <= 0.009
-                                      ? (context.tr(
-                                              shared
-                                                  .LocaleKeys
-                                                  .checkoutSplitNoItemsAssigned,
-                                              track: shared
-                                                  .TrackConstants
-                                                  .checkoutPageTrack,
-                                              params: {'guest': guestNumber},
-                                            ) ??
-                                            'Tap + on items above to assign to Guest $guestNumber')
-                                      : (context.tr(
-                                              shared
-                                                  .LocaleKeys
-                                                  .checkoutSplitGuestUnpaidBadge,
-                                              track: shared
-                                                  .TrackConstants
-                                                  .checkoutPageTrack,
-                                            ) ??
-                                            'Unpaid')),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: share.isPaid
-                                  ? colorScheme.primary
-                                  : colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            core.CurrencyFormatter.format(
-                              value: share.allocatedTotal,
-                            ),
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          if (!share.isPaid) ...[
-                            const SizedBox(width: 10),
-                            ElevatedButton(
-                              onPressed: canPay
-                                  ? () => widget.onPayGuest(share.guestIndex)
-                                  : null,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: colorScheme.primary,
-                                foregroundColor: colorScheme.onPrimary,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
-                              child: Text(
-                                context.tr(
-                                      shared
-                                          .LocaleKeys
-                                          .checkoutSplitGuestPayBtn,
-                                      track: shared
-                                          .TrackConstants
-                                          .checkoutPageTrack,
-                                    ) ??
-                                    'Pay Share',
-                              ),
-                            ),
+                            if (!share.isPaid) ...[
+                              const SizedBox(height: 10),
+                              payBtn,
+                            ],
                           ],
-                        ],
-                      ),
-                    ],
-                  ),
+                        )
+                      : Row(
+                          children: [
+                            Expanded(child: guestColumn),
+                            const SizedBox(width: 12),
+                            amountText,
+                            if (!share.isPaid) ...[
+                              const SizedBox(width: 12),
+                              payBtn,
+                            ],
+                          ],
+                        ),
                 );
               },
             ),

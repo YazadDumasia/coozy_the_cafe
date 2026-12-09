@@ -78,6 +78,7 @@ class StickyChargeBar extends StatelessWidget {
                           final checkoutBloc = context.read<CheckoutBloc>();
                           final result = await shared.showResponsiveModal<dynamic>(
                             context: context,
+                            fullScreenOnMobile: true,
                             title:
                                 context.tr(
                                   shared.LocaleKeys.checkoutSplitBillTitle,

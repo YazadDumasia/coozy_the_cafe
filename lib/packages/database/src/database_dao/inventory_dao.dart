@@ -516,6 +516,85 @@ class InventoryDao extends DatabaseAccessor<CoozyDatabase>
     });
   }
 
+  /// Atomically applies multiple end-of-day physical shelf counts in one transaction.
+  Future<
+    ({
+      int adjustedCount,
+      int unchangedCount,
+      double totalAdded,
+      double totalRemoved,
+    })
+  >
+  applyShelfCountBatch({
+    required List<({int inventoryId, double countedStock})> counts,
+    required String reason,
+  }) async {
+    return await transaction(() async {
+      int adjustedCount = 0;
+      int unchangedCount = 0;
+      double totalAdded = 0.0;
+      double totalRemoved = 0.0;
+      final now = DateTime.now().toIso8601String();
+
+      for (final entry in counts) {
+        final item = await (select(
+          inventoryTable,
+        )..where((t) => t.id.equals(entry.inventoryId))).getSingleOrNull();
+        if (item == null) continue;
+
+        final previousStock = item.currentStock ?? 0.0;
+        final clampedCounted = entry.countedStock < 0
+            ? 0.0
+            : entry.countedStock;
+        final delta = clampedCounted - previousStock;
+
+        if (delta.abs() < 0.0001) {
+          unchangedCount++;
+          continue;
+        }
+
+        final isIncrement = delta > 0;
+        final absDelta = delta.abs();
+
+        await (update(
+          inventoryTable,
+        )..where((t) => t.id.equals(entry.inventoryId))).write(
+          InventoryTableCompanion(
+            currentStock: Value(clampedCounted),
+            modifiedDate: Value(now),
+          ),
+        );
+
+        await into(inventoryStockAdjustmentsTable).insert(
+          InventoryStockAdjustmentsTableCompanion(
+            inventoryId: Value(entry.inventoryId),
+            inventoryName: Value(item.name),
+            adjustmentType: Value(isIncrement ? 'add' : 'remove'),
+            adjustedQty: Value(absDelta),
+            previousStock: Value(previousStock),
+            newStock: Value(clampedCounted),
+            reason: Value(reason),
+            createdDate: Value(now),
+          ),
+        );
+
+        adjustedCount++;
+        if (isIncrement) {
+          totalAdded += absDelta;
+        } else {
+          totalRemoved += absDelta;
+        }
+      }
+
+      return (
+        adjustedCount: adjustedCount,
+        unchangedCount: unchangedCount,
+        totalAdded: totalAdded,
+        totalRemoved: totalRemoved,
+      );
+    });
+  }
+
   Future<List<InventoryStockAdjustment>> getAllStockAdjustments() async {
     final query = select(inventoryStockAdjustmentsTable);
     return await (query..orderBy([

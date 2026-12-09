@@ -44,6 +44,19 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
           ),
           actions: [
             IconButton(
+              icon: const Icon(Icons.fact_check_outlined),
+              tooltip:
+                  context.tr(
+                    shared.LocaleKeys.inventoryListWasteCountTooltip,
+                    track: shared.TrackConstants.inventoryPageTrack,
+                  ) ??
+                  'Food Waste & Shelf Count',
+              onPressed: () =>
+                  InventoryListScreenActions.navigateToWasteAndShelfCount(
+                    context,
+                  ),
+            ),
+            IconButton(
               icon: Icon(Icons.add_shopping_cart),
               tooltip:
                   context.tr(

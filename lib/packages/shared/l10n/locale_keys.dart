@@ -996,6 +996,95 @@ abstract class LocaleKeys {
       'inventory_adjust_stock_dailog_reason_hint';
   static String inventoryAdjustStockDailogReasonLabel =
       'inventory_adjust_stock_dailog_reason_label';
+  static const String inventoryListWasteCountTooltip =
+      'inventory_list_waste_count_tooltip';
+  static const String inventoryPopupMenuLogWaste =
+      'inventory_popup_menu_log_waste';
+  static const String inventoryShelfAppliedNoVariance =
+      'inventory_shelf_applied_no_variance';
+  static const String inventoryShelfAppliedSuccess =
+      'inventory_shelf_applied_success';
+  static const String inventoryShelfApplyBtn = 'inventory_shelf_apply_btn';
+  static const String inventoryShelfChangesCount =
+      'inventory_shelf_changes_count';
+  static const String inventoryShelfClearDraftBtn =
+      'inventory_shelf_clear_draft_btn';
+  static const String inventoryShelfCountTabLabel =
+      'inventory_shelf_count_tab_label';
+  static const String inventoryShelfCountedInputLabel =
+      'inventory_shelf_counted_input_label';
+  static const String inventoryShelfCountedProgress =
+      'inventory_shelf_counted_progress';
+  static const String inventoryShelfEmptySubtitle =
+      'inventory_shelf_empty_subtitle';
+  static const String inventoryShelfEmptyTitle = 'inventory_shelf_empty_title';
+  static const String inventoryShelfExpectedLabel =
+      'inventory_shelf_expected_label';
+  static const String inventoryShelfMatchBtn = 'inventory_shelf_match_btn';
+  static const String inventoryShelfMatchRemainingBtn =
+      'inventory_shelf_match_remaining_btn';
+  static const String inventoryShelfNoChangesApplyBtn =
+      'inventory_shelf_no_changes_apply_btn';
+  static const String inventoryShelfOnlyDiffFilter =
+      'inventory_shelf_only_diff_filter';
+  static const String inventoryShelfRecentTitle =
+      'inventory_shelf_recent_title';
+  static const String inventoryShelfSearchHint = 'inventory_shelf_search_hint';
+  static const String inventoryShelfSessionNoteHint =
+      'inventory_shelf_session_note_hint';
+  static const String inventoryShelfSessionNoteLabel =
+      'inventory_shelf_session_note_label';
+  static const String inventoryShelfVarianceMatch =
+      'inventory_shelf_variance_match';
+  static const String inventoryShelfVarianceMinus =
+      'inventory_shelf_variance_minus';
+  static const String inventoryShelfVariancePlus =
+      'inventory_shelf_variance_plus';
+  static const String inventoryWasteCountTitle = 'inventory_waste_count_title';
+  static const String inventoryWasteCurrentStockChip =
+      'inventory_waste_current_stock_chip';
+  static const String inventoryWasteLoggedSuccess =
+      'inventory_waste_logged_success';
+  static const String inventoryWasteNewStockPreview =
+      'inventory_waste_new_stock_preview';
+  static const String inventoryWasteNoItemsSubtitle =
+      'inventory_waste_no_items_subtitle';
+  static const String inventoryWasteNoItemsTitle =
+      'inventory_waste_no_items_title';
+  static const String inventoryWasteNoteHint = 'inventory_waste_note_hint';
+  static const String inventoryWasteNoteLabel = 'inventory_waste_note_label';
+  static const String inventoryWasteQtyHint = 'inventory_waste_qty_hint';
+  static const String inventoryWasteQtyLabel = 'inventory_waste_qty_label';
+  static const String inventoryWasteQtyRequired =
+      'inventory_waste_qty_required';
+  static const String inventoryWasteQuickAllBtn =
+      'inventory_waste_quick_all_btn';
+  static const String inventoryWasteReasonDropped =
+      'inventory_waste_reason_dropped';
+  static const String inventoryWasteReasonExpired =
+      'inventory_waste_reason_expired';
+  static const String inventoryWasteReasonLabel =
+      'inventory_waste_reason_label';
+  static const String inventoryWasteReasonOther =
+      'inventory_waste_reason_other';
+  static const String inventoryWasteReasonOvercooked =
+      'inventory_waste_reason_overcooked';
+  static const String inventoryWasteReasonQuality =
+      'inventory_waste_reason_quality';
+  static const String inventoryWasteReasonSpoiled =
+      'inventory_waste_reason_spoiled';
+  static const String inventoryWasteRecentEmptySubtitle =
+      'inventory_waste_recent_empty_subtitle';
+  static const String inventoryWasteRecentEmptyTitle =
+      'inventory_waste_recent_empty_title';
+  static const String inventoryWasteRecentTitle =
+      'inventory_waste_recent_title';
+  static const String inventoryWasteSelectIngredientLabel =
+      'inventory_waste_select_ingredient_label';
+  static const String inventoryWasteStockChangeLine =
+      'inventory_waste_stock_change_line';
+  static const String inventoryWasteSubmitBtn = 'inventory_waste_submit_btn';
+  static const String inventoryWasteTabLabel = 'inventory_waste_tab_label';
   // purchase_page
   static String purchasePurchaseAddedSuccessfullyAndStockUp =
       'purchase_purchase_added_successfully_and_stock_up';

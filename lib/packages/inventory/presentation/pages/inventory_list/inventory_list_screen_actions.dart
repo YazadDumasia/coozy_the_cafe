@@ -8,6 +8,7 @@ import 'package:lottie/lottie.dart';
 import 'package:coozy_the_cafe/packages/inventory/domain/entities/inventory_item.dart';
 import 'package:coozy_the_cafe/packages/inventory/presentation/bloc/inventroy_bloc/inventory_bloc.dart';
 import 'package:coozy_the_cafe/packages/inventory/presentation/widgets/adjust_stock/adjust_stock_dialog.dart';
+import 'package:coozy_the_cafe/packages/inventory/presentation/pages/waste_and_shelf_count/waste_and_shelf_count_actions.dart';
 import 'package:coozy_the_cafe/packages/purchase/presentation/pages/purchase_list/purchase_list_screen_actions.dart';
 
 class InventoryListScreenActions {
@@ -32,6 +33,23 @@ class InventoryListScreenActions {
     context.push(
       '${core.AppRoutePath.inventoryListScreenRoute}/${core.AppRoutePath.addNewInventoryScreenRoute}',
     );
+  }
+
+  static Future<void> navigateToWasteAndShelfCount(
+    BuildContext context, {
+    int initialTabIndex = 0,
+    int? initialInventoryId,
+  }) async {
+    await context.push(
+      '${core.AppRoutePath.inventoryListScreenRoute}/${core.AppRoutePath.wasteAndShelfCountScreenRoute}',
+      extra: WasteAndShelfCountArgs(
+        initialTabIndex: initialTabIndex,
+        initialInventoryId: initialInventoryId,
+      ),
+    );
+    if (context.mounted) {
+      context.read<InventoryBloc>().add(LoadInventoryItems());
+    }
   }
 
   static void showAdjustStockDialog(BuildContext context, InventoryItem item) {
@@ -279,6 +297,12 @@ class InventoryListScreenActions {
       );
     } else if (value == 'adjust') {
       showAdjustStockDialog(context, item);
+    } else if (value == 'waste') {
+      navigateToWasteAndShelfCount(
+        context,
+        initialTabIndex: 0,
+        initialInventoryId: item.id,
+      );
     } else if (value == 'delete') {
       final inventoryBloc = context.read<InventoryBloc>();
       showDialog(

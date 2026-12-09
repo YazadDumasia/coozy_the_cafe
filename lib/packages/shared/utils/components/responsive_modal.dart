@@ -5,8 +5,36 @@ Future<T?> showResponsiveModal<T>({
   required Widget child,
   String? title,
   double maxWidth = 600.0,
+  bool fullScreenOnMobile = false,
 }) {
   final width = MediaQuery.of(context).size.width;
+
+  if (width < 550 && fullScreenOnMobile) {
+    return showDialog<T>(
+      context: context,
+      useSafeArea: false,
+      builder: (dialogContext) => Dialog.fullscreen(
+        child: Scaffold(
+          appBar: AppBar(
+            leading: IconButton(
+              icon: const Icon(Icons.close),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+            ),
+            title: title != null ? Text(title) : null,
+            elevation: 0,
+          ),
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(dialogContext).viewInsets.bottom + 16,
+              ),
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   if (width <= maxWidth) {
     return showModalBottomSheet<T>(

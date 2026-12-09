@@ -1,5 +1,6 @@
 import '../entities/inventory_item.dart';
 import '../entities/stock_adjustment.dart';
+import '../entities/waste_and_shelf_count_models.dart';
 
 abstract class InventoryRepository {
   Future<List<InventoryItem>> getInventoryItems();
@@ -17,6 +18,10 @@ abstract class InventoryRepository {
     required double adjustedQty,
     required bool isIncrement,
     String? reason,
+  });
+  Future<ShelfCountBatchResult> applyShelfCountBatch({
+    required List<ShelfCountEntryInput> counts,
+    required String reason,
   });
   Future<List<StockAdjustment>> getStockAdjustments({
     int? inventoryId,
