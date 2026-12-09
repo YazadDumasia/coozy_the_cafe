@@ -23,7 +23,9 @@ class MenuCategoryFullListScreenActions {
     MenuCategory category,
   ) async {
     await context.push(
-      '${core.AppRoutePath.menuCategoryFullListRoute}/${core.AppRoutePath.updateMenuCategoryScreenRoute}',
+      category.id != null
+          ? core.AppRoutePath.updateMenuCategoryRoute(category.id)
+          : '${core.AppRoutePath.menuCategoryFullListRoute}/${core.AppRoutePath.updateMenuCategoryScreenRoute}',
       extra: category,
     );
     if (context.mounted) {

@@ -24,12 +24,12 @@ class WasteShelfCountEmptyView extends StatelessWidget {
     final isMobile = shared.ResponsiveLayout.isMobile(context);
 
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: EdgeInsets.symmetric(
           horizontal: isMobile ? 20 : 32,
-          vertical: 28,
+          vertical: isMobile ? 20 : 28,
         ),
-        child: Container(
+        child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
           child: Column(
             mainAxisSize: MainAxisSize.min,

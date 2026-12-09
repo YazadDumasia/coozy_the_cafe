@@ -1,9 +1,42 @@
+import 'package:coozy_the_cafe/packages/inventory/domain/entities/inventory_item.dart';
+import 'package:coozy_the_cafe/packages/inventory/domain/entities/stock_adjustment.dart';
+
 import '../entities/waste_and_shelf_count_models.dart';
-import '../repositories/inventory_repository.dart';
+import '../repositories/waste_and_shelf_repository.dart';
+
+/// Fetches all ingredients available for food waste logging and shelf counts.
+class GetWasteShelfIngredientsUseCase {
+  final WasteAndShelfRepository repository;
+
+  const GetWasteShelfIngredientsUseCase(this.repository);
+
+  Future<List<InventoryItem>> call() async {
+    return await repository.getInventoryItems();
+  }
+}
+
+/// Fetches stock adjustment audit entries for waste logs and shelf counts.
+class GetWasteShelfAdjustmentsUseCase {
+  final WasteAndShelfRepository repository;
+
+  const GetWasteShelfAdjustmentsUseCase(this.repository);
+
+  Future<List<StockAdjustment>> call({
+    int? inventoryId,
+    String? fromDate,
+    String? toDate,
+  }) async {
+    return await repository.getStockAdjustments(
+      inventoryId: inventoryId,
+      fromDate: fromDate,
+      toDate: toDate,
+    );
+  }
+}
 
 /// Logs spoiled, dropped, expired, or ruined ingredients as stock deductions.
 class LogFoodWasteUseCase {
-  final InventoryRepository repository;
+  final WasteAndShelfRepository repository;
 
   const LogFoodWasteUseCase(this.repository);
 
@@ -16,10 +49,9 @@ class LogFoodWasteUseCase {
     if (inventoryId <= 0 || wastedQty <= 0 || wastedQty.isNaN) {
       return false;
     }
-    return await repository.adjustStock(
+    return await repository.logFoodWaste(
       inventoryId: inventoryId,
-      adjustedQty: wastedQty,
-      isIncrement: false,
+      wastedQty: wastedQty,
       reason: formatWasteReason(reason, note: note),
     );
   }
@@ -27,7 +59,7 @@ class LogFoodWasteUseCase {
 
 /// Applies an end-of-day physical shelf count atomically across all counted items.
 class SubmitShelfCountUseCase {
-  final InventoryRepository repository;
+  final WasteAndShelfRepository repository;
 
   const SubmitShelfCountUseCase(this.repository);
 

@@ -14,7 +14,7 @@ class InvoiceManagementRoutes {
   static final List<RouteBase> routes = [
     GoRoute(
       path: AppRoutePath.invoiceListScreenRoute,
-      name: 'invoice-list',
+      name: AppRouteName.invoiceList,
       builder: (context, state) => BlocProvider<InvoiceManagementBloc>(
         create: (_) =>
             sl<InvoiceManagementBloc>()
@@ -24,7 +24,7 @@ class InvoiceManagementRoutes {
       routes: [
         GoRoute(
           path: AppRoutePath.invoiceInfoScreenRoute,
-          name: 'invoice-info',
+          name: AppRouteName.invoiceInfo,
           builder: (context, state) {
             final idStr = state.pathParameters['id'];
             final fromCheckoutStr = state.uri.queryParameters['fromCheckout'];
@@ -67,7 +67,7 @@ class InvoiceManagementRoutes {
           routes: [
             GoRoute(
               path: AppRoutePath.invoiceAddOrEditScreenRoute,
-              name: 'invoice-info-edit',
+              name: AppRouteName.invoiceInfoEdit,
               builder: (context, state) {
                 final extraDetails = state.extra is InvoiceDetailsEntity
                     ? state.extra as InvoiceDetailsEntity
@@ -111,7 +111,7 @@ class InvoiceManagementRoutes {
         ),
         GoRoute(
           path: AppRoutePath.invoiceAddOrEditScreenRoute,
-          name: 'invoice-edit',
+          name: AppRouteName.invoiceEdit,
           builder: (context, state) {
             final extraDetails = state.extra is InvoiceDetailsEntity
                 ? state.extra as InvoiceDetailsEntity

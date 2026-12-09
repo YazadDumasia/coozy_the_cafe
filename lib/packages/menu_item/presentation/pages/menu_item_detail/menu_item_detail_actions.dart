@@ -10,7 +10,9 @@ import '../../bloc/menu_item_bloc.dart';
 class MenuItemDetailActions {
   static void handleEditMenuItem(BuildContext context, MenuItem item) async {
     await context.push(
-      '${AppRoutePath.menuItemFullListScreenRoute}/${AppRoutePath.updateMenuItemScreenRoute}',
+      item.id != null
+          ? AppRoutePath.updateMenuItemRoute(item.id)
+          : '${AppRoutePath.menuItemFullListScreenRoute}/${AppRoutePath.updateMenuItemScreenRoute}',
       extra: item,
     );
     if (context.mounted) {

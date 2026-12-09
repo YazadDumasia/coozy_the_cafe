@@ -1020,6 +1020,7 @@ abstract class LocaleKeys {
   static const String inventoryShelfEmptyTitle = 'inventory_shelf_empty_title';
   static const String inventoryShelfExpectedLabel =
       'inventory_shelf_expected_label';
+  static const String inventoryShelfHistoryBtn = 'inventory_shelf_history_btn';
   static const String inventoryShelfMatchBtn = 'inventory_shelf_match_btn';
   static const String inventoryShelfMatchRemainingBtn =
       'inventory_shelf_match_remaining_btn';
@@ -1027,6 +1028,10 @@ abstract class LocaleKeys {
       'inventory_shelf_no_changes_apply_btn';
   static const String inventoryShelfOnlyDiffFilter =
       'inventory_shelf_only_diff_filter';
+  static const String inventoryShelfRecentEmptySubtitle =
+      'inventory_shelf_recent_empty_subtitle';
+  static const String inventoryShelfRecentEmptyTitle =
+      'inventory_shelf_recent_empty_title';
   static const String inventoryShelfRecentTitle =
       'inventory_shelf_recent_title';
   static const String inventoryShelfSearchHint = 'inventory_shelf_search_hint';

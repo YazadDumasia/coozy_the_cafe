@@ -34,8 +34,8 @@ class TableRoutes {
       ),
     ),
     GoRoute(
-      path: '/table-qr-scanner',
-      name: 'table-qr-scanner',
+      path: AppRoutePath.tableQrScannerScreenRoute,
+      name: AppRouteName.tableQrScanner,
       builder: (context, state) => const TableQrScannerScreen(),
     ),
   ];

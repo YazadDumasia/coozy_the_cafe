@@ -21,7 +21,7 @@ class OrderManagementRoutes {
       routes: [
         GoRoute(
           path: AppRoutePath.orderInfoScreenRoute,
-          name: 'order-info',
+          name: AppRouteName.orderInfo,
           builder: (context, state) {
             final idStr = state.pathParameters['id'];
             final orderId = int.tryParse(idStr ?? '') ?? 0;

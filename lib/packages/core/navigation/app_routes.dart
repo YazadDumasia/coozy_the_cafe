@@ -9,7 +9,7 @@ class AppRoutePath {
   // Authentication Screens
   static const String loginRoute = '/login';
   static const String registrationRoute = '/register';
-  static const String loginViaPhoneNumberRoute = '/login_via_phone';
+  static const String loginViaPhoneNumberRoute = '/login-via-phone';
   static const String forgotPasswordRoute = '/forgot-password';
   static const String resetPasswordRoute = '/reset-password';
   static const String changePasswordRoute = '/change-password';
@@ -24,6 +24,7 @@ class AppRoutePath {
   // Drawer Screens / Top-level
   static const String tableInfoScreenRoute = '/table-info';
   static const String tablePickerScreenRoute = '/table-picker';
+  static const String tableQrScannerScreenRoute = '/table-qr-scanner';
   static const String menuItemFullListScreenRoute = '/menu-items';
   static const String menuCategoryFullListRoute = '/menu-categories';
   static const String menuSubCategoryFullListRoute = '/menu-subcategories';
@@ -47,8 +48,11 @@ class AppRoutePath {
   static const String developerScreenRoute = '/settings/developer';
   static const String waiterOrderPlacementScreenRoute =
       '/waiter-order-placement';
+  static const String menuItemPickerScreenRoute = '/menu-item-picker';
   static const String kitchenScreenRoute = '/kitchen';
   static const String checkoutScreenRoute = '/checkout';
+  static String checkoutRoute(dynamic orderId) =>
+      '$checkoutScreenRoute/$orderId';
   static const String combosScreenRoute = '/combos';
   static const String combosReorderScreenRoute = '/combos/reorder';
   static const String stockAlertsScreenRoute = '/inventory-alerts';
@@ -60,6 +64,8 @@ class AppRoutePath {
   // Sub-routes for Menu Items
   static const String addNewMenuItemScreenRoute = 'menu-item-add';
   static const String updateMenuItemScreenRoute = 'menu-item-update';
+  static String updateMenuItemRoute(dynamic id) =>
+      '$menuItemFullListScreenRoute/$updateMenuItemScreenRoute?id=$id';
   static const String detailMenuItemScreenRoute = 'detail/:id';
   static String menuItemDetailRoute(dynamic id) =>
       '$menuItemFullListScreenRoute/detail/$id';
@@ -67,6 +73,8 @@ class AppRoutePath {
   // Sub-routes for Menu Categories
   static const String addNewMenuCategoryScreenRoute = 'menu-category-add';
   static const String updateMenuCategoryScreenRoute = 'menu-category-update';
+  static String updateMenuCategoryRoute(dynamic id) =>
+      '$menuCategoryFullListRoute/$updateMenuCategoryScreenRoute?id=$id';
 
   // Sub-routes for Menu Sub Categories
   static const String addNewMenuSubCategoryScreenRoute = 'add-subcategory';
@@ -75,10 +83,33 @@ class AppRoutePath {
   // Sub-routes for Inventory
   static const String addNewInventoryScreenRoute = 'inventory-add';
   static const String updateInventoryScreenRoute = 'inventory-update/:id';
+  static String updateInventoryRoute(dynamic id) =>
+      '$inventoryListScreenRoute/$updateInventoryScreenRoute'.replaceFirst(
+        ':id',
+        '$id',
+      );
   static const String addPurchaseScreenRoute = '/add-purchase/:id';
   static const String inventoryAddOrEditItemRoute = 'inventory-edit';
   static const String inventoryPickerPageRoute = 'inventory-picker';
-  static const String wasteAndShelfCountScreenRoute = 'waste-shelf-count';
+  static const String wasteAndShelfCountScreenRoute = '/waste-shelf-count';
+  static String wasteAndShelfCountRoute({
+    int initialTabIndex = 0,
+    int? initialInventoryId,
+  }) {
+    final params = <String, String>{};
+    if (initialTabIndex == 1) {
+      params['tab'] = 'shelf';
+    } else if (initialInventoryId != null) {
+      params['tab'] = 'waste';
+    }
+    if (initialInventoryId != null) {
+      params['itemId'] = '$initialInventoryId';
+    }
+    return Uri(
+      path: wasteAndShelfCountScreenRoute,
+      queryParameters: params.isEmpty ? null : params,
+    ).toString();
+  }
 
   // Sub-routes for Purchases
   static const String purchaseAddOrEditItemRoute = 'purchase-edit';
@@ -90,8 +121,23 @@ class AppRoutePath {
 
   // Sub-routes for Recipes
   static const String recipesInfoScreenRoute = 'recipe-info';
+  static String recipesInfoRoute(dynamic id, {int? index}) {
+    final params = <String, String>{};
+    if (id != null) params['id'] = '$id';
+    if (index != null) params['index'] = '$index';
+    return Uri(
+      path: '$recipesListScreenRoute/$recipesInfoScreenRoute',
+      queryParameters: params.isEmpty ? null : params,
+    ).toString();
+  }
+
   static const String recipesBookmarkListScreenRoute = 'recipe-bookmarks';
   static const String recipesAddOrEditScreenRoute = 'recipe-edit';
+  static String recipesEditRoute({dynamic id}) {
+    final base = '$recipesListScreenRoute/$recipesAddOrEditScreenRoute';
+    if (id == null) return base;
+    return Uri(path: base, queryParameters: {'id': '$id'}).toString();
+  }
 
   // Sub-routes for Orders
   static const String orderInfoScreenRoute = 'info/:id';
@@ -237,6 +283,7 @@ class AppRouteName {
 
   static const String tableInfoList = 'table-info-list';
   static const String tablePicker = 'table-picker';
+  static const String tableQrScanner = 'table-qr-scanner';
   static const String tableInfoAdd = 'table-info-add';
   static const String tableInfoUpdate = 'table-info-update';
 
@@ -280,13 +327,33 @@ class AppRouteName {
   static const String businessProfile = 'business-profile';
   static const String developer = 'developer';
   static const String kitchen = 'kitchen';
+  static const String waiterOrderPlacement = 'waiter-order-placement';
+  static const String menuItemPicker = 'menu-item-picker';
+  static const String checkout = 'checkout';
+  static const String checkoutOrder = 'checkout-order';
   static const String orders = 'orders';
+  static const String orderInfo = 'order-info';
+  static const String invoiceList = 'invoice-list';
+  static const String invoiceInfo = 'invoice-info';
+  static const String invoiceInfoEdit = 'invoice-info-edit';
+  static const String invoiceEdit = 'invoice-edit';
   static const String combosList = 'combos-list';
   static const String combosReorder = 'combos-reorder';
   static const String stockAlerts = 'stock-alerts';
 
   static String getTitleForRouteName(String? name) {
+    final pageTitle = _getPageTitle(name);
+    if (pageTitle == null || pageTitle.isEmpty) {
+      return 'Coozy The Cafe';
+    }
+    return '$pageTitle | Coozy The Cafe';
+  }
+
+  static String? _getPageTitle(String? name) {
     switch (name) {
+      case checkout:
+      case checkoutOrder:
+        return 'Checkout';
       case wasteAndShelfCount:
         return 'Waste & Shelf Count';
       case stockAlerts:
@@ -297,12 +364,31 @@ class AppRouteName {
         return 'Reorder Combos';
       case businessProfile:
         return 'Business Profile';
+      case currencyExchange:
+        return 'Currency Exchange';
       case developer:
         return 'Developer & Contributors';
       case orders:
         return 'Orders';
+      case orderInfo:
+        return 'Order Info';
+      case invoiceList:
+        return 'Invoices';
+      case invoiceInfo:
+        return 'Invoice Info';
+      case invoiceInfoEdit:
+      case invoiceEdit:
+        return 'Edit Invoice';
       case kitchen:
         return 'Kitchen Display';
+      case waiterOrderPlacement:
+        return 'Waiter Ordering';
+      case menuItemPicker:
+        return 'Menu Picker';
+      case tableQrScanner:
+        return 'Scan Table QR';
+      case license:
+        return 'License';
 
       case home:
       case mainHome:
@@ -361,6 +447,8 @@ class AppRouteName {
         return 'Add Menu Item';
       case menuItemUpdate:
         return 'Update Menu Item';
+      case menuItemDetail:
+        return 'Menu Item Details';
       case menuCategoryList:
         return 'Menu Categories';
       case menuCategoryAdd:
@@ -403,7 +491,7 @@ class AppRouteName {
       case settings:
         return 'Settings';
       default:
-        return 'Coozy the Cafe';
+        return null;
     }
   }
 }

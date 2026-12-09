@@ -99,12 +99,16 @@ Future<T?> showResponsiveModal<T>({
                   padding: const EdgeInsets.all(16.0),
                   child: Row(
                     children: [
-                      Text(
-                        title,
-                        style: Theme.of(dialogContext).textTheme.titleLarge
-                            ?.copyWith(fontWeight: FontWeight.bold),
+                      Expanded(
+                        child: Text(
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(dialogContext).textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 8),
                       IconButton(
                         icon: const Icon(Icons.close),
                         onPressed: () => Navigator.of(dialogContext).pop(),

@@ -2,8 +2,9 @@ import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../domain/entities/inventory_item.dart';
-import '../../../../domain/entities/stock_adjustment.dart';
+import 'package:coozy_the_cafe/packages/inventory/domain/entities/inventory_item.dart';
+import 'package:coozy_the_cafe/packages/inventory/domain/entities/stock_adjustment.dart';
+
 import '../../../../domain/entities/waste_and_shelf_count_models.dart';
 import '../../../bloc/waste_shelf_count_cubit/waste_shelf_count_cubit.dart';
 import '../waste_and_shelf_count_actions.dart';
@@ -108,18 +109,23 @@ class _WasteLogTabState extends State<WasteLogTab> {
     final isWide = !shared.ResponsiveLayout.isMobile(context);
 
     if (isWide) {
-      return Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              flex: 5,
-              child: SingleChildScrollView(child: _buildFormCard(context)),
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1200),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: SingleChildScrollView(child: _buildFormCard(context)),
+                ),
+                const SizedBox(width: 16),
+                Expanded(flex: 6, child: _buildRecentLogsCard(context)),
+              ],
             ),
-            const SizedBox(width: 16),
-            Expanded(flex: 6, child: _buildRecentLogsCard(context)),
-          ],
+          ),
         ),
       );
     }
@@ -163,6 +169,7 @@ class _WasteLogTabState extends State<WasteLogTab> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               DropdownButtonFormField<int>(
+                key: ValueKey(selectedItem.id),
                 initialValue: selectedItem.id,
                 isExpanded: true,
                 decoration: InputDecoration(
@@ -392,7 +399,16 @@ class _WasteLogTabState extends State<WasteLogTab> {
                 onPressed: widget.state.isSubmitting
                     ? null
                     : () => _submitWaste(context, selectedItem),
-                icon: const Icon(Icons.delete_sweep_outlined),
+                icon: widget.state.isSubmitting
+                    ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: scheme.onError,
+                        ),
+                      )
+                    : const Icon(Icons.delete_sweep_outlined),
                 label: Text(
                   context.tr(
                         shared.LocaleKeys.inventoryWasteSubmitBtn,
@@ -437,21 +453,41 @@ class _WasteLogTabState extends State<WasteLogTab> {
             ),
             const SizedBox(height: 12),
             if (logs.isEmpty)
-              WasteShelfCountEmptyView(
-                icon: Icons.eco_outlined,
-                title:
-                    context.tr(
-                      shared.LocaleKeys.inventoryWasteRecentEmptyTitle,
-                      track: shared.TrackConstants.inventoryPageTrack,
-                    ) ??
-                    'No Waste Logged Yet',
-                subtitle:
-                    context.tr(
-                      shared.LocaleKeys.inventoryWasteRecentEmptySubtitle,
-                      track: shared.TrackConstants.inventoryPageTrack,
-                    ) ??
-                    'Spoiled or dropped ingredients logged here will automatically deduct from stock.',
-              )
+              shrinkWrap
+                  ? WasteShelfCountEmptyView(
+                      icon: Icons.eco_outlined,
+                      title:
+                          context.tr(
+                            shared.LocaleKeys.inventoryWasteRecentEmptyTitle,
+                            track: shared.TrackConstants.inventoryPageTrack,
+                          ) ??
+                          'No Waste Logged Yet',
+                      subtitle:
+                          context.tr(
+                            shared.LocaleKeys.inventoryWasteRecentEmptySubtitle,
+                            track: shared.TrackConstants.inventoryPageTrack,
+                          ) ??
+                          'Spoiled or dropped ingredients logged here will automatically deduct from stock.',
+                    )
+                  : Expanded(
+                      child: WasteShelfCountEmptyView(
+                        icon: Icons.eco_outlined,
+                        title:
+                            context.tr(
+                              shared.LocaleKeys.inventoryWasteRecentEmptyTitle,
+                              track: shared.TrackConstants.inventoryPageTrack,
+                            ) ??
+                            'No Waste Logged Yet',
+                        subtitle:
+                            context.tr(
+                              shared
+                                  .LocaleKeys
+                                  .inventoryWasteRecentEmptySubtitle,
+                              track: shared.TrackConstants.inventoryPageTrack,
+                            ) ??
+                            'Spoiled or dropped ingredients logged here will automatically deduct from stock.',
+                      ),
+                    )
             else if (shrinkWrap)
               _buildLogsList(context, logs, shrinkWrap: true)
             else
@@ -488,6 +524,10 @@ class _WasteLogTabState extends State<WasteLogTab> {
         );
         final dateStr = WasteAndShelfCountActions.formatDateTime(
           log.createdDate,
+        );
+        final logUnit = WasteAndShelfCountActions.resolveItemUnit(
+          widget.state.items,
+          log.inventoryId,
         );
 
         return Padding(
@@ -538,16 +578,17 @@ class _WasteLogTabState extends State<WasteLogTab> {
                       ),
                     ),
                   Text(
-                    context.tr(
-                          shared.LocaleKeys.inventoryWasteStockChangeLine,
-                          track: shared.TrackConstants.inventoryPageTrack,
-                          params: {
-                            'prev': prevStr,
-                            'next': nextStr,
-                            'unit': '',
-                          },
-                        ) ??
-                        '$prevStr -> $nextStr',
+                    (context.tr(
+                              shared.LocaleKeys.inventoryWasteStockChangeLine,
+                              track: shared.TrackConstants.inventoryPageTrack,
+                              params: {
+                                'prev': prevStr,
+                                'next': nextStr,
+                                'unit': logUnit,
+                              },
+                            ) ??
+                            '$prevStr -> $nextStr $logUnit')
+                        .trim(),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),

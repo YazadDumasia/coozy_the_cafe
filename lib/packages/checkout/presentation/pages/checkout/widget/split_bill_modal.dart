@@ -8,7 +8,6 @@ import 'package:coozy_the_cafe/packages/settings/coozy_settings.dart'
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../domain/entities/payment_method.dart';
 import '../../../../domain/entities/payment_tender_entry.dart';
@@ -291,24 +290,17 @@ class _SplitBillModalState extends State<SplitBillModal> {
                 onGetReceipt: state.lastCreatedInvoiceId == null
                     ? null
                     : () {
-                        final latestState = widget.checkoutBloc.state;
-                        final invoiceId = latestState.lastCreatedInvoiceId!;
+                        final invoiceId =
+                            widget.checkoutBloc.state.lastCreatedInvoiceId!;
                         if (Navigator.of(context).canPop()) {
-                          Navigator.of(context).pop('receipt');
+                          Navigator.of(context).pop('receipt:$invoiceId');
                         }
-                        context.push(
-                          core.AppRoutePath.invoiceDetailRoute(
-                            invoiceId,
-                            fromCheckout: true,
-                          ),
-                        );
                       },
                 onNewSale: () {
                   widget.checkoutBloc.add(const CheckoutCleared());
                   if (Navigator.of(context).canPop()) {
-                    Navigator.of(context).pop();
+                    Navigator.of(context).pop('new_sale');
                   }
-                  context.go(core.AppRoutePath.homeRoute);
                 },
               );
             }
@@ -437,6 +429,8 @@ class _SplitBillModalState extends State<SplitBillModal> {
                                         shared.TrackConstants.checkoutPageTrack,
                                   ) ??
                                   'Split Bill',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.titleLarge?.copyWith(
                                 fontWeight: FontWeight.bold,
                               ),
@@ -463,6 +457,7 @@ class _SplitBillModalState extends State<SplitBillModal> {
                           ],
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Text(
                         core.CurrencyFormatter.format(
                           value: state.summary.grandTotal,
@@ -477,6 +472,7 @@ class _SplitBillModalState extends State<SplitBillModal> {
                   const SizedBox(height: 14),
 
                   SegmentedButton<SplitMode>(
+                    showSelectedIcon: !isMobile,
                     segments: [
                       ButtonSegment<SplitMode>(
                         value: SplitMode.equal,
@@ -487,6 +483,8 @@ class _SplitBillModalState extends State<SplitBillModal> {
                                 track: shared.TrackConstants.checkoutPageTrack,
                               ) ??
                               'Split Evenly',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       ButtonSegment<SplitMode>(
@@ -498,6 +496,8 @@ class _SplitBillModalState extends State<SplitBillModal> {
                                 track: shared.TrackConstants.checkoutPageTrack,
                               ) ??
                               'By Items',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],

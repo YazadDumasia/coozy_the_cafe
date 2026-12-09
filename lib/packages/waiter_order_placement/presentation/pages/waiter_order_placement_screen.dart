@@ -54,7 +54,9 @@ class WaiterOrderPlacementView extends StatelessWidget {
                     );
 
                     if (isQrDirectScan) {
-                      await context.push('/table-qr-scanner');
+                      await context.push(
+                        AppRoutePath.tableQrScannerScreenRoute,
+                      );
                     } else {
                       await context.push(AppRoutePath.tablePickerScreenRoute);
                     }

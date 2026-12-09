@@ -2,10 +2,12 @@ import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../domain/entities/inventory_item.dart';
+import 'package:coozy_the_cafe/packages/inventory/domain/entities/inventory_item.dart';
+
 import '../../../../domain/entities/waste_and_shelf_count_models.dart';
 import '../../../bloc/waste_shelf_count_cubit/waste_shelf_count_cubit.dart';
 import '../waste_and_shelf_count_actions.dart';
+import 'recent_shelf_count_sheet.dart';
 import 'waste_shelf_count_empty_view.dart';
 
 class ShelfCountTab extends StatefulWidget {
@@ -132,169 +134,262 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
     final scheme = theme.colorScheme;
     final summary = state.draftSummary;
     final filteredItems = state.filteredShelfItems;
+    final isMobile = shared.ResponsiveLayout.isMobile(context);
+    final isDesktop = shared.ResponsiveLayout.isDesktop(context);
+
+    final searchField = TextField(
+      controller: _searchController,
+      focusNode: _searchFocusNode,
+      onChanged: (val) =>
+          context.read<WasteShelfCountCubit>().setSearchQuery(val),
+      decoration: InputDecoration(
+        isDense: true,
+        prefixIcon: const Icon(Icons.search),
+        hintText:
+            context.tr(
+              shared.LocaleKeys.inventoryShelfSearchHint,
+              track: shared.TrackConstants.inventoryPageTrack,
+            ) ??
+            'Search ingredients to count...',
+        suffixIcon: state.searchQuery.isNotEmpty
+            ? IconButton(
+                icon: const Icon(Icons.clear),
+                onPressed: () {
+                  _searchController.clear();
+                  context.read<WasteShelfCountCubit>().setSearchQuery('');
+                },
+              )
+            : null,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+
+    final diffChip = FilterChip(
+      selected: state.onlyDiscrepancies,
+      label: Text(
+        context.tr(
+              shared.LocaleKeys.inventoryShelfOnlyDiffFilter,
+              track: shared.TrackConstants.inventoryPageTrack,
+            ) ??
+            'Changes Only',
+      ),
+      onSelected: (_) =>
+          context.read<WasteShelfCountCubit>().toggleOnlyDiscrepancies(),
+    );
+
+    final headerControls = Padding(
+      padding: EdgeInsets.fromLTRB(
+        isMobile ? 12 : 16,
+        12,
+        isMobile ? 12 : 16,
+        8,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth < 380) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    searchField,
+                    const SizedBox(height: 8),
+                    Align(alignment: Alignment.centerLeft, child: diffChip),
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: searchField),
+                  const SizedBox(width: 8),
+                  diffChip,
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Chip(
+                label: Text(
+                  context.tr(
+                        shared.LocaleKeys.inventoryShelfCountedProgress,
+                        track: shared.TrackConstants.inventoryPageTrack,
+                        params: {
+                          'counted': '${summary.countedItems}',
+                          'total': '${summary.totalItems}',
+                        },
+                      ) ??
+                      '${summary.countedItems} / ${summary.totalItems} Counted',
+                ),
+              ),
+              if (summary.discrepancyItems > 0)
+                Chip(
+                  backgroundColor: scheme.errorContainer.withValues(alpha: 0.6),
+                  label: Text(
+                    context.tr(
+                          shared.LocaleKeys.inventoryShelfChangesCount,
+                          track: shared.TrackConstants.inventoryPageTrack,
+                          params: {'count': '${summary.discrepancyItems}'},
+                        ) ??
+                        '${summary.discrepancyItems} Changes',
+                    style: TextStyle(color: scheme.onErrorContainer),
+                  ),
+                ),
+              OutlinedButton.icon(
+                onPressed: state.isSubmitting
+                    ? null
+                    : () => context
+                          .read<WasteShelfCountCubit>()
+                          .prefillAllExpected(),
+                icon: const Icon(Icons.done_all, size: 16),
+                label: Text(
+                  context.tr(
+                        shared.LocaleKeys.inventoryShelfMatchRemainingBtn,
+                        track: shared.TrackConstants.inventoryPageTrack,
+                      ) ??
+                      'Mark Uncounted as Match',
+                ),
+              ),
+              ActionChip(
+                avatar: const Icon(Icons.history, size: 16),
+                label: Text(
+                  context.tr(
+                        shared.LocaleKeys.inventoryShelfHistoryBtn,
+                        track: shared.TrackConstants.inventoryPageTrack,
+                        params: {
+                          'count': '${state.recentShelfCountLogs.length}',
+                        },
+                      ) ??
+                      'History (${state.recentShelfCountLogs.length})',
+                ),
+                onPressed: () {
+                  shared.showResponsiveModal<void>(
+                    context: context,
+                    title:
+                        context.tr(
+                          shared.LocaleKeys.inventoryShelfRecentTitle,
+                          track: shared.TrackConstants.inventoryPageTrack,
+                        ) ??
+                        'Recent Shelf Count Adjustments',
+                    child: RecentShelfCountSheet(
+                      logs: state.recentShelfCountLogs,
+                      items: state.items,
+                    ),
+                  );
+                },
+              ),
+              if (summary.countedItems > 0)
+                TextButton(
+                  onPressed: state.isSubmitting
+                      ? null
+                      : () {
+                          context
+                              .read<WasteShelfCountCubit>()
+                              .clearDraftCounts();
+                          for (final c in _qtyControllers.values) {
+                            c.clear();
+                          }
+                        },
+                  child: Text(
+                    context.tr(
+                          shared.LocaleKeys.inventoryShelfClearDraftBtn,
+                          track: shared.TrackConstants.inventoryPageTrack,
+                        ) ??
+                        'Clear',
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    final desktopRowCount = (filteredItems.length + 1) ~/ 2;
 
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _searchController,
-                      focusNode: _searchFocusNode,
-                      onChanged: (val) => context
-                          .read<WasteShelfCountCubit>()
-                          .setSearchQuery(val),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        prefixIcon: const Icon(Icons.search),
-                        hintText:
-                            context.tr(
-                              shared.LocaleKeys.inventoryShelfSearchHint,
-                              track: shared.TrackConstants.inventoryPageTrack,
-                            ) ??
-                            'Search ingredients to count...',
-                        suffixIcon: state.searchQuery.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  context
-                                      .read<WasteShelfCountCubit>()
-                                      .setSearchQuery('');
-                                },
-                              )
-                            : null,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  FilterChip(
-                    selected: state.onlyDiscrepancies,
-                    label: Text(
-                      context.tr(
-                            shared.LocaleKeys.inventoryShelfOnlyDiffFilter,
-                            track: shared.TrackConstants.inventoryPageTrack,
-                          ) ??
-                          'Changes Only',
-                    ),
-                    onSelected: (_) => context
-                        .read<WasteShelfCountCubit>()
-                        .toggleOnlyDiscrepancies(),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Chip(
-                    label: Text(
-                      context.tr(
-                            shared.LocaleKeys.inventoryShelfCountedProgress,
-                            track: shared.TrackConstants.inventoryPageTrack,
-                            params: {
-                              'counted': '${summary.countedItems}',
-                              'total': '${summary.totalItems}',
-                            },
-                          ) ??
-                          '${summary.countedItems} / ${summary.totalItems} Counted',
-                    ),
-                  ),
-                  if (summary.discrepancyItems > 0)
-                    Chip(
-                      backgroundColor: scheme.errorContainer.withValues(
-                        alpha: 0.6,
-                      ),
-                      label: Text(
-                        context.tr(
-                              shared.LocaleKeys.inventoryShelfChangesCount,
-                              track: shared.TrackConstants.inventoryPageTrack,
-                              params: {'count': '${summary.discrepancyItems}'},
-                            ) ??
-                            '${summary.discrepancyItems} Changes',
-                        style: TextStyle(color: scheme.onErrorContainer),
-                      ),
-                    ),
-                  OutlinedButton.icon(
-                    onPressed: state.isSubmitting
-                        ? null
-                        : () => context
-                              .read<WasteShelfCountCubit>()
-                              .prefillAllExpected(),
-                    icon: const Icon(Icons.done_all, size: 16),
-                    label: Text(
-                      context.tr(
-                            shared.LocaleKeys.inventoryShelfMatchRemainingBtn,
-                            track: shared.TrackConstants.inventoryPageTrack,
-                          ) ??
-                          'Mark Uncounted as Match',
-                    ),
-                  ),
-                  if (summary.countedItems > 0)
-                    TextButton(
-                      onPressed: state.isSubmitting
-                          ? null
-                          : () {
-                              context
-                                  .read<WasteShelfCountCubit>()
-                                  .clearDraftCounts();
-                              for (final c in _qtyControllers.values) {
-                                c.clear();
-                              }
-                            },
-                      child: Text(
-                        context.tr(
-                              shared.LocaleKeys.inventoryShelfClearDraftBtn,
-                              track: shared.TrackConstants.inventoryPageTrack,
-                            ) ??
-                            'Clear',
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
         Expanded(
-          child: filteredItems.isEmpty
-              ? WasteShelfCountEmptyView(
-                  icon: Icons.search_off_rounded,
-                  title:
-                      context.tr(
-                        shared.LocaleKeys.inventoryShelfEmptyTitle,
-                        track: shared.TrackConstants.inventoryPageTrack,
-                      ) ??
-                      'No Matching Ingredients',
-                  subtitle:
-                      context.tr(
-                        shared.LocaleKeys.inventoryShelfEmptySubtitle,
-                        track: shared.TrackConstants.inventoryPageTrack,
-                      ) ??
-                      'No active inventory items match your search or filter.',
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 4,
-                  ),
-                  addAutomaticKeepAlives: false,
-                  addRepaintBoundaries: true,
-                  itemCount: filteredItems.length,
-                  itemBuilder: (context, index) {
-                    final item = filteredItems[index];
-                    return _buildItemCountCard(context, item, state);
-                  },
-                ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1120),
+              child: CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(child: headerControls),
+                  if (filteredItems.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: WasteShelfCountEmptyView(
+                        icon: Icons.search_off_rounded,
+                        title:
+                            context.tr(
+                              shared.LocaleKeys.inventoryShelfEmptyTitle,
+                              track: shared.TrackConstants.inventoryPageTrack,
+                            ) ??
+                            'No Matching Ingredients',
+                        subtitle:
+                            context.tr(
+                              shared.LocaleKeys.inventoryShelfEmptySubtitle,
+                              track: shared.TrackConstants.inventoryPageTrack,
+                            ) ??
+                            'No active inventory items match your search or filter.',
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isMobile ? 12 : 16,
+                        vertical: 4,
+                      ),
+                      sliver: SliverList.builder(
+                        addAutomaticKeepAlives: false,
+                        addRepaintBoundaries: true,
+                        itemCount: isDesktop
+                            ? desktopRowCount
+                            : filteredItems.length,
+                        itemBuilder: (context, index) {
+                          if (!isDesktop) {
+                            return _buildItemCountCard(
+                              context,
+                              filteredItems[index],
+                              state,
+                            );
+                          }
+                          final firstIdx = index * 2;
+                          final secondIdx = firstIdx + 1;
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: _buildItemCountCard(
+                                  context,
+                                  filteredItems[firstIdx],
+                                  state,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: secondIdx < filteredItems.length
+                                    ? _buildItemCountCard(
+                                        context,
+                                        filteredItems[secondIdx],
+                                        state,
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
         ),
         _buildBottomBar(context, state, summary),
       ],
@@ -327,42 +422,40 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
 
     final isMobile = shared.ResponsiveLayout.isMobile(context);
 
+    final qtyField = TextField(
+      controller: controller,
+      focusNode: focusNode,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      decoration: InputDecoration(
+        isDense: true,
+        labelText:
+            context.tr(
+              shared.LocaleKeys.inventoryShelfCountedInputLabel,
+              track: shared.TrackConstants.inventoryPageTrack,
+            ) ??
+            'Counted',
+        suffixText: unit,
+        border: const OutlineInputBorder(),
+      ),
+      onChanged: (raw) {
+        final trimmed = raw.trim();
+        if (trimmed.isEmpty) {
+          context.read<WasteShelfCountCubit>().setCountForItem(id, null);
+          return;
+        }
+        final parsed = double.tryParse(trimmed);
+        if (parsed != null) {
+          context.read<WasteShelfCountCubit>().setCountForItem(id, parsed);
+        }
+      },
+    );
+
     final controls = Row(
       mainAxisSize: isMobile ? MainAxisSize.max : MainAxisSize.min,
       children: [
-        SizedBox(
-          width: isMobile ? null : 120,
-          child: TextField(
-            controller: controller,
-            focusNode: focusNode,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(
-              isDense: true,
-              labelText:
-                  context.tr(
-                    shared.LocaleKeys.inventoryShelfCountedInputLabel,
-                    track: shared.TrackConstants.inventoryPageTrack,
-                  ) ??
-                  'Counted',
-              suffixText: unit,
-              border: const OutlineInputBorder(),
-            ),
-            onChanged: (raw) {
-              final trimmed = raw.trim();
-              if (trimmed.isEmpty) {
-                context.read<WasteShelfCountCubit>().setCountForItem(id, null);
-                return;
-              }
-              final parsed = double.tryParse(trimmed);
-              if (parsed != null) {
-                context.read<WasteShelfCountCubit>().setCountForItem(
-                  id,
-                  parsed,
-                );
-              }
-            },
-          ),
-        ).let((widget) => isMobile ? Expanded(child: widget) : widget),
+        isMobile
+            ? Expanded(child: qtyField)
+            : SizedBox(width: 120, child: qtyField),
         const SizedBox(width: 8),
         OutlinedButton(
           onPressed: state.isSubmitting
@@ -535,7 +628,16 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
       onPressed: (state.isSubmitting || summary.countedItems == 0)
           ? null
           : () => _submitBatch(context),
-      icon: const Icon(Icons.fact_check_outlined),
+      icon: state.isSubmitting
+          ? SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: scheme.onPrimary,
+              ),
+            )
+          : const Icon(Icons.fact_check_outlined),
       label: Text(
         summary.discrepancyItems > 0
             ? (context.tr(
@@ -574,31 +676,30 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
     );
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.all(isMobile ? 12 : 14),
       decoration: BoxDecoration(
         color: scheme.surface,
         border: Border(top: BorderSide(color: scheme.outlineVariant)),
       ),
-      child: SafeArea(
-        top: false,
-        child: isMobile
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [noteField, const SizedBox(height: 10), submitBtn],
-              )
-            : Row(
-                children: [
-                  Expanded(child: noteField),
-                  const SizedBox(width: 12),
-                  submitBtn,
-                ],
-              ),
+      child: Center(
+        heightFactor: 1.0,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1120),
+          child: isMobile
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [noteField, const SizedBox(height: 10), submitBtn],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: noteField),
+                    const SizedBox(width: 12),
+                    submitBtn,
+                  ],
+                ),
+        ),
       ),
     );
   }
-}
-
-extension _WidgetLetExt on Widget {
-  Widget let(Widget Function(Widget) builder) => builder(this);
 }

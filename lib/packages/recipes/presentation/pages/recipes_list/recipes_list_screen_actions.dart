@@ -50,7 +50,7 @@ class RecipesListScreenActions {
     int index,
   ) async {
     await context.push(
-      '${AppRoutePath.recipesListScreenRoute}/${AppRoutePath.recipesInfoScreenRoute}',
+      AppRoutePath.recipesInfoRoute(model.id ?? model.recipeId, index: index),
       extra: {'model': model, 'index': index},
     );
     if (context.mounted) {
@@ -64,7 +64,7 @@ class RecipesListScreenActions {
     Recipe model,
   ) async {
     final result = await context.push(
-      '${AppRoutePath.recipesListScreenRoute}/${AppRoutePath.recipesAddOrEditScreenRoute}',
+      AppRoutePath.recipesEditRoute(id: model.id ?? model.recipeId),
       extra: model,
     );
     if (result == true && context.mounted) {

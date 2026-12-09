@@ -20,7 +20,9 @@ class MenuItemListScreenActions {
 
   static void handleEditMenuItem(BuildContext context, MenuItem item) async {
     await context.push(
-      '${core.AppRoutePath.menuItemFullListScreenRoute}/${core.AppRoutePath.updateMenuItemScreenRoute}',
+      item.id != null
+          ? core.AppRoutePath.updateMenuItemRoute(item.id)
+          : '${core.AppRoutePath.menuItemFullListScreenRoute}/${core.AppRoutePath.updateMenuItemScreenRoute}',
       extra: item,
     );
     if (context.mounted) {

@@ -79,7 +79,7 @@ class TableScreenActions {
   }
 
   static Future<void> openQrScanner(BuildContext context) async {
-    context.push('/table-qr-scanner');
+    context.push(core.AppRoutePath.tableQrScannerScreenRoute);
   }
 
   static Future<void> onReorder(

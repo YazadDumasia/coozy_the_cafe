@@ -1,6 +1,5 @@
+import 'package:coozy_the_cafe/packages/inventory/domain/entities/inventory_item.dart';
 import 'package:equatable/equatable.dart';
-
-import 'inventory_item.dart';
 
 /// Standard categories for logging spoiled, damaged, or wasted ingredients.
 enum WasteReason {

@@ -11,6 +11,31 @@ import 'split_bill_modal.dart';
 class StickyChargeBar extends StatelessWidget {
   const StickyChargeBar({super.key});
 
+  void _handlePostModalNavigation(BuildContext context, dynamic result) {
+    if (!context.mounted) return;
+    final router = GoRouter.of(context);
+    final bloc = context.read<CheckoutBloc>();
+
+    if (result is String && result.startsWith('receipt:')) {
+      final invoiceId = result.substring('receipt:'.length);
+      if (invoiceId.isNotEmpty) {
+        router.go(
+          core.AppRoutePath.invoiceDetailRoute(invoiceId, fromCheckout: true),
+        );
+        return;
+      }
+    }
+
+    if (result == 'new_sale' ||
+        bloc.state.cartItems.isEmpty ||
+        bloc.state.isOrderCompleted) {
+      if (bloc.state.isOrderCompleted) {
+        bloc.add(const CheckoutCleared());
+      }
+      router.go(core.AppRoutePath.homeRoute);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -95,15 +120,8 @@ class StickyChargeBar extends StatelessWidget {
                                     checkoutBloc: checkoutBloc,
                                   ),
                                 );
-                            if (context.mounted && result != 'receipt') {
-                              final bloc = context.read<CheckoutBloc>();
-                              if (bloc.state.cartItems.isEmpty ||
-                                  bloc.state.isOrderCompleted) {
-                                if (bloc.state.isOrderCompleted) {
-                                  bloc.add(const CheckoutCleared());
-                                }
-                                context.go(core.AppRoutePath.homeRoute);
-                              }
+                            if (context.mounted) {
+                              _handlePostModalNavigation(context, result);
                             }
                           },
                   ),
@@ -139,15 +157,8 @@ class StickyChargeBar extends StatelessWidget {
                                     checkoutBloc: checkoutBloc,
                                   ),
                                 );
-                            if (context.mounted && result != 'receipt') {
-                              final bloc = context.read<CheckoutBloc>();
-                              if (bloc.state.cartItems.isEmpty ||
-                                  bloc.state.isOrderCompleted) {
-                                if (bloc.state.isOrderCompleted) {
-                                  bloc.add(const CheckoutCleared());
-                                }
-                                context.go(core.AppRoutePath.homeRoute);
-                              }
+                            if (context.mounted) {
+                              _handlePostModalNavigation(context, result);
                             }
                           },
                     child: Text(

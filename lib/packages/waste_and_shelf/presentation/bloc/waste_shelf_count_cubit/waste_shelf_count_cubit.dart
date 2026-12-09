@@ -1,17 +1,16 @@
+import 'package:coozy_the_cafe/packages/inventory/domain/entities/inventory_item.dart';
+import 'package:coozy_the_cafe/packages/inventory/domain/entities/stock_adjustment.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../domain/entities/inventory_item.dart';
-import '../../../domain/entities/stock_adjustment.dart';
 import '../../../domain/entities/waste_and_shelf_count_models.dart';
-import '../../../domain/usecases/inventory_usecases.dart';
 import '../../../domain/usecases/waste_and_shelf_count_usecases.dart';
 
 part 'waste_shelf_count_state.dart';
 
 class WasteShelfCountCubit extends Cubit<WasteShelfCountState> {
-  final GetInventoryItemsUseCase getInventoryItemsUseCase;
-  final GetStockAdjustmentsUseCase getStockAdjustmentsUseCase;
+  final GetWasteShelfIngredientsUseCase getInventoryItemsUseCase;
+  final GetWasteShelfAdjustmentsUseCase getStockAdjustmentsUseCase;
   final LogFoodWasteUseCase logFoodWasteUseCase;
   final SubmitShelfCountUseCase submitShelfCountUseCase;
 

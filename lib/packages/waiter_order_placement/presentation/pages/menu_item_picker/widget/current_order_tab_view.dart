@@ -431,7 +431,7 @@ class _CurrentOrderTabViewState extends State<CurrentOrderTabView> {
                             final currentOrderId =
                                 widget.orderId?.toString() ?? '1';
                             context.push(
-                              core.AppRoutePath.checkoutScreenRoute,
+                              core.AppRoutePath.checkoutRoute(currentOrderId),
                               extra: currentOrderId,
                             );
                           },

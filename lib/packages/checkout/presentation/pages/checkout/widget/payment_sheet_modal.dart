@@ -5,7 +5,6 @@ import 'package:coozy_the_cafe/packages/database/coozy_database.dart' as db;
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:coozy_the_cafe/packages/settings/coozy_settings.dart'
     as settings;
@@ -544,24 +543,17 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
             onGetReceipt: state.lastCreatedInvoiceId == null
                 ? null
                 : () {
-                    final latestState = widget.checkoutBloc.state;
-                    final invoiceId = latestState.lastCreatedInvoiceId!;
+                    final invoiceId =
+                        widget.checkoutBloc.state.lastCreatedInvoiceId!;
                     if (Navigator.of(context).canPop()) {
-                      Navigator.of(context).pop('receipt');
+                      Navigator.of(context).pop('receipt:$invoiceId');
                     }
-                    context.push(
-                      core.AppRoutePath.invoiceDetailRoute(
-                        invoiceId,
-                        fromCheckout: true,
-                      ),
-                    );
                   },
             onNewSale: () {
               widget.checkoutBloc.add(const CheckoutCleared());
               if (Navigator.of(context).canPop()) {
-                Navigator.of(context).pop();
+                Navigator.of(context).pop('new_sale');
               }
-              context.go(core.AppRoutePath.homeRoute);
             },
           );
         }

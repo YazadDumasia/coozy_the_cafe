@@ -85,7 +85,7 @@ class _MyAppState extends State<MyApp> {
 
               return MaterialApp.router(
                 scaffoldMessengerKey: shared.scaffoldMessengerKey,
-                title: 'Coozy the Cafe',
+                title: 'Coozy The Cafe',
                 debugShowCheckedModeBanner: false,
                 themeMode: themeState.themeMode,
                 theme: theme.light(),

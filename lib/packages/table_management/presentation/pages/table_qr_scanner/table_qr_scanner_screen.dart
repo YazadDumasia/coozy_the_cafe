@@ -108,7 +108,7 @@ class _TableQrScannerScreenState extends State<TableQrScannerScreen> {
           if (matchingOrder != null) {
             // Case 1: Order already placed -> Show menu item picker for existing order
             context.pushReplacementNamed(
-              'menu-item-picker',
+              AppRouteName.menuItemPicker,
               extra: {
                 'orderId': matchingOrder.orderId,
                 'tableId': tableId,
@@ -137,7 +137,7 @@ class _TableQrScannerScreenState extends State<TableQrScannerScreen> {
 
             if (!mounted) return;
             context.pushReplacementNamed(
-              'menu-item-picker',
+              AppRouteName.menuItemPicker,
               extra: {
                 'tableId': tableId,
                 'tableName': tableNameDisplay,

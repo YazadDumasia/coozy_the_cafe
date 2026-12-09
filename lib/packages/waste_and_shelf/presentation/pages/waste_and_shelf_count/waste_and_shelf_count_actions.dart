@@ -2,6 +2,8 @@ import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:flutter/material.dart';
 
+import 'package:coozy_the_cafe/packages/inventory/domain/entities/inventory_item.dart';
+
 import '../../../domain/entities/waste_and_shelf_count_models.dart';
 
 class WasteAndShelfCountArgs {
@@ -15,6 +17,16 @@ class WasteAndShelfCountArgs {
 }
 
 class WasteAndShelfCountActions {
+  static String resolveItemUnit(List<InventoryItem> items, int? inventoryId) {
+    if (inventoryId == null) return '';
+    for (final item in items) {
+      if (item.id == inventoryId) {
+        return item.purchaseUnit ?? '';
+      }
+    }
+    return '';
+  }
+
   static String formatQty(double qty) {
     if ((qty - qty.roundToDouble()).abs() < 0.0001) {
       return qty.toStringAsFixed(0);

@@ -8,18 +8,20 @@ import '../pages/menu_item_picker/menu_item_picker_screen.dart';
 import '../pages/waiter_order_placement_screen.dart';
 
 class WaiterOrderPlacementRoutes {
-  static const String waiterOrderPlacementRoute = '/waiter-order-placement';
-  static const String menuItemPickerRoute = '/menu-item-picker';
+  static const String waiterOrderPlacementRoute =
+      AppRoutePath.waiterOrderPlacementScreenRoute;
+  static const String menuItemPickerRoute =
+      AppRoutePath.menuItemPickerScreenRoute;
 
   static final List<RouteBase> routes = [
     GoRoute(
       path: waiterOrderPlacementRoute,
-      name: 'waiter-order-placement',
+      name: AppRouteName.waiterOrderPlacement,
       builder: (context, state) => const WaiterOrderPlacementScreen(),
     ),
     GoRoute(
       path: menuItemPickerRoute,
-      name: 'menu-item-picker',
+      name: AppRouteName.menuItemPicker,
       builder: (context, state) {
         TableEntity? table;
         int? tableId;

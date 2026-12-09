@@ -12,7 +12,7 @@ class RecipesBookmarkListScreenActions {
     int index,
   ) async {
     await context.push(
-      '${AppRoutePath.recipesListScreenRoute}/${AppRoutePath.recipesInfoScreenRoute}',
+      AppRoutePath.recipesInfoRoute(model.id ?? model.recipeId, index: index),
       extra: {'model': model, 'index': index},
     );
     if (context.mounted) {

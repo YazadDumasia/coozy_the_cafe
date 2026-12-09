@@ -83,6 +83,9 @@ export '../../shared/widgets/progress_button/progress_button.dart';
 // responsive_layout
 export '../../shared/widgets/responsive_layout/responsive_layout.dart';
 
+// route_entity_loader
+export '../../shared/widgets/route_entity_loader/route_entity_loader.dart';
+
 // revolving_soical_menu
 export '../../shared/widgets/revolving_soical_menu/revolving_soical_menu_icon.dart';
 

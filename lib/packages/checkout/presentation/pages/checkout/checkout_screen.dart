@@ -31,6 +31,14 @@ class _CheckoutScreenState extends State<CheckoutScreen>
   }
 
   @override
+  void didUpdateWidget(covariant CheckoutScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.orderId != widget.orderId) {
+      context.read<CheckoutBloc>().add(CheckoutFetchStarted(widget.orderId));
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 

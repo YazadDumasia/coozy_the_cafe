@@ -1,6 +1,5 @@
 import '../../domain/entities/inventory_item.dart';
 import '../../domain/entities/stock_adjustment.dart';
-import '../../domain/entities/waste_and_shelf_count_models.dart';
 import '../../domain/repositories/inventory_repository.dart';
 import '../datasources/inventory_local_data_source.dart';
 import '../models/inventory_item_model.dart';
@@ -64,27 +63,6 @@ class InventoryRepositoryImpl implements InventoryRepository {
       adjustedQty: adjustedQty,
       isIncrement: isIncrement,
       reason: reason,
-    );
-  }
-
-  @override
-  Future<ShelfCountBatchResult> applyShelfCountBatch({
-    required List<ShelfCountEntryInput> counts,
-    required String reason,
-  }) async {
-    final result = await localDataSource.applyShelfCountBatch(
-      counts: counts
-          .map(
-            (e) => (inventoryId: e.inventoryId, countedStock: e.countedStock),
-          )
-          .toList(),
-      reason: reason,
-    );
-    return ShelfCountBatchResult(
-      adjustedCount: result.adjustedCount,
-      unchangedCount: result.unchangedCount,
-      totalAdded: result.totalAdded,
-      totalRemoved: result.totalRemoved,
     );
   }
 

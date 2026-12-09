@@ -8,7 +8,7 @@ import 'package:lottie/lottie.dart';
 import 'package:coozy_the_cafe/packages/inventory/domain/entities/inventory_item.dart';
 import 'package:coozy_the_cafe/packages/inventory/presentation/bloc/inventroy_bloc/inventory_bloc.dart';
 import 'package:coozy_the_cafe/packages/inventory/presentation/widgets/adjust_stock/adjust_stock_dialog.dart';
-import 'package:coozy_the_cafe/packages/inventory/presentation/pages/waste_and_shelf_count/waste_and_shelf_count_actions.dart';
+import 'package:coozy_the_cafe/packages/waste_and_shelf/coozy_waste_and_shelf.dart';
 import 'package:coozy_the_cafe/packages/purchase/presentation/pages/purchase_list/purchase_list_screen_actions.dart';
 
 class InventoryListScreenActions {
@@ -41,7 +41,10 @@ class InventoryListScreenActions {
     int? initialInventoryId,
   }) async {
     await context.push(
-      '${core.AppRoutePath.inventoryListScreenRoute}/${core.AppRoutePath.wasteAndShelfCountScreenRoute}',
+      core.AppRoutePath.wasteAndShelfCountRoute(
+        initialTabIndex: initialTabIndex,
+        initialInventoryId: initialInventoryId,
+      ),
       extra: WasteAndShelfCountArgs(
         initialTabIndex: initialTabIndex,
         initialInventoryId: initialInventoryId,
@@ -277,9 +280,7 @@ class InventoryListScreenActions {
         ),
       );
     } else if (value == 'edit') {
-      final editRoutePath =
-          '${core.AppRoutePath.inventoryListScreenRoute}/${core.AppRoutePath.updateInventoryScreenRoute}'
-              .replaceFirst(':id', item.id.toString());
+      final editRoutePath = core.AppRoutePath.updateInventoryRoute(item.id);
       context.push(editRoutePath, extra: item).then((_) {
         if (context.mounted) {
           context.read<InventoryBloc>().add(LoadInventoryItems());

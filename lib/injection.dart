@@ -27,6 +27,7 @@ import 'package:coozy_the_cafe/packages/reports/reports.dart';
 import 'package:coozy_the_cafe/packages/synchronise/coozy_synchronise.dart';
 import 'package:coozy_the_cafe/packages/combo_engine/coozy_combo_engine.dart';
 import 'package:coozy_the_cafe/packages/inventory_intelligence/inventory_intelligence_injection.dart';
+import 'package:coozy_the_cafe/packages/waste_and_shelf/coozy_waste_and_shelf.dart';
 
 Future<void> initDI() async {
   // Shared Preferences Registration
@@ -97,6 +98,9 @@ Future<void> initDI() async {
 
   // Inventory Intelligence Package Dependencies
   initInventoryIntelligenceDependencies();
+
+  // Waste & Shelf Count Package Dependencies
+  registerWasteAndShelfDependencies(sl);
 
   // Synchronise Package Dependencies
   await initSynchroniseInjection();

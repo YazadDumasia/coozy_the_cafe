@@ -213,11 +213,32 @@ class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
                       isSelected: _isRouteActive(
                         currentLocation,
                         core.AppRoutePath.inventoryListScreenRoute,
+                        exact: true,
                       ),
                       onTap: () => _navigateToRoute(
                         context,
                         currentLocation,
                         core.AppRoutePath.inventoryListScreenRoute,
+                        exact: true,
+                      ),
+                    ),
+                    _buildDrawerItem(
+                      context,
+                      icon: Icons.fact_check_outlined,
+                      title:
+                          context.tr(
+                            shared.LocaleKeys.inventoryListWasteCountTooltip,
+                            track: shared.TrackConstants.inventoryPageTrack,
+                          ) ??
+                          'Food Waste & Shelf Count',
+                      isSelected: _isRouteActive(
+                        currentLocation,
+                        core.AppRoutePath.wasteAndShelfCountRoute(),
+                      ),
+                      onTap: () => _navigateToRoute(
+                        context,
+                        currentLocation,
+                        core.AppRoutePath.wasteAndShelfCountRoute(),
                       ),
                     ),
                     _buildDrawerItem(
@@ -405,12 +426,11 @@ class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
                         currentLocation,
                         core.AppRoutePath.expenditureListScreenRoute,
                       ),
-                      onTap: () {
-                        Navigator.pop(context);
-                        context.push(
-                          core.AppRoutePath.expenditureListScreenRoute,
-                        );
-                      },
+                      onTap: () => _navigateToRoute(
+                        context,
+                        currentLocation,
+                        core.AppRoutePath.expenditureListScreenRoute,
+                      ),
                     ),
 
                     _buildDrawerItem(
@@ -463,11 +483,13 @@ class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
                       isSelected: _isRouteActive(
                         currentLocation,
                         core.AppRoutePath.settingsScreenRoute,
+                        exact: true,
                       ),
                       onTap: () => _navigateToRoute(
                         context,
                         currentLocation,
                         core.AppRoutePath.settingsScreenRoute,
+                        exact: true,
                       ),
                     ),
                     _buildDrawerItem(
@@ -546,8 +568,13 @@ class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
     String currentLocation,
     String targetRoute, {
     bool isGo = false,
+    bool exact = false,
   }) {
-    final isAlreadyActive = _isRouteActive(currentLocation, targetRoute);
+    final isAlreadyActive = _isRouteActive(
+      currentLocation,
+      targetRoute,
+      exact: exact,
+    );
     final router = GoRouter.of(context);
     Navigator.pop(context);
     if (!isAlreadyActive) {
@@ -585,11 +612,16 @@ class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
     );
   }
 
-  bool _isRouteActive(String currentLocation, String targetRoute) {
-    if (targetRoute == core.AppRoutePath.homeRoute) {
-      return currentLocation == core.AppRoutePath.homeRoute;
+  bool _isRouteActive(
+    String currentLocation,
+    String targetRoute, {
+    bool exact = false,
+  }) {
+    final currentPath = Uri.parse(currentLocation).path;
+    final targetPath = Uri.parse(targetRoute).path;
+    if (exact || targetPath == core.AppRoutePath.homeRoute) {
+      return currentPath == targetPath;
     }
-    return currentLocation == targetRoute ||
-        currentLocation.startsWith('$targetRoute/');
+    return currentPath == targetPath || currentPath.startsWith('$targetPath/');
   }
 }

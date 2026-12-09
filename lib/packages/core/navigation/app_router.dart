@@ -26,6 +26,7 @@ import '../../reports/presentation/navigation/reports_routes.dart';
 import '../../business_profile/presentation/navigation/business_profile_routes.dart';
 import '../../combo_engine/presentation/navigation/combo_engine_routes.dart';
 import '../../inventory_intelligence/presentation/navigation/inventory_intelligence_routes.dart';
+import '../../waste_and_shelf/presentation/navigation/waste_and_shelf_routes.dart';
 import 'app_routes.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = shared.navigatorKey;
@@ -34,19 +35,33 @@ class AppWebTitleObserver extends NavigatorObserver {
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
     super.didPush(route, previousRoute);
-    _updateTitle(route);
+    if (route is PageRoute<dynamic>) {
+      _updateTitle(route);
+    }
   }
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
     super.didReplace(newRoute: newRoute, oldRoute: oldRoute);
-    if (newRoute != null) _updateTitle(newRoute);
+    if (newRoute is PageRoute<dynamic>) {
+      _updateTitle(newRoute);
+    }
   }
 
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
     super.didPop(route, previousRoute);
-    if (previousRoute != null) _updateTitle(previousRoute);
+    if (previousRoute is PageRoute<dynamic>) {
+      _updateTitle(previousRoute);
+    }
+  }
+
+  @override
+  void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
+    super.didChangeTop(topRoute, previousTopRoute);
+    if (topRoute is PageRoute<dynamic>) {
+      _updateTitle(topRoute);
+    }
   }
 
   void _updateTitle(Route<dynamic> route) {
@@ -88,6 +103,7 @@ class AppRouter {
       ...BusinessProfileRoutes.routes,
       ...ComboEngineRoutes.routes,
       ...InventoryIntelligenceRoutes.routes,
+      ...WasteAndShelfRoutes.routes,
     ],
 
     errorBuilder: (context, state) => Scaffold(
