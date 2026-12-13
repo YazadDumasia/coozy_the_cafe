@@ -2,7 +2,7 @@
 
 > **Document Type**: Comprehensive API Specification, Screen-to-Click Mapping, and Production Roadmap  
 > **Target Framework**: Go (Golang 1.22+), Chi / Gin / Fiber, PostgreSQL 15+ (pgx / sqlc / GORM), Redis (Pub/Sub & Cache), WebSocket / SSE  
-> **Version**: 2.0.0-PROD  
+> **Version**: 2.2.0-PROD  
 > **Authors**: Senior API Architect & Backend Engineering Lead
 
 ---
@@ -24,32 +24,34 @@
    - Track live dining floor layout and table states (`empty` / `occupied` / `pendingBill` / `reserved`).
    - Support drag-and-drop sort reordering so staff can customize visual floor layouts.
 
-3. **Menu Catalog & Pricing Engine**:
-   - Serve category and subcategory hierarchies, food dietary tags (`veg`, `non-veg`, `vegan`, `egg`), and dish variations (e.g. Regular 250ml vs Grande 450ml).
-   - Invalidate Redis menu caches whenever prices or daily item availability change.
+3. **Menu Catalog, Pricing Engine & Daily Sold-Out Board**:
+   - Serve category and subcategory hierarchies, combo bundles, food dietary tags (`veg`, `non-veg`, `vegan`, `egg`), and dish variations (e.g. Regular 250ml vs Grande 450ml).
+   - Provide a real-time Daily Sold-Out Board (`GET /sold-out-board`, `PATCH /menu/items/{hash_id}/availability`, `PATCH /menu/items/{hash_id}/variations/{variation_hash_id}/availability`, `POST /sold-out-board/reset-all`) and invalidate Redis menu caches whenever prices or daily availability change.
 
-4. **Waiter POS & Kitchen Display System (KDS)**:
+4. **Waiter POS, Walk-In Waitlist & Kitchen Display System (KDS)**:
+   - Manage walk-in guest waitlists (`GET/POST /waitlist`, `PATCH /waitlist/{hash_id}/seat`, `PATCH /waitlist/{hash_id}/status`) with seating preferences (`indoor`, `outdoor`, `window`, `quiet`) and atomic table seating.
    - Handle transactional order placement: find/create customer records, create orders, and save line items in a single atomic database transaction.
    - Stream live kitchen tickets to Chef tablets over WebSockets (`/api/v1/ws/kitchen`).
    - Enforce the Kitchen Finite State Machine: `pending` $\rightarrow$ `preparing` $\rightarrow$ `ready` $\rightarrow$ `served`, automatically progressing parent order states and broadcasting updates to all screens via Redis Pub/Sub.
+   - Record immutable audit trails in `void_refund_logs` for every item void, order cancellation, invoice void, refund, and post-settlement invoice edit (`POST /void-refund-logs`).
 
-5. **Deterministic Checkout & Financial Settlement**:
-   - Provide pure computational bill preview (`POST /checkout/calculate`) computing multi-tier taxes (CGST/SGST), percentage or flat discounts, packaging fees, and decimal round-offs.
-   - Create tamper-proof invoices (`POST /invoices`) using PostgreSQL row-level locks (`SELECT ... FOR UPDATE`) and `X-Idempotency-Key` deduplication to prevent double-charging or race conditions during split payments (Cash, UPI, Card).
+5. **Deterministic Checkout, Tipping, Split Bill & Multi-Tender Settlement**:
+   - Provide pure computational bill preview (`POST /checkout/calculate`) and split-bill allocation (`POST /checkout/split-bill/preview` for equal or by-items guest splitting) computing multi-tier taxes (CGST/SGST), percentage or flat discounts, extra fees, optional tips (`tip_amount` / `tip_percentage`), and decimal round-offs.
+   - Create and settle tamper-proof invoices (`POST /invoices`) supporting single, multi-tender, and partial split-bill payments (`pending_payment` $\rightarrow$ `completed`) using PostgreSQL row-level locks (`SELECT ... FOR UPDATE`), `X-Idempotency-Key` deduplication, and loyalty points accrual.
 
-6. **Inventory Intelligence & Automatic Recipe Depletion**:
+6. **Inventory Intelligence, Waste Logging, Shelf Counts & Recipe Depletion**:
    - Track raw ingredient stock balances with unit precision (kg, liter, pcs).
-   - Execute atomic stock adjustments (wastage, spoilage, theft).
-   - Compute auto-reorder suggestions when stocks dip below `minimum_stock_threshold`.
+   - Execute atomic stock adjustments, categorized food waste logging (`POST /inventory/waste`), and transactional end-of-day batch physical shelf counts (`POST /inventory/shelf-count`).
+   - Compute auto-reorder suggestions when stocks dip below `min_threshold` (`stock_thresholds` / `stock_alerts`).
    - Link menu item dishes to raw materials via recipes for accurate COGS (Cost of Goods Sold) calculations.
 
-7. **Staff Attendance, Cash Flow & Business Intelligence (BI)**:
+7. **Staff Attendance, Cash Flow & Expanded Business Intelligence (BI)**:
    - Record employee kiosk clock-in/out and leave tracking.
    - Maintain daily cash flow: operating expenses (OPEX, electricity, vendor purchases) vs income.
-   - Run aggregated sales trend queries, item popularity rankings, and profit margin analysis.
+   - Run aggregated BI analytics across 21 report dimensions: Business Overview KPIs, Profit & Loss (P&L), BCG Menu Engineering (`star`, `plowhorse`, `puzzle`, `dog`), Peak Hours, Category Sales, Order Types, Customer & Loyalty Insights, Table Performance, Discount & Tax Summaries, Staff Attendance Summaries, and AI Demand Insights.
 
 8. **Offline/Online Edge Synchronization**:
-   - Handle incremental delta pulls (`GET /sync/pull?since=...`) and batch mutation pushes (`POST /sync/push`) from local SQLite/Drift databases on offline tablets.
+   - Handle full hydration snapshots (`GET /sync/snapshot`), offline mutation batches (`POST /sync/batch-mutations`), chunked high-volume order/invoice uploads (`POST /sync/orders/batch`, `POST /sync/invoices/batch`), and incremental delta syncs (`GET /sync/pull?since=...`, `POST /sync/push`) across all 31 synced entity types.
 
 ---
 
@@ -62,7 +64,7 @@ To guarantee deterministic error handling, distributed tracing, client observabi
 | Header Name | Type | Direction | Requirement | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | `X-Transaction-ID` | UUIDv4 | Request / Response | **Mandatory** on ALL requests | Unique distributed transaction/trace ID generated per request (e.g. `c542e12a-5a9e-4e42-990a-115f57bb8512`). Echoed back in every response header and body. |
-| `X-Idempotency-Key` | UUIDv4 | Request | **Mandatory** on financial/state-changing mutations | Required on `POST /orders`, `POST /invoices`, `POST /inventory/adjust`, `POST /orders/reorder`, `POST /inventory/reorder`. Prevents duplicate billing and operations. Cached in Redis for 24h. |
+| `X-Idempotency-Key` | UUIDv4 | Request | **Mandatory** on financial/state-changing mutations | Required on `POST /orders`, `POST /invoices`, `POST /inventory/adjust`, `POST /inventory/waste`, `POST /inventory/shelf-count`, `POST /orders/reorder`, `POST /inventory/reorder`, `POST /void-refund-logs`. Prevents duplicate billing and operations. Cached in Redis for 24h. |
 | `Authorization` | String | Request | **Mandatory** on all protected routes | Format: `Bearer <JWT_ACCESS_TOKEN>`. Issued on login, validated on every API call. |
 | `X-Client-Version` | String | Request | Recommended | Client application version (e.g. `coozy-flutter-web/2.1.0`, `coozy-pos-tablet/1.0.4`). |
 | `Content-Type` | String | Both | **Mandatory** for POST/PUT/PATCH | `application/json` (or `multipart/form-data` for file/recipe image uploads). |
@@ -91,7 +93,10 @@ The following matrix provides a complete reference for every endpoint in the sys
 | **`menu_category`** | `PUT /api/v1/menu/categories/reorder` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `orders`: `[{ "id": int, "sort_order_index": int }]` | `200 OK` $\rightarrow$ `message: Categories reordered` |
 | **`menu_item`** | `GET /api/v1/menu/items` | `X-Transaction-ID`, `Authorization` | Query: `?category_id=&is_available=&page=&limit=` | `200 OK` $\rightarrow$ array of menu items with variations + pagination `meta` |
 | **`menu_item`** | `POST /api/v1/menu/items` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `name`, `description`, `food_type`, `duration`, `category_id`, `subcategory_id`, `is_today_available`, `variations` array | `201 Created` $\rightarrow$ item object with created `variations` |
-| **`menu_item`** | `PATCH /api/v1/menu/items/{hash_id}/availability` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `is_today_available` (bool) | `200 OK` $\rightarrow$ updated item availability |
+| **`menu_item`** | `PATCH /api/v1/menu/items/{hash_id}/availability` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `is_today_available` (bool), `cascade_variations` (bool) | `200 OK` $\rightarrow$ updated item availability (cascades to variations when enabled) |
+| **`sold_out_board`** | `GET /api/v1/sold-out-board` | `X-Transaction-ID`, `Authorization` | Query: `?category_id=&status=all\|soldOut\|available` | `200 OK` $\rightarrow$ catalog bundle with `items`, `variations`, and category `soldOutItems` counts |
+| **`sold_out_board`** | `PATCH /api/v1/menu/items/{hash_id}/variations/{variation_hash_id}/availability` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `is_today_available` (bool) | `200 OK` $\rightarrow$ updated variation availability & synchronized parent item status |
+| **`sold_out_board`** | `POST /api/v1/sold-out-board/reset-all` | `X-Transaction-ID`, `Authorization` | None | `200 OK` $\rightarrow$ `updated_count` (marks all menu items & variations available today) |
 | **`menu_item`** | `PUT /api/v1/menu/items/reorder` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `category_id` (int), `orders`: `[{ "id": int, "sort_order_index": int }]` | `200 OK` $\rightarrow$ `message: Menu items reordered` |
 | **`customer`** | `GET /api/v1/customers` | `X-Transaction-ID`, `Authorization` | Query: `?search=9822...` (name or phone) | `200 OK` $\rightarrow$ matching customer list |
 | **`customer`** | `POST /api/v1/customers` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `name`, `phone_number`, `iso_code`, `email` | `201 Created` $\rightarrow$ customer object with `hash_id` |
@@ -104,12 +109,23 @@ The following matrix provides a complete reference for every endpoint in the sys
 | **`order_management`** | `POST /api/v1/orders/reorder` | `X-Transaction-ID`, `Authorization`, `X-Idempotency-Key`, `Content-Type` | `previous_order_hash_id`, `new_table_info_id`, `order_type` | `201 Created` $\rightarrow$ newly cloned active order ticket |
 | **`kitchen_management`** | `GET /api/v1/ws/kitchen` | Query: `?token=<JWT>` | WebSocket handshake upgrade | `101 Switching Protocols` $\rightarrow$ bidirectional event stream (`ORDER_PLACED`, `ITEM_STATUS_CHANGED`) |
 | **`kitchen_management`** | `PATCH /api/v1/kitchen/items/{item_id}/status` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `status` (str: `preparing`, `ready`, `served`, `cancelled`) | `200 OK` $\rightarrow$ `item_id`, `order_id`, `status`, broadcast to WebSocket hub |
-| **`checkout`** | `POST /api/v1/checkout/calculate` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `cart_items` array, `applied_discounts` array, `applied_taxes` array, `applied_other_charges` array, `is_round_off_enabled` | `200 OK` $\rightarrow$ pure computation: `subtotal`, `taxable_base`, `total_taxes`, `total_discounts`, `rounding_amount`, `grand_total` |
-| **`invoice_management`** | `POST /api/v1/invoices` | `X-Transaction-ID`, `Authorization`, `X-Idempotency-Key`, `Content-Type` | `order_id`, `customer_id`, `payment_mode_id`, `tax_percentage`, `taxable_amount`, `tax_cost`, `discount_amount`, `total_cost`, `net_payment_amount`, `cash_received`, `change_amount`, `transactions` | `201 Created` $\rightarrow$ `invoice_hash_id`, `invoice_number`, `net_payment_amount`, order set to `completed` |
-| **`invoice_management`** | `GET /api/v1/invoices/{invoice_hash_id}` | `X-Transaction-ID`, `Authorization` | Path: `{invoice_hash_id}` (UUID) | `200 OK` $\rightarrow$ full invoice details with items and payment transactions |
+| **`walk_in_waitlist`** | `GET /api/v1/waitlist` | `X-Transaction-ID`, `Authorization` | Query: `?status=waiting\|seated\|history\|all` | `200 OK` $\rightarrow$ waitlist entries ordered by `joined_at` ASC |
+| **`walk_in_waitlist`** | `POST /api/v1/waitlist` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `guest_name`, `party_size`, `phone_number`, `seating_preference`, `notes` | `201 Created` $\rightarrow$ created waitlist entry (`status: "waiting"`) |
+| **`walk_in_waitlist`** | `PUT /api/v1/waitlist/{hash_id}` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `guest_name`, `party_size`, `phone_number`, `seating_preference`, `notes` | `200 OK` $\rightarrow$ updated waitlist guest entry |
+| **`walk_in_waitlist`** | `PATCH /api/v1/waitlist/{hash_id}/seat` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `assigned_table_id` (int), `assigned_table_name` (str) | `200 OK` $\rightarrow$ status set to `seated`, `seated_at` recorded |
+| **`walk_in_waitlist`** | `PATCH /api/v1/waitlist/{hash_id}/status` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `status` (`waiting`, `seated`, `cancelled`, `no_show`) | `200 OK` $\rightarrow$ updated waitlist entry status |
+| **`walk_in_waitlist`** | `DELETE /api/v1/waitlist/history` | `X-Transaction-ID`, `Authorization` | None | `200 OK` $\rightarrow$ `deleted_count` (clears non-waiting past entries) |
+| **`void_refund_log`** | `GET /api/v1/void-refund-logs` | `X-Transaction-ID`, `Authorization` | Query: `?event_type=&search=&from=&to=&limit=&offset=` | `200 OK` $\rightarrow$ filtered audit logs + `VoidRefundSummary` aggregates |
+| **`void_refund_log`** | `POST /api/v1/void-refund-logs` | `X-Transaction-ID`, `Authorization`, `X-Idempotency-Key`, `Content-Type` | `event_type`, `reference_type`, `reference_id`, `order_id`, `invoice_id`, `table_name`, `item_name`, `quantity`, `amount_affected`, `reason_code`, `reason_label`, `custom_notes`, `performed_by` | `201 Created` $\rightarrow$ immutable audit log entry with `hash_id` |
+| **`checkout`** | `POST /api/v1/checkout/calculate` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `cart_items`, `applied_discounts`, `applied_taxes`, `applied_other_charges`, `tip_amount`, `tip_percentage`, `is_round_off_enabled` | `200 OK` $\rightarrow$ `subtotal`, `taxable_base`, `total_taxes`, `total_discounts`, `total_other_charges`, `tip_amount`, `rounding_amount`, `grand_total` |
+| **`checkout`** | `POST /api/v1/checkout/split-bill/preview` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `mode` (`equal` \| `byItems`), `guest_count`, `cart_items`, `summary`, `shares` | `200 OK` $\rightarrow$ `SplitBillSession` with per-guest `allocated_total` & penny-remainder distribution |
+| **`invoice_management`** | `POST /api/v1/invoices` | `X-Transaction-ID`, `Authorization`, `X-Idempotency-Key`, `Content-Type` | `order_id`, `customer_id`, `payment_mode_id`, `tax_percentage`, `taxable_amount`, `tax_cost`, `discount_amount`, `total_cost`, `net_payment_amount`, `record_amount_paid`, `tip_amount`, `tip_percentage`, `cash_received`, `change_amount`, `split_bill_session`, `transactions` (multi-tender array) | `201 Created` $\rightarrow$ `invoice_hash_id`, `invoice_number`, `net_payment_amount`, `record_amount_paid`; sets order `completed` (or `pending_payment` on partial split) |
+| **`invoice_management`** | `GET /api/v1/invoices/{invoice_hash_id}` | `X-Transaction-ID`, `Authorization` | Path: `{invoice_hash_id}` (UUID) | `200 OK` $\rightarrow$ full invoice details with items, `payment_method_details`, and payment transactions |
 | **`inventory`** | `GET /api/v1/inventory` | `X-Transaction-ID`, `Authorization` | Query: `?low_stock_only=false` (bool) | `200 OK` $\rightarrow$ raw material inventory list |
 | **`inventory`** | `POST /api/v1/inventory` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `name`, `unit` (kg/l/pcs), `current_stock`, `minimum_stock_threshold`, `cost_per_unit` | `201 Created` $\rightarrow$ inventory item record |
 | **`inventory`** | `POST /api/v1/inventory/adjust` | `X-Transaction-ID`, `Authorization`, `X-Idempotency-Key`, `Content-Type` | `inventory_id`, `adjustment_type` (`add`/`remove`), `adjusted_qty`, `reason` | `200 OK` $\rightarrow$ atomic stock adjustment result with `previous_stock`, `new_stock` |
+| **`waste_and_shelf`** | `POST /api/v1/inventory/waste` | `X-Transaction-ID`, `Authorization`, `X-Idempotency-Key`, `Content-Type` | `inventory_id`, `wasted_qty`, `reason_code`, `note` | `200 OK` $\rightarrow$ decremented stock + `Waste:` audit entry in `inventory_stock_adjustments` |
+| **`waste_and_shelf`** | `POST /api/v1/inventory/shelf-count` | `X-Transaction-ID`, `Authorization`, `X-Idempotency-Key`, `Content-Type` | `counts` (`[{ "inventory_id": int, "counted_stock": float }]`), `reason` | `200 OK` $\rightarrow$ atomic batch summary (`adjusted_count`, `unchanged_count`, `total_added`, `total_removed`) |
 | **`inventory_intelligence`** | `GET /api/v1/inventory/reorder-suggestions` | `X-Transaction-ID`, `Authorization` | None | `200 OK` $\rightarrow$ array of items where `current_stock <= minimum_stock_threshold` |
 | **`inventory_intelligence`** | `POST /api/v1/inventory/reorder` | `X-Transaction-ID`, `Authorization`, `X-Idempotency-Key`, `Content-Type` | `inventory_id`, `supplier_name`, `reorder_quantity`, `unit_price`, `notes` | `201 Created` $\rightarrow$ purchase order entry generated from alert |
 | **`purchase`** | `GET /api/v1/purchases` | `X-Transaction-ID`, `Authorization` | Query: `?page=1&limit=20` | `200 OK` $\rightarrow$ list of vendor purchases with line items |
@@ -123,14 +139,28 @@ The following matrix provides a complete reference for every endpoint in the sys
 | **`recipes`** | `GET /api/v1/recipes` | `X-Transaction-ID`, `Authorization` | Query: `?menu_item_id=14` | `200 OK` $\rightarrow$ recipe instructions and mapped ingredient inventory list |
 | **`recipes`** | `POST /api/v1/recipes` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `menu_item_id`, `variation_id`, `instructions`, `prep_time_minutes`, `ingredients` array (`inventory_id`, `quantity_required`, `unit`) | `201 Created` $\rightarrow$ saved recipe record |
 | **`combo_engine`** | `PUT /api/v1/combos/reorder` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `orders`: `[{ "id": int, "sort_order_index": int }]` | `200 OK` $\rightarrow$ `message: Combos reordered` |
-| **`reports`** | `GET /api/v1/reports/sales-trends` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&format=daily\|weekly\|monthly` | `200 OK` $\rightarrow$ period sales, tax, discounts, net total, costs, profit margins |
+| **`reports`** | `GET /api/v1/reports/sales-trends` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&format=daily\|weekly\|monthly\|yearly` | `200 OK` $\rightarrow$ period sales, tax, discounts, net total, costs, profit margins |
 | **`reports`** | `GET /api/v1/reports/top-selling-items` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&limit=10` | `200 OK` $\rightarrow$ top dish sales and volume |
 | **`reports`** | `GET /api/v1/reports/payment-modes` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ cash vs UPI vs card distribution |
-| **`settings`** | `GET /api/v1/settings/profile` | `X-Transaction-ID`, `Authorization` | Extracted from JWT token context | `200 OK` $\rightarrow$ `user`, `profile`, and `preferences` objects |
-| **`settings`** | `PUT /api/v1/settings/profile` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `first_name`, `last_name`, `preferred_language`, `theme_mode`, `primary_currency`, `auto_print_kitchen_slip`, etc. | `200 OK` $\rightarrow$ updated profile and preferences |
+| **`reports`** | `GET /api/v1/reports/business-overview` | `X-Transaction-ID`, `Authorization` | Query: `?today_start=&today_end=&yesterday_start=&yesterday_end=` | `200 OK` $\rightarrow$ today vs yesterday revenue, orders, AOV, net profit, low/out-of-stock KPIs |
+| **`reports`** | `GET /api/v1/reports/profit-loss` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ P&L statement (`gross_sales`, `net_revenue`, `total_cogs`, `gross_profit`, `other_income`, `total_purchases`, `total_expenditure`, `net_profit`, margin %) |
+| **`reports`** | `GET /api/v1/reports/menu-engineering` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ BCG quadrant classification (`star`, `plowhorse`, `puzzle`, `dog`), margin & volume |
+| **`reports`** | `GET /api/v1/reports/peak-hours` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ hourly order count, revenue, and AOV (`0`–`23`) |
+| **`reports`** | `GET /api/v1/reports/category-sales` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ quantity sold, revenue, cost, and profit by category |
+| **`reports`** | `GET /api/v1/reports/order-types` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ completed/canceled counts, revenue, canceled amount, and AOV by dining mode |
+| **`reports`** | `GET /api/v1/reports/customer-insights` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ top customers with `order_count`, `total_spent`, `avg_order_value`, `loyalty_tier`, `points_balance` |
+| **`reports`** | `GET /api/v1/reports/table-performance` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ revenue, order count, and AOV per table (`seat_count`) |
+| **`reports`** | `GET /api/v1/reports/discount-tax` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ daily `gross_sales`, `total_discount`, `taxable_amount`, `total_tax`, `net_total`, `discount_rate_pct` |
+| **`reports`** | `GET /api/v1/reports/staff-attendance` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ per-employee `present_days`, `half_days`, `absent_days`, `attendance_rate_pct` |
+| **`settings`** | `GET /api/v1/settings/profile` | `X-Transaction-ID`, `Authorization` | Extracted from JWT token context | `200 OK` $\rightarrow$ `user`, `profile`, and `preferences` (including checkout feature toggles) |
+| **`settings`** | `PUT /api/v1/settings/profile` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `first_name`, `last_name`, `preferred_language`, `theme_mode`, `primary_currency`, `auto_print_kitchen_slip`, `enable_checkout_tip`, `enable_multi_tender_payment`, `enable_split_bill`, etc. | `200 OK` $\rightarrow$ updated profile and preferences |
 | **`business_profile`** | `GET /api/v1/settings/business-profile` | `X-Transaction-ID`, `Authorization` | None | `200 OK` $\rightarrow$ cafe name, address, GST, FSSAI |
 | **`business_profile`** | `PUT /api/v1/settings/business-profile` | `X-Transaction-ID`, `Authorization` (Admin), `Content-Type` | `cafe_name`, `address_line1`, `city`, `state`, `pincode`, `phone`, `gst_number`, `fssai_license` | `200 OK` $\rightarrow$ updated business profile |
-| **`synchronise`** | `GET /api/v1/sync/pull` | `X-Transaction-ID`, `Authorization` | Query: `?since=2026-10-18T20:00:00Z` | `200 OK` $\rightarrow$ delta changes across all tables since timestamp |
+| **`synchronise`** | `GET /api/v1/sync/snapshot` | `X-Transaction-ID`, `Authorization` | None (or optional `?cafe_id=`) | `200 OK` $\rightarrow$ full authoritative multi-table snapshot across all 31 entity keys |
+| **`synchronise`** | `POST /api/v1/sync/batch-mutations` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `cafeId`, `deviceId`, `batchId`, `clientTimestamp`, `mutations` array | `200 OK` $\rightarrow$ `processedMutationIds`, `successCount`, `failureCount`, `failures` |
+| **`synchronise`** | `POST /api/v1/sync/orders/batch` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `cafeId`, `deviceId`, `batchSessionId`, `chunkIndex`, `totalChunks`, `batchSize`, `isLastBatch`, `orders` | `200 OK` $\rightarrow$ chunk acknowledgment & server sync timestamp |
+| **`synchronise`** | `POST /api/v1/sync/invoices/batch` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `cafeId`, `deviceId`, `batchSessionId`, `chunkIndex`, `totalChunks`, `batchSize`, `isLastBatch`, `invoices` | `200 OK` $\rightarrow$ chunk acknowledgment & server sync timestamp |
+| **`synchronise`** | `GET /api/v1/sync/pull` | `X-Transaction-ID`, `Authorization` | Query: `?since=2026-10-18T20:00:00Z` | `200 OK` $\rightarrow$ delta changes across synced tables since timestamp |
 | **`synchronise`** | `POST /api/v1/sync/push` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `device_id`, `mutations` array (`table`, `action`, `hash_id`, `data`, `created_at`) | `200 OK` $\rightarrow$ applied mutation acknowledgments |
 
 ---
@@ -220,12 +250,13 @@ const (
 type OrderStatus string
 
 const (
-    OrderStatusPlaced     OrderStatus = "placed"     // Order created & sent to kitchen
-    OrderStatusInProgress OrderStatus = "inProgress" // At least one item is being prepared
-    OrderStatusReady      OrderStatus = "ready"      // All items prepared and ready to serve
-    OrderStatusServed     OrderStatus = "served"     // Food delivered to table/customer
-    OrderStatusCompleted  OrderStatus = "completed"  // Bill paid & settled
-    OrderStatusCancelled  OrderStatus = "cancelled"  // Voided / Cancelled order
+    OrderStatusPlaced         OrderStatus = "placed"          // Order created & sent to kitchen
+    OrderStatusInProgress     OrderStatus = "inProgress"      // At least one item is being prepared
+    OrderStatusReady          OrderStatus = "ready"           // All items prepared and ready to serve
+    OrderStatusServed         OrderStatus = "served"          // Food delivered to table/customer
+    OrderStatusPendingPayment OrderStatus = "pending_payment" // Partial split-bill payment recorded
+    OrderStatusCompleted      OrderStatus = "completed"       // Bill paid & settled
+    OrderStatusCancelled      OrderStatus = "cancelled"       // Voided / Cancelled order
 )
 
 type OrderItemStatus string
@@ -370,6 +401,25 @@ const (
     ReportTypeExpenditure      ReportType = "expenditure"
     ReportTypeMenuItemSales    ReportType = "menuItemSales"
     ReportTypeStockAdjustments ReportType = "stockAdjustments"
+    ReportTypeAiDemandInsights ReportType = "aiDemandInsights"
+    ReportTypeProfitAndLoss    ReportType = "profitAndLoss"
+    ReportTypeMenuEngineering  ReportType = "menuEngineering"
+    ReportTypePeakHours        ReportType = "peakHours"
+    ReportTypeCategorySales    ReportType = "categorySales"
+    ReportTypeOrderTypes       ReportType = "orderTypes"
+    ReportTypeCustomerInsights ReportType = "customerInsights"
+    ReportTypeTablePerformance ReportType = "tablePerformance"
+    ReportTypeDiscountAndTax   ReportType = "discountAndTax"
+    ReportTypeStaffSummary     ReportType = "staffSummary"
+)
+
+type MenuQuadrant string
+
+const (
+    MenuQuadrantStar      MenuQuadrant = "star"      // High popularity, high margin
+    MenuQuadrantPlowhorse MenuQuadrant = "plowhorse" // High popularity, low margin
+    MenuQuadrantPuzzle    MenuQuadrant = "puzzle"    // Low popularity, high margin
+    MenuQuadrantDog       MenuQuadrant = "dog"       // Low popularity, low margin
 )
 
 // ----------------------------------------------------------------------------
@@ -397,6 +447,112 @@ type ThermalPaperSize string
 const (
     ThermalPaperSize58mm ThermalPaperSize = "mm58"
     ThermalPaperSize80mm ThermalPaperSize = "mm80"
+)
+
+// ----------------------------------------------------------------------------
+// 13. Checkout Split-Bill Modes & Sold-Out Board Filters
+// ----------------------------------------------------------------------------
+type SplitMode string
+
+const (
+    SplitModeEqual   SplitMode = "equal"
+    SplitModeByItems SplitMode = "byItems"
+)
+
+type SoldOutFilterStatus string
+
+const (
+    SoldOutFilterAll       SoldOutFilterStatus = "all"
+    SoldOutFilterSoldOut   SoldOutFilterStatus = "soldOut"
+    SoldOutFilterAvailable SoldOutFilterStatus = "available"
+)
+
+// ----------------------------------------------------------------------------
+// 14. Walk-In Waitlist Status & Seating Preferences
+// ----------------------------------------------------------------------------
+type WaitlistEntryStatus string
+
+const (
+    WaitlistStatusWaiting   WaitlistEntryStatus = "waiting"
+    WaitlistStatusSeated    WaitlistEntryStatus = "seated"
+    WaitlistStatusCancelled WaitlistEntryStatus = "cancelled"
+    WaitlistStatusNoShow    WaitlistEntryStatus = "no_show"
+)
+
+type SeatingPreference string
+
+const (
+    SeatingPreferenceAny     SeatingPreference = "any"
+    SeatingPreferenceIndoor  SeatingPreference = "indoor"
+    SeatingPreferenceOutdoor SeatingPreference = "outdoor"
+    SeatingPreferenceWindow  SeatingPreference = "window"
+    SeatingPreferenceQuiet   SeatingPreference = "quiet"
+)
+
+// ----------------------------------------------------------------------------
+// 15. Void, Cancel & Refund Audit Events & Reason Presets
+// ----------------------------------------------------------------------------
+type VoidRefundEventType string
+
+const (
+    VoidRefundEventItemVoid    VoidRefundEventType = "item_void"
+    VoidRefundEventOrderCancel VoidRefundEventType = "order_cancel"
+    VoidRefundEventInvoiceVoid VoidRefundEventType = "invoice_void"
+    VoidRefundEventRefund      VoidRefundEventType = "refund"
+    VoidRefundEventInvoiceEdit VoidRefundEventType = "invoice_edit"
+)
+
+type VoidReasonPreset string
+
+const (
+    VoidReasonWrongItemTapped     VoidReasonPreset = "wrong_item_tapped"
+    VoidReasonCustomerChangedMind VoidReasonPreset = "customer_changed_mind"
+    VoidReasonTooLongWait         VoidReasonPreset = "too_long_wait"
+    VoidReasonOutOfStock          VoidReasonPreset = "out_of_stock"
+    VoidReasonQualityIssue        VoidReasonPreset = "quality_issue"
+    VoidReasonKitchenMistake      VoidReasonPreset = "kitchen_mistake"
+    VoidReasonPricingCorrection   VoidReasonPreset = "pricing_correction"
+    VoidReasonOther               VoidReasonPreset = "other"
+)
+
+// ----------------------------------------------------------------------------
+// 16. Food Waste Reasons, Stock Adjustment Kind & Offline Sync Queue
+// ----------------------------------------------------------------------------
+type WasteReason string
+
+const (
+    WasteReasonSpoiled          WasteReason = "spoiled"
+    WasteReasonExpired          WasteReason = "expired"
+    WasteReasonDroppedSpilled   WasteReason = "dropped_spilled"
+    WasteReasonOvercookedBurned WasteReason = "overcooked_burned"
+    WasteReasonQualityReject    WasteReason = "quality_reject"
+    WasteReasonOther            WasteReason = "other"
+)
+
+type StockAdjustmentLogKind string
+
+const (
+    StockAdjKindWaste      StockAdjustmentLogKind = "waste"
+    StockAdjKindShelfCount StockAdjustmentLogKind = "shelfCount"
+    StockAdjKindManual     StockAdjustmentLogKind = "manual"
+)
+
+type SyncOperationType string
+
+const (
+    SyncOpCreate  SyncOperationType = "CREATE"
+    SyncOpUpdate  SyncOperationType = "UPDATE"
+    SyncOpDelete  SyncOperationType = "DELETE"
+    SyncOpReorder SyncOperationType = "REORDER"
+)
+
+type SyncQueueStatus string
+
+const (
+    SyncStatusPending    SyncQueueStatus = "PENDING"
+    SyncStatusProcessing SyncQueueStatus = "PROCESSING"
+    SyncStatusFailed     SyncQueueStatus = "FAILED"
+    SyncStatusCompleted  SyncQueueStatus = "COMPLETED"
 )
 ```
 
@@ -575,6 +731,7 @@ CREATE TABLE menu_item_variations (
     selling_price NUMERIC(12,2) DEFAULT 0.00,
     stock_quantity INT DEFAULT 0,
     sort_order_index INT DEFAULT 0,
+    duration INT DEFAULT 15,
     created_by INT REFERENCES user_logins(id) ON DELETE SET NULL,
     updated_by INT REFERENCES user_logins(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ DEFAULT NOW(),
@@ -742,6 +899,19 @@ CREATE TABLE payment_modes (
     created_by INT REFERENCES user_logins(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+CREATE TABLE payment_methods (
+    id SERIAL PRIMARY KEY,
+    hash_id UUID DEFAULT uuid_generate_v4() UNIQUE NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    icon_code_point INT NOT NULL,
+    icon_font_family VARCHAR(100),
+    icon_font_package VARCHAR(100),
+    is_enabled BOOLEAN DEFAULT TRUE,
+    created_by INT REFERENCES user_logins(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX idx_payment_methods_name ON payment_methods(name);
 
 -- ============================================================================
 -- 8. INVOICES & PAYMENT TRANSACTIONS
@@ -1015,6 +1185,9 @@ CREATE TABLE user_profiles (
     auto_print_customer_receipt BOOLEAN DEFAULT FALSE,
     enable_detailed_item_remarks BOOLEAN DEFAULT TRUE,
     enable_qr_scanner_order_placement BOOLEAN DEFAULT FALSE,
+    enable_checkout_tip BOOLEAN DEFAULT TRUE,
+    enable_multi_tender_payment BOOLEAN DEFAULT TRUE,
+    enable_split_bill BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -1031,6 +1204,178 @@ CREATE TABLE app_settings (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
+
+-- ============================================================================
+-- 14. COMBO MEALS & VALUE BUNDLES
+-- ============================================================================
+CREATE TABLE combos (
+    id SERIAL PRIMARY KEY,
+    hash_id UUID DEFAULT uuid_generate_v4() UNIQUE NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    description TEXT,
+    original_price NUMERIC(12,2) DEFAULT 0.00,
+    selling_price NUMERIC(12,2) DEFAULT 0.00,
+    duration INT,
+    is_active BOOLEAN DEFAULT TRUE,
+    sort_order_index INT DEFAULT 0,
+    creation_date TIMESTAMPTZ DEFAULT NOW(),
+    modification_date TIMESTAMPTZ DEFAULT NOW(),
+    created_by INT REFERENCES user_logins(id) ON DELETE SET NULL,
+    updated_by INT REFERENCES user_logins(id) ON DELETE SET NULL
+);
+CREATE INDEX idx_combos_is_active ON combos(is_active);
+CREATE INDEX idx_combos_sort_order ON combos(sort_order_index);
+
+CREATE TABLE combo_items (
+    id SERIAL PRIMARY KEY,
+    hash_id UUID DEFAULT uuid_generate_v4() UNIQUE NOT NULL,
+    combo_id INT NOT NULL REFERENCES combos(id) ON DELETE CASCADE,
+    menu_item_id INT NOT NULL REFERENCES menu_items(id) ON DELETE CASCADE,
+    variation_id INT REFERENCES menu_item_variations(id) ON DELETE SET NULL,
+    quantity INT NOT NULL DEFAULT 1
+);
+CREATE INDEX idx_combo_items_combo_id ON combo_items(combo_id);
+CREATE INDEX idx_combo_items_menu_item_id ON combo_items(menu_item_id);
+
+-- ============================================================================
+-- 15. CUSTOMER LOYALTY & POINTS LEDGER
+-- ============================================================================
+CREATE TABLE customer_loyalty (
+    id SERIAL PRIMARY KEY,
+    hash_id UUID DEFAULT uuid_generate_v4() UNIQUE NOT NULL,
+    customer_id INT UNIQUE NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+    points_balance INT NOT NULL DEFAULT 0,
+    lifetime_points_earned INT NOT NULL DEFAULT 0,
+    lifetime_points_redeemed INT NOT NULL DEFAULT 0,
+    tier VARCHAR(30) NOT NULL DEFAULT 'Bronze', -- 'Bronze', 'Silver', 'Gold', 'VIP'
+    total_spent NUMERIC(12,2) NOT NULL DEFAULT 0.00,
+    total_visits INT NOT NULL DEFAULT 0,
+    last_visit_date TIMESTAMPTZ,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    modified_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX idx_loyalty_customer_id ON customer_loyalty(customer_id);
+
+CREATE TABLE loyalty_transactions (
+    id SERIAL PRIMARY KEY,
+    hash_id UUID DEFAULT uuid_generate_v4() UNIQUE NOT NULL,
+    customer_id INT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+    order_id INT REFERENCES orders(id) ON DELETE SET NULL,
+    invoice_id INT REFERENCES invoices(id) ON DELETE SET NULL,
+    transaction_type VARCHAR(30) NOT NULL, -- 'EARNED', 'REDEEMED', 'ADJUSTED'
+    points INT NOT NULL,
+    bill_amount NUMERIC(12,2),
+    notes TEXT,
+    created_date TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX idx_loyalty_tx_customer_id ON loyalty_transactions(customer_id);
+CREATE INDEX idx_loyalty_tx_date ON loyalty_transactions(created_date);
+
+-- ============================================================================
+-- 16. INVENTORY INTELLIGENCE (THRESHOLDS & STOCK ALERTS)
+-- ============================================================================
+CREATE TABLE stock_thresholds (
+    id SERIAL PRIMARY KEY,
+    hash_id UUID DEFAULT uuid_generate_v4() UNIQUE NOT NULL,
+    inventory_id INT UNIQUE NOT NULL REFERENCES inventory(id) ON DELETE CASCADE,
+    min_threshold NUMERIC(12,3) NOT NULL DEFAULT 5.000,
+    reorder_quantity NUMERIC(12,3) NOT NULL DEFAULT 20.000,
+    is_auto_reorder_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    preferred_supplier VARCHAR(200),
+    preferred_unit_cost NUMERIC(12,2),
+    created_date TIMESTAMPTZ DEFAULT NOW(),
+    modified_date TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX idx_stock_threshold_inventory_id ON stock_thresholds(inventory_id);
+
+CREATE TABLE stock_alerts (
+    id SERIAL PRIMARY KEY,
+    hash_id UUID DEFAULT uuid_generate_v4() UNIQUE NOT NULL,
+    inventory_id INT NOT NULL REFERENCES inventory(id) ON DELETE CASCADE,
+    inventory_name VARCHAR(200) NOT NULL,
+    current_stock NUMERIC(12,3) NOT NULL,
+    min_threshold NUMERIC(12,3) NOT NULL,
+    purchase_unit VARCHAR(50),
+    severity VARCHAR(30) NOT NULL DEFAULT 'warning', -- 'warning', 'critical', 'out_of_stock'
+    status VARCHAR(30) NOT NULL DEFAULT 'active',    -- 'active', 'reordered', 'dismissed'
+    created_date TIMESTAMPTZ DEFAULT NOW(),
+    resolved_date TIMESTAMPTZ,
+    remarks TEXT
+);
+CREATE INDEX idx_stock_alert_inventory_id ON stock_alerts(inventory_id);
+CREATE INDEX idx_stock_alert_status ON stock_alerts(status);
+CREATE INDEX idx_stock_alert_created_date ON stock_alerts(created_date);
+
+-- ============================================================================
+-- 17. WALK-IN GUEST WAITLIST
+-- ============================================================================
+CREATE TABLE walk_in_waitlist (
+    id SERIAL PRIMARY KEY,
+    hash_id UUID DEFAULT uuid_generate_v4() UNIQUE NOT NULL,
+    guest_name VARCHAR(150) NOT NULL,
+    party_size INT NOT NULL DEFAULT 2,
+    phone_number VARCHAR(30),
+    seating_preference VARCHAR(30) DEFAULT 'any', -- 'any', 'indoor', 'outdoor', 'window', 'quiet'
+    notes TEXT,
+    status VARCHAR(30) NOT NULL DEFAULT 'waiting', -- 'waiting', 'seated', 'cancelled', 'no_show'
+    assigned_table_id INT REFERENCES table_info(id) ON DELETE SET NULL,
+    assigned_table_name VARCHAR(100),
+    joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    seated_at TIMESTAMPTZ,
+    modification_date TIMESTAMPTZ,
+    created_by INT REFERENCES user_logins(id) ON DELETE SET NULL,
+    updated_by INT REFERENCES user_logins(id) ON DELETE SET NULL
+);
+CREATE INDEX idx_walk_in_waitlist_status ON walk_in_waitlist(status);
+CREATE INDEX idx_walk_in_waitlist_joined_at ON walk_in_waitlist(joined_at);
+
+-- ============================================================================
+-- 18. VOID, CANCEL & REFUND AUDIT LOGS
+-- ============================================================================
+CREATE TABLE void_refund_logs (
+    id SERIAL PRIMARY KEY,
+    hash_id UUID DEFAULT uuid_generate_v4() UNIQUE NOT NULL,
+    event_type VARCHAR(40) NOT NULL,     -- 'item_void', 'order_cancel', 'invoice_void', 'refund', 'invoice_edit'
+    reference_type VARCHAR(40) NOT NULL, -- 'order_item', 'order', 'invoice'
+    reference_id INT,
+    order_id INT REFERENCES orders(id) ON DELETE SET NULL,
+    invoice_id INT REFERENCES invoices(id) ON DELETE SET NULL,
+    table_name VARCHAR(100),
+    item_name VARCHAR(255),
+    quantity INT NOT NULL DEFAULT 1,
+    amount_affected NUMERIC(12,2) NOT NULL DEFAULT 0.00,
+    reason_code VARCHAR(80) NOT NULL,
+    reason_label VARCHAR(200) NOT NULL,
+    custom_notes TEXT,
+    performed_by VARCHAR(150),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    created_by INT REFERENCES user_logins(id) ON DELETE SET NULL
+);
+CREATE INDEX idx_void_refund_event_type ON void_refund_logs(event_type);
+CREATE INDEX idx_void_refund_created_at ON void_refund_logs(created_at);
+CREATE INDEX idx_void_refund_order_id ON void_refund_logs(order_id);
+CREATE INDEX idx_void_refund_invoice_id ON void_refund_logs(invoice_id);
+
+-- ============================================================================
+-- 19. OFFLINE SYNC MUTATION QUEUE (EDGE / DEVICE REPLICATION)
+-- ============================================================================
+CREATE TABLE sync_queue (
+    id SERIAL PRIMARY KEY,
+    entity_type VARCHAR(80) NOT NULL, -- 31 SyncEntityType keys (orders, invoices, walk_in_waitlist, void_refund_logs, etc.)
+    operation VARCHAR(30) NOT NULL,   -- 'CREATE', 'UPDATE', 'DELETE', 'REORDER'
+    record_hash_id UUID,
+    payload JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    retry_count INT NOT NULL DEFAULT 0,
+    status VARCHAR(30) NOT NULL DEFAULT 'PENDING', -- 'PENDING', 'PROCESSING', 'FAILED', 'COMPLETED'
+    last_error TEXT,
+    last_attempt_at TIMESTAMPTZ,
+    created_by INT REFERENCES user_logins(id) ON DELETE SET NULL,
+    updated_by INT REFERENCES user_logins(id) ON DELETE SET NULL
+);
+CREATE INDEX idx_sync_queue_status ON sync_queue(status);
+CREATE INDEX idx_sync_queue_entity_type ON sync_queue(entity_type);
+CREATE INDEX idx_sync_queue_created_at ON sync_queue(created_at);
 ```
 
 ---
@@ -1479,9 +1824,9 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
 
 ### Module 4.6: Checkout Calculation, Billing & Invoicing
 
-#### Screen 4.6.1: `CheckoutPage` (Calculate Total with Taxes, Discounts & Round-off)
-- **User Action**: Cashier clicks **"Calculate Bill"** or opens checkout preview.
-- **Backend Flow**: Runs pure Go `CheckoutCalculator` domain service without database state mutations.
+#### Screen 4.6.1: `CheckoutPage` (Calculate Total with Taxes, Discounts, Tips & Round-off)
+- **User Action**: Cashier adjusts taxes, discounts, optional tip (`tip_amount` or `tip_percentage`), or opens checkout preview.
+- **Backend Flow**: Runs pure Go `CheckoutCalculator` domain service without database state mutations (`pre_tip_total = taxable_base + total_taxes + total_other_charges`; optional percentage tip computed on `pre_tip_total`).
 - **Request**: `POST /api/v1/checkout/calculate`
   - **Headers**: `X-Transaction-ID: abcd1234-5678-90ef-1234-567890abcdef`
   - **Body**:
@@ -1523,6 +1868,8 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
           "is_percentage": false
         }
       ],
+      "tip_amount": 0.00,
+      "tip_percentage": 10.0,
       "is_round_off_enabled": true
     }
     ```
@@ -1540,9 +1887,10 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
       "taxable_base": 450.00,
       "total_taxes": 22.50,
       "total_other_charges": 15.00,
-      "unrounded_grand_total": 487.50,
-      "rounding_amount": 0.50,
-      "grand_total": 488.00,
+      "tip_amount": 48.75,
+      "unrounded_grand_total": 536.25,
+      "rounding_amount": -0.25,
+      "grand_total": 536.00,
       "applied_tax_details": [
         {
           "name": "CGST 2.5%",
@@ -1564,6 +1912,14 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
           "is_percentage": true,
           "calculated_amount": 50.00
         }
+      ],
+      "applied_charge_details": [
+        {
+          "name": "Packaging Fee",
+          "value": 15.00,
+          "is_percentage": false,
+          "calculated_amount": 15.00
+        }
       ]
     }
   }
@@ -1571,17 +1927,16 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
 
 ---
 
-#### Screen 4.6.2: `CheckoutPage` (Final Settlement & Print Invoice)
-- **User Action**: Cashier chooses payment mode (Cash / UPI / Split), enters cash tendered, and taps **"Complete & Print Invoice"**.
+#### Screen 4.6.2: `CheckoutPage` (Multi-Tender Settlement & Partial/Full Invoice Persistence)
+- **User Action**: Cashier chooses single or multi-tender payment (`Cash` + `UPI` + `Card`, or split guest share payment), enters tendered amounts, and taps **"Complete & Print Invoice"** (or **"Pay Share"**).
 - **Backend Flow**:
   1. Transaction begins (`BEGIN`).
-  2. Verify order status is not already `completed`.
-  3. Validate sum of `payment_transactions` equals `grand_total`.
-  4. Create invoice record in `invoices` table.
-  5. Copy line items into `invoice_items`.
-  6. Insert transaction logs into `payment_transactions`.
-  7. Update order status: `orders.status = 'completed'`.
-  8. Commit transaction (`COMMIT`).
+  2. Lock order row (`SELECT ... FOR UPDATE`) and verify order status is not already `completed`.
+  3. Validate payment entries (`transactions`); compute `record_amount_paid = existing_paid + sum(new_transactions)`.
+  4. Upsert invoice record in `invoices` (persisting `payment_method_details` JSON including `taxDetails`, `discountDetails`, `chargeDetails`, `tipAmount`, `tipPercentage`, `roundingAmount`, `paymentSplits`, and optional `splitBillSession`).
+  5. Replace/sync `invoice_items` and insert new rows into `payment_transactions`.
+  6. If `record_amount_paid >= net_payment_amount`, set `orders.status = 'completed'` and award customer loyalty points (`floor(grand_total / 10)` once per order); otherwise set `orders.status = 'pending_payment'`.
+  7. Commit transaction (`COMMIT`).
 
 - **Request**: `POST /api/v1/invoices`
   - **Headers**: 
@@ -1599,15 +1954,48 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
       "discount_type": 0,
       "discount_amount": 50.00,
       "total_cost": 500.00,
-      "net_payment_amount": 488.00,
-      "cash_received": 500.00,
-      "change_amount": 12.00,
+      "net_payment_amount": 536.00,
+      "record_amount_paid": 536.00,
+      "tip_amount": 48.75,
+      "tip_percentage": 10.0,
+      "cash_received": 300.00,
+      "change_amount": 0.00,
+      "payment_method_details": {
+        "tipAmount": 48.75,
+        "tipPercentage": 10.0,
+        "roundingAmount": -0.25,
+        "paymentSplits": [
+          {
+            "id": "tender-1",
+            "methodId": "1",
+            "methodName": "Cash",
+            "appliedAmount": 300.00,
+            "cashReceived": 300.00,
+            "changeAmount": 0.00
+          },
+          {
+            "id": "tender-2",
+            "methodId": "2",
+            "methodName": "UPI",
+            "appliedAmount": 236.00,
+            "cashReceived": 0.00,
+            "changeAmount": 0.00,
+            "note": "GPay #8841"
+          }
+        ]
+      },
       "transactions": [
         {
           "payment_mode_id": 1,
           "payment_method_name": "Cash",
-          "amount": 488.00,
-          "transaction_reference": "CASH-20261018-001"
+          "amount": 300.00,
+          "transaction_reference": "Tendered: 300.0, Change: 0.0"
+        },
+        {
+          "payment_mode_id": 2,
+          "payment_method_name": "UPI",
+          "amount": 236.00,
+          "transaction_reference": "GPay #8841"
         }
       ]
     }
@@ -1624,10 +2012,57 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
       "invoice_hash_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
       "invoice_number": "INV-2026-00482",
       "order_id": 482,
-      "net_payment_amount": 488.00,
-      "cash_received": 500.00,
-      "change_amount": 12.00,
+      "order_status": "completed",
+      "net_payment_amount": 536.00,
+      "record_amount_paid": 536.00,
+      "tip_amount": 48.75,
+      "cash_received": 300.00,
+      "change_amount": 0.00,
       "created_at": "2026-10-18T22:11:00Z"
+    }
+  }
+  ```
+
+---
+
+#### Screen 4.6.3: `SplitBillModal` (Equal & By-Items Guest Bill Allocation)
+- **User Action**: Cashier taps **"Split Bill"**, picks `equal` or `byItems` mode, adjusts `guest_count` ($\ge 2$) or assigns item quantities per guest, and computes each share before collecting guest payments.
+- **Backend Flow**: Runs `SplitBillCalculator`:
+  - `equal`: Divides integer cents evenly across `guest_count`, distributing remainder pennies to initial unpaid shares while preserving already-paid shares.
+  - `byItems`: Clamps assigned quantities against cart totals, prorates taxes/discounts/charges/tips proportionally (`summary.grand_total / summary.subtotal`), preserves paid shares, and adjusts penny rounding on the last unpaid share once all items are assigned.
+- **Request**: `POST /api/v1/checkout/split-bill/preview`
+  - **Headers**: `X-Transaction-ID: 11223344-5566-7788-99aa-bbccddeeff00`
+  - **Body**:
+    ```json
+    {
+      "mode": "byItems",
+      "guest_count": 2,
+      "summary": { "subtotal": 500.00, "grand_total": 536.00 },
+      "cart_items": [
+        { "id": "item_1", "quantity": 2, "line_total": 280.00 },
+        { "id": "item_2", "quantity": 1, "line_total": 220.00 }
+      ],
+      "shares": [
+        { "guest_index": 0, "assigned_quantities": { "item_1": 1, "item_2": 1 }, "is_paid": false },
+        { "guest_index": 1, "assigned_quantities": { "item_1": 1 }, "is_paid": false }
+      ]
+    }
+    ```
+- **Success Response (`200 OK`)**:
+  ```json
+  {
+    "success": true,
+    "transaction_id": "11223344-5566-7788-99aa-bbccddeeff00",
+    "timestamp": "2026-10-18T22:11:30Z",
+    "message": "Split bill session calculated.",
+    "data": {
+      "mode": "byItems",
+      "guest_count": 2,
+      "all_shares_paid": false,
+      "shares": [
+        { "guest_index": 0, "subtotal_share": 360.00, "allocated_total": 385.92, "is_paid": false },
+        { "guest_index": 1, "subtotal_share": 140.00, "allocated_total": 150.08, "is_paid": false }
+      ]
     }
   }
   ```
@@ -1675,6 +2110,43 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
       "adjusted_qty": 2.500,
       "new_stock": 22.500,
       "reason": "Spilled / Damaged package during storage"
+    }
+  }
+  ```
+
+---
+
+#### Screen 4.7.2: `WasteAndShelfCountPage` (Food Waste Logging & End-of-Day Batch Shelf Count)
+- **User Action**: Kitchen/inventory staff either logs spoiled/wasted ingredients (`WasteLogTab`) or submits physical end-of-day counts across multiple inventory items at once (`ShelfCountTab`).
+- **Backend Flow (Batch Shelf Count)**:
+  1. Transaction begins (`BEGIN`), acquiring locks on all target `inventory` rows sorted by `id ASC` to prevent deadlocks.
+  2. For each `(inventory_id, counted_stock)`: clamp `< 0` to `0.0`, compute `delta = counted_stock - current_stock`, and skip unchanged items (`|delta| < 0.0001`).
+  3. Set `inventory.current_stock = counted_stock` and insert an `add` or `remove` ledger record in `inventory_stock_adjustments` prefixed with `Shelf Count` (or `Waste: <CanonicalLabel>` for waste logs).
+  4. Commit transaction (`COMMIT`) and return aggregate counts (`adjusted_count`, `unchanged_count`, `total_added`, `total_removed`).
+- **Request (Batch Shelf Count)**: `POST /api/v1/inventory/shelf-count`
+  - **Headers**: `X-Transaction-ID: 88990011-2233-4455-6677-8899aabbccdd`, `X-Idempotency-Key: shelf-count-20261213`
+  - **Body**:
+    ```json
+    {
+      "reason": "Shelf Count: Closing Night Shift",
+      "counts": [
+        { "inventory_id": 4, "counted_stock": 21.750 },
+        { "inventory_id": 8, "counted_stock": 14.000 }
+      ]
+    }
+    ```
+- **Success Response (`200 OK`)**:
+  ```json
+  {
+    "success": true,
+    "transaction_id": "88990011-2233-4455-6677-8899aabbccdd",
+    "timestamp": "2026-10-18T22:45:00Z",
+    "message": "Shelf count batch applied.",
+    "data": {
+      "adjusted_count": 2,
+      "unchanged_count": 0,
+      "total_added": 1.500,
+      "total_removed": 0.750
     }
   }
   ```
@@ -1743,6 +2215,22 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
     ]
   }
   ```
+
+#### Screen 4.9.2: `ReportsMain` / `ReportDetail` (Expanded BI Analytics Endpoints)
+In addition to `sales-trends`, `daily-sales`, `monthly-sales`, `top-selling-items`, `payment-modes`, `sales-dashboard`, `menu-item-sales`, `inventory-stock`, `purchases`, `expenditures`, `stock-adjustments`, and `demand-insights`, the backend exposes 10 advanced BI views matching `ReportsRepository`:
+
+| Endpoint | Key Response Fields |
+| :--- | :--- |
+| `GET /api/v1/reports/business-overview` | `today_revenue`, `yesterday_revenue`, `revenue_change_pct`, `today_orders`, `today_aov`, `today_other_income`, `today_expenses`, `today_net_profit`, `today_net_margin_pct`, `low_stock_count`, `out_of_stock_count` |
+| `GET /api/v1/reports/profit-loss` | `total_invoices`, `gross_sales`, `total_discount`, `total_tax`, `net_revenue`, `total_cogs`, `gross_profit`, `gross_margin_pct`, `other_income`, `total_purchases`, `total_expenditure`, `net_profit`, `net_margin_pct` |
+| `GET /api/v1/reports/menu-engineering` | Array of `{ item_name, quantity_sold, revenue, cost, profit, profit_margin_pct, quadrant }` (`star` \| `plowhorse` \| `puzzle` \| `dog`) |
+| `GET /api/v1/reports/peak-hours` | Array of `{ hour, order_count, total_revenue, average_order_value }` (`hour`: `0..23`) |
+| `GET /api/v1/reports/category-sales` | Array of `{ category_name, quantity_sold, total_amount, total_cost, profit }` |
+| `GET /api/v1/reports/order-types` | Array of `{ order_type, completed_orders, canceled_orders, total_revenue, canceled_amount, average_order_value }` |
+| `GET /api/v1/reports/customer-insights` | Array of `{ customer_id, customer_name, phone_number, order_count, total_spent, avg_order_value, loyalty_tier, points_balance }` |
+| `GET /api/v1/reports/table-performance` | Array of `{ table_name, seat_count, order_count, total_revenue, avg_order_value }` |
+| `GET /api/v1/reports/discount-tax` | Array of `{ period, invoice_count, gross_sales, total_discount, taxable_amount, total_tax, net_total, discount_rate_pct }` |
+| `GET /api/v1/reports/staff-attendance` | Array of `{ employee_id, employee_name, position, monthly_salary, present_days, half_days, absent_days, total_records, attendance_rate_pct }` |
 
 ---
 
@@ -1984,7 +2472,10 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
         "auto_print_kitchen_slip": true,
         "auto_print_customer_receipt": false,
         "enable_detailed_item_remarks": true,
-        "enable_qr_scanner_order_placement": true
+        "enable_qr_scanner_order_placement": true,
+        "enable_checkout_tip": true,
+        "enable_multi_tender_payment": true,
+        "enable_split_bill": true
       }
     }
   }
@@ -1993,7 +2484,7 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
 ---
 
 #### Screen 3.10.2: `SettingsScreen` (Update Preferences & Theme Mode)
-- **User Action**: User toggles **"Dark Theme"**, **"Auto-Print Kitchen Slip"**, or selects primary currency, then taps **"Save"**.
+- **User Action**: User toggles **"Dark Theme"**, **"Auto-Print Kitchen Slip"**, **"Checkout Tip Box"**, **"Multi-Tender Payment"**, or **"Split Bill"**, or selects primary currency, then taps **"Save"**.
 - **Backend Flow**:
   1. Validate payload fields.
   2. Upsert into `user_profiles` where `user_id = ctx.user_id`.
@@ -2017,7 +2508,10 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
       "auto_print_kitchen_slip": true,
       "auto_print_customer_receipt": true,
       "enable_detailed_item_remarks": true,
-      "enable_qr_scanner_order_placement": true
+      "enable_qr_scanner_order_placement": true,
+      "enable_checkout_tip": true,
+      "enable_multi_tender_payment": true,
+      "enable_split_bill": true
     }
     ```
 
@@ -2038,6 +2532,9 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
       "auto_print_customer_receipt": true,
       "enable_detailed_item_remarks": true,
       "enable_qr_scanner_order_placement": true,
+      "enable_checkout_tip": true,
+      "enable_multi_tender_payment": true,
+      "enable_split_bill": true,
       "updated_at": "2026-10-18T22:26:00Z"
     }
   }
@@ -2094,6 +2591,115 @@ CREATE INDEX idx_app_settings_key ON app_settings(setting_key);
 
 ---
 
+### Module 4.16: Daily Sold-Out Board (`sold_out_board`)
+
+#### Screen 4.16.1: `SoldOutBoardPage` (Toggle Item / Variation Availability & Reset Day)
+- **User Action**: Kitchen/floor manager marks an item or specific size variation as **Sold Out** (`is_today_available: false`) or taps **"Reset All Available"**.
+- **Backend Flow**:
+  1. Updating a parent item with `cascade_variations = true` updates both `menu_items.is_today_available` and all child `menu_item_variations.is_today_available`.
+  2. Updating a single variation sets `menu_item_variations.is_today_available`, then recalculates parent `menu_items.is_today_available = any(sibling.is_today_available == true)`.
+  3. Invalidate Redis menu catalog cache (`DEL cache:menu:all`).
+- **Request**: `PATCH /api/v1/menu/items/{hash_id}/variations/{variation_hash_id}/availability`
+  - **Headers**: `X-Transaction-ID: 12121212-3434-5656-7878-909090909090`, `Authorization: Bearer <JWT_ACCESS_TOKEN>`
+  - **Body**: `{ "is_today_available": false }`
+- **Success Response (`200 OK`)**:
+  ```json
+  {
+    "success": true,
+    "transaction_id": "12121212-3434-5656-7878-909090909090",
+    "timestamp": "2026-10-18T22:30:00Z",
+    "message": "Variation availability updated.",
+    "data": {
+      "variation_id": 22,
+      "menu_item_id": 14,
+      "is_today_available": false,
+      "parent_item_available": true
+    }
+  }
+  ```
+
+---
+
+### Module 4.17: Walk-In Guest Waitlist & Quick Seating (`walk_in_waitlist`)
+
+#### Screen 4.17.1: `WalkInWaitlistPage` (Add Guest & Assign Vacant Table)
+- **User Action**: Host adds a walk-in party to the queue (`POST /waitlist`), then taps **"Seat Guest"** and picks an available table (`PATCH /waitlist/{hash_id}/seat`).
+- **Backend Flow**:
+  1. Insert row in `walk_in_waitlist` with `status = 'waiting'`, `joined_at = NOW()`.
+  2. On seat action, transactionally verify table availability, set `status = 'seated'`, `assigned_table_id`, `assigned_table_name`, and `seated_at = NOW()`.
+- **Request**: `PATCH /api/v1/waitlist/{hash_id}/seat`
+  - **Headers**: `X-Transaction-ID: 23232323-4545-6767-8989-010101010101`, `Authorization: Bearer <JWT_ACCESS_TOKEN>`
+  - **Body**:
+    ```json
+    {
+      "assigned_table_id": 3,
+      "assigned_table_name": "T-03"
+    }
+    ```
+- **Success Response (`200 OK`)**:
+  ```json
+  {
+    "success": true,
+    "transaction_id": "23232323-4545-6767-8989-010101010101",
+    "timestamp": "2026-10-18T22:35:00Z",
+    "message": "Waitlist party seated successfully.",
+    "data": {
+      "hash_id": "88112233-4455-6677-8899-aabbccddeeff",
+      "status": "seated",
+      "assigned_table_id": 3,
+      "assigned_table_name": "T-03",
+      "seated_at": "2026-10-18T22:35:00Z"
+    }
+  }
+  ```
+
+---
+
+### Module 4.18: Void, Cancel & Refund Audit Log (`void_refund_log`)
+
+#### Screen 4.18.1: `VoidReasonDialog` & `VoidRefundLogPage` (Record & Query Audit Trail)
+- **User Action**: Whenever staff voids a placed KOT item (`item_void`), cancels an order (`order_cancel`), voids/refunds an invoice (`invoice_void` / `refund`), or edits a settled bill (`invoice_edit`), they pick a `VoidReasonPreset` (`wrong_item_tapped`, `customer_changed_mind`, `too_long_wait`, `out_of_stock`, `quality_issue`, `kitchen_mistake`, `pricing_correction`, `other`) and submit.
+- **Backend Flow**:
+  1. Insert immutable audit record into `void_refund_logs` capturing affected quantity, financial amount, `reason_code`, `reason_label`, `custom_notes`, and `performed_by`.
+  2. Query endpoint (`GET /void-refund-logs`) supports filtering by `event_type`, date range, and full-text search across `reason_label`, `item_name`, `table_name`, and `custom_notes`, returning aggregated `VoidRefundSummary` counts.
+- **Request**: `POST /api/v1/void-refund-logs`
+  - **Headers**: `X-Transaction-ID: 34343434-5656-7878-9090-121212121212`, `X-Idempotency-Key: void-log-order-482-item-2`, `Authorization: Bearer <JWT_ACCESS_TOKEN>`
+  - **Body**:
+    ```json
+    {
+      "event_type": "item_void",
+      "reference_type": "order_item",
+      "reference_id": 904,
+      "order_id": 482,
+      "table_name": "T-01",
+      "item_name": "Club Sandwich",
+      "quantity": 1,
+      "amount_affected": 220.00,
+      "reason_code": "customer_changed_mind",
+      "reason_label": "Customer changed mind",
+      "custom_notes": "Guest switched to paneer wrap",
+      "performed_by": "Waiter John"
+    }
+    ```
+- **Success Response (`201 Created`)**:
+  ```json
+  {
+    "success": true,
+    "transaction_id": "34343434-5656-7878-9090-121212121212",
+    "timestamp": "2026-10-18T22:36:00Z",
+    "message": "Void/refund audit entry logged.",
+    "data": {
+      "id": 19,
+      "hash_id": "45454545-6767-8989-0101-232323232323",
+      "event_type": "item_void",
+      "amount_affected": 220.00,
+      "created_at": "2026-10-18T22:36:00Z"
+    }
+  }
+  ```
+
+---
+
 ## 5. End-to-End Implementation Roadmap for Backend AI / Engineering
 
 To build this Go backend systematically, execute according to the following phased milestones:
@@ -2115,7 +2721,7 @@ graph TD
   - Correlation ID Middleware (`X-Transaction-ID` generator & logger injector).
   - Recovery middleware capturing panics into standard `500` JSON errors.
   - CORS middleware supporting Flutter Web, Desktop, and Mobile clients.
-- [ ] Implement `golang-migrate` scripts for all 33 tables defined in Section 3.
+- [ ] Implement `golang-migrate` scripts for all 43 tables defined in Section 3 (including loyalty, combos, stock alerts, waitlist, void/refund logs, and sync queue).
 - [ ] Establish connection pooling via `jackc/pgx/v5/pgxpool` with health checks (`/healthz`, `/readyz`).
 
 ### Phase 2: Authentication & RBAC Service
@@ -2123,8 +2729,9 @@ graph TD
 - [ ] Implement JWT token issuance and refresh rotation via Redis.
 - [ ] Implement RBAC middleware checking user roles (`Admin`, `Manager`, `Chef`, `Cashier`, `Waiter`).
 
-### Phase 3: Catalog & Table Management
-- [ ] Implement CRUD for Categories, Subcategories, Menu Items & Variations.
+### Phase 3: Catalog, Sold-Out Board, Waitlist & Table Management
+- [ ] Implement CRUD for Categories, Subcategories, Menu Items, Variations, and Combos.
+- [ ] Implement Daily Sold-Out Board toggles (`menu_items` + `menu_item_variations`) and Walk-In Waitlist seating workflows.
 - [ ] Implement Table Management and dynamic occupancy status resolution.
 - [ ] Add Redis caching for public menu catalog (`cache:menu:all`).
 
@@ -2132,21 +2739,22 @@ graph TD
 - [ ] Implement `POST /orders` with transactional customer creation and item validation.
 - [ ] Implement Kitchen WebSocket Hub (`/api/v1/ws/kitchen`) using `gorilla/websocket`.
 - [ ] Add Redis Pub/Sub topic `events:kitchen:orders` to enable horizontal scaling across multiple Go instances.
-- [ ] Implement item state progression FSM (`pending` $\rightarrow$ `preparing` $\rightarrow$ `ready` $\rightarrow$ `served`).
+- [ ] Implement item state progression FSM (`pending` $\rightarrow$ `preparing` $\rightarrow$ `ready` $\rightarrow$ `served`) and immutable `void_refund_logs` auditing.
 
-### Phase 5: Deterministic Checkout & Invoicing
-- [ ] Implement pure domain `CheckoutCalculator` with unit test matrix.
-- [ ] Implement `POST /invoices` with strict `SELECT ... FOR UPDATE` row locks and idempotency protection (`X-Idempotency-Key`).
+### Phase 5: Deterministic Checkout, Tipping, Split Bill & Invoicing
+- [ ] Implement pure domain `CheckoutCalculator` (with tips) and `SplitBillCalculator` (`equal` & `byItems`) with unit test matrix.
+- [ ] Implement `POST /invoices` supporting multi-tender payments, partial split-bill settlement (`pending_payment`), strict `SELECT ... FOR UPDATE` row locks, and idempotency protection (`X-Idempotency-Key`).
 - [ ] Format thermal receipt data payload for direct client printer consumption.
 
-### Phase 6: Inventory, Staff & Expenditure Management
-- [ ] Implement stock in/out adjustments with atomic arithmetic verification.
-- [ ] Implement supplier purchase recording with automatic stock replenishment.
+### Phase 6: Inventory, Waste/Shelf Count, Staff & Expenditure Management
+- [ ] Implement stock adjustments, categorized waste logging (`POST /inventory/waste`), and deadlock-free batch shelf counts (`POST /inventory/shelf-count`).
+- [ ] Implement supplier purchase recording with automatic stock replenishment and threshold alerts (`stock_thresholds` / `stock_alerts`).
 - [ ] Implement clock-in/out attendance tracking and leave management workflows.
 - [ ] Implement expense and petty cash recording.
 
-### Phase 7: Analytics, Hardening & Production Deployment
-- [ ] Implement optimized analytical SQL queries with index hints for daily/weekly/monthly trends.
+### Phase 7: Expanded BI Analytics, Offline Sync & Production Deployment
+- [ ] Implement optimized analytical SQL queries covering all 21 `ReportType` dimensions (P&L, BCG Menu Engineering, Peak Hours, Customer Loyalty Insights, Table Performance, etc.).
+- [ ] Implement full snapshot hydration (`GET /sync/snapshot`), offline mutation batching (`POST /sync/batch-mutations`), and chunked order/invoice sync (`POST /sync/orders/batch`, `POST /sync/invoices/batch`) for all 31 `SyncEntityType` keys.
 - [ ] Write integration test suites using `testcontainers-go` and real PostgreSQL.
 - [ ] Dockerize the service with multi-stage build (`scratch` / `distroless` image ~20MB).
 - [ ] Configure GitHub Actions CI/CD pipeline and Prometheus metrics endpoint (`/metrics`).
@@ -2573,11 +3181,26 @@ curl -X POST "${BASE_URL}/checkout/calculate" \
         "is_percentage": false
       }
     ],
+    "tip_amount": 0.00,
+    "tip_percentage": 10.0,
     "is_round_off_enabled": true
   }'
 ```
 
-#### 6.9.2 Final Invoice Creation & Order Settlement
+#### 6.9.2 Preview Split Bill Allocation (Equal / By Items)
+```bash
+curl -X POST "${BASE_URL}/checkout/split-bill/preview" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "mode": "equal",
+    "guest_count": 3,
+    "summary": { "subtotal": 500.00, "grand_total": 536.00 }
+  }'
+```
+
+#### 6.9.3 Final Multi-Tender Invoice Creation & Order Settlement
 ```bash
 curl -X POST "${BASE_URL}/invoices" \
   -H "Content-Type: application/json" \
@@ -2594,21 +3217,30 @@ curl -X POST "${BASE_URL}/invoices" \
     "discount_type": 0,
     "discount_amount": 50.00,
     "total_cost": 500.00,
-    "net_payment_amount": 488.00,
-    "cash_received": 500.00,
-    "change_amount": 12.00,
+    "net_payment_amount": 536.00,
+    "record_amount_paid": 536.00,
+    "tip_amount": 48.75,
+    "tip_percentage": 10.0,
+    "cash_received": 300.00,
+    "change_amount": 0.00,
     "transactions": [
       {
         "payment_mode_id": 1,
         "payment_method_name": "Cash",
-        "amount": 488.00,
-        "transaction_reference": "CASH-20261018-001"
+        "amount": 300.00,
+        "transaction_reference": "Tendered: 300.0, Change: 0.0"
+      },
+      {
+        "payment_mode_id": 2,
+        "payment_method_name": "UPI",
+        "amount": 236.00,
+        "transaction_reference": "GPay #8841"
       }
     ]
   }'
 ```
 
-#### 6.9.3 Retrieve Invoice Details
+#### 6.9.4 Retrieve Invoice Details
 ```bash
 curl -X GET "${BASE_URL}/invoices/a1b2c3d4-e5f6-7890-abcd-ef1234567890" \
   -H "Authorization: Bearer ${TOKEN}" \
@@ -2617,7 +3249,7 @@ curl -X GET "${BASE_URL}/invoices/a1b2c3d4-e5f6-7890-abcd-ef1234567890" \
 
 ---
 
-### Package 6.10: `inventory` & `inventory_intelligence` (Stock & Adjustments)
+### Package 6.10: `inventory`, `inventory_intelligence` & `waste_and_shelf` (Stock, Waste & Shelf Counts)
 
 #### 6.10.1 List Inventory Balances
 ```bash
@@ -2647,11 +3279,43 @@ curl -X POST "${BASE_URL}/inventory/adjust" \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer ${TOKEN}" \
   -H "X-Transaction-ID: $(uuidgen)" \
+  -H "X-Idempotency-Key: $(uuidgen)" \
   -d '{
     "inventory_id": 4,
     "adjustment_type": "remove",
     "adjusted_qty": 2.500,
     "reason": "Spilled / Damaged package during storage"
+  }'
+```
+
+#### 6.10.4 Log Categorized Food Waste (`waste_and_shelf`)
+```bash
+curl -X POST "${BASE_URL}/inventory/waste" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -H "X-Idempotency-Key: $(uuidgen)" \
+  -d '{
+    "inventory_id": 8,
+    "wasted_qty": 1.500,
+    "reason_code": "expired",
+    "note": "Opened milk carton past shelf life"
+  }'
+```
+
+#### 6.10.5 Submit End-of-Day Batch Shelf Count (`waste_and_shelf`)
+```bash
+curl -X POST "${BASE_URL}/inventory/shelf-count" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -H "X-Idempotency-Key: $(uuidgen)" \
+  -d '{
+    "reason": "Shelf Count: Closing Night Shift",
+    "counts": [
+      { "inventory_id": 4, "counted_stock": 21.750 },
+      { "inventory_id": 8, "counted_stock": 14.000 }
+    ]
   }'
 ```
 
@@ -2825,6 +3489,43 @@ curl -X GET "${BASE_URL}/reports/payment-modes?from=2026-10-01T00:00:00Z&to=2026
   -H "X-Transaction-ID: $(uuidgen)"
 ```
 
+#### 6.15.4 Business Overview KPIs (Today vs Yesterday)
+```bash
+curl -X GET "${BASE_URL}/reports/business-overview?today_start=2026-10-18T00:00:00Z&today_end=2026-10-18T23:59:59Z&yesterday_start=2026-10-17T00:00:00Z&yesterday_end=2026-10-17T23:59:59Z" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+#### 6.15.5 Profit & Loss, Menu Engineering & Peak Hours
+```bash
+curl -X GET "${BASE_URL}/reports/profit-loss?from=2026-10-01T00:00:00Z&to=2026-10-18T23:59:59Z" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+
+curl -X GET "${BASE_URL}/reports/menu-engineering?from=2026-10-01T00:00:00Z&to=2026-10-18T23:59:59Z" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+
+curl -X GET "${BASE_URL}/reports/peak-hours?from=2026-10-01T00:00:00Z&to=2026-10-18T23:59:59Z" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+#### 6.15.6 Category, Order Type, Customer Loyalty, Table, Tax & Staff Reports
+```bash
+curl -X GET "${BASE_URL}/reports/category-sales?from=2026-10-01T00:00:00Z&to=2026-10-18T23:59:59Z" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+
+curl -X GET "${BASE_URL}/reports/customer-insights?from=2026-10-01T00:00:00Z&to=2026-10-18T23:59:59Z" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+
+curl -X GET "${BASE_URL}/reports/staff-attendance?from=2026-10-01T00:00:00Z&to=2026-10-18T23:59:59Z" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
 ---
 
 ### Package 6.16: `settings` & `business_profile` (Settings & Preferences)
@@ -2853,7 +3554,10 @@ curl -X PUT "${BASE_URL}/settings/profile" \
     "auto_print_kitchen_slip": true,
     "auto_print_customer_receipt": true,
     "enable_detailed_item_remarks": true,
-    "enable_qr_scanner_order_placement": true
+    "enable_qr_scanner_order_placement": true,
+    "enable_checkout_tip": true,
+    "enable_multi_tender_payment": true,
+    "enable_split_bill": true
   }'
 ```
 
@@ -2886,14 +3590,77 @@ curl -X PUT "${BASE_URL}/settings/business-profile" \
 
 ### Package 6.17: `synchronise` (Offline / Online Edge Sync)
 
-#### 6.17.1 Pull Delta Changes Since Timestamp
+#### 6.17.1 Pull Full Multi-Table Snapshot (31 Entity Types)
+```bash
+curl -X GET "${BASE_URL}/sync/snapshot" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+#### 6.17.2 Push Offline Mutation Batch (`SyncBatchMutationsRequest`)
+```bash
+curl -X POST "${BASE_URL}/sync/batch-mutations" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "cafeId": "cafe-001",
+    "deviceId": "pos-tablet-01",
+    "batchId": "batch-20261213-001",
+    "clientTimestamp": "2026-12-13T15:00:00Z",
+    "mutations": [
+      {
+        "id": 101,
+        "entityType": "walk_in_waitlist",
+        "operation": "CREATE",
+        "recordHashId": "88112233-4455-6677-8899-aabbccddeeff",
+        "payload": { "guestName": "Alex", "partySize": 3, "status": "waiting" }
+      }
+    ]
+  }'
+```
+
+#### 6.17.3 Push Chunked Orders & Invoices Batches (`SyncChunkedOrdersRequest` / `SyncChunkedInvoicesRequest`)
+```bash
+curl -X POST "${BASE_URL}/sync/orders/batch" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "cafeId": "cafe-001",
+    "deviceId": "pos-tablet-01",
+    "batchSessionId": "sess-9988",
+    "chunkIndex": 0,
+    "totalChunks": 1,
+    "batchSize": 20,
+    "isLastBatch": true,
+    "orders": []
+  }'
+
+curl -X POST "${BASE_URL}/sync/invoices/batch" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "cafeId": "cafe-001",
+    "deviceId": "pos-tablet-01",
+    "batchSessionId": "sess-9989",
+    "chunkIndex": 0,
+    "totalChunks": 1,
+    "batchSize": 20,
+    "isLastBatch": true,
+    "invoices": []
+  }'
+```
+
+#### 6.17.4 Pull Delta Changes Since Timestamp
 ```bash
 curl -X GET "${BASE_URL}/sync/pull?since=2026-10-18T20:00:00Z" \
   -H "Authorization: Bearer ${TOKEN}" \
   -H "X-Transaction-ID: $(uuidgen)"
 ```
 
-#### 6.17.2 Push Client Mutation Batch
+#### 6.17.5 Push Client Mutation Batch (Legacy Delta Endpoint)
 ```bash
 curl -X POST "${BASE_URL}/sync/push" \
   -H "Content-Type: application/json" \
@@ -3038,6 +3805,88 @@ curl -X POST "${BASE_URL}/orders/reorder" \
 
 ---
 
+### Package 6.19: `sold_out_board` (Daily Item & Variation Availability)
+
+#### 6.19.1 Fetch Sold-Out Board Catalog & Category Counts
+```bash
+curl -X GET "${BASE_URL}/sold-out-board" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+#### 6.19.2 Toggle Variation Availability & Reset All Available
+```bash
+curl -X PATCH "${BASE_URL}/menu/items/14/variations/22/availability" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{ "is_today_available": false }'
+
+curl -X POST "${BASE_URL}/sold-out-board/reset-all" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+---
+
+### Package 6.20: `walk_in_waitlist` (Guest Queue & Table Seating)
+
+#### 6.20.1 Add Walk-In Party & Seat at Vacant Table
+```bash
+curl -X POST "${BASE_URL}/waitlist" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "guest_name": "Elena Vance",
+    "party_size": 3,
+    "phone_number": "9876543210",
+    "seating_preference": "window",
+    "notes": "Birthday dessert later"
+  }'
+
+curl -X PATCH "${BASE_URL}/waitlist/88112233-4455-6677-8899-aabbccddeeff/seat" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "assigned_table_id": 3,
+    "assigned_table_name": "T-03"
+  }'
+```
+
+---
+
+### Package 6.21: `void_refund_log` (Void, Cancel & Refund Audit Trail)
+
+#### 6.21.1 List & Log Void/Refund Audit Entries
+```bash
+curl -X GET "${BASE_URL}/void-refund-logs?event_type=item_void" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+
+curl -X POST "${BASE_URL}/void-refund-logs" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -H "X-Idempotency-Key: $(uuidgen)" \
+  -d '{
+    "event_type": "item_void",
+    "reference_type": "order_item",
+    "reference_id": 904,
+    "order_id": 482,
+    "table_name": "T-01",
+    "item_name": "Club Sandwich",
+    "quantity": 1,
+    "amount_affected": 220.00,
+    "reason_code": "customer_changed_mind",
+    "reason_label": "Customer changed mind",
+    "performed_by": "Waiter John"
+  }'
+```
+
+---
+
 ## 7. Comprehensive Cyber Security, Anti-Hacking & Threat Hardening
 
 To protect customer financial records, POS terminals, staff credentials, and inventory integrity from threat actors, rogue insiders, and automated attack bots, the Go backend must enforce the following zero-trust cybersecurity defenses.
@@ -3095,7 +3944,7 @@ Rate limits must be segregated by endpoint risk profile:
 - **Standard Read APIs (`GET /tables`, `GET /menu/items`)**: **120 requests / minute per user token**.
 
 #### 3. Idempotency Key Replay Protection
-For financial mutations (`POST /invoices`, `POST /orders`, `POST /inventory/adjust`):
+For financial and inventory mutations (`POST /invoices`, `POST /orders`, `POST /inventory/adjust`, `POST /inventory/waste`, `POST /inventory/shelf-count`, `POST /void-refund-logs`):
 1. Client generates UUIDv4 `X-Idempotency-Key`.
 2. Backend checks Redis key `idempotency:<key>` using `SETNX` with a 24-hour TTL.
 3. If the key exists:
@@ -3108,7 +3957,7 @@ For financial mutations (`POST /invoices`, `POST /orders`, `POST /inventory/adju
 - **Session Termination / Kill-Switch**: When a user changes their password or an administrator deactivates an employee account (`is_active = false`), the backend must immediately push the user ID to the Redis token blacklist (`blacklist:user:<id>`) with TTL = JWT expiration time. This instantly invalidates all active sessions on waiter tablets, KDS screens, and POS kiosks.
 
 #### 5. Database Row-Level Concurrency & Pessimistic Locks
-- For inventory adjustments and final checkout settlements, never perform `read-then-write` without database transactions and row locks:
+- For inventory adjustments, batch shelf counts, and final checkout settlements, never perform `read-then-write` without database transactions and row locks (for multi-item shelf counts, lock rows ordered by `id ASC` to avoid deadlocks):
   ```sql
   -- Prevents inventory negative balance race conditions:
   BEGIN;
