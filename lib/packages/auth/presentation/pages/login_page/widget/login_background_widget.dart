@@ -33,7 +33,6 @@ class _LoginBackgroundWidgetState extends State<LoginBackgroundWidget> {
       primaryColors: gradientColors.primaryColors,
       secondaryColors: gradientColors.secondaryColors,
       child: SizedBox(
-        key: UniqueKey(),
         width: size.width,
         height: size.height,
         child: Stack(

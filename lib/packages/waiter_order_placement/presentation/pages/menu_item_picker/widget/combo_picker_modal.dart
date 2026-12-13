@@ -13,11 +13,18 @@ class ComboPickerModal extends StatefulWidget {
     BuildContext context, {
     required ValueChanged<Combo> onAddCombo,
   }) {
-    return showModalBottomSheet(
+    FocusManager.instance.primaryFocus?.unfocus();
+    final modalTitle =
+        context.tr(
+          shared.LocaleKeys.comboPickerModalTitle,
+          track: shared.TrackConstants.comboPageTrack,
+        ) ??
+        'Promotions & Combo Deals';
+    return shared.showResponsiveModal(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => ComboPickerModal(onAddCombo: onAddCombo),
+      maxWidth: 620,
+      title: modalTitle,
+      child: ComboPickerModal(onAddCombo: onAddCombo),
     );
   }
 
@@ -26,14 +33,26 @@ class ComboPickerModal extends StatefulWidget {
 }
 
 class _ComboPickerModalState extends State<ComboPickerModal> {
-  List<Combo> _combos = [];
-  bool _isLoading = true;
-  String? _errorMessage;
+  final ValueNotifier<List<Combo>> _combosNotifier = ValueNotifier<List<Combo>>(
+    [],
+  );
+  final ValueNotifier<bool> _isLoadingNotifier = ValueNotifier<bool>(true);
+  final ValueNotifier<String?> _errorNotifier = ValueNotifier<String?>(null);
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
     _loadCombos();
+  }
+
+  @override
+  void dispose() {
+    _combosNotifier.dispose();
+    _isLoadingNotifier.dispose();
+    _errorNotifier.dispose();
+    _scrollController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadCombos() async {
@@ -43,27 +62,21 @@ class _ComboPickerModalState extends State<ComboPickerModal> {
       result.fold(
         (failure) {
           if (mounted) {
-            setState(() {
-              _errorMessage = failure.message;
-              _isLoading = false;
-            });
+            _errorNotifier.value = failure.message;
+            _isLoadingNotifier.value = false;
           }
         },
         (combos) {
           if (mounted) {
-            setState(() {
-              _combos = combos;
-              _isLoading = false;
-            });
+            _combosNotifier.value = combos;
+            _isLoadingNotifier.value = false;
           }
         },
       );
     } catch (e) {
       if (mounted) {
-        setState(() {
-          _errorMessage = e.toString();
-          _isLoading = false;
-        });
+        _errorNotifier.value = e.toString();
+        _isLoadingNotifier.value = false;
       }
     }
   }
@@ -72,30 +85,13 @@ class _ComboPickerModalState extends State<ComboPickerModal> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final showCompactHeader = MediaQuery.sizeOf(context).width <= 620;
+    final bottomPadding = 16.0 + MediaQuery.viewPaddingOf(context).bottom;
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.75,
-      ),
-      decoration: BoxDecoration(
-        color: theme.scaffoldBackgroundColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Drag handle
-          Container(
-            width: 40,
-            height: 4,
-            margin: const EdgeInsets.only(top: 12, bottom: 8),
-            decoration: BoxDecoration(
-              color: colorScheme.outlineVariant,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-
-          // Header
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (showCompactHeader) ...[
           Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: 16.0,
@@ -111,7 +107,13 @@ class _ComboPickerModalState extends State<ComboPickerModal> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Promotions & Combo Deals',
+                    context.tr(
+                          shared.LocaleKeys.comboPickerModalTitle,
+                          track: shared.TrackConstants.comboPageTrack,
+                        ) ??
+                        'Promotions & Combo Deals',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -120,178 +122,248 @@ class _ComboPickerModalState extends State<ComboPickerModal> {
                 IconButton(
                   icon: const Icon(Icons.close),
                   onPressed: () => Navigator.of(context).pop(),
-                  tooltip: 'Close',
+                  tooltip:
+                      context.tr(
+                        shared.LocaleKeys.commonClose,
+                        track: shared.TrackConstants.commonTrack,
+                      ) ??
+                      'Close',
                 ),
               ],
             ),
           ),
           const Divider(height: 1),
-
-          // Content
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _errorMessage != null
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Text(
-                        'Failed to load combos: $_errorMessage',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: colorScheme.error),
+        ],
+        ListenableBuilder(
+          listenable: Listenable.merge([
+            _isLoadingNotifier,
+            _errorNotifier,
+            _combosNotifier,
+          ]),
+          builder: (context, _) {
+            if (_isLoadingNotifier.value) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 48),
+                child: shared.LoadingPage(isEmbedded: true),
+              );
+            }
+            final errorMessage = _errorNotifier.value;
+            if (errorMessage != null) {
+              return Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Text(
+                  context.tr(
+                        shared.LocaleKeys.comboPickerLoadFailed,
+                        track: shared.TrackConstants.comboPageTrack,
+                        params: {'error': errorMessage},
+                      ) ??
+                      'Failed to load combos: $errorMessage',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.error,
+                  ),
+                ),
+              );
+            }
+            final combos = _combosNotifier.value;
+            if (combos.isEmpty) {
+              return Padding(
+                padding: EdgeInsets.fromLTRB(24, 32, 24, 32 + bottomPadding),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.fastfood_outlined,
+                      size: 48,
+                      color: colorScheme.onSurfaceVariant.withValues(
+                        alpha: 0.5,
                       ),
                     ),
-                  )
-                : _combos.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.fastfood_outlined,
-                          size: 48,
-                          color: colorScheme.onSurfaceVariant.withValues(
-                            alpha: 0.5,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
+                    const SizedBox(height: 12),
+                    Text(
+                      context.tr(
+                            shared.LocaleKeys.comboPickerEmptyMsg,
+                            track: shared.TrackConstants.comboPageTrack,
+                          ) ??
                           'No active combos available right now.',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.all(16.0),
-                    itemCount: _combos.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final combo = _combos[index];
-                      final discountPct = combo.discountPercentage;
-                      final originalPrice = combo.originalPrice;
-                      final sellingPrice = combo.sellingPrice;
+                  ],
+                ),
+              );
+            }
 
-                      return Card(
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(
-                            color: colorScheme.outlineVariant.withValues(
-                              alpha: 0.6,
-                            ),
+            return ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.65,
+              ),
+              child: Scrollbar(
+                controller: _scrollController,
+                interactive: true,
+                child: ListView.separated(
+                  controller: _scrollController,
+                  shrinkWrap: true,
+                  addAutomaticKeepAlives: false,
+                  addRepaintBoundaries: true,
+                  padding: EdgeInsets.fromLTRB(16, 16, 16, bottomPadding),
+                  itemCount: combos.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) {
+                    final combo = combos[index];
+                    final discountPct = combo.discountPercentage;
+                    final originalPrice = combo.originalPrice;
+                    final sellingPrice = combo.sellingPrice;
+
+                    return Card(
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(
+                          color: colorScheme.outlineVariant.withValues(
+                            alpha: 0.6,
                           ),
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(14.0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        combo.name,
+                                        style: theme.textTheme.titleMedium
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ).inExpandedRow(),
+                                      if (combo.description != null &&
+                                          combo.description!
+                                              .trim()
+                                              .isNotEmpty) ...[
+                                        const SizedBox(height: 4),
                                         Text(
-                                          combo.name,
-                                          style: theme.textTheme.titleMedium
+                                          combo.description!,
+                                          style: theme.textTheme.bodySmall
                                               ?.copyWith(
-                                                fontWeight: FontWeight.bold,
+                                                color: colorScheme
+                                                    .onSurfaceVariant,
                                               ),
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                        ).inExpandedRow(),
-                                        if (combo.description != null &&
-                                            combo.description!.isNotEmpty) ...[
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            combo.description!,
-                                            style: theme.textTheme.bodySmall
-                                                ?.copyWith(
-                                                  color: colorScheme
-                                                      .onSurfaceVariant,
-                                                ),
-                                          ),
-                                        ],
-                                        if (combo.items.isNotEmpty) ...[
-                                          const SizedBox(height: 6),
-                                          Wrap(
-                                            spacing: 6,
-                                            runSpacing: 4,
-                                            children: combo.items.map((it) {
-                                              final itemName =
-                                                  it.menuItem?.name ??
-                                                  'Item #${it.menuItemId}';
-                                              final varName =
-                                                  it.variation?.name;
-                                              final title = varName != null
-                                                  ? '$itemName ($varName)'
-                                                  : itemName;
-                                              return Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 6,
-                                                      vertical: 2,
-                                                    ),
-                                                decoration: BoxDecoration(
-                                                  color: colorScheme
-                                                      .surfaceContainerHighest
-                                                      .withValues(alpha: 0.6),
-                                                  borderRadius:
-                                                      BorderRadius.circular(4),
-                                                ),
-                                                child: Text(
-                                                  '${it.quantity}x $title',
-                                                  style: theme
-                                                      .textTheme
-                                                      .labelSmall
-                                                      ?.copyWith(
-                                                        color: colorScheme
-                                                            .onSurfaceVariant,
-                                                      ),
-                                                ),
-                                              );
-                                            }).toList(),
-                                          ),
-                                        ],
+                                        ),
                                       ],
+                                      if (combo.items.isNotEmpty) ...[
+                                        const SizedBox(height: 6),
+                                        Wrap(
+                                          spacing: 6,
+                                          runSpacing: 4,
+                                          children: combo.items.map((it) {
+                                            final itemName =
+                                                it.menuItem?.name ??
+                                                context.tr(
+                                                  shared
+                                                      .LocaleKeys
+                                                      .comboListCardFallbackItemName,
+                                                  track: shared
+                                                      .TrackConstants
+                                                      .comboPageTrack,
+                                                  params: {
+                                                    'id': '${it.menuItemId}',
+                                                  },
+                                                ) ??
+                                                'Item #${it.menuItemId}';
+                                            final varName = it.variation?.name;
+                                            final title = varName != null
+                                                ? '$itemName ($varName)'
+                                                : itemName;
+                                            return Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 6,
+                                                    vertical: 2,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: colorScheme
+                                                    .surfaceContainerHighest
+                                                    .withValues(alpha: 0.6),
+                                                borderRadius:
+                                                    BorderRadius.circular(4),
+                                              ),
+                                              child: Text(
+                                                '${it.quantity}x $title',
+                                                style: theme
+                                                    .textTheme
+                                                    .labelSmall
+                                                    ?.copyWith(
+                                                      color: colorScheme
+                                                          .onSurfaceVariant,
+                                                    ),
+                                              ),
+                                            );
+                                          }).toList(),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                if (discountPct > 0)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: colorScheme.primaryContainer,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      context.tr(
+                                            shared
+                                                .LocaleKeys
+                                                .comboListCardBadgeOff,
+                                            track: shared
+                                                .TrackConstants
+                                                .comboPageTrack,
+                                            params: {
+                                              'percent': discountPct
+                                                  .toStringAsFixed(0),
+                                            },
+                                          ) ??
+                                          '${discountPct.toStringAsFixed(0)}% OFF',
+                                      style: theme.textTheme.labelMedium
+                                          ?.copyWith(
+                                            color:
+                                                colorScheme.onPrimaryContainer,
+                                            fontWeight: FontWeight.bold,
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
-                                  if (discountPct > 0)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.green.withValues(
-                                          alpha: 0.15,
-                                        ),
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Text(
-                                        '${discountPct.toStringAsFixed(0)}% OFF',
-                                        style: const TextStyle(
-                                          color: Colors.green,
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Row(
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Wrap(
+                                    spacing: 8,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
                                     children: [
                                       Text(
                                         core.CurrencyFormatter.format(
@@ -301,10 +373,12 @@ class _ComboPickerModalState extends State<ComboPickerModal> {
                                             ?.copyWith(
                                               fontWeight: FontWeight.bold,
                                               color: colorScheme.primary,
+                                              fontFeatures: const [
+                                                FontFeature.tabularFigures(),
+                                              ],
                                             ),
                                       ),
-                                      if (originalPrice > sellingPrice) ...[
-                                        const SizedBox(width: 8),
+                                      if (originalPrice > sellingPrice)
                                         Text(
                                           core.CurrencyFormatter.format(
                                             value: originalPrice,
@@ -315,36 +389,52 @@ class _ComboPickerModalState extends State<ComboPickerModal> {
                                                     TextDecoration.lineThrough,
                                                 color: colorScheme
                                                     .onSurfaceVariant,
+                                                fontFeatures: const [
+                                                  FontFeature.tabularFigures(),
+                                                ],
                                               ),
                                         ),
-                                      ],
                                     ],
                                   ),
-                                  FilledButton.icon(
-                                    icon: const Icon(Icons.add, size: 18),
-                                    label: const Text('Add Bundle'),
-                                    style: FilledButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                        vertical: 8,
-                                      ),
-                                    ),
-                                    onPressed: () {
-                                      Navigator.of(context).pop();
-                                      widget.onAddCombo(combo);
-                                    },
+                                ),
+                                const SizedBox(width: 8),
+                                FilledButton.icon(
+                                  icon: const Icon(Icons.add, size: 18),
+                                  label: Text(
+                                    context.tr(
+                                          shared
+                                              .LocaleKeys
+                                              .comboPickerAddBundleBtn,
+                                          track: shared
+                                              .TrackConstants
+                                              .comboPageTrack,
+                                        ) ??
+                                        'Add Bundle',
                                   ),
-                                ],
-                              ),
-                            ],
-                          ),
+                                  style: FilledButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 8,
+                                    ),
+                                  ),
+                                  onPressed: () {
+                                    Navigator.of(context).pop();
+                                    widget.onAddCombo(combo);
+                                  },
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
-                      );
-                    },
-                  ),
-          ),
-        ],
-      ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            );
+          },
+        ),
+      ],
     );
   }
 }

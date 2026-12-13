@@ -136,11 +136,15 @@ class _MenuItemPickerScreenState extends State<MenuItemPickerScreen>
       builder: (context, state) {
         if (state is MenuItemPickerLoadingState ||
             state is MenuItemPickerInitialState) {
-          return const SafeArea(child: Scaffold(body: shared.LoadingPage()));
+          return const SafeArea(
+            bottom: false,
+            child: Scaffold(body: shared.LoadingPage(isEmbedded: true)),
+          );
         }
 
         if (state is MenuItemPickerErrorState) {
           return SafeArea(
+            bottom: false,
             child: Scaffold(
               body: shared.ErrorPage(
                 onPressedRetryButton: () {
@@ -173,11 +177,8 @@ class _MenuItemPickerScreenState extends State<MenuItemPickerScreen>
         final theme = Theme.of(context);
         final isDark = theme.brightness == Brightness.dark;
         final appBarFgColor =
-            theme.appBarTheme.foregroundColor ??
-            (isDark ? Colors.white : theme.colorScheme.onPrimary);
-        final tabUnselectedColor = isDark
-            ? Colors.white.withValues(alpha: 0.7)
-            : appBarFgColor.withValues(alpha: 0.7);
+            theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary;
+        final tabUnselectedColor = appBarFgColor.withValues(alpha: 0.7);
 
         return PopScope(
           canPop: false,
@@ -193,6 +194,7 @@ class _MenuItemPickerScreenState extends State<MenuItemPickerScreen>
             }
           },
           child: SafeArea(
+            bottom: false,
             child: Scaffold(
               appBar: AppBar(
                 leading: IconButton(
@@ -207,10 +209,15 @@ class _MenuItemPickerScreenState extends State<MenuItemPickerScreen>
                     }
                   },
                 ),
-                title: isSearchMode
-                    ? TextField(
+                title: ValueListenableBuilder<bool>(
+                  valueListenable: isSearchModeNotifier,
+                  builder: (context, isSearchMode, _) {
+                    if (isSearchMode) {
+                      return TextField(
                         controller: searchController,
                         focusNode: searchFocusNode,
+                        textInputAction: TextInputAction.search,
+                        autocorrect: false,
                         decoration: InputDecoration(
                           hintText:
                               context.tr(
@@ -220,16 +227,21 @@ class _MenuItemPickerScreenState extends State<MenuItemPickerScreen>
                               'Search dish name...',
                           border: InputBorder.none,
                         ),
-                        style: theme.textTheme.titleMedium,
-                      )
-                    : CategoryDropdownAppBarTitle(
-                        categories: categories,
-                        selectedTabIndex: state.selectedTabIndex,
-                        hasCombos: hasCombos,
-                        onCategorySelected: (index) {
-                          onTabSelected(_tabController!, index);
-                        },
-                      ),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: appBarFgColor,
+                        ),
+                      );
+                    }
+                    return CategoryDropdownAppBarTitle(
+                      categories: categories,
+                      selectedTabIndex: state.selectedTabIndex,
+                      hasCombos: hasCombos,
+                      onCategorySelected: (index) {
+                        onTabSelected(_tabController!, index);
+                      },
+                    );
+                  },
+                ),
                 actions: [
                   if (widget.isPickerOnly) ...[
                     Padding(
@@ -244,12 +256,13 @@ class _MenuItemPickerScreenState extends State<MenuItemPickerScreen>
                                   context.pop(state.cartItems);
                                 }
                               },
-                        icon: const Icon(Icons.check, color: Colors.white),
+                        icon: Icon(Icons.check, color: appBarFgColor),
                         label: Text(
-                          'Submit (${state.cartItems.length})',
-                          style: const TextStyle(
-                            color: Colors.white,
+                          '${context.tr(shared.LocaleKeys.commonSubmit, track: shared.TrackConstants.commonTrack) ?? 'Submit'} (${state.cartItems.length})',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: appBarFgColor,
                             fontWeight: FontWeight.bold,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ),
@@ -276,7 +289,12 @@ class _MenuItemPickerScreenState extends State<MenuItemPickerScreen>
 
                   // Search Action Button
                   IconButton(
-                    tooltip: 'Search',
+                    tooltip:
+                        context.tr(
+                          shared.LocaleKeys.commonSearchLabel,
+                          track: shared.TrackConstants.commonTrack,
+                        ) ??
+                        'Search',
                     icon: const Icon(Icons.search),
                     onPressed: () => openSearchScreen(context),
                   ),
@@ -293,14 +311,12 @@ class _MenuItemPickerScreenState extends State<MenuItemPickerScreen>
                       ? theme.colorScheme.primary
                       : appBarFgColor,
                   indicatorWeight: 3,
-                  labelStyle: const TextStyle(
+                  labelStyle: theme.textTheme.labelLarge?.copyWith(
                     fontWeight: FontWeight.bold,
-                    fontSize: 13,
                     letterSpacing: 0.5,
                   ),
-                  unselectedLabelStyle: TextStyle(
+                  unselectedLabelStyle: theme.textTheme.labelLarge?.copyWith(
                     fontWeight: FontWeight.normal,
-                    fontSize: 13,
                     color: tabUnselectedColor,
                   ),
                   tabs: [

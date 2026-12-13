@@ -651,6 +651,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
         icon: Icons.restaurant_menu_outlined,
       ),
       _TableSelectionItem(
+        key: 'sold_out_board',
+        title: _tr(
+          context,
+          shared.LocaleKeys.settingsSoldOutBoardSetTitle,
+          "Sold-Out Board (86'd Items)",
+        ),
+        subtitle: _tr(
+          context,
+          shared.LocaleKeys.settingsSoldOutBoardSetSubtitle,
+          'Curated sold-out dishes & individual variations for daily stock testing',
+        ),
+        icon: Icons.block_outlined,
+      ),
+      _TableSelectionItem(
         key: 'combos',
         title: 'Combos & Promotions Table',
         subtitle: '6 Curated Value & Signature Combos with 12-20% discounts',
@@ -676,11 +690,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
         icon: Icons.shopping_cart_outlined,
       ),
       _TableSelectionItem(
+        key: 'waste_and_shelf',
+        title: _tr(
+          context,
+          shared.LocaleKeys.settingsWasteAndShelfSetTitle,
+          'Waste Logs & Shelf Counts',
+        ),
+        subtitle: _tr(
+          context,
+          shared.LocaleKeys.settingsWasteAndShelfSetSubtitle,
+          '40+ Food waste entries & end-of-day physical shelf count sessions',
+        ),
+        icon: Icons.fact_check_outlined,
+      ),
+      _TableSelectionItem(
         key: 'reservations',
         title: 'Table Reservations & Pre-Orders Table',
         subtitle:
             '215 Table Reservations with Pre-Ordered Items & seat details',
         icon: Icons.event_seat_outlined,
+      ),
+      _TableSelectionItem(
+        key: 'walk_in_waitlist',
+        title: _tr(
+          context,
+          shared.LocaleKeys.settingsWalkInWaitlistSetTitle,
+          'Walk-In Guest Waitlist',
+        ),
+        subtitle: _tr(
+          context,
+          shared.LocaleKeys.settingsWalkInWaitlistSetSubtitle,
+          '24 Walk-in parties (active queue, seated tables, cancelled & no-show)',
+        ),
+        icon: Icons.groups_outlined,
       ),
       _TableSelectionItem(
         key: 'orders',
@@ -695,6 +737,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
         subtitle:
             '100+ Invoices with 5% GST calculation & Payment Transactions',
         icon: Icons.point_of_sale_outlined,
+      ),
+      _TableSelectionItem(
+        key: 'void_refund_logs',
+        title: _tr(
+          context,
+          shared.LocaleKeys.settingsVoidRefundLogsSetTitle,
+          'Void & Refund Audit Logs',
+        ),
+        subtitle: _tr(
+          context,
+          shared.LocaleKeys.settingsVoidRefundLogsSetSubtitle,
+          '32 Item voids, order cancels, bill edits, voided bills & refunds',
+        ),
+        icon: Icons.history_edu_outlined,
       ),
       _TableSelectionItem(
         key: 'expenditures',
@@ -3708,6 +3764,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   subtitle: '28 Menu Items with Portion Variations & Customer Reviews',
                 ),
                 _buildDataSetTile(
+                  icon: Icons.block_outlined,
+                  stageKeys: ['sold_out_board'],
+                  title: _tr(
+                    context,
+                    shared.LocaleKeys.settingsSoldOutBoardSetTitle,
+                    "Sold-Out Board (86'd Items)",
+                  ),
+                  subtitle: _tr(
+                    context,
+                    shared.LocaleKeys.settingsSoldOutBoardSetSubtitle,
+                    'Curated sold-out dishes & individual variations for daily stock testing',
+                  ),
+                ),
+                _buildDataSetTile(
                   icon: Icons.local_offer_outlined,
                   stageKeys: ['combos'],
                   title: 'Combos & Promotions Table',
@@ -3737,6 +3807,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       '100+ Stock Purchase Receipts & supplier cost records',
                 ),
                 _buildDataSetTile(
+                  icon: Icons.fact_check_outlined,
+                  stageKeys: ['waste_and_shelf'],
+                  title: _tr(
+                    context,
+                    shared.LocaleKeys.settingsWasteAndShelfSetTitle,
+                    'Waste Logs & Shelf Counts',
+                  ),
+                  subtitle: _tr(
+                    context,
+                    shared.LocaleKeys.settingsWasteAndShelfSetSubtitle,
+                    '40+ Food waste entries & end-of-day physical shelf count sessions',
+                  ),
+                ),
+                _buildDataSetTile(
                   icon: Icons.event_seat_outlined,
                   stageKeys: ['reservations'],
                   title: 'Table Reservations Table',
@@ -3744,6 +3828,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     context,
                     shared.LocaleKeys.settingsReservationsSetSubtitle,
                     '80+ Booked Table Reservations',
+                  ),
+                ),
+                _buildDataSetTile(
+                  icon: Icons.groups_outlined,
+                  stageKeys: ['walk_in_waitlist'],
+                  title: _tr(
+                    context,
+                    shared.LocaleKeys.settingsWalkInWaitlistSetTitle,
+                    'Walk-In Guest Waitlist',
+                  ),
+                  subtitle: _tr(
+                    context,
+                    shared.LocaleKeys.settingsWalkInWaitlistSetSubtitle,
+                    '24 Walk-in parties (active queue, seated tables, cancelled & no-show)',
                   ),
                 ),
                 _buildDataSetTile(
@@ -3761,6 +3859,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   stageKeys: ['invoices'],
                   title: 'Invoices & Payments Table',
                   subtitle: '100+ Invoices with 5% GST calculation & Payment Transactions',
+                ),
+                _buildDataSetTile(
+                  icon: Icons.history_edu_outlined,
+                  stageKeys: ['void_refund_logs'],
+                  title: _tr(
+                    context,
+                    shared.LocaleKeys.settingsVoidRefundLogsSetTitle,
+                    'Void & Refund Audit Logs',
+                  ),
+                  subtitle: _tr(
+                    context,
+                    shared.LocaleKeys.settingsVoidRefundLogsSetSubtitle,
+                    '32 Item voids, order cancels, bill edits, voided bills & refunds',
+                  ),
                 ),
                 _buildDataSetTile(
                   icon: Icons.account_balance_wallet_outlined,
@@ -4009,7 +4121,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         const Divider(height: 1),
                         const SizedBox(height: 12),
                         Text(
-                          _getDatasetOverviewText(stageKeys),
+                          _getDatasetOverviewText(context, stageKeys),
                           style: TextStyle(
                             fontSize: 12,
                             color: Colors.grey.shade700,
@@ -4073,7 +4185,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  String _getDatasetOverviewText(List<String> stageKeys) {
+  String _getDatasetOverviewText(BuildContext context, List<String> stageKeys) {
     final key = stageKeys.first;
     switch (key) {
       case 'customers':
@@ -4092,6 +4204,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         return 'Generates 21 Menu Subcategories linked to categories.';
       case 'menu_items':
         return 'Generates 28 Menu Items with Small/Medium/Large Portion Variations & Customer Reviews.';
+      case 'sold_out_board':
+        return _tr(
+          context,
+          shared.LocaleKeys.settingsSoldOutBoardSetOverview,
+          'Marks curated menu items (aligned with out-of-stock Biscoff & Caramel stock) and partial drink/snack variations as sold out today.',
+        );
       case 'combos':
         return 'Generates 6 Curated Value and Signature Combos with bundle items and 12-20% discounts.';
       case 'recipes':
@@ -4100,12 +4218,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
         return 'Generates 10 Kitchen Raw Stock Items (Espresso Beans, Milk, Flour, Sugar, Cheese) with current stock levels.';
       case 'purchases':
         return 'Generates 100+ Stock Purchase logs with quantities and purchase prices.';
+      case 'waste_and_shelf':
+        return _tr(
+          context,
+          shared.LocaleKeys.settingsWasteAndShelfSetOverview,
+          'Generates canonical food waste logs across all waste reasons and batched physical shelf count audits across the past 28 days.',
+        );
       case 'reservations':
         return 'Generates 215 Table Reservations: 15 Current records for Today and 200 Upcoming records spanning the next day to 2 weeks ahead.';
+      case 'walk_in_waitlist':
+        return _tr(
+          context,
+          shared.LocaleKeys.settingsWalkInWaitlistSetOverview,
+          'Generates 8 active waiting walk-in parties (including >20 min wait alerts), 10 seated guests linked to dining tables, and 6 cancelled/no-show history records.',
+        );
       case 'orders':
         return 'Generates 150+ Customer Orders with Order Items, status, and order type (Dine-In, Takeaway).';
       case 'invoices':
         return 'Generates 100+ Invoices with 5% GST tax calculation, item breakdowns, and Payment Transactions.';
+      case 'void_refund_logs':
+        return _tr(
+          context,
+          shared.LocaleKeys.settingsVoidRefundLogsSetOverview,
+          'Generates 32 audit entries across item voids, cancelled orders, edited invoices, voided bills, and refunds linked to staff & recent transactions.',
+        );
       case 'expenditures':
         return 'Generates 450+ realistic cash flow records with big data for single day (25+ transactions/day) and multi-record date clusters across recent days, weeks, and 1.5 years.';
       default:
@@ -4785,6 +4921,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const _DatasetDetailRow(
                 icon: Icons.account_balance_wallet_outlined,
                 label: '450+ Cash Flow records (income, expenses, salaries, lease, supplies)',
+              ),
+              _DatasetDetailRow(
+                icon: Icons.auto_awesome_outlined,
+                label: _tr(
+                  context,
+                  shared.LocaleKeys.settingsOperationalFeaturesSetOverview,
+                  "Sold-Out Board (86'd), Waste & Shelf Counts, Walk-In Waitlist, Void/Refund Logs & Split Bills",
+                ),
               ),
               const SizedBox(height: 20),
               Row(

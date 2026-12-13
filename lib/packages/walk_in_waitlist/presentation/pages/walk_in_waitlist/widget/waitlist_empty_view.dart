@@ -44,10 +44,15 @@ class WaitlistEmptyView extends StatelessWidget {
               'All tables are open or no walk-in guests are waiting right now. Tap Add Guest when someone arrives.');
 
     return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460),
-        child: Padding(
-          padding: EdgeInsets.all(isMobile ? 24.0 : 32.0),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          isMobile ? 24.0 : 32.0,
+          isMobile ? 24.0 : 32.0,
+          isMobile ? 24.0 : 32.0,
+          (isMobile ? 24.0 : 32.0) + MediaQuery.viewPaddingOf(context).bottom,
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

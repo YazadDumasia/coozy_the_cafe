@@ -3,6 +3,7 @@ import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+import 'package:intl/intl.dart';
 
 import '../../bloc/void_refund_log_cubit.dart';
 import '../../../domain/entities/void_refund_log_models.dart';
@@ -21,18 +22,21 @@ class VoidRefundLogPage extends StatefulWidget {
 class _VoidRefundLogPageState extends State<VoidRefundLogPage> {
   late final TextEditingController _searchController;
   late final FocusNode _searchFocusNode;
+  late final ScrollController _scrollController;
 
   @override
   void initState() {
     super.initState();
     _searchController = TextEditingController();
     _searchFocusNode = FocusNode();
+    _scrollController = ScrollController();
   }
 
   @override
   void dispose() {
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -84,55 +88,74 @@ class _VoidRefundLogPageState extends State<VoidRefundLogPage> {
     final isMobile = shared.ResponsiveLayout.isMobile(context);
 
     return SafeArea(
-      child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => VoidRefundLogActions.handleBack(context),
-          ),
-          title: Text(
-            context.tr(
-                  shared.LocaleKeys.voidRefundLogAppbarTitle,
-                  track: shared.TrackConstants.voidRefundLogPageTrack,
-                ) ??
-                'Void & Refund Log',
-          ),
-          actions: [
-            BlocBuilder<VoidRefundLogCubit, VoidRefundLogState>(
-              builder: (context, state) {
-                final hasDateRange =
-                    state is VoidRefundLogLoaded && state.dateRange != null;
-                return Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      icon: Badge(
-                        isLabelVisible: hasDateRange,
-                        child: const Icon(Icons.date_range_outlined),
-                      ),
-                      onPressed: () =>
-                          VoidRefundLogActions.pickDateRange(context),
-                    ),
-                    if (hasDateRange)
+      bottom: false,
+      child: PrimaryScrollController(
+        controller: _scrollController,
+        child: Scaffold(
+          appBar: AppBar(
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back),
+              onPressed: () => VoidRefundLogActions.handleBack(context),
+            ),
+            title: Text(
+              context.tr(
+                    shared.LocaleKeys.voidRefundLogAppbarTitle,
+                    track: shared.TrackConstants.voidRefundLogPageTrack,
+                  ) ??
+                  'Void & Refund Log',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            actions: [
+              BlocBuilder<VoidRefundLogCubit, VoidRefundLogState>(
+                builder: (context, state) {
+                  final hasDateRange =
+                      state is VoidRefundLogLoaded && state.dateRange != null;
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                       IconButton(
-                        icon: const Icon(Icons.event_busy_outlined),
-                        onPressed: () => context
-                            .read<VoidRefundLogCubit>()
-                            .setDateRange(null),
+                        tooltip:
+                            context.tr(
+                              shared.LocaleKeys.voidRefundLogDateRangeFilter,
+                              track:
+                                  shared.TrackConstants.voidRefundLogPageTrack,
+                            ) ??
+                            'Filter by Date',
+                        icon: Badge(
+                          isLabelVisible: hasDateRange,
+                          child: const Icon(Icons.date_range_outlined),
+                        ),
+                        onPressed: () =>
+                            VoidRefundLogActions.pickDateRange(context),
                       ),
-                    IconButton(
-                      icon: const Icon(Icons.refresh),
-                      tooltip:
-                          context.tr(
-                            shared.LocaleKeys.commonRefresh,
-                            track: shared.TrackConstants.commonTrack,
-                          ) ??
-                          'Refresh',
-                      onPressed: () =>
-                          context.read<VoidRefundLogCubit>().startWatching(),
-                    ),
-                  ],
-                );
+                      if (hasDateRange)
+                        IconButton(
+                          tooltip:
+                              context.tr(
+                                shared.LocaleKeys.voidRefundLogClearDate,
+                                track:
+                                    shared.TrackConstants.voidRefundLogPageTrack,
+                              ) ??
+                              'Clear Date',
+                          icon: const Icon(Icons.event_busy_outlined),
+                          onPressed: () => context
+                              .read<VoidRefundLogCubit>()
+                              .setDateRange(null),
+                        ),
+                      IconButton(
+                        icon: const Icon(Icons.refresh),
+                        tooltip:
+                            context.tr(
+                              shared.LocaleKeys.commonRefresh,
+                              track: shared.TrackConstants.commonTrack,
+                            ) ??
+                            'Refresh',
+                        onPressed: () =>
+                            context.read<VoidRefundLogCubit>().startWatching(),
+                      ),
+                    ],
+                  );
               },
             ),
           ],
@@ -208,6 +231,8 @@ class _VoidRefundLogPageState extends State<VoidRefundLogPage> {
                           TextField(
                             controller: _searchController,
                             focusNode: _searchFocusNode,
+                            autocorrect: false,
+                            onSubmitted: (_) => _searchFocusNode.unfocus(),
                             onChanged: (val) => context
                                 .read<VoidRefundLogCubit>()
                                 .setSearchQuery(val),
@@ -215,17 +240,24 @@ class _VoidRefundLogPageState extends State<VoidRefundLogPage> {
                             decoration: InputDecoration(
                               isDense: true,
                               prefixIcon: const Icon(Icons.search, size: 20),
-                              suffixIcon: _searchController.text.isNotEmpty
-                                  ? IconButton(
-                                      icon: const Icon(Icons.close, size: 18),
-                                      onPressed: () {
-                                        _searchController.clear();
-                                        context
-                                            .read<VoidRefundLogCubit>()
-                                            .setSearchQuery('');
-                                      },
-                                    )
-                                  : null,
+                              suffixIcon:
+                                  ValueListenableBuilder<TextEditingValue>(
+                                    valueListenable: _searchController,
+                                    builder: (context, val, _) {
+                                      if (val.text.isEmpty) {
+                                        return const SizedBox.shrink();
+                                      }
+                                      return IconButton(
+                                        icon: const Icon(Icons.close, size: 18),
+                                        onPressed: () {
+                                          _searchController.clear();
+                                          context
+                                              .read<VoidRefundLogCubit>()
+                                              .setSearchQuery('');
+                                        },
+                                      );
+                                    },
+                                  ),
                               hintText:
                                   context.tr(
                                     shared.LocaleKeys.voidRefundLogSearchHint,
@@ -251,23 +283,39 @@ class _VoidRefundLogPageState extends State<VoidRefundLogPage> {
                             ),
                           ),
                           const SizedBox(height: 10),
-                          SizedBox(
-                            height: 36,
-                            child: ListView(
-                              scrollDirection: Axis.horizontal,
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
                               children: VoidRefundEventType.values.map((type) {
-                                final count = state.countForType(type);
+                                final count = NumberFormat.decimalPattern()
+                                    .format(state.countForType(type));
                                 return Padding(
                                   padding: const EdgeInsets.only(right: 8),
-                                  child: FilterChip(
-                                    label: Text(
-                                      '${_filterLabel(context, type)} ($count)',
+                                  child: Builder(
+                                    builder: (chipCtx) => FilterChip(
+                                      label: Text(
+                                        '${_filterLabel(context, type)} ($count)',
+                                        style: const TextStyle(
+                                          fontFeatures: [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                      selected: state.selectedType == type,
+                                      onSelected: (_) {
+                                        Scrollable.ensureVisible(
+                                          chipCtx,
+                                          alignment: 0.5,
+                                          duration: const Duration(
+                                            milliseconds: 250,
+                                          ),
+                                        );
+                                        context
+                                            .read<VoidRefundLogCubit>()
+                                            .setEventTypeFilter(type);
+                                      },
+                                      visualDensity: VisualDensity.compact,
                                     ),
-                                    selected: state.selectedType == type,
-                                    onSelected: (_) => context
-                                        .read<VoidRefundLogCubit>()
-                                        .setEventTypeFilter(type),
-                                    visualDensity: VisualDensity.compact,
                                   ),
                                 );
                               }).toList(),
@@ -293,28 +341,45 @@ class _VoidRefundLogPageState extends State<VoidRefundLogPage> {
                             int crossAxisCount = 1;
                             if (constraints.maxWidth >= 1200) {
                               crossAxisCount = 3;
-                            } else if (constraints.maxWidth >= 700) {
+                            } else if (constraints.maxWidth >= 550) {
                               crossAxisCount = 2;
                             }
+                            final bottomPadding =
+                                14.0 + MediaQuery.viewPaddingOf(context).bottom;
                             return Align(
                               alignment: Alignment.topCenter,
                               child: ConstrainedBox(
                                 constraints: const BoxConstraints(
                                   maxWidth: 1400,
                                 ),
-                                child: MasonryGridView.builder(
-                                  padding: const EdgeInsets.all(14),
-                                  gridDelegate:
-                                      SliverSimpleGridDelegateWithFixedCrossAxisCount(
-                                        crossAxisCount: crossAxisCount,
-                                      ),
-                                  mainAxisSpacing: 10,
-                                  crossAxisSpacing: 10,
-                                  addAutomaticKeepAlives: false,
-                                  addRepaintBoundaries: true,
-                                  itemCount: filtered.length,
-                                  itemBuilder: (context, index) =>
-                                      VoidRefundLogCard(entry: filtered[index]),
+                                child: Scrollbar(
+                                  controller: _scrollController,
+                                  interactive: true,
+                                  child: MasonryGridView.builder(
+                                    controller: _scrollController,
+                                    keyboardDismissBehavior:
+                                        ScrollViewKeyboardDismissBehavior
+                                            .onDrag,
+                                    padding: EdgeInsets.fromLTRB(
+                                      14,
+                                      14,
+                                      14,
+                                      bottomPadding,
+                                    ),
+                                    gridDelegate:
+                                        SliverSimpleGridDelegateWithFixedCrossAxisCount(
+                                          crossAxisCount: crossAxisCount,
+                                        ),
+                                    mainAxisSpacing: 10,
+                                    crossAxisSpacing: 10,
+                                    addAutomaticKeepAlives: false,
+                                    addRepaintBoundaries: true,
+                                    itemCount: filtered.length,
+                                    itemBuilder: (context, index) =>
+                                        VoidRefundLogCard(
+                                          entry: filtered[index],
+                                        ),
+                                  ),
                                 ),
                               ),
                             );
@@ -326,6 +391,7 @@ class _VoidRefundLogPageState extends State<VoidRefundLogPage> {
           },
         ),
       ),
+    ),
     );
   }
 }

@@ -17,6 +17,10 @@ class NotificationApi {
   static bool _timezoneInitialized = false;
 
   static Future<void> init({bool initScheduled = false}) async {
+    if (PlatformUtils.isWeb()) {
+      return;
+    }
+
     const DarwinInitializationSettings iosSettings =
         DarwinInitializationSettings(
           requestAlertPermission: true,
@@ -36,13 +40,20 @@ class NotificationApi {
       iOS: iosSettings,
     );
 
-    await _notifications.initialize(
-      settings: settings,
-      onDidReceiveNotificationResponse: (details) async {
-        onNotification.add(details.payload);
-      },
-      onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
-    );
+    try {
+      await _notifications.initialize(
+        settings: settings,
+        onDidReceiveNotificationResponse: (details) async {
+          onNotification.add(details.payload);
+        },
+        onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
+      );
+    } catch (e, st) {
+      PlatformUtils.debugLog(
+        NotificationApi,
+        'Notifications init error: $e\n$st',
+      );
+    }
 
     if (!initScheduled || _timezoneInitialized) {
       return;

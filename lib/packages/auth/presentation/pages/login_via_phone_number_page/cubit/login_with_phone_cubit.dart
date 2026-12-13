@@ -25,9 +25,13 @@ class LoginWithPhoneCubit extends Cubit<LoginWithPhoneState> {
   Future<void> fetchInitialInfo() async {
     emit(LoginWithPhoneLoadingState());
 
-    final InternetStatus connectionStatus =
-        await InternetConnection().internetStatus;
-    if (connectionStatus == InternetStatus.connected) {
+    final bool isConnected = core.PlatformUtils.isWeb()
+        ? true
+        : (await InternetConnection().internetStatus ==
+              InternetStatus.connected);
+    if (isClosed) return;
+
+    if (isConnected) {
       if (core.PlatformUtils.isMobileApp() == true) {
         try {
           final List<Locale> systemLocales =
@@ -40,7 +44,7 @@ class LoginWithPhoneCubit extends Cubit<LoginWithPhoneState> {
           _phoneNumberIosCodeController.add(
             CountryPickerUtils.getCountryByIsoCode(isoCountryCode),
           );
-          emit(LoginWithPhoneLoadedState());
+          if (!isClosed) emit(LoginWithPhoneLoadedState());
         } catch (e) {
           core.PlatformUtils.debugLog(
             LoginWithPhoneCubit,
@@ -49,11 +53,11 @@ class LoginWithPhoneCubit extends Cubit<LoginWithPhoneState> {
           final Country data = CountryPickerUtils.getCountryByIso3Code('IND');
           _phoneNumberIosCodeController.add(data);
           // await Future.delayed(const Duration(seconds: 3));
-          emit(LoginWithPhoneLoadedState());
+          if (!isClosed) emit(LoginWithPhoneLoadedState());
         }
       } else {
         await _getContryCodeviaPublicIp();
-        emit(LoginWithPhoneLoadedState());
+        if (!isClosed) emit(LoginWithPhoneLoadedState());
       }
     } else {
       emit(LoginWithPhoneNoInternetState());

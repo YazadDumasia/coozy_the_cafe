@@ -1,6 +1,8 @@
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 
 import 'package:coozy_the_cafe/packages/inventory/domain/entities/inventory_item.dart';
 
@@ -24,6 +26,7 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
   final FocusNode _searchFocusNode = FocusNode();
   final TextEditingController _sessionNoteController = TextEditingController();
   final FocusNode _sessionNoteFocusNode = FocusNode();
+  final ScrollController _scrollController = ScrollController();
 
   final Map<int, TextEditingController> _qtyControllers = {};
   final Map<int, FocusNode> _qtyFocusNodes = {};
@@ -34,6 +37,7 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
     _searchFocusNode.dispose();
     _sessionNoteController.dispose();
     _sessionNoteFocusNode.dispose();
+    _scrollController.dispose();
     for (final c in _qtyControllers.values) {
       c.dispose();
     }
@@ -140,6 +144,9 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
     final searchField = TextField(
       controller: _searchController,
       focusNode: _searchFocusNode,
+      autocorrect: false,
+      textInputAction: TextInputAction.search,
+      onSubmitted: (_) => _searchFocusNode.unfocus(),
       onChanged: (val) =>
           context.read<WasteShelfCountCubit>().setSearchQuery(val),
       decoration: InputDecoration(
@@ -151,15 +158,19 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
               track: shared.TrackConstants.inventoryPageTrack,
             ) ??
             'Search ingredients to count...',
-        suffixIcon: state.searchQuery.isNotEmpty
-            ? IconButton(
-                icon: const Icon(Icons.clear),
-                onPressed: () {
-                  _searchController.clear();
-                  context.read<WasteShelfCountCubit>().setSearchQuery('');
-                },
-              )
-            : null,
+        suffixIcon: ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _searchController,
+          builder: (context, val, _) {
+            if (val.text.isEmpty) return const SizedBox.shrink();
+            return IconButton(
+              icon: const Icon(Icons.clear),
+              onPressed: () {
+                _searchController.clear();
+                context.read<WasteShelfCountCubit>().setSearchQuery('');
+              },
+            );
+          },
+        ),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
       ),
     );
@@ -220,11 +231,18 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
                         shared.LocaleKeys.inventoryShelfCountedProgress,
                         track: shared.TrackConstants.inventoryPageTrack,
                         params: {
-                          'counted': '${summary.countedItems}',
-                          'total': '${summary.totalItems}',
+                          'counted': NumberFormat.decimalPattern().format(
+                            summary.countedItems,
+                          ),
+                          'total': NumberFormat.decimalPattern().format(
+                            summary.totalItems,
+                          ),
                         },
                       ) ??
-                      '${summary.countedItems} / ${summary.totalItems} Counted',
+                      '${NumberFormat.decimalPattern().format(summary.countedItems)} / ${NumberFormat.decimalPattern().format(summary.totalItems)} Counted',
+                  style: const TextStyle(
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
               if (summary.discrepancyItems > 0)
@@ -234,10 +252,17 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
                     context.tr(
                           shared.LocaleKeys.inventoryShelfChangesCount,
                           track: shared.TrackConstants.inventoryPageTrack,
-                          params: {'count': '${summary.discrepancyItems}'},
+                          params: {
+                            'count': NumberFormat.decimalPattern().format(
+                              summary.discrepancyItems,
+                            ),
+                          },
                         ) ??
-                        '${summary.discrepancyItems} Changes',
-                    style: TextStyle(color: scheme.onErrorContainer),
+                        '${NumberFormat.decimalPattern().format(summary.discrepancyItems)} Changes',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: scheme.onErrorContainer,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               OutlinedButton.icon(
@@ -262,12 +287,18 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
                         shared.LocaleKeys.inventoryShelfHistoryBtn,
                         track: shared.TrackConstants.inventoryPageTrack,
                         params: {
-                          'count': '${state.recentShelfCountLogs.length}',
+                          'count': NumberFormat.decimalPattern().format(
+                            state.recentShelfCountLogs.length,
+                          ),
                         },
                       ) ??
-                      'History (${state.recentShelfCountLogs.length})',
+                      'History (${NumberFormat.decimalPattern().format(state.recentShelfCountLogs.length)})',
+                  style: const TextStyle(
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
                 ),
                 onPressed: () {
+                  FocusManager.instance.primaryFocus?.unfocus();
                   shared.showResponsiveModal<void>(
                     context: context,
                     title:
@@ -317,8 +348,16 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1120),
-              child: CustomScrollView(
-                slivers: [
+              child: PrimaryScrollController(
+                controller: _scrollController,
+                child: Scrollbar(
+                  controller: _scrollController,
+                  interactive: true,
+                  child: CustomScrollView(
+                    controller: _scrollController,
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    slivers: [
                   SliverToBoxAdapter(child: headerControls),
                   if (filteredItems.isEmpty)
                     SliverFillRemaining(
@@ -388,6 +427,8 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
                     ),
                 ],
               ),
+                ),
+              ),
             ),
           ),
         ),
@@ -425,7 +466,14 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
     final qtyField = TextField(
       controller: controller,
       focusNode: focusNode,
+      textInputAction: TextInputAction.done,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: [
+        FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+      ],
+      style: theme.textTheme.bodyMedium?.copyWith(
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
       decoration: InputDecoration(
         isDense: true,
         labelText:
@@ -482,18 +530,14 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
     final headerInfo = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Text(
-              item.name ?? '',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ).inExpandedRow(),
-          ],
-        ),
+        Text(
+          item.name ?? '',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ).inExpandedRow(),
         const SizedBox(height: 4),
         Wrap(
           spacing: 8,
@@ -657,6 +701,8 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
     final noteField = TextField(
       controller: _sessionNoteController,
       focusNode: _sessionNoteFocusNode,
+      textInputAction: TextInputAction.done,
+      onSubmitted: (_) => _sessionNoteFocusNode.unfocus(),
       decoration: InputDecoration(
         isDense: true,
         labelText:
@@ -676,7 +722,12 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
     );
 
     return Container(
-      padding: EdgeInsets.all(isMobile ? 12 : 14),
+      padding: EdgeInsets.fromLTRB(
+        isMobile ? 12 : 14,
+        isMobile ? 12 : 14,
+        isMobile ? 12 : 14,
+        (isMobile ? 12 : 14) + MediaQuery.viewPaddingOf(context).bottom,
+      ),
       decoration: BoxDecoration(
         color: scheme.surface,
         border: Border(top: BorderSide(color: scheme.outlineVariant)),

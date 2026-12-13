@@ -1,5 +1,6 @@
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../domain/entities/sold_out_board_models.dart';
 
@@ -70,18 +71,20 @@ class SoldOutSummaryHeader extends StatelessWidget {
                         : colorScheme.primary,
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    context.tr(
-                          shared.LocaleKeys.soldOutBoardSubtitle,
-                          track: shared.TrackConstants.soldOutBoardPageTrack,
-                        ) ??
-                        'Flip a quick switch so waiters see unavailable dishes right away',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
+                  Expanded(
+                    child: Text(
+                      context.tr(
+                            shared.LocaleKeys.soldOutBoardSubtitle,
+                            track: shared.TrackConstants.soldOutBoardPageTrack,
+                          ) ??
+                          'Flip a quick switch so waiters see unavailable dishes right away',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ).inExpandedRow(),
+                  ),
                 ],
               ),
               const SizedBox(height: 10),
@@ -110,42 +113,59 @@ class SoldOutSummaryHeader extends StatelessWidget {
               // Category filter row
               if (categories.isNotEmpty) ...[
                 const SizedBox(height: 10),
-                SizedBox(
-                  height: 36,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
                     children: [
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(
-                          label: Text(
-                            context.tr(
-                                  shared.LocaleKeys.soldOutBoardAllCategories,
-                                  track: shared
-                                      .TrackConstants
-                                      .soldOutBoardPageTrack,
-                                ) ??
-                                'All Categories',
+                        child: Builder(
+                          builder: (chipCtx) => ChoiceChip(
+                            label: Text(
+                              context.tr(
+                                    shared.LocaleKeys.soldOutBoardAllCategories,
+                                    track: shared
+                                        .TrackConstants
+                                        .soldOutBoardPageTrack,
+                                  ) ??
+                                  'All Categories',
+                            ),
+                            selected: selectedCategoryId == null,
+                            onSelected: (_) {
+                              Scrollable.ensureVisible(
+                                chipCtx,
+                                alignment: 0.5,
+                                duration: const Duration(milliseconds: 250),
+                              );
+                              onCategoryChanged(null);
+                            },
+                            visualDensity: VisualDensity.compact,
                           ),
-                          selected: selectedCategoryId == null,
-                          onSelected: (_) => onCategoryChanged(null),
-                          visualDensity: VisualDensity.compact,
                         ),
                       ),
                       for (final cat in categories)
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: Text(
-                              cat.soldOutItems > 0
-                                  ? '${cat.name} (${cat.soldOutItems})'
-                                  : cat.name,
+                          child: Builder(
+                            builder: (chipCtx) => ChoiceChip(
+                              label: Text(
+                                cat.soldOutItems > 0
+                                    ? '${cat.name} (${NumberFormat.decimalPattern().format(cat.soldOutItems)})'
+                                    : cat.name,
+                              ),
+                              selected: selectedCategoryId == cat.id,
+                              onSelected: (_) {
+                                Scrollable.ensureVisible(
+                                  chipCtx,
+                                  alignment: 0.5,
+                                  duration: const Duration(milliseconds: 250),
+                                );
+                                onCategoryChanged(
+                                  selectedCategoryId == cat.id ? null : cat.id,
+                                );
+                              },
+                              visualDensity: VisualDensity.compact,
                             ),
-                            selected: selectedCategoryId == cat.id,
-                            onSelected: (_) => onCategoryChanged(
-                              selectedCategoryId == cat.id ? null : cat.id,
-                            ),
-                            visualDensity: VisualDensity.compact,
                           ),
                         ),
                     ],
@@ -167,17 +187,23 @@ class SoldOutSummaryHeader extends StatelessWidget {
     return TextField(
       controller: searchController,
       focusNode: searchFocusNode,
+      autocorrect: false,
       onChanged: onSearchChanged,
+      onSubmitted: (_) => searchFocusNode.unfocus(),
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
         isDense: true,
         prefixIcon: const Icon(Icons.search, size: 20),
-        suffixIcon: searchController.text.isNotEmpty
-            ? IconButton(
-                icon: const Icon(Icons.close, size: 18),
-                onPressed: onClearSearch,
-              )
-            : null,
+        suffixIcon: ValueListenableBuilder<TextEditingValue>(
+          valueListenable: searchController,
+          builder: (context, val, _) {
+            if (val.text.isEmpty) return const SizedBox.shrink();
+            return IconButton(
+              icon: const Icon(Icons.close, size: 18),
+              onPressed: onClearSearch,
+            );
+          },
+        ),
         hintText:
             context.tr(
               shared.LocaleKeys.soldOutBoardSearchHint,
@@ -203,6 +229,10 @@ class SoldOutSummaryHeader extends StatelessWidget {
     ThemeData theme,
     ColorScheme colorScheme,
   ) {
+    final numFmt = NumberFormat.decimalPattern();
+    final totalFormatted = numFmt.format(totalCount);
+    final soldOutFormatted = numFmt.format(soldOutCount);
+    final availableFormatted = numFmt.format(availableCount);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
@@ -212,9 +242,12 @@ class SoldOutSummaryHeader extends StatelessWidget {
               context.tr(
                     shared.LocaleKeys.soldOutBoardFilterAll,
                     track: shared.TrackConstants.soldOutBoardPageTrack,
-                    params: {'count': '$totalCount'},
+                    params: {'count': totalFormatted},
                   ) ??
-                  'All ($totalCount)',
+                  'All ($totalFormatted)',
+              style: const TextStyle(
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
             ),
             selected: selectedFilter == SoldOutFilterStatus.all,
             onSelected: (_) => onFilterChanged(SoldOutFilterStatus.all),
@@ -233,9 +266,12 @@ class SoldOutSummaryHeader extends StatelessWidget {
               context.tr(
                     shared.LocaleKeys.soldOutBoardFilterSoldOut,
                     track: shared.TrackConstants.soldOutBoardPageTrack,
-                    params: {'count': '$soldOutCount'},
+                    params: {'count': soldOutFormatted},
                   ) ??
-                  'Sold Out ($soldOutCount)',
+                  'Sold Out ($soldOutFormatted)',
+              style: const TextStyle(
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
             ),
             selected: selectedFilter == SoldOutFilterStatus.soldOut,
             onSelected: (_) => onFilterChanged(SoldOutFilterStatus.soldOut),
@@ -251,9 +287,12 @@ class SoldOutSummaryHeader extends StatelessWidget {
               context.tr(
                     shared.LocaleKeys.soldOutBoardFilterAvailable,
                     track: shared.TrackConstants.soldOutBoardPageTrack,
-                    params: {'count': '$availableCount'},
+                    params: {'count': availableFormatted},
                   ) ??
-                  'Available ($availableCount)',
+                  'Available ($availableFormatted)',
+              style: const TextStyle(
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
             ),
             selected: selectedFilter == SoldOutFilterStatus.available,
             onSelected: (_) => onFilterChanged(SoldOutFilterStatus.available),

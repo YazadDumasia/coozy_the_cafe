@@ -175,6 +175,7 @@ class WaitlistEntryCard extends StatelessWidget {
                           style: theme.textTheme.labelLarge?.copyWith(
                             fontWeight: FontWeight.bold,
                             color: badgeFg,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         )
                       : Text(
@@ -182,6 +183,7 @@ class WaitlistEntryCard extends StatelessWidget {
                           style: theme.textTheme.labelLarge?.copyWith(
                             fontWeight: FontWeight.bold,
                             color: badgeFg,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                 ),
@@ -190,18 +192,14 @@ class WaitlistEntryCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Text(
-                            entry.guestName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ).inExpandedRow(),
-                        ],
-                      ),
+                      Text(
+                        entry.guestName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ).inExpandedRow(),
                       const SizedBox(height: 6),
                       Wrap(
                         spacing: 6,
@@ -253,15 +251,18 @@ class WaitlistEntryCard extends StatelessWidget {
                               color: badgeBg,
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: Text(
-                              isWaiting
-                                  ? _formatWaitDuration(context, waitDuration)
-                                  : _statusLabel(context, entry.status),
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: badgeFg,
+                              child: Text(
+                                isWaiting
+                                    ? _formatWaitDuration(context, waitDuration)
+                                    : _statusLabel(context, entry.status),
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: badgeFg,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
                               ),
-                            ),
                           ),
                           if (entry.seatingPreference != SeatingPreference.any)
                             Container(
@@ -396,51 +397,83 @@ class WaitlistEntryCard extends StatelessWidget {
 
             if (isWaiting) ...[
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: onSeatGuests,
-                      icon: const Icon(Icons.chair_alt, size: 18),
-                      label: Text(
-                        context.tr(
-                              shared.LocaleKeys.walkInWaitlistSeatAndOrderBtn,
-                              track:
-                                  shared.TrackConstants.walkInWaitlistPageTrack,
-                            ) ??
-                            'Seat Guests',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  if (onMarkNoShow != null)
-                    OutlinedButton(
-                      onPressed: onMarkNoShow,
-                      child: Text(
-                        context.tr(
-                              shared.LocaleKeys.walkInWaitlistNoShowBtn,
-                              track:
-                                  shared.TrackConstants.walkInWaitlistPageTrack,
-                            ) ??
-                            'No-Show',
-                      ),
-                    ),
-                  if (onCancelGuest != null)
-                    IconButton(
-                      icon: Icon(
-                        Icons.cancel_outlined,
-                        color: colorScheme.error,
-                      ),
-                      tooltip:
-                          context.tr(
-                            shared.LocaleKeys.walkInWaitlistCancelGuestBtn,
+              LayoutBuilder(
+                builder: (context, cardConstraints) {
+                  final seatButton = ElevatedButton.icon(
+                    onPressed: onSeatGuests,
+                    icon: const Icon(Icons.chair_alt, size: 18),
+                    label: Text(
+                      context.tr(
+                            shared.LocaleKeys.walkInWaitlistSeatAndOrderBtn,
                             track:
                                 shared.TrackConstants.walkInWaitlistPageTrack,
                           ) ??
-                          'Cancel',
-                      onPressed: onCancelGuest,
+                          'Seat Guests',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                ],
+                  );
+                  final secondaryActions = Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (onMarkNoShow != null)
+                        OutlinedButton(
+                          onPressed: onMarkNoShow,
+                          child: Text(
+                            context.tr(
+                                  shared.LocaleKeys.walkInWaitlistNoShowBtn,
+                                  track: shared
+                                      .TrackConstants
+                                      .walkInWaitlistPageTrack,
+                                ) ??
+                                'No-Show',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      if (onCancelGuest != null)
+                        IconButton(
+                          icon: Icon(
+                            Icons.cancel_outlined,
+                            color: colorScheme.error,
+                          ),
+                          tooltip:
+                              context.tr(
+                                shared.LocaleKeys.walkInWaitlistCancelGuestBtn,
+                                track: shared
+                                    .TrackConstants
+                                    .walkInWaitlistPageTrack,
+                              ) ??
+                              'Cancel',
+                          onPressed: onCancelGuest,
+                        ),
+                    ],
+                  );
+                  if (cardConstraints.maxWidth < 310) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        seatButton,
+                        if (onMarkNoShow != null || onCancelGuest != null) ...[
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: secondaryActions,
+                          ),
+                        ],
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: seatButton),
+                      if (onMarkNoShow != null || onCancelGuest != null) ...[
+                        const SizedBox(width: 8),
+                        secondaryActions,
+                      ],
+                    ],
+                  );
+                },
               ),
             ],
           ],

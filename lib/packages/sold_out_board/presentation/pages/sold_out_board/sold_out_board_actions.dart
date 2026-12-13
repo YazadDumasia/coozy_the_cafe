@@ -8,6 +8,7 @@ class SoldOutBoardActions {
   SoldOutBoardActions._();
 
   static Future<void> confirmAndMarkAllAvailable(BuildContext context) async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final confirmed = await shared.DialogUtils.showConfirmationDialog<bool>(
       context: context,
       title:

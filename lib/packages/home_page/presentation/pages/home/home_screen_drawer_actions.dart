@@ -25,25 +25,34 @@ class HomeScreenDrawerActions {
             track: shared.TrackConstants.commonTrack,
           ) ??
           message,
-      titleIcon: const Icon(Icons.info, color: Colors.blue, size: 50),
+      titleIcon: Icon(
+        Icons.info,
+        color: Theme.of(context).colorScheme.primary,
+        size: 50,
+      ),
     );
   }
 
   static void onLicenseTap(BuildContext context) {
+    final theme = Theme.of(context);
+    final rootContext = Navigator.of(context, rootNavigator: true).context;
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
     PackageInfo.fromPlatform().then((PackageInfo packageInfo) {
       final String version = packageInfo.version;
 
-      if (!context.mounted) return;
+      if (!rootContext.mounted) return;
 
       showLicensePage(
-        context: context,
-        applicationName: "Coozy The Cafe",
+        context: rootContext,
+        applicationName: shared.AppConfig.appName,
         applicationIcon: CircleAvatar(
           radius: 52,
-          backgroundColor: Theme.of(context).colorScheme.primary,
+          backgroundColor: theme.colorScheme.primary,
           child: CircleAvatar(
             radius: 50,
-            backgroundColor: Colors.grey.shade200,
+            backgroundColor: theme.colorScheme.surfaceContainerHighest,
             backgroundImage: AssetImage(
               assets_gen.Assets.images.appLogoClearBg.path,
             ),

@@ -22,25 +22,31 @@ class SoldOutBoardPage extends StatefulWidget {
 class _SoldOutBoardPageState extends State<SoldOutBoardPage> {
   late final TextEditingController _searchController;
   late final FocusNode _searchFocusNode;
+  late final ScrollController _scrollController;
 
   @override
   void initState() {
     super.initState();
     _searchController = TextEditingController();
     _searchFocusNode = FocusNode();
+    _scrollController = ScrollController();
   }
 
   @override
   void dispose() {
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: Scaffold(
+      bottom: false,
+      child: PrimaryScrollController(
+        controller: _scrollController,
+        child: Scaffold(
         appBar: AppBar(
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
@@ -240,48 +246,64 @@ class _SoldOutBoardPageState extends State<SoldOutBoardPage> {
                               int crossAxisCount = 1;
                               if (constraints.maxWidth >= 1200) {
                                 crossAxisCount = 3;
-                              } else if (constraints.maxWidth >= 650) {
+                              } else if (constraints.maxWidth >= 550) {
                                 crossAxisCount = 2;
                               }
+                              final bottomPadding =
+                                  14.0 +
+                                  MediaQuery.viewPaddingOf(context).bottom;
                               return Align(
                                 alignment: Alignment.topCenter,
                                 child: ConstrainedBox(
                                   constraints: const BoxConstraints(
                                     maxWidth: 1400,
                                   ),
-                                  child: MasonryGridView.builder(
-                                    padding: const EdgeInsets.all(14),
-                                    gridDelegate:
-                                        SliverSimpleGridDelegateWithFixedCrossAxisCount(
-                                          crossAxisCount: crossAxisCount,
-                                        ),
-                                    mainAxisSpacing: 10,
-                                    crossAxisSpacing: 10,
-                                    addAutomaticKeepAlives: false,
-                                    addRepaintBoundaries: true,
-                                    itemCount: items.length,
-                                    itemBuilder: (context, index) {
-                                      final item = items[index];
-                                      return SoldOutItemCard(
-                                        item: item,
-                                        isBusy: state.isUpdating,
-                                        onToggleItemAvailability: (makeAvail) =>
-                                            context
-                                                .read<SoldOutBoardCubit>()
-                                                .toggleMenuItem(
-                                                  item: item,
-                                                  makeAvailable: makeAvail,
-                                                ),
-                                        onToggleVariationAvailability:
-                                            (variation, makeAvail) => context
-                                                .read<SoldOutBoardCubit>()
-                                                .toggleVariation(
-                                                  parentItem: item,
-                                                  variation: variation,
-                                                  makeAvailable: makeAvail,
-                                                ),
-                                      );
-                                    },
+                                  child: Scrollbar(
+                                    controller: _scrollController,
+                                    interactive: true,
+                                    child: MasonryGridView.builder(
+                                      controller: _scrollController,
+                                      keyboardDismissBehavior:
+                                          ScrollViewKeyboardDismissBehavior
+                                              .onDrag,
+                                      padding: EdgeInsets.fromLTRB(
+                                        14,
+                                        14,
+                                        14,
+                                        bottomPadding,
+                                      ),
+                                      gridDelegate:
+                                          SliverSimpleGridDelegateWithFixedCrossAxisCount(
+                                            crossAxisCount: crossAxisCount,
+                                          ),
+                                      mainAxisSpacing: 10,
+                                      crossAxisSpacing: 10,
+                                      addAutomaticKeepAlives: false,
+                                      addRepaintBoundaries: true,
+                                      itemCount: items.length,
+                                      itemBuilder: (context, index) {
+                                        final item = items[index];
+                                        return SoldOutItemCard(
+                                          item: item,
+                                          isBusy: state.isUpdating,
+                                          onToggleItemAvailability:
+                                              (makeAvail) => context
+                                                  .read<SoldOutBoardCubit>()
+                                                  .toggleMenuItem(
+                                                    item: item,
+                                                    makeAvailable: makeAvail,
+                                                  ),
+                                          onToggleVariationAvailability:
+                                              (variation, makeAvail) => context
+                                                  .read<SoldOutBoardCubit>()
+                                                  .toggleVariation(
+                                                    parentItem: item,
+                                                    variation: variation,
+                                                    makeAvailable: makeAvail,
+                                                  ),
+                                        );
+                                      },
+                                    ),
                                   ),
                                 ),
                               );
@@ -294,6 +316,7 @@ class _SoldOutBoardPageState extends State<SoldOutBoardPage> {
           },
         ),
       ),
+    ),
     );
   }
 }

@@ -1,9 +1,12 @@
 import 'package:platform_info/platform_info.dart' as plt_info;
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
 
 class PlatformUtils {
+  static bool isWeb() => kIsWeb;
+
   static bool isMobileApp() {
+    if (kIsWeb) return false;
     try {
       return plt_info.platform.mobile == true;
     } catch (e) {
@@ -12,6 +15,7 @@ class PlatformUtils {
   }
 
   static bool isAndroid() {
+    if (kIsWeb) return false;
     try {
       return plt_info.platform.android == true;
     } catch (e) {
@@ -20,6 +24,7 @@ class PlatformUtils {
   }
 
   static bool isIOS() {
+    if (kIsWeb) return false;
     try {
       return plt_info.platform.iOS == true;
     } catch (e) {
@@ -28,6 +33,7 @@ class PlatformUtils {
   }
 
   static bool isWindowsOS() {
+    if (kIsWeb) return false;
     try {
       return plt_info.platform.windows == true;
     } catch (e) {
@@ -36,6 +42,7 @@ class PlatformUtils {
   }
 
   static bool isMacOS() {
+    if (kIsWeb) return false;
     try {
       return plt_info.platform.macOS == true;
     } catch (e) {
@@ -44,6 +51,7 @@ class PlatformUtils {
   }
 
   static bool isLinuxOS() {
+    if (kIsWeb) return false;
     try {
       return plt_info.platform.linux == true;
     } catch (e) {
@@ -52,6 +60,7 @@ class PlatformUtils {
   }
 
   static bool isFuchsia() {
+    if (kIsWeb) return false;
     try {
       return plt_info.platform.fuchsia == true;
     } catch (e) {
@@ -61,7 +70,8 @@ class PlatformUtils {
 
   static Future<String> getCurrentPlatform() async {
     try {
-      if (plt_info.platform.type == const plt_info.HostPlatformType.js()) {
+      if (kIsWeb ||
+          plt_info.platform.type == const plt_info.HostPlatformType.js()) {
         return 'Web';
       }
 

@@ -11,27 +11,38 @@ import 'widget/kitchen_summary_view.dart';
 import 'widget/kitchen_ticket_card.dart';
 
 class KitchenPage extends StatefulWidget {
-  const KitchenPage({super.key});
+  final bool showAppBar;
+
+  const KitchenPage({super.key, this.showAppBar = false});
 
   @override
   State<KitchenPage> createState() => _KitchenPageState();
 }
 
 class _KitchenPageState extends State<KitchenPage> {
+  late final ScrollController _scrollController;
+
   @override
   void initState() {
     super.initState();
+    _scrollController = ScrollController();
     KitchenPageActions.refreshOrders(context);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return BlocBuilder<KitchenBloc, KitchenState>(
+    final content = BlocBuilder<KitchenBloc, KitchenState>(
       builder: (context, state) {
         if (state is KitchenLoadingState || state is KitchenInitialState) {
-          return const shared.LoadingPage();
+          return shared.LoadingPage(isEmbedded: widget.showAppBar);
         } else if (state is KitchenErrorState) {
           return shared.ErrorPage(
             errorMsg: state.message,
@@ -123,117 +134,143 @@ class _KitchenPageState extends State<KitchenPage> {
                     ? KitchenSummaryView(items: state.aggregatedItems)
                     : (state.filteredOrders.isEmpty
                           ? Center(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.check_circle_outline,
-                                    size: 72,
-                                    color: theme.colorScheme.primary.withValues(
-                                      alpha: 0.5,
+                              child: SingleChildScrollView(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 24,
+                                ),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.check_circle_outline,
+                                      size: 72,
+                                      color: theme.colorScheme.primary
+                                          .withValues(alpha: 0.5),
                                     ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  Text(
+                                    const SizedBox(height: 16),
+                                    Text(
+                                          context.tr(
+                                                shared
+                                                    .LocaleKeys
+                                                    .kitchenAllOrdersPreparedTitle,
+                                              ) ??
+                                              'All Kitchen Orders Prepared!',
+                                          style: theme.textTheme.headlineSmall
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                          textAlign: TextAlign.center,
+                                        )
+                                        .inExpandedRow(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.center,
+                                        )
+                                        .paddingSymmetric(horizontal: 10),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                          context.tr(
+                                                shared
+                                                    .LocaleKeys
+                                                    .kitchenNoPendingOrdersSubtitle,
+                                              ) ??
+                                              'No pending orders in queue.',
+                                          style: theme.textTheme.bodyMedium
+                                              ?.copyWith(
+                                                color: theme
+                                                    .colorScheme
+                                                    .onSurfaceVariant,
+                                              ),
+                                          textAlign: TextAlign.center,
+                                        )
+                                        .inExpandedRow(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.center,
+                                        )
+                                        .paddingSymmetric(horizontal: 10),
+                                    const SizedBox(height: 16),
+                                    ElevatedButton.icon(
+                                      onPressed: () =>
+                                          KitchenPageActions.refreshOrders(
+                                            context,
+                                          ),
+                                      icon: const Icon(Icons.refresh),
+                                      label: Text(
                                         context.tr(
                                               shared
                                                   .LocaleKeys
-                                                  .kitchenAllOrdersPreparedTitle,
+                                                  .kitchenRefreshQueueBtn,
                                             ) ??
-                                            'All Kitchen Orders Prepared!',
-                                        style: theme.textTheme.headlineSmall
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                        textAlign: TextAlign.center,
-                                      )
-                                      .inExpandedRow(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.center,
-                                      )
-                                      .paddingSymmetric(horizontal: 10),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                        context.tr(
-                                              shared
-                                                  .LocaleKeys
-                                                  .kitchenNoPendingOrdersSubtitle,
-                                            ) ??
-                                            'No pending orders in queue.',
-                                        style: theme.textTheme.bodyMedium
-                                            ?.copyWith(
-                                              color: theme
-                                                  .colorScheme
-                                                  .onSurfaceVariant,
-                                            ),
-                                        textAlign: TextAlign.center,
-                                      )
-                                      .inExpandedRow(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.center,
-                                      )
-                                      .paddingSymmetric(horizontal: 10),
-                                  const SizedBox(height: 16),
-                                  ElevatedButton.icon(
-                                    onPressed: () =>
-                                        KitchenPageActions.refreshOrders(
-                                          context,
-                                        ),
-                                    icon: const Icon(Icons.refresh),
-                                    label: Text(
-                                      context.tr(
-                                            shared
-                                                .LocaleKeys
-                                                .kitchenRefreshQueueBtn,
-                                          ) ??
-                                          'Refresh Kitchen Queue',
+                                            'Refresh Kitchen Queue',
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             )
                           : LayoutBuilder(
                               builder: (context, constraints) {
                                 int crossAxisCount = 1;
-                                if (constraints.maxWidth > 1200) {
+                                if (constraints.maxWidth >= 1200) {
                                   crossAxisCount = 4;
-                                } else if (constraints.maxWidth > 800) {
+                                } else if (constraints.maxWidth >= 850) {
                                   crossAxisCount = 3;
-                                } else if (constraints.maxWidth > 550) {
+                                } else if (constraints.maxWidth >= 550) {
                                   crossAxisCount = 2;
                                 }
 
-                                return MasonryGridView.count(
-                                  padding: const EdgeInsets.all(16),
-                                  crossAxisCount: crossAxisCount,
-                                  crossAxisSpacing: 10,
-                                  mainAxisSpacing: 10,
-                                  itemCount: state.filteredOrders.length,
-                                  itemBuilder: (context, index) {
-                                    final order = state.filteredOrders[index];
-                                    return KitchenTicketCard(
-                                      order: order,
-                                      onItemStatusChanged:
-                                          (orderItemId, newStatus) {
-                                            KitchenPageActions.updateItemStatus(
+                                final bottomPadding =
+                                    16.0 +
+                                    MediaQuery.viewPaddingOf(context).bottom;
+
+                                return PrimaryScrollController(
+                                  controller: _scrollController,
+                                  child: Scrollbar(
+                                    controller: _scrollController,
+                                    interactive: true,
+                                    child: MasonryGridView.count(
+                                      controller: _scrollController,
+                                      keyboardDismissBehavior:
+                                          ScrollViewKeyboardDismissBehavior
+                                              .onDrag,
+                                      padding: EdgeInsets.fromLTRB(
+                                        16,
+                                        16,
+                                        16,
+                                        bottomPadding,
+                                      ),
+                                      crossAxisCount: crossAxisCount,
+                                      crossAxisSpacing: 10,
+                                      mainAxisSpacing: 10,
+                                      itemCount: state.filteredOrders.length,
+                                      itemBuilder: (context, index) {
+                                        final order =
+                                            state.filteredOrders[index];
+                                        return KitchenTicketCard(
+                                          order: order,
+                                          onItemStatusChanged:
+                                              (orderItemId, newStatus) {
+                                                KitchenPageActions.updateItemStatus(
+                                                  context,
+                                                  orderItemId: orderItemId,
+                                                  newStatus: newStatus,
+                                                );
+                                              },
+                                          onBumpOrder: (orderId, newStatus) {
+                                            KitchenPageActions.bumpOrder(
                                               context,
-                                              orderItemId: orderItemId,
+                                              orderId: orderId,
                                               newStatus: newStatus,
                                             );
                                           },
-                                      onBumpOrder: (orderId, newStatus) {
-                                        KitchenPageActions.bumpOrder(
-                                          context,
-                                          orderId: orderId,
-                                          newStatus: newStatus,
                                         );
                                       },
-                                    );
-                                  },
+                                    ),
+                                  ),
                                 );
                               },
                             )),
@@ -243,6 +280,52 @@ class _KitchenPageState extends State<KitchenPage> {
         }
         return const SizedBox.shrink();
       },
+    );
+
+    if (!widget.showAppBar) {
+      return content;
+    }
+
+    return SafeArea(
+      bottom: false,
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go(core.AppRoutePath.homeRoute);
+              }
+            },
+          ),
+          title: Text(
+            context.tr(
+                  shared.LocaleKeys.homeDrawerKitchenDisplaySystemLabel,
+                  track: shared.TrackConstants.homePageTrack,
+                ) ??
+                context.tr(
+                  shared.LocaleKeys.kitchenDisplaySystem,
+                  track: shared.TrackConstants.orderPageTrack,
+                ) ??
+                'Kitchen Display System',
+          ),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              tooltip:
+                  context.tr(
+                    shared.LocaleKeys.commonRefresh,
+                    track: shared.TrackConstants.commonTrack,
+                  ) ??
+                  'Refresh',
+              onPressed: () => KitchenPageActions.refreshOrders(context),
+            ),
+          ],
+        ),
+        body: content,
+      ),
     );
   }
 }

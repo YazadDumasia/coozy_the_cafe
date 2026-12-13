@@ -105,6 +105,7 @@ class _CircularParticleState extends State<CircularParticle>
   }
 
   void _myListener() {
+    if (!mounted || _isDisposed) return;
     setState(() {
       speedOfparticle = widget.speedOfParticles;
       for (int index = 0; index < offsets.length; index++) {
@@ -146,7 +147,7 @@ class _CircularParticleState extends State<CircularParticle>
       Future.doWhile(() async {
         await Future.delayed(const Duration(milliseconds: 600));
         if (_isDisposed || !mounted) return false;
-        for (int index = 0; index < widget.numberOfParticles; index++) {
+        for (int index = 0; index < randDirection.length; index++) {
           randDirection[index] = rng.nextBool();
         }
         return true;
@@ -199,8 +200,11 @@ class _CircularParticleState extends State<CircularParticle>
                 ((tapdy - offsets[index].dy) * (tapdy - offsets[index].dy)),
           ),
         );
-        directiondx = (tapdx - offsets[index].dx) / distance[index];
-        directiondy = (tapdy - offsets[index].dy) / distance[index];
+        final double safeDistance = distance[index] < 0.001
+            ? 0.001
+            : distance[index];
+        directiondx = (tapdx - offsets[index].dx) / safeDistance;
+        directiondy = (tapdy - offsets[index].dy) / safeDistance;
         final Offset begin = offsets[index];
         awayAnimation.add(
           Tween<Offset>(

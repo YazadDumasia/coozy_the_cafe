@@ -59,6 +59,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     return BlocProvider<KitchenBloc>(
       create: (_) => sl<KitchenBloc>()..add(const LoadKitchenOrdersEvent()),
       child: SafeArea(
+        bottom: false,
         child: PopScope(
           canPop: false,
           onPopInvokedWithResult: (bool didPop, dynamic result) async {

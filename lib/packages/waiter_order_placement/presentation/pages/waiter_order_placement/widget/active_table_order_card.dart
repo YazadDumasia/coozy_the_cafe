@@ -42,6 +42,7 @@ class ActiveTableOrderCard extends StatelessWidget {
       child: InkWell(
         onTap: onItemTap,
         onLongPress: () async {
+          FocusManager.instance.primaryFocus?.unfocus();
           final totalItems =
               order.pendingItemCount +
               order.cookingItemCount +
@@ -57,7 +58,7 @@ class ActiveTableOrderCard extends StatelessWidget {
             contextSummary:
                 '${context.tr(shared.LocaleKeys.voidRefundLogOrderCancelContext, track: shared.TrackConstants.voidRefundLogPageTrack, params: {'id': '${order.orderId}'}) ?? 'Cancelling Order #${order.orderId}'} (${order.tableName})',
           );
-          if (reason != null) {
+          if (reason != null && context.mounted) {
             onDeleteConfirmed();
           }
         },
@@ -77,86 +78,102 @@ class ActiveTableOrderCard extends StatelessWidget {
                       children: [
                         Text(
                           order.tableName.toUpperCase(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleMedium?.copyWith(
                             color: primaryColor,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 0.5,
                           ),
-                        ),
-                        if (order.tableShape != null)
+                        ).inExpandedRow(),
+                        if (order.tableShape != null &&
+                            order.tableShape!.trim().isNotEmpty &&
+                            order.tableShape!.trim() != 'null') ...[
                           Text(
                             order.tableShape!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodySmall?.copyWith(
                               fontStyle: FontStyle.italic,
-                              color: theme.textTheme.bodySmall?.color
-                                  ?.withValues(alpha: 0.7),
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
-                        Text(
-                          context.tr(
-                                shared.LocaleKeys.shapeLabel,
-                                track: shared
-                                    .TrackConstants
-                                    .staffManagementPageTrack,
-                              ) ??
-                              'Shape',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.textTheme.bodySmall?.color?.withValues(
-                              alpha: 0.6,
+                          Text(
+                            context.tr(
+                                  shared.LocaleKeys.shapeLabel,
+                                  track: shared
+                                      .TrackConstants
+                                      .staffManagementPageTrack,
+                                ) ??
+                                'Shape',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant
+                                  .withValues(alpha: 0.8),
                             ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      BlocSelector<
-                        ActiveTableOrdersBloc,
-                        ActiveTableOrdersState,
-                        String
-                      >(
-                        selector: (state) {
-                          if (state is ActiveTableOrdersLoaded) {
-                            return state.orderDurations[order.orderId] ??
-                                '0m:0s';
-                          }
-                          return '0m:0s';
-                        },
-                        builder: (context, formattedDuration) {
-                          return Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                CupertinoIcons.stopwatch,
-                                size: 16,
-                                color: primaryColor,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                formattedDuration,
-                                style: theme.textTheme.bodyMedium?.copyWith(
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        BlocSelector<
+                          ActiveTableOrdersBloc,
+                          ActiveTableOrdersState,
+                          String
+                        >(
+                          selector: (state) {
+                            if (state is ActiveTableOrdersLoaded) {
+                              return state.orderDurations[order.orderId] ??
+                                  '0m:0s';
+                            }
+                            return '0m:0s';
+                          },
+                          builder: (context, formattedDuration) {
+                            return Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  CupertinoIcons.stopwatch,
+                                  size: 16,
                                   color: primaryColor,
-                                  fontStyle: FontStyle.italic,
-                                  fontWeight: FontWeight.w600,
                                 ),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                      if (order.tableLocationNotes != null)
-                        Text(
-                          order.tableLocationNotes!,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontStyle: FontStyle.italic,
-                            color: theme.textTheme.bodySmall?.color?.withValues(
-                              alpha: 0.7,
+                                const SizedBox(width: 4),
+                                Text(
+                                  formattedDuration,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: primaryColor,
+                                    fontStyle: FontStyle.italic,
+                                    fontWeight: FontWeight.w600,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                        if (order.tableLocationNotes != null &&
+                            order.tableLocationNotes!.trim().isNotEmpty &&
+                            order.tableLocationNotes!.trim() != 'null')
+                          Text(
+                            order.tableLocationNotes!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.end,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontStyle: FontStyle.italic,
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -203,6 +220,7 @@ class ActiveTableOrderCard extends StatelessWidget {
           countText,
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.bold,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
         const SizedBox(height: 4),

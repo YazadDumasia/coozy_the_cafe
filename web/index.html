@@ -300,12 +300,16 @@
   </script>
 
   <script>
-    {{flutter_bootstrap_js}}
+    {{flutter_js}}
+    {{flutter_build_config}}
   </script>
   <script>
-    window.addEventListener('load', function () {
+    (function () {
       const loader = document.getElementById('app-loading-indicator');
+      let loaderRemoved = false;
       const removeLoader = function () {
+        if (loaderRemoved) return;
+        loaderRemoved = true;
         if (loader && loader.parentElement) {
           loader.style.opacity = '0';
           setTimeout(function () {
@@ -316,30 +320,56 @@
         }
       };
 
-      if (window._flutter && window._flutter.loader) {
-        window._flutter.loader.load({
+      const startApp = function () {
+        const swVersion = {{flutter_service_worker_version}};
+        const loadOptions = {
           config: {
             suppressMultithreadingWarning: true
           },
           onEntrypointLoaded: async function (engineInitializer) {
-            const appRunner = await engineInitializer.initializeEngine();
-            removeLoader();
-            await appRunner.runApp();
+            try {
+              const appRunner = await engineInitializer.initializeEngine();
+              await appRunner.runApp();
+            } catch (error) {
+              console.error('Flutter engine initialization error:', error);
+            } finally {
+              removeLoader();
+            }
           }
-        });
+        };
+        if (swVersion) {
+          loadOptions.serviceWorkerSettings = {
+            serviceWorkerVersion: swVersion
+          };
+        }
+
+        window.addEventListener('flutter-first-frame', removeLoader, { once: true });
+
+        if (window._flutter && window._flutter.loader) {
+          window._flutter.loader.load(loadOptions).catch(function (error) {
+            console.error('Flutter loader error:', error);
+            removeLoader();
+          });
+        } else {
+          // Fallback for custom or direct bootstrap script
+          const observer = new MutationObserver(function (mutations, obs) {
+            const fltGlassPane = document.querySelector('flt-glass-pane') || document.querySelector('flutter-view');
+            if (fltGlassPane) {
+              obs.disconnect();
+              removeLoader();
+            }
+          });
+          observer.observe(document.body, { childList: true, subtree: true });
+          setTimeout(removeLoader, 10000);
+        }
+      };
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', startApp, { once: true });
       } else {
-        // Fallback for custom or direct bootstrap script
-        const observer = new MutationObserver(function (mutations, obs) {
-          const fltGlassPane = document.querySelector('flt-glass-pane') || document.querySelector('flutter-view');
-          if (fltGlassPane) {
-            obs.disconnect();
-            removeLoader();
-          }
-        });
-        observer.observe(document.body, { childList: true, subtree: true });
-        setTimeout(removeLoader, 10000);
+        startApp();
       }
-    });
+    })();
   </script>
 </body>
 

@@ -408,7 +408,6 @@ class _LoginViaPhoneNumberPageState extends State<LoginViaPhoneNumberPage> {
             primaryColors: gradientColors.primaryColors,
             secondaryColors: gradientColors.secondaryColors,
             child: SizedBox(
-              key: UniqueKey(),
               width: screenSize.width,
               height: screenSize.height,
               child: Stack(

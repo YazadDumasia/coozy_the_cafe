@@ -13,7 +13,7 @@ mixin MenuItemPickerScreenActions<T extends StatefulWidget> on State<T> {
   late FocusNode searchFocusNode;
 
   /// Indicates whether the search interface is currently active.
-  bool isSearchMode = false;
+  final ValueNotifier<bool> isSearchModeNotifier = ValueNotifier<bool>(false);
 
   /// Initializes text editing controllers and wires search query listeners.
   void initActions() {
@@ -33,22 +33,19 @@ mixin MenuItemPickerScreenActions<T extends StatefulWidget> on State<T> {
 
   /// Toggles between category navigation mode and search filter mode.
   void toggleSearchMode() {
-    setState(() {
-      isSearchMode = !isSearchMode;
-      if (!isSearchMode) {
-        searchController.clear();
-        searchFocusNode.unfocus();
-        context.read<MenuItemPickerBloc>().add(
-          const FilterSearchQueryEvent(''),
-        );
-      } else {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            searchFocusNode.requestFocus();
-          }
-        });
-      }
-    });
+    final nextMode = !isSearchModeNotifier.value;
+    isSearchModeNotifier.value = nextMode;
+    if (!nextMode) {
+      searchController.clear();
+      searchFocusNode.unfocus();
+      context.read<MenuItemPickerBloc>().add(const FilterSearchQueryEvent(''));
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          searchFocusNode.requestFocus();
+        }
+      });
+    }
   }
 
   /// Opens the dedicated full-screen menu item search dialog.
@@ -71,5 +68,6 @@ mixin MenuItemPickerScreenActions<T extends StatefulWidget> on State<T> {
     searchController.removeListener(_onSearchChanged);
     searchController.dispose();
     searchFocusNode.dispose();
+    isSearchModeNotifier.dispose();
   }
 }

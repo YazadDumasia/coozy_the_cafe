@@ -1,5 +1,5 @@
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../bloc/waste_shelf_count_cubit/waste_shelf_count_cubit.dart';
@@ -81,6 +81,7 @@ class _WasteAndShelfCountPageState extends State<WasteAndShelfCountPage> {
       ),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: Column(
           children: [
             Padding(
@@ -141,6 +142,7 @@ class _WasteAndShelfCountPageState extends State<WasteAndShelfCountPage> {
                         ],
                         selected: {selectedTab},
                         onSelectionChanged: (selection) {
+                          HapticFeedback.selectionClick();
                           _tabIndexNotifier.value = selection.first;
                         },
                       );
@@ -154,7 +156,7 @@ class _WasteAndShelfCountPageState extends State<WasteAndShelfCountPage> {
                 builder: (context, state) {
                   if (state is WasteShelfCountInitial ||
                       state is WasteShelfCountLoading) {
-                    return const shared.LoadingPage();
+                    return const shared.LoadingPage(isEmbedded: true);
                   }
                   if (state is WasteShelfCountError) {
                     return shared.ErrorPage(

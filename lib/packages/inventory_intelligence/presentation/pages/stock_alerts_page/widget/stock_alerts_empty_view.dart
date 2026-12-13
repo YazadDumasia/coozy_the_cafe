@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
 class StockAlertsEmptyView extends StatelessWidget {
   final VoidCallback? onRefresh;
@@ -12,7 +13,12 @@ class StockAlertsEmptyView extends StatelessWidget {
 
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
+        padding: EdgeInsets.fromLTRB(
+          24,
+          32,
+          24,
+          32 + MediaQuery.viewPaddingOf(context).bottom,
+        ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -21,18 +27,22 @@ class StockAlertsEmptyView extends StatelessWidget {
               width: 90,
               height: 90,
               decoration: BoxDecoration(
-                color: Colors.green.withValues(alpha: 0.12),
+                color: colorScheme.primaryContainer.withValues(alpha: 0.45),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.check_circle_outline_rounded,
                 size: 52,
-                color: Colors.green,
+                color: colorScheme.primary,
               ),
             ),
             const SizedBox(height: 20),
             Text(
-              'All Inventory Stocks Healthy',
+              context.tr(
+                    shared.LocaleKeys.stockAlertsEmptyTitle,
+                    track: shared.TrackConstants.stockAlertsPageTrack,
+                  ) ??
+                  'All Inventory Stocks Healthy',
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: colorScheme.onSurface,
@@ -43,7 +53,11 @@ class StockAlertsEmptyView extends StatelessWidget {
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Text(
-                'No ingredients or items are currently below their minimum safety thresholds. Your kitchen inventory is fully stocked!',
+                context.tr(
+                      shared.LocaleKeys.stockAlertsEmptySubtitle,
+                      track: shared.TrackConstants.stockAlertsPageTrack,
+                    ) ??
+                    'No ingredients or items are currently below their minimum safety thresholds. Your kitchen inventory is fully stocked!',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                   height: 1.4,
@@ -56,7 +70,13 @@ class StockAlertsEmptyView extends StatelessWidget {
               FilledButton.tonalIcon(
                 onPressed: onRefresh,
                 icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Re-scan Stock Deficits'),
+                label: Text(
+                  context.tr(
+                        shared.LocaleKeys.stockAlertsEmptyRescanBtn,
+                        track: shared.TrackConstants.stockAlertsPageTrack,
+                      ) ??
+                      'Re-scan Stock Deficits',
+                ),
               ),
             ],
           ],

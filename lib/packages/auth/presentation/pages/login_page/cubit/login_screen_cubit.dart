@@ -55,6 +55,7 @@ class LoginScreenCubit extends Cubit<LoginScreenState> {
       }
     }
 
+    if (isClosed) return;
     emit(LoginScreenLoadedState());
   }
 

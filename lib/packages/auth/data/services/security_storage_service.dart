@@ -69,7 +69,8 @@ class SecurityStorageService {
         );
       }
     } catch (_) {
-      // In case of platform-specific secure storage read error, set initial
+      // In case of platform-specific secure storage read/write error (e.g. Web
+      // without WebCrypto on non-HTTPS origins), ignore safely without throwing.
       await savePassword(_defaultUserPassword);
     }
   }
@@ -77,20 +78,27 @@ class SecurityStorageService {
   /// Saves the new password: computes SHA-256 hash, encrypts with AES,
   /// and writes to secure storage.
   Future<void> savePassword(String newPlainPassword) async {
-    final hashed = hashPassword(newPlainPassword);
-    final encryptedHash = _encrypt(hashed);
-    await _secureStorage.write(
-      key: _storageKeyPasswordHash,
-      value: encryptedHash,
-    );
+    try {
+      final hashed = hashPassword(newPlainPassword);
+      final encryptedHash = _encrypt(hashed);
+      await _secureStorage.write(
+        key: _storageKeyPasswordHash,
+        value: encryptedHash,
+      );
+    } catch (_) {
+      // Ignore secure storage write errors on unsupported/insecure contexts.
+    }
   }
 
   /// Verifies whether [candidatePassword] matches the stored password.
   Future<bool> verifyPassword(String candidatePassword) async {
     await initDefaultPasswordIfNeeded();
-    final encryptedHash = await _secureStorage.read(
-      key: _storageKeyPasswordHash,
-    );
+    String? encryptedHash;
+    try {
+      encryptedHash = await _secureStorage.read(key: _storageKeyPasswordHash);
+    } catch (_) {
+      return candidatePassword.trim() == _defaultUserPassword;
+    }
     if (encryptedHash == null || encryptedHash.isEmpty) {
       return candidatePassword.trim() == _defaultUserPassword;
     }
@@ -106,8 +114,12 @@ class SecurityStorageService {
 
   /// Reads stored email address or defaults to admin email.
   Future<String> getStoredEmail() async {
-    final email = await _secureStorage.read(key: _storageKeyUserEmail);
-    return email ?? _defaultUserEmail;
+    try {
+      final email = await _secureStorage.read(key: _storageKeyUserEmail);
+      return email ?? _defaultUserEmail;
+    } catch (_) {
+      return _defaultUserEmail;
+    }
   }
 
   /// Clears password from secure storage and resets to default.

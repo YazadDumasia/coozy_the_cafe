@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:drift/drift.dart';
@@ -211,7 +212,106 @@ class FakeReportDataSeeder {
       );
     }
     await batchInsertInChunks(db, db.stockThresholdsTable, thresholdCompanions);
-    return insertedInvRows.length + thresholdCompanions.length;
+    final alertCount = await _syncSeededStockAlerts(
+      db,
+      token,
+      startDate,
+      items: insertedInvRows,
+      thresholds: thresholdCompanions,
+    );
+    return insertedInvRows.length + thresholdCompanions.length + alertCount;
+  }
+
+  static Future<int> _syncSeededStockAlerts(
+    CoozyDatabase db,
+    String token,
+    DateTime createdAt, {
+    List<InventoryItem>? items,
+    List<StockThresholdsTableCompanion>? thresholds,
+  }) async {
+    final invRows =
+        items ??
+        await (db.select(
+          db.inventoryTable,
+        )..where((t) => t.hashId.like('$token%'))).get();
+    if (invRows.isEmpty) return 0;
+
+    final thresholdMap = <int, double>{};
+    if (thresholds != null) {
+      for (final t in thresholds) {
+        if (t.inventoryId.present && t.minThreshold.present) {
+          thresholdMap[t.inventoryId.value] = t.minThreshold.value;
+        }
+      }
+    } else {
+      final dbThresholds = await db.select(db.stockThresholdsTable).get();
+      for (final t in dbThresholds) {
+        thresholdMap[t.inventoryId] = t.minThreshold;
+      }
+    }
+
+    final existingAlerts = await (db.select(
+      db.stockAlertsTable,
+    )..where((a) => a.status.equals('active'))).get();
+    final existingByInvId = <int, StockAlertData>{
+      for (final a in existingAlerts) a.inventoryId: a,
+    };
+
+    final alertsToInsert = <StockAlertsTableCompanion>[];
+    final createdIso = createdAt.toIso8601String();
+
+    for (final item in invRows) {
+      if (!item.isEnabled) continue;
+      final currentStock = item.currentStock ?? 0.0;
+      final minThreshold = thresholdMap[item.id] ?? 5.0;
+      if (currentStock > minThreshold) continue;
+
+      final String severity;
+      if (currentStock <= 0) {
+        severity = 'out_of_stock';
+      } else if (currentStock <= (minThreshold * 0.5)) {
+        severity = 'critical';
+      } else {
+        severity = 'warning';
+      }
+
+      final existing = existingByInvId[item.id];
+      if (existing != null) {
+        await (db.update(
+          db.stockAlertsTable,
+        )..where((a) => a.id.equals(existing.id))).write(
+          StockAlertsTableCompanion(
+            currentStock: Value(currentStock),
+            minThreshold: Value(minThreshold),
+            severity: Value(severity),
+          ),
+        );
+      } else {
+        alertsToInsert.add(
+          StockAlertsTableCompanion.insert(
+            hashId: Value(seedId(token)),
+            inventoryId: item.id,
+            inventoryName: item.name ?? 'Item #${item.id}',
+            currentStock: currentStock,
+            minThreshold: minThreshold,
+            purchaseUnit: Value(item.purchaseUnit),
+            severity: Value(severity),
+            status: const Value('active'),
+            createdDate: Value(createdIso),
+            remarks: Value(
+              currentStock <= 0
+                  ? 'Out of stock — immediate reorder recommended'
+                  : 'Stock below minimum threshold',
+            ),
+          ),
+        );
+      }
+    }
+
+    if (alertsToInsert.isNotEmpty) {
+      await batchInsertInChunks(db, db.stockAlertsTable, alertsToInsert);
+    }
+    return alertsToInsert.length;
   }
 
   static Future<int> seedPurchases(
@@ -517,6 +617,11 @@ class FakeReportDataSeeder {
     );
     inserted += adjustmentRows.length;
 
+    final updatedInv = await (db.select(
+      db.inventoryTable,
+    )..where((t) => t.hashId.like('$token%'))).get();
+    inserted += await _syncSeededStockAlerts(db, token, now, items: updatedInv);
+
     return inserted;
   }
 
@@ -813,17 +918,259 @@ class FakeReportDataSeeder {
 
         final taxable = double.parse((subtotal - discount).toStringAsFixed(2));
         final tax = double.parse((taxable * 0.05).toStringAsFixed(2));
-        final grandTotal = double.parse((taxable + tax).toStringAsFixed(2));
+        final isDineIn = chosenType == 'Dine-In';
+        final isOrderCanceled = random.nextDouble() < 0.05;
 
+        // Extra packaging charge on delivery orders
+        final double otherCharges =
+            (!isOrderCanceled && chosenType == 'Delivery') ? 20.0 : 0.0;
+
+        // Tips on ~18% of non-canceled orders (including today's showcase indices)
+        final bool hasTip =
+            !isOrderCanceled &&
+            (idx == 0 ||
+                idx == 2 ||
+                idx == 5 ||
+                idx == 8 ||
+                random.nextDouble() < 0.18);
+        final double? tipPercentage = hasTip ? (idx.isEven ? 10.0 : 5.0) : null;
+        final double tipAmount = hasTip
+            ? double.parse(
+                ((taxable + tax + otherCharges) * (tipPercentage! / 100.0))
+                    .toStringAsFixed(2),
+              )
+            : 0.0;
+
+        final grandTotal = double.parse(
+          (taxable + tax + otherCharges + tipAmount).toStringAsFixed(2),
+        );
+
+        // Multi-tender (~15%) & Split Bill (~8% dine-in) metadata + payment splits
+        final bool isSplitBill =
+            !isOrderCanceled &&
+            isDineIn &&
+            (idx == 3 || idx == 7 || (idx > 34 && idx % 17 == 0));
+        final bool isMultiTender =
+            !isOrderCanceled &&
+            !isSplitBill &&
+            (idx == 1 ||
+                idx == 4 ||
+                idx == 9 ||
+                (idx > 34 && random.nextDouble() < 0.15));
+
+        String effectivePaymentMethod = chosenPayment;
         double cashRec = grandTotal;
         double changeAmt = 0.0;
-        if (chosenPayment == 'Cash') {
+        String? paymentMethodDetailsJson;
+
+        if (!isOrderCanceled &&
+            (hasTip || otherCharges > 0 || isMultiTender || isSplitBill)) {
+          final List<Map<String, dynamic>> paymentSplits = [];
+          Map<String, dynamic>? splitBillSessionJson;
+
+          if (isSplitBill) {
+            final bool useByItems =
+                idx == 7 ||
+                (idx > 34 && idx % 34 == 0 && itemRecords.length >= 2);
+            final totalCents = (grandTotal * 100).round();
+
+            if (useByItems && itemRecords.length >= 2) {
+              const guestCount = 2;
+              final g0Cents = (totalCents * 0.55).round();
+              final g1Cents = totalCents - g0Cents;
+              final g0Amt = g0Cents / 100.0;
+              final g1Amt = g1Cents / 100.0;
+              final g0CashRec = (g0Amt / 10).ceil() * 10.0;
+              final g0Change = double.parse(
+                (g0CashRec - g0Amt).toStringAsFixed(2),
+              );
+
+              final g0Entry = {
+                'id': 'split_${idx}_0',
+                'methodId': 'cash',
+                'methodName': 'Cash',
+                'appliedAmount': g0Amt,
+                'cashReceived': g0CashRec,
+                'changeAmount': g0Change,
+                'note': 'Split Guest 1/2',
+              };
+              final g1Entry = {
+                'id': 'split_${idx}_1',
+                'methodId': 'upi',
+                'methodName': 'UPI',
+                'appliedAmount': g1Amt,
+                'cashReceived': 0.0,
+                'changeAmount': 0.0,
+                'note': 'Split Guest 2/2',
+              };
+              paymentSplits.addAll([g0Entry, g1Entry]);
+
+              final g0Qty = <String, int>{
+                'item_${itemRecords.first.itemId}': itemRecords.first.qty,
+              };
+              final g1Qty = <String, int>{
+                for (final r in itemRecords.skip(1)) 'item_${r.itemId}': r.qty,
+              };
+              splitBillSessionJson = {
+                'mode': 'byItems',
+                'guestCount': guestCount,
+                'shares': [
+                  {
+                    'guestIndex': 0,
+                    'assignedQuantities': g0Qty,
+                    'subtotalShare': g0Amt,
+                    'allocatedTotal': g0Amt,
+                    'isPaid': true,
+                    'paymentEntries': [g0Entry],
+                  },
+                  {
+                    'guestIndex': 1,
+                    'assignedQuantities': g1Qty,
+                    'subtotalShare': g1Amt,
+                    'allocatedTotal': g1Amt,
+                    'isPaid': true,
+                    'paymentEntries': [g1Entry],
+                  },
+                ],
+              };
+              effectivePaymentMethod = 'Cash + UPI';
+              cashRec = g0CashRec;
+              changeAmt = g0Change;
+            } else {
+              final guestCount = idx % 3 == 0 ? 3 : 2;
+              final baseCents = totalCents ~/ guestCount;
+              final remainder = totalCents % guestCount;
+              const guestMethods = ['UPI', 'Cash', 'Credit Card'];
+              final shares = <Map<String, dynamic>>[];
+              final methodSet = <String>{};
+              double totalCashRec = 0.0;
+              double totalCashChange = 0.0;
+
+              for (int g = 0; g < guestCount; g++) {
+                final gCents = baseCents + (g < remainder ? 1 : 0);
+                final gAmt = gCents / 100.0;
+                final mName = guestMethods[g % guestMethods.length];
+                methodSet.add(mName);
+                final isCash = mName == 'Cash';
+                final gCashRec = isCash ? (gAmt / 10).ceil() * 10.0 : 0.0;
+                final gChange = isCash
+                    ? double.parse((gCashRec - gAmt).toStringAsFixed(2))
+                    : 0.0;
+                if (isCash) {
+                  totalCashRec += gCashRec;
+                  totalCashChange += gChange;
+                }
+                final entry = {
+                  'id': 'split_${idx}_$g',
+                  'methodId': mName.toLowerCase().replaceAll(' ', '_'),
+                  'methodName': mName,
+                  'appliedAmount': gAmt,
+                  'cashReceived': gCashRec,
+                  'changeAmount': gChange,
+                  'note': 'Split Guest ${g + 1}/$guestCount',
+                };
+                paymentSplits.add(entry);
+                shares.add({
+                  'guestIndex': g,
+                  'assignedQuantities': <String, int>{},
+                  'subtotalShare': gAmt,
+                  'allocatedTotal': gAmt,
+                  'isPaid': true,
+                  'paymentEntries': [entry],
+                });
+              }
+
+              splitBillSessionJson = {
+                'mode': 'equal',
+                'guestCount': guestCount,
+                'shares': shares,
+              };
+              effectivePaymentMethod = methodSet.join(' + ');
+              cashRec = totalCashRec > 0 ? totalCashRec : grandTotal;
+              changeAmt = double.parse(totalCashChange.toStringAsFixed(2));
+            }
+          } else if (isMultiTender) {
+            final totalCents = (grandTotal * 100).round();
+            final firstCents = (totalCents * 0.6).round();
+            final secondCents = totalCents - firstCents;
+            final firstAmt = firstCents / 100.0;
+            final secondAmt = secondCents / 100.0;
+
+            final pair = switch (idx % 3) {
+              0 => ('UPI', 'Cash'),
+              1 => ('Cash', 'Credit Card'),
+              _ => ('UPI', 'Debit Card'),
+            };
+            effectivePaymentMethod = '${pair.$1} + ${pair.$2}';
+
+            double totalCashRec = 0.0;
+            double totalCashChange = 0.0;
+            for (int p = 0; p < 2; p++) {
+              final mName = p == 0 ? pair.$1 : pair.$2;
+              final amt = p == 0 ? firstAmt : secondAmt;
+              final isCash = mName == 'Cash';
+              final cRec = isCash ? (amt / 10).ceil() * 10.0 : 0.0;
+              final cChange = isCash
+                  ? double.parse((cRec - amt).toStringAsFixed(2))
+                  : 0.0;
+              if (isCash) {
+                totalCashRec += cRec;
+                totalCashChange += cChange;
+              }
+              paymentSplits.add({
+                'id': 'tender_${idx}_$p',
+                'methodId': mName.toLowerCase().replaceAll(' ', '_'),
+                'methodName': mName,
+                'appliedAmount': amt,
+                'cashReceived': cRec,
+                'changeAmount': cChange,
+                'note': 'Multi-tender ${p + 1}/2',
+              });
+            }
+            cashRec = totalCashRec > 0 ? totalCashRec : grandTotal;
+            changeAmt = double.parse(totalCashChange.toStringAsFixed(2));
+          } else {
+            if (chosenPayment == 'Cash') {
+              cashRec = (grandTotal / 10).ceil() * 10.0;
+              changeAmt = double.parse(
+                (cashRec - grandTotal).toStringAsFixed(2),
+              );
+            }
+            paymentSplits.add({
+              'id': 'tender_${idx}_0',
+              'methodId': chosenPayment.toLowerCase().replaceAll(' ', '_'),
+              'methodName': chosenPayment,
+              'appliedAmount': grandTotal,
+              'cashReceived': chosenPayment == 'Cash' ? cashRec : 0.0,
+              'changeAmount': chosenPayment == 'Cash' ? changeAmt : 0.0,
+            });
+          }
+
+          paymentMethodDetailsJson = jsonEncode({
+            'taxDetails': [
+              {'name': 'GST (5%)', 'ratePercent': 5.0, 'amount': tax},
+            ],
+            if (discount > 0)
+              'discountDetails': [
+                {'name': 'Promo Discount', 'amount': discount},
+              ],
+            if (otherCharges > 0)
+              'chargeDetails': [
+                {'name': 'Packaging Charge', 'amount': otherCharges},
+              ],
+            'tipAmount': tipAmount,
+            'tipPercentage': ?tipPercentage,
+            'roundingAmount': 0.0,
+            'cashReceived': cashRec,
+            'changeAmount': changeAmt,
+            'paymentSplits': paymentSplits,
+            'splitBillSession': ?splitBillSessionJson,
+          });
+        } else if (chosenPayment == 'Cash') {
           cashRec = (grandTotal / 10).ceil() * 10.0;
           changeAmt = double.parse((cashRec - grandTotal).toStringAsFixed(2));
         }
 
-        final isDineIn = chosenType == 'Dine-In';
-        final isOrderCanceled = random.nextDouble() < 0.05;
         final orderHash = seedId(token);
 
         chunkHashIds.add(orderHash);
@@ -847,7 +1194,10 @@ class FakeReportDataSeeder {
             isDeleted: const Value(false),
             status: Value(isOrderCanceled ? 'cancelled' : 'completed'),
             orderType: Value(chosenType),
-            paymentMethodName: Value(chosenPayment),
+            paymentMethodName: Value(effectivePaymentMethod),
+            paymentMethodDetails: paymentMethodDetailsJson != null
+                ? Value(paymentMethodDetailsJson)
+                : const Value.absent(),
             customerId: Value(cust.id),
             customerName: Value(cust.name ?? 'Customer'),
             phoneNumber: Value(cust.phoneNumber ?? '+91 9876543210'),
@@ -855,6 +1205,7 @@ class FakeReportDataSeeder {
             subtotalAmount: Value(subtotal),
             discountAmount: Value(discount),
             taxAmount: Value(tax),
+            otherChargesAmount: Value(otherCharges),
             grandTotal: Value(grandTotal),
             cashReceived: Value(cashRec),
             changeAmount: Value(changeAmt),
@@ -962,6 +1313,11 @@ class FakeReportDataSeeder {
     final customerSpendMap = <int, double>{};
     final customerVisitsMap = <int, int>{};
     final customerLastVisitMap = <int, String>{};
+    final customerRecentInvoices =
+        <
+          int,
+          List<({int orderId, int invoiceId, double total, String dateStr})>
+        >{};
 
     final allOrderItems = await db.select(db.orderItemsTable).get();
     final orderItemsByOrderId = <int, List<OrderItem>>{};
@@ -987,6 +1343,7 @@ class FakeReportDataSeeder {
               int? paymentModeId,
               String payMethod,
               String orderDateStr,
+              String? paymentMethodDetails,
               List<InvoiceItemsTableCompanion> items,
             })
           >{};
@@ -1050,7 +1407,14 @@ class FakeReportDataSeeder {
             order.paymentMethodName ??
             paymentMethods[random.nextInt(paymentMethods.length)];
 
-        final paymentModeId = paymentModeMap[payMethod.toLowerCase()];
+        final primaryMethodKey = payMethod
+            .split('+')
+            .first
+            .trim()
+            .toLowerCase();
+        final paymentModeId =
+            paymentModeMap[payMethod.toLowerCase()] ??
+            paymentModeMap[primaryMethodKey];
 
         final cashReceived = order.cashReceived ?? total;
         final changeAmount = order.changeAmount ?? 0.0;
@@ -1062,6 +1426,7 @@ class FakeReportDataSeeder {
           paymentModeId: paymentModeId,
           payMethod: payMethod,
           orderDateStr: orderDateStr,
+          paymentMethodDetails: order.paymentMethodDetails,
           items: invoiceItemCompanions,
         );
 
@@ -1076,7 +1441,7 @@ class FakeReportDataSeeder {
             taxCost: Value(tax),
             taxableAmount: Value(subtotal - discount),
             netPaymentAmount: Value(total),
-            recordAmountPaid: Value(cashReceived),
+            recordAmountPaid: Value(total),
             cashReceived: Value(cashReceived),
             changeAmount: Value(changeAmount),
             paymentModeId: Value(paymentModeId),
@@ -1085,6 +1450,9 @@ class FakeReportDataSeeder {
             customerName: Value(order.customerName ?? 'Customer'),
             phoneNumber: Value(order.phoneNumber ?? '+91 9876543210'),
             paymentMethodName: Value(payMethod),
+            paymentMethodDetails: order.paymentMethodDetails != null
+                ? Value(order.paymentMethodDetails)
+                : const Value.absent(),
             isDeleted: const Value(false),
           ),
         );
@@ -1118,19 +1486,74 @@ class FakeReportDataSeeder {
         for (final itemComp in meta.items) {
           invoiceItemsChunk.add(itemComp.copyWith(invoiceId: Value(inv.id)));
         }
-        paymentTxChunk.add(
-          PaymentTransactionsTableCompanion.insert(
-            invoiceId: Value(inv.id),
-            paymentModeId: Value(meta.paymentModeId),
-            amount: Value(meta.total),
-            paymentMethodName: Value(meta.payMethod),
-            transactionReference: Value(
-              'TXN${const Uuid().v4().substring(0, 8).toUpperCase()}',
+
+        if (inv.customerId != null && inv.orderId != null) {
+          final list = (customerRecentInvoices[inv.customerId!] ??= []);
+          if (list.length < 4) {
+            list.add((
+              orderId: inv.orderId!,
+              invoiceId: inv.id,
+              total: inv.netPaymentAmount,
+              dateStr: meta.orderDateStr,
+            ));
+          }
+        }
+
+        bool insertedSplits = false;
+        if (meta.paymentMethodDetails != null &&
+            meta.paymentMethodDetails!.isNotEmpty) {
+          try {
+            final decoded =
+                jsonDecode(meta.paymentMethodDetails!) as Map<String, dynamic>;
+            final rawSplits = decoded['paymentSplits'];
+            if (rawSplits is List && rawSplits.isNotEmpty) {
+              for (final s in rawSplits) {
+                if (s is! Map) continue;
+                final mName = s['methodName']?.toString() ?? 'Cash';
+                final amt = (s['appliedAmount'] as num?)?.toDouble() ?? 0.0;
+                if (amt <= 0) continue;
+                final cRec = (s['cashReceived'] as num?)?.toDouble() ?? 0.0;
+                final cChg = (s['changeAmount'] as num?)?.toDouble() ?? 0.0;
+                final note = s['note']?.toString();
+                final refText =
+                    (mName.toLowerCase().contains('cash') && cRec > 0)
+                    ? '${note != null && note.isNotEmpty ? '$note | ' : ''}Tendered: $cRec, Change: $cChg'
+                    : (note != null && note.isNotEmpty
+                          ? note
+                          : 'TXN${const Uuid().v4().substring(0, 8).toUpperCase()}');
+
+                paymentTxChunk.add(
+                  PaymentTransactionsTableCompanion.insert(
+                    invoiceId: Value(inv.id),
+                    paymentModeId: Value(paymentModeMap[mName.toLowerCase()]),
+                    amount: Value(amt),
+                    paymentMethodName: Value(mName),
+                    transactionReference: Value(refText),
+                    paymentStatus: const Value('completed'),
+                    createdDate: Value(meta.orderDateStr),
+                  ),
+                );
+                insertedSplits = true;
+              }
+            }
+          } catch (_) {}
+        }
+
+        if (!insertedSplits) {
+          paymentTxChunk.add(
+            PaymentTransactionsTableCompanion.insert(
+              invoiceId: Value(inv.id),
+              paymentModeId: Value(meta.paymentModeId),
+              amount: Value(meta.total),
+              paymentMethodName: Value(meta.payMethod),
+              transactionReference: Value(
+                'TXN${const Uuid().v4().substring(0, 8).toUpperCase()}',
+              ),
+              paymentStatus: const Value('completed'),
+              createdDate: Value(meta.orderDateStr),
             ),
-            paymentStatus: const Value('Success'),
-            createdDate: Value(meta.orderDateStr),
-          ),
-        );
+          );
+        }
       }
 
       await batchInsertInChunks(db, db.invoiceItemsTable, invoiceItemsChunk);
@@ -1147,13 +1570,20 @@ class FakeReportDataSeeder {
         .map((l) => l.customerId)
         .toSet();
     final loyaltyRows = <CustomerLoyaltyTableCompanion>[];
+    final loyaltyTxRows = <LoyaltyTransactionsTableCompanion>[];
 
+    int custIndex = 0;
     for (final entry in customerSpendMap.entries) {
       final cid = entry.key;
+      custIndex++;
       if (existingLoyaltySet.contains(cid)) continue;
       final spent = double.parse(entry.value.toStringAsFixed(2));
       final visits = customerVisitsMap[cid] ?? 1;
-      final points = (spent / 10).round();
+      final earnedPoints = (spent / 10).round();
+      final redeemPoints = (earnedPoints >= 300 && custIndex % 4 == 0)
+          ? 100
+          : 0;
+      final balance = max(0, earnedPoints - redeemPoints);
       final tier = spent >= 10000
           ? 'VIP'
           : (spent >= 5000 ? 'Gold' : (spent >= 2000 ? 'Silver' : 'Bronze'));
@@ -1162,18 +1592,55 @@ class FakeReportDataSeeder {
         CustomerLoyaltyTableCompanion.insert(
           hashId: Value(seedId(token)),
           customerId: cid,
-          pointsBalance: Value(points),
-          lifetimePointsEarned: Value(points),
+          pointsBalance: Value(balance),
+          lifetimePointsEarned: Value(earnedPoints),
+          lifetimePointsRedeemed: Value(redeemPoints),
           tier: Value(tier),
           totalSpent: Value(spent),
           totalVisits: Value(visits),
           lastVisitDate: Value(customerLastVisitMap[cid]),
         ),
       );
+
+      final recentList = customerRecentInvoices[cid] ?? const [];
+      for (int rIdx = 0; rIdx < recentList.length; rIdx++) {
+        final rec = recentList[rIdx];
+        final pts = max(1, (rec.total / 10).round());
+        loyaltyTxRows.add(
+          LoyaltyTransactionsTableCompanion.insert(
+            hashId: Value(seedId(token)),
+            customerId: cid,
+            orderId: Value(rec.orderId),
+            invoiceId: Value(rec.invoiceId),
+            transactionType: 'EARNED',
+            points: pts,
+            billAmount: Value(rec.total),
+            notes: const Value('Order reward'),
+            createdDate: Value(rec.dateStr),
+          ),
+        );
+        if (redeemPoints > 0 && rIdx == 0) {
+          loyaltyTxRows.add(
+            LoyaltyTransactionsTableCompanion.insert(
+              hashId: Value(seedId(token)),
+              customerId: cid,
+              orderId: Value(rec.orderId),
+              invoiceId: Value(rec.invoiceId),
+              transactionType: 'REDEEMED',
+              points: redeemPoints,
+              billAmount: Value(rec.total),
+              notes: const Value('Points redemption discount'),
+              createdDate: Value(rec.dateStr),
+            ),
+          );
+        }
+      }
     }
 
     await batchInsertInChunks(db, db.customerLoyaltyTable, loyaltyRows);
     inserted += loyaltyRows.length;
+    await batchInsertInChunks(db, db.loyaltyTransactionsTable, loyaltyTxRows);
+    inserted += loyaltyTxRows.length;
     return inserted;
   }
 }

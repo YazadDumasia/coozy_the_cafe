@@ -122,18 +122,14 @@ class VoidRefundLogCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Text(
-                            targetTitle,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ).inExpandedRow(),
-                        ],
-                      ),
+                      Text(
+                        targetTitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ).inExpandedRow(),
                       const SizedBox(height: 6),
                       Wrap(
                         spacing: 6,
@@ -212,6 +208,7 @@ class VoidRefundLogCard extends StatelessWidget {
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: colorScheme.error,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
@@ -248,7 +245,8 @@ class VoidRefundLogCard extends StatelessWidget {
                     ],
                   ),
                   if (entry.customNotes != null &&
-                      entry.customNotes!.trim().isNotEmpty) ...[
+                      entry.customNotes!.trim().isNotEmpty &&
+                      entry.customNotes!.trim() != 'null') ...[
                     const SizedBox(height: 4),
                     Text(
                       entry.customNotes!,

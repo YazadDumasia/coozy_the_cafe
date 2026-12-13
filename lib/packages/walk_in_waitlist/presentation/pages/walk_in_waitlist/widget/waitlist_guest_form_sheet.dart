@@ -29,6 +29,7 @@ class WaitlistGuestFormSheet extends StatefulWidget {
     BuildContext context, {
     WaitlistEntryEntity? existingEntry,
   }) {
+    FocusManager.instance.primaryFocus?.unfocus();
     final title = existingEntry != null
         ? (context.tr(
                 shared.LocaleKeys.walkInWaitlistEditFormTitle,
@@ -130,13 +131,15 @@ class _WaitlistGuestFormSheetState extends State<WaitlistGuestFormSheet> {
 
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    final phone = _phoneController.text.trim();
+    final notes = _notesController.text.trim();
     Navigator.of(context).pop(
       WaitlistGuestFormResult(
         guestName: _nameController.text.trim(),
         partySize: _partySizeNotifier.value,
-        phoneNumber: _phoneController.text.trim(),
+        phoneNumber: phone.isEmpty ? null : phone,
         seatingPreference: _preferenceNotifier.value,
-        notes: _notesController.text.trim(),
+        notes: notes.isEmpty ? null : notes,
       ),
     );
   }
@@ -146,51 +149,73 @@ class _WaitlistGuestFormSheetState extends State<WaitlistGuestFormSheet> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isEdit = widget.existingEntry != null;
+    final showCompactHeader = MediaQuery.sizeOf(context).width <= 560;
+    final bottomPadding = 20.0 + MediaQuery.viewPaddingOf(context).bottom;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        showCompactHeader ? 8 : 20,
+        20,
+        bottomPadding,
+      ),
       child: Form(
         key: _formKey,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(Icons.person_add_alt_1, color: colorScheme.primary),
-                const SizedBox(width: 8),
-                Text(
-                  isEdit
-                      ? (context.tr(
-                              shared.LocaleKeys.walkInWaitlistEditFormTitle,
-                              track:
-                                  shared.TrackConstants.walkInWaitlistPageTrack,
-                            ) ??
-                            'Edit Walk-In Guest')
-                      : (context.tr(
-                              shared.LocaleKeys.walkInWaitlistAddFormTitle,
-                              track:
-                                  shared.TrackConstants.walkInWaitlistPageTrack,
-                            ) ??
-                            'Add Walk-In Guest'),
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
+            if (showCompactHeader) ...[
+              Row(
+                children: [
+                  Icon(Icons.person_add_alt_1, color: colorScheme.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      isEdit
+                          ? (context.tr(
+                                  shared.LocaleKeys.walkInWaitlistEditFormTitle,
+                                  track: shared
+                                      .TrackConstants
+                                      .walkInWaitlistPageTrack,
+                                ) ??
+                                'Edit Walk-In Guest')
+                          : (context.tr(
+                                  shared.LocaleKeys.walkInWaitlistAddFormTitle,
+                                  track: shared
+                                      .TrackConstants
+                                      .walkInWaitlistPageTrack,
+                                ) ??
+                                'Add Walk-In Guest'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
-                ).inExpandedRow(),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+            ],
 
             TextFormField(
               controller: _nameController,
               focusNode: _nameFocusNode,
               autofocus: true,
+              autocorrect: false,
+              autofillHints: const [AutofillHints.name],
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
+              inputFormatters: [
+                FilteringTextInputFormatter.deny(RegExp(r'[0-9]')),
+                FilteringTextInputFormatter.deny(RegExp(r'^\s+')),
+                FilteringTextInputFormatter.deny(RegExp(r' {2,}')),
+              ],
               onFieldSubmitted: (_) => _phoneFocusNode.requestFocus(),
               validator: (val) {
                 if (val == null || val.trim().isEmpty) {
@@ -234,23 +259,31 @@ class _WaitlistGuestFormSheetState extends State<WaitlistGuestFormSheet> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Icon(Icons.groups_outlined, color: colorScheme.primary),
-                      const SizedBox(width: 10),
-                      Text(
-                        context.tr(
-                              shared.LocaleKeys.walkInWaitlistPartySizeLabel,
-                              track:
-                                  shared.TrackConstants.walkInWaitlistPageTrack,
-                            ) ??
-                            'Party Size',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Icon(Icons.groups_outlined, color: colorScheme.primary),
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: Text(
+                            context.tr(
+                                  shared.LocaleKeys.walkInWaitlistPartySizeLabel,
+                                  track: shared
+                                      .TrackConstants
+                                      .walkInWaitlistPageTrack,
+                                ) ??
+                                'Party Size',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   ValueListenableBuilder<int>(
                     valueListenable: _partySizeNotifier,
                     builder: (context, size, _) {
@@ -270,6 +303,9 @@ class _WaitlistGuestFormSheetState extends State<WaitlistGuestFormSheet> {
                               '$size',
                               style: theme.textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.bold,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
                           ),
@@ -292,6 +328,8 @@ class _WaitlistGuestFormSheetState extends State<WaitlistGuestFormSheet> {
             TextFormField(
               controller: _phoneController,
               focusNode: _phoneFocusNode,
+              autocorrect: false,
+              autofillHints: const [AutofillHints.telephoneNumber],
               keyboardType: TextInputType.phone,
               textInputAction: TextInputAction.next,
               inputFormatters: [
@@ -352,8 +390,6 @@ class _WaitlistGuestFormSheetState extends State<WaitlistGuestFormSheet> {
               controller: _notesController,
               focusNode: _notesFocusNode,
               maxLines: 2,
-              textInputAction: TextInputAction.done,
-              onFieldSubmitted: (_) => _submit(),
               decoration: InputDecoration(
                 labelText:
                     context.tr(
@@ -375,32 +411,37 @@ class _WaitlistGuestFormSheetState extends State<WaitlistGuestFormSheet> {
             ),
             const SizedBox(height: 20),
 
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(
-                    context.tr(
-                          shared.LocaleKeys.commonCancel,
-                          track: shared.TrackConstants.commonTrack,
-                        ) ??
-                        'Cancel',
+            Align(
+              alignment: Alignment.centerRight,
+              child: Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                alignment: WrapAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(
+                      context.tr(
+                            shared.LocaleKeys.commonCancel,
+                            track: shared.TrackConstants.commonTrack,
+                          ) ??
+                          'Cancel',
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                ElevatedButton.icon(
-                  onPressed: _submit,
-                  icon: const Icon(Icons.check),
-                  label: Text(
-                    context.tr(
-                          shared.LocaleKeys.walkInWaitlistSaveGuestBtn,
-                          track: shared.TrackConstants.walkInWaitlistPageTrack,
-                        ) ??
-                        'Save Guest',
+                  ElevatedButton.icon(
+                    onPressed: _submit,
+                    icon: const Icon(Icons.check),
+                    label: Text(
+                      context.tr(
+                            shared.LocaleKeys.walkInWaitlistSaveGuestBtn,
+                            track:
+                                shared.TrackConstants.walkInWaitlistPageTrack,
+                          ) ??
+                          'Save Guest',
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),

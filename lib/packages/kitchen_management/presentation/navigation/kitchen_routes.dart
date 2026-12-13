@@ -12,7 +12,7 @@ class KitchenRoutes {
       name: AppRouteName.kitchen,
       builder: (context, state) => BlocProvider<KitchenBloc>(
         create: (_) => sl<KitchenBloc>()..add(const LoadKitchenOrdersEvent()),
-        child: const KitchenPage(),
+        child: const KitchenPage(showAppBar: true),
       ),
     ),
   ];

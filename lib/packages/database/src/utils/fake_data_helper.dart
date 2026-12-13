@@ -11,6 +11,7 @@ import 'package:uuid/uuid.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
 import '../database.dart';
+import 'fake_feature_data_seeder.dart';
 import 'fake_report_data_seeder.dart';
 
 typedef FakeDataProgressCallback = void Function(
@@ -63,13 +64,17 @@ class FakeDataHelper {
     'categories',
     'subcategories',
     'menu_items',
+    'sold_out_board',
     'combos',
     'recipes',
     'inventory',
     'purchases',
+    'waste_and_shelf',
     'reservations',
+    'walk_in_waitlist',
     'orders',
     'invoices',
+    'void_refund_logs',
     'expenditures',
   ];
 
@@ -263,6 +268,24 @@ class FakeDataHelper {
       await Future.delayed(const Duration(milliseconds: 1));
     }
 
+    // 8b. Daily Sold-Out Board (86'd items & variations)
+    if (stageKeys.contains('sold_out_board')) {
+      stepIndex++;
+      onProgress?.call(
+        'sold_out_board',
+        'Generating Sold-Out Board (86\'d Items)...',
+        stepIndex,
+        totalSteps,
+      );
+      totalInserted += await FakeFeatureDataSeeder.seedSoldOutBoard(
+        db,
+        token,
+        ensureMenuItems: () =>
+            _generateMenuItems(db, random, token, startDate, getRandomDate),
+      );
+      await Future.delayed(const Duration(milliseconds: 1));
+    }
+
     // 9. Combos & Promotions
     if (stageKeys.contains('combos')) {
       stepIndex++;
@@ -328,6 +351,26 @@ class FakeDataHelper {
       await Future.delayed(const Duration(milliseconds: 1));
     }
 
+    // 11b. Food Waste Logs & Physical Shelf Counts
+    if (stageKeys.contains('waste_and_shelf')) {
+      stepIndex++;
+      onProgress?.call(
+        'waste_and_shelf',
+        'Generating Food Waste & Shelf Count Logs...',
+        stepIndex,
+        totalSteps,
+      );
+      totalInserted += await FakeFeatureDataSeeder.seedWasteAndShelfLogs(
+        db,
+        random,
+        token,
+        now,
+        ensureInventory: () =>
+            _generateInventory(db, faker, random, token, startDate),
+      );
+      await Future.delayed(const Duration(milliseconds: 1));
+    }
+
     // 12. Reservations
     if (stageKeys.contains('reservations')) {
       stepIndex++;
@@ -343,6 +386,25 @@ class FakeDataHelper {
         random,
         token,
         now,
+      );
+      await Future.delayed(const Duration(milliseconds: 1));
+    }
+
+    // 12b. Walk-In Waitlist Queue
+    if (stageKeys.contains('walk_in_waitlist')) {
+      stepIndex++;
+      onProgress?.call(
+        'walk_in_waitlist',
+        'Generating Walk-In Guest Waitlist...',
+        stepIndex,
+        totalSteps,
+      );
+      totalInserted += await FakeFeatureDataSeeder.seedWalkInWaitlist(
+        db,
+        random,
+        token,
+        now,
+        ensureTables: () => _generateDiningTables(db, token),
       );
       await Future.delayed(const Duration(milliseconds: 1));
     }
@@ -383,6 +445,24 @@ class FakeDataHelper {
         token,
         now,
         getRandomDate,
+      );
+      await Future.delayed(const Duration(milliseconds: 1));
+    }
+
+    // 14b. Void, Cancel & Refund Audit Logs
+    if (stageKeys.contains('void_refund_logs')) {
+      stepIndex++;
+      onProgress?.call(
+        'void_refund_logs',
+        'Generating Void & Refund Audit Logs...',
+        stepIndex,
+        totalSteps,
+      );
+      totalInserted += await FakeFeatureDataSeeder.seedVoidRefundLogs(
+        db,
+        random,
+        token,
+        now,
       );
       await Future.delayed(const Duration(milliseconds: 1));
     }
@@ -1876,6 +1956,57 @@ class FakeDataHelper {
         }
       }
     }
+
+    // Seed sample customer reviews for menu items
+    final maxReviewRes = await db
+        .customSelect(
+          'SELECT COALESCE(MAX(id), 0) AS max_id FROM menu_item_reviews',
+        )
+        .getSingle();
+    int nextReviewId = (maxReviewRes.read<int>('max_id')) + 1;
+
+    final seededMenuItems = await (db.select(
+      db.menuItemsTable,
+    )..where((t) => t.hashId.like('$token%'))).get();
+    final customers = await db.select(db.customersTable).get();
+
+    const reviewSnippets = [
+      (4.8, 'Rich aroma and balanced flavour, always fresh!'),
+      (4.5, 'Great portion size and super quick service.'),
+      (5.0, 'Absolute cafe favourite — we order this every visit.'),
+      (4.2, 'Tasty and well-presented, hits the spot.'),
+      (4.7, 'Consistent quality and worth every rupee.'),
+    ];
+
+    final reviewCompanions = <MenuItemReviewsTableCompanion>[];
+    for (int i = 0; i < seededMenuItems.length; i++) {
+      final menuItem = seededMenuItems[i];
+      for (int r = 0; r < 2; r++) {
+        final snippet = reviewSnippets[(i + r) % reviewSnippets.length];
+        final customerId = customers.isNotEmpty
+            ? customers[(i * 2 + r) % customers.length].id
+            : null;
+        reviewCompanions.add(
+          MenuItemReviewsTableCompanion.insert(
+            id: Value(nextReviewId++),
+            itemId: Value(menuItem.id),
+            customerId: customerId != null
+                ? Value(customerId)
+                : const Value.absent(),
+            rating: Value(snippet.$1),
+            reviewText: Value(snippet.$2),
+            reviewDate: Value(getRandomDate()),
+          ),
+        );
+      }
+    }
+    if (reviewCompanions.isNotEmpty) {
+      await db.batch((b) {
+        b.insertAll(db.menuItemReviewsTable, reviewCompanions);
+      });
+      inserted += reviewCompanions.length;
+    }
+
     return inserted;
   }
 
@@ -4621,13 +4752,17 @@ class FakeDataHelper {
 
   static const List<String> deletionOrder = [
     'expenditures',
+    'void_refund_logs',
     'invoices',
     'orders',
+    'walk_in_waitlist',
     'reservations',
+    'waste_and_shelf',
     'purchases',
     'combos',
     'recipes',
     'inventory',
+    'sold_out_board',
     'menu_items',
     'subcategories',
     'categories',
@@ -4692,7 +4827,14 @@ class FakeDataHelper {
         await db.customStatement(
           "DELETE FROM expenditures WHERE hash_id LIKE '$tokenPattern';",
         );
+      } else if (key == 'void_refund_logs') {
+        await db.customStatement(
+          "DELETE FROM void_refund_logs WHERE hash_id LIKE '$tokenPattern';",
+        );
       } else if (key == 'invoices') {
+        await db.customStatement(
+          "DELETE FROM loyalty_transactions WHERE hash_id LIKE '$tokenPattern' OR invoice_id IN (SELECT id FROM invoices WHERE hash_id LIKE '$tokenPattern');",
+        );
         await db.customStatement(
           "DELETE FROM invoice_items WHERE invoice_id IN (SELECT id FROM invoices WHERE hash_id LIKE '$tokenPattern');",
         );
@@ -4703,6 +4845,9 @@ class FakeDataHelper {
           "DELETE FROM invoices WHERE hash_id LIKE '$tokenPattern';",
         );
       } else if (key == 'orders') {
+        await db.customStatement(
+          "DELETE FROM loyalty_transactions WHERE order_id IN (SELECT id FROM orders WHERE hash_id LIKE '$tokenPattern');",
+        );
         await db.customStatement(
           "DELETE FROM invoice_items WHERE invoice_id IN (SELECT id FROM invoices WHERE order_id IN (SELECT id FROM orders WHERE hash_id LIKE '$tokenPattern'));",
         );
@@ -4718,9 +4863,17 @@ class FakeDataHelper {
         await db.customStatement(
           "DELETE FROM orders WHERE hash_id LIKE '$tokenPattern';",
         );
+      } else if (key == 'walk_in_waitlist') {
+        await db.customStatement(
+          "DELETE FROM walk_in_waitlist WHERE hash_id LIKE '$tokenPattern';",
+        );
       } else if (key == 'reservations') {
         await db.customStatement(
           "DELETE FROM reservations WHERE hash_id LIKE '$tokenPattern';",
+        );
+      } else if (key == 'waste_and_shelf') {
+        await db.customStatement(
+          "DELETE FROM inventory_stock_adjustments WHERE hash_id LIKE '$tokenPattern' AND (reason LIKE 'Waste:%' OR reason LIKE 'Shelf Count%');",
         );
       } else if (key == 'purchases') {
         await db.customStatement(
@@ -4767,6 +4920,13 @@ class FakeDataHelper {
         );
         await db.customStatement(
           "DELETE FROM inventory WHERE hash_id LIKE '$tokenPattern';",
+        );
+      } else if (key == 'sold_out_board') {
+        await db.customStatement(
+          "UPDATE menu_items SET is_today_available = 1 WHERE hash_id LIKE '$tokenPattern';",
+        );
+        await db.customStatement(
+          "UPDATE menu_item_variations SET is_today_available = 1 WHERE hash_id LIKE '$tokenPattern';",
         );
       } else if (key == 'menu_items') {
         await db.customStatement(
@@ -4879,6 +5039,9 @@ class FakeDataHelper {
           "DELETE FROM orders WHERE table_info_id IN (SELECT id FROM table_info WHERE hash_id LIKE '$tokenPattern');",
         );
         await db.customStatement(
+          "DELETE FROM walk_in_waitlist WHERE assigned_table_id IN (SELECT id FROM table_info WHERE hash_id LIKE '$tokenPattern');",
+        );
+        await db.customStatement(
           "DELETE FROM reservations WHERE table_id IN (SELECT id FROM table_info WHERE hash_id LIKE '$tokenPattern');",
         );
         await db.customStatement(
@@ -4927,6 +5090,13 @@ class FakeDataHelper {
     counts['menu_items'] = await queryCount(
       "SELECT COUNT(*) as c FROM menu_items WHERE hash_id LIKE '$tokenPattern'",
     );
+    final soldOutItemsCount = await queryCount(
+      "SELECT COUNT(*) as c FROM menu_items WHERE hash_id LIKE '$tokenPattern' AND is_today_available = 0",
+    );
+    final soldOutVarsCount = await queryCount(
+      "SELECT COUNT(*) as c FROM menu_item_variations WHERE hash_id LIKE '$tokenPattern' AND is_today_available = 0",
+    );
+    counts['sold_out_board'] = soldOutItemsCount + soldOutVarsCount;
     counts['combos'] = await queryCount(
       "SELECT COUNT(*) as c FROM combos WHERE hash_id LIKE '$tokenPattern'",
     );
@@ -4939,14 +5109,23 @@ class FakeDataHelper {
     counts['purchases'] = await queryCount(
       "SELECT COUNT(*) as c FROM purchase WHERE hash_id LIKE '$tokenPattern'",
     );
+    counts['waste_and_shelf'] = await queryCount(
+      "SELECT COUNT(*) as c FROM inventory_stock_adjustments WHERE hash_id LIKE '$tokenPattern' AND (reason LIKE 'Waste:%' OR reason LIKE 'Shelf Count%')",
+    );
     counts['reservations'] = await queryCount(
       "SELECT COUNT(*) as c FROM reservations WHERE hash_id LIKE '$tokenPattern'",
+    );
+    counts['walk_in_waitlist'] = await queryCount(
+      "SELECT COUNT(*) as c FROM walk_in_waitlist WHERE hash_id LIKE '$tokenPattern'",
     );
     counts['orders'] = await queryCount(
       "SELECT COUNT(*) as c FROM orders WHERE hash_id LIKE '$tokenPattern'",
     );
     counts['invoices'] = await queryCount(
       "SELECT COUNT(*) as c FROM invoices WHERE hash_id LIKE '$tokenPattern'",
+    );
+    counts['void_refund_logs'] = await queryCount(
+      "SELECT COUNT(*) as c FROM void_refund_logs WHERE hash_id LIKE '$tokenPattern'",
     );
     counts['expenditures'] = await queryCount(
       "SELECT COUNT(*) as c FROM expenditures WHERE hash_id LIKE '$tokenPattern'",

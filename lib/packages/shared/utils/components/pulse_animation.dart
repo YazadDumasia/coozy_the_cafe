@@ -46,18 +46,12 @@ class _PulseAnimationState extends State<PulseAnimation>
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Check if any of the dependencies have changed
-    if (widget.minScale != _scaleAnimation.value ||
-        widget.maxScale != _scaleAnimation.value ||
-        widget.duration != _animationController.duration!.inMilliseconds) {
-      // Dispose the old animation controller and create a new one with the updated values
-      _animationController.dispose();
-      _animationController = AnimationController(
-        vsync: this,
-        duration: Duration(milliseconds: widget.duration),
-      );
+  void didUpdateWidget(covariant PulseAnimation oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.minScale != oldWidget.minScale ||
+        widget.maxScale != oldWidget.maxScale ||
+        widget.duration != oldWidget.duration) {
+      _animationController.duration = Duration(milliseconds: widget.duration);
       _scaleAnimation =
           Tween<double>(begin: widget.minScale, end: widget.maxScale).animate(
             CurvedAnimation(

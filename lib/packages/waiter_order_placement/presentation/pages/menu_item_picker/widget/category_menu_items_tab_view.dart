@@ -69,13 +69,20 @@ class CategoryMenuItemsTabView extends StatelessWidget {
     final theme = Theme.of(context);
     final orientation = MediaQuery.of(context).orientation;
     final isLandscape = orientation == Orientation.landscape;
+    final fallbackSubcategory =
+        context.tr(
+          shared.LocaleKeys.menuPickerDefaultSubcategory,
+          track: shared.TrackConstants.tablePageTrack,
+        ) ??
+        'Subcategory';
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
 
     return Column(
       children: [
         Expanded(
           child: !hasAnyItems
               ? Center(
-                  child: Padding(
+                  child: SingleChildScrollView(
                     padding: const EdgeInsets.all(20.0),
                     child: Text(
                       context.tr(
@@ -87,120 +94,144 @@ class CategoryMenuItemsTabView extends StatelessWidget {
                     ),
                   ),
                 )
-              : SingleChildScrollView(
-                  padding: contentPadding,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // 1. Uncategorized items under this category
-                      if (filteredUncategorized.isNotEmpty) ...[
-                        _buildItemsListView(
-                          context: context,
-                          items: filteredUncategorized,
-                          loadedState: loadedState,
-                        ),
-                      ],
-
-                      // 2. Subcategories with subheaders and items
-                      for (final subcat in subcategories) ...[
-                        if ((subcatMap[subcat.id] ?? [])
-                            .where(matchesSearch)
-                            .isNotEmpty) ...[
-                          SubcategoryHeaderWidget(
-                            title: subcat.name ?? 'Subcategory',
+              : Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 960),
+                    child: Scrollbar(
+                      interactive: true,
+                      child: CustomScrollView(
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        slivers: [
+                          const SliverPadding(
+                            padding: EdgeInsets.only(top: 8.0),
                           ),
-                          _buildItemsListView(
-                            context: context,
-                            items: (subcatMap[subcat.id] ?? [])
+                          if (filteredUncategorized.isNotEmpty)
+                            _buildItemsSliverList(
+                              context: context,
+                              items: filteredUncategorized,
+                              loadedState: loadedState,
+                              contentPadding: contentPadding,
+                            ),
+                          for (final subcat in subcategories) ...[
+                            if ((subcatMap[subcat.id] ?? [])
                                 .where(matchesSearch)
-                                .toList(),
-                            loadedState: loadedState,
+                                .isNotEmpty) ...[
+                              SliverPadding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10.0,
+                                ),
+                                sliver: SliverToBoxAdapter(
+                                  child: SubcategoryHeaderWidget(
+                                    title:
+                                        (subcat.name != null &&
+                                            subcat.name!.trim().isNotEmpty &&
+                                            subcat.name!.trim() != 'null')
+                                        ? subcat.name!
+                                        : fallbackSubcategory,
+                                  ),
+                                ),
+                              ),
+                              _buildItemsSliverList(
+                                context: context,
+                                items: (subcatMap[subcat.id] ?? [])
+                                    .where(matchesSearch)
+                                    .toList(),
+                                loadedState: loadedState,
+                                contentPadding: contentPadding,
+                              ),
+                            ],
+                          ],
+                          const SliverPadding(
+                            padding: EdgeInsets.only(bottom: 8.0),
                           ),
                         ],
-                      ],
-                    ],
+                      ),
+                    ),
                   ),
                 ),
         ),
 
         // Bottom "Review Order" Button Container
         Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: horizontalPadding,
-            vertical: isLandscape ? 8 : 12,
+          padding: EdgeInsets.fromLTRB(
+            horizontalPadding,
+            isLandscape ? 8 : 12,
+            horizontalPadding,
+            (isLandscape ? 8 : 12) + bottomInset,
           ),
-          child: SafeArea(
-            top: false,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              mainAxisAlignment: MainAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: buttonHeight,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: theme.colorScheme.primary,
-                        foregroundColor: theme.colorScheme.onPrimary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        elevation: 2,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: buttonHeight,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: theme.colorScheme.primary,
+                      foregroundColor: theme.colorScheme.onPrimary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                      onPressed: onReviewOrder,
-                      child: Text(
-                        context.tr(
-                              shared.LocaleKeys.reviewOrderBtnText,
-                              track: shared.TrackConstants.tablePageTrack,
-                            ) ??
-                            'Review Order',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onPrimary,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.0,
-                        ),
+                      elevation: 2,
+                    ),
+                    onPressed: onReviewOrder,
+                    child: Text(
+                      context.tr(
+                            shared.LocaleKeys.reviewOrderBtnText,
+                            track: shared.TrackConstants.tablePageTrack,
+                          ) ??
+                          'Review Order',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onPrimary,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.0,
                       ),
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ],
     );
   }
 
-  Widget _buildItemsListView({
+  Widget _buildItemsSliverList({
     required BuildContext context,
     required List<MenuItemWithVariations> items,
     required MenuItemPickerLoadedState? loadedState,
+    required EdgeInsets contentPadding,
   }) {
-    return ListView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: items.length,
-      addAutomaticKeepAlives: false,
-      addRepaintBoundaries: true,
-      itemBuilder: (context, index) {
-        final itemWithVar = items[index];
-        final qty =
-            loadedState?.getItemQuantityInCart(itemWithVar.item.id, null) ?? 0;
-        return MenuItemPickerTile(
-          itemWithVariations: itemWithVar,
-          quantityInCart: qty,
-          onAdd: () {
-            context.read<MenuItemPickerBloc>().add(
-              AddItemToCartEvent(
-                item: itemWithVar.item,
-                categoryId: categoryData.category.id,
-              ),
-            );
-          },
-          onRemove: () => handleCatalogTileRemoval(context, itemWithVar),
-        );
-      },
+    return SliverPadding(
+      padding: EdgeInsets.symmetric(horizontal: contentPadding.left),
+      sliver: SliverList.builder(
+        itemCount: items.length,
+        addAutomaticKeepAlives: false,
+        addRepaintBoundaries: true,
+        itemBuilder: (context, index) {
+          final itemWithVar = items[index];
+          final qty =
+              loadedState?.getItemQuantityInCart(itemWithVar.item.id, null) ??
+              0;
+          return MenuItemPickerTile(
+            itemWithVariations: itemWithVar,
+            quantityInCart: qty,
+            onAdd: () {
+              context.read<MenuItemPickerBloc>().add(
+                AddItemToCartEvent(
+                  item: itemWithVar.item,
+                  categoryId: categoryData.category.id,
+                ),
+              );
+            },
+            onRemove: () => handleCatalogTileRemoval(context, itemWithVar),
+          );
+        },
+      ),
     );
   }
 }

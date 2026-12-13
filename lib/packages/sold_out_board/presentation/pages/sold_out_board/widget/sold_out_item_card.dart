@@ -69,24 +69,20 @@ class SoldOutItemCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Text(
-                              item.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                decoration: isSoldOut
-                                    ? TextDecoration.lineThrough
-                                    : null,
-                                color: isSoldOut
-                                    ? colorScheme.onSurfaceVariant
-                                    : colorScheme.onSurface,
-                              ),
-                            ).inExpandedRow(),
-                          ],
-                        ),
+                        Text(
+                          item.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            decoration: isSoldOut
+                                ? TextDecoration.lineThrough
+                                : null,
+                            color: isSoldOut
+                                ? colorScheme.onSurfaceVariant
+                                : colorScheme.onSurface,
+                          ),
+                        ).inExpandedRow(),
                         const SizedBox(height: 6),
                         Wrap(
                           spacing: 6,

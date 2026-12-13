@@ -17,6 +17,7 @@ class VoidRefundLogActions {
   }
 
   static Future<void> pickDateRange(BuildContext context) async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final state = context.read<VoidRefundLogCubit>().state;
     final initialRange = state is VoidRefundLogLoaded ? state.dateRange : null;
     final now = DateTime.now();

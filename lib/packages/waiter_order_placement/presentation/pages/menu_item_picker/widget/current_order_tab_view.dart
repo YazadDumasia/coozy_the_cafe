@@ -34,7 +34,9 @@ class CurrentOrderTabView extends StatefulWidget {
 class _CurrentOrderTabViewState extends State<CurrentOrderTabView> {
   late final TextEditingController _overallRemarksController;
   late final FocusNode _overallRemarksFocusNode;
-  bool _enableDetailedItemRemarks = true;
+  final ValueNotifier<bool> _enableDetailedItemRemarksNotifier =
+      ValueNotifier<bool>(true);
+  late final ScrollController _listScrollController;
 
   static final List<String> _suggestionKeys = [
     shared.LocaleKeys.remarkJain,
@@ -91,6 +93,7 @@ class _CurrentOrderTabViewState extends State<CurrentOrderTabView> {
         : '';
     _overallRemarksController = TextEditingController(text: initialRemarks);
     _overallRemarksFocusNode = FocusNode();
+    _listScrollController = ScrollController();
     _loadPreference();
   }
 
@@ -100,9 +103,7 @@ class _CurrentOrderTabViewState extends State<CurrentOrderTabView> {
         prefs.getBool(shared.PreferencesKeys.enableDetailedItemRemarks.name) ??
         true;
     if (mounted) {
-      setState(() {
-        _enableDetailedItemRemarks = enabled;
-      });
+      _enableDetailedItemRemarksNotifier.value = enabled;
     }
   }
 
@@ -110,6 +111,8 @@ class _CurrentOrderTabViewState extends State<CurrentOrderTabView> {
   void dispose() {
     _overallRemarksController.dispose();
     _overallRemarksFocusNode.dispose();
+    _enableDetailedItemRemarksNotifier.dispose();
+    _listScrollController.dispose();
     super.dispose();
   }
 
@@ -149,55 +152,60 @@ class _CurrentOrderTabViewState extends State<CurrentOrderTabView> {
     );
     const double horizontalPadding = 10.0;
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final orientation = MediaQuery.of(context).orientation;
     final isLandscape = orientation == Orientation.landscape;
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
 
     if (widget.cartItems.isEmpty) {
       return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.shopping_bag_outlined,
-              size: 64,
-              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
-            ),
-            const SizedBox(height: 12),
-            Text(
-                  context.tr(
-                        shared.LocaleKeys.noItemsAddedToCurrentOrderMsg,
-                        track: shared.TrackConstants.tablePageTrack,
-                      ) ??
-                      'No items added to current order yet',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  textAlign: TextAlign.center,
-                )
-                .inExpandedRow(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                )
-                .paddingSymmetric(horizontal: 10),
-            const SizedBox(height: 6),
-            Text(
-                  context.tr(
-                        shared.LocaleKeys.selectCategoryTabToBrowseMsg,
-                        track: shared.TrackConstants.tablePageTrack,
-                      ) ??
-                      'Select a category tab above to browse and add items',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  textAlign: TextAlign.center,
-                )
-                .inExpandedRow(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                )
-                .paddingSymmetric(horizontal: 10),
-          ],
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.shopping_bag_outlined,
+                size: 64,
+                color: theme.colorScheme.onSurfaceVariant.withValues(
+                  alpha: 0.5,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                    context.tr(
+                          shared.LocaleKeys.noItemsAddedToCurrentOrderMsg,
+                          track: shared.TrackConstants.tablePageTrack,
+                        ) ??
+                        'No items added to current order yet',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    textAlign: TextAlign.center,
+                  )
+                  .inExpandedRow(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                  )
+                  .paddingSymmetric(horizontal: 10),
+              const SizedBox(height: 6),
+              Text(
+                    context.tr(
+                          shared.LocaleKeys.selectCategoryTabToBrowseMsg,
+                          track: shared.TrackConstants.tablePageTrack,
+                        ) ??
+                        'Select a category tab above to browse and add items',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    textAlign: TextAlign.center,
+                  )
+                  .inExpandedRow(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                  )
+                  .paddingSymmetric(horizontal: 10),
+            ],
+          ),
         ),
       );
     }
@@ -226,9 +234,7 @@ class _CurrentOrderTabViewState extends State<CurrentOrderTabView> {
           child: Container(
             padding: const EdgeInsets.all(10.0),
             decoration: BoxDecoration(
-              color: isDark
-                  ? theme.colorScheme.surfaceContainerHighest
-                  : const Color(0xFFF5F7FA),
+              color: theme.colorScheme.surfaceContainerLow,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
@@ -246,15 +252,19 @@ class _CurrentOrderTabViewState extends State<CurrentOrderTabView> {
                       color: theme.colorScheme.primary,
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      context.tr(
-                            shared.LocaleKeys.overallOrderRemarksLabel,
-                            track: shared.TrackConstants.tablePageTrack,
-                          ) ??
-                          'Overall Order Remarks',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.onSurface,
+                    Expanded(
+                      child: Text(
+                        context.tr(
+                              shared.LocaleKeys.overallOrderRemarksLabel,
+                              track: shared.TrackConstants.tablePageTrack,
+                            ) ??
+                            'Overall Order Remarks',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.onSurface,
+                        ),
                       ),
                     ),
                   ],
@@ -279,8 +289,7 @@ class _CurrentOrderTabViewState extends State<CurrentOrderTabView> {
                               child: ChoiceChip(
                                 label: Text(
                                   '#$tagText',
-                                  style: TextStyle(
-                                    fontSize: 11,
+                                  style: theme.textTheme.labelSmall?.copyWith(
                                     fontWeight: isSelected
                                         ? FontWeight.bold
                                         : FontWeight.normal,
@@ -291,15 +300,21 @@ class _CurrentOrderTabViewState extends State<CurrentOrderTabView> {
                                 ),
                                 selected: isSelected,
                                 selectedColor: theme.colorScheme.primary,
-                                backgroundColor: isDark
-                                    ? theme.colorScheme.surface
-                                    : const Color(0xFFE8ECEF),
+                                backgroundColor:
+                                    theme.colorScheme.surfaceContainerHighest,
                                 showCheckmark: false,
                                 visualDensity: VisualDensity.compact,
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 4,
                                 ),
-                                onSelected: (_) => _toggleOverallTag(tagText),
+                                onSelected: (_) {
+                                  Scrollable.ensureVisible(
+                                    context,
+                                    alignment: 0.5,
+                                    duration: const Duration(milliseconds: 250),
+                                  );
+                                  _toggleOverallTag(tagText);
+                                },
                               ),
                             );
                           },
@@ -312,8 +327,10 @@ class _CurrentOrderTabViewState extends State<CurrentOrderTabView> {
                 TextField(
                   controller: _overallRemarksController,
                   focusNode: _overallRemarksFocusNode,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _overallRemarksFocusNode.unfocus(),
                   onChanged: _onOverallRemarksChanged,
-                  style: theme.textTheme.bodyMedium?.copyWith(fontSize: 13),
+                  style: theme.textTheme.bodyMedium,
                   decoration: InputDecoration(
                     hintText:
                         context.tr(
@@ -321,8 +338,7 @@ class _CurrentOrderTabViewState extends State<CurrentOrderTabView> {
                           track: shared.TrackConstants.tablePageTrack,
                         ) ??
                         'Add overall order remarks / instructions...',
-                    hintStyle: theme.textTheme.bodyMedium?.copyWith(
-                      fontSize: 12,
+                    hintStyle: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant.withValues(
                         alpha: 0.6,
                       ),
@@ -349,17 +365,32 @@ class _CurrentOrderTabViewState extends State<CurrentOrderTabView> {
 
         // List of items in current order
         Expanded(
-          child: ListView.builder(
-            padding: listPadding,
-            itemCount: widget.cartItems.length,
-            addAutomaticKeepAlives: false,
-            addRepaintBoundaries: true,
-            itemBuilder: (context, index) {
-              final item = widget.cartItems[index];
-              return OrderCartItemCard(
-                key: ValueKey('${item.menuItemId}_${item.variationId}'),
-                item: item,
-                showDetailedRemarks: _enableDetailedItemRemarks,
+          child: ValueListenableBuilder<bool>(
+            valueListenable: _enableDetailedItemRemarksNotifier,
+            builder: (context, showDetailedRemarks, _) {
+              return PrimaryScrollController(
+                controller: _listScrollController,
+                child: Scrollbar(
+                  controller: _listScrollController,
+                  interactive: true,
+                  child: ListView.builder(
+                    controller: _listScrollController,
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: listPadding,
+                    itemCount: widget.cartItems.length,
+                    addAutomaticKeepAlives: false,
+                    addRepaintBoundaries: true,
+                    itemBuilder: (context, index) {
+                      final item = widget.cartItems[index];
+                      return OrderCartItemCard(
+                        key: ValueKey('${item.menuItemId}_${item.variationId}'),
+                        item: item,
+                        showDetailedRemarks: showDetailedRemarks,
+                      );
+                    },
+                  ),
+                ),
               );
             },
           ),
@@ -367,16 +398,54 @@ class _CurrentOrderTabViewState extends State<CurrentOrderTabView> {
 
         // Bottom Action Bar: Side-by-side Theme-based BILL NOW & SEND ORDER Buttons
         Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: horizontalPadding,
-            vertical: isLandscape ? 8 : 12,
+          padding: EdgeInsets.fromLTRB(
+            horizontalPadding,
+            isLandscape ? 8 : 12,
+            horizontalPadding,
+            (isLandscape ? 8 : 12) + bottomInset,
           ),
-          child: SafeArea(
-            top: false,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                if (widget.isPickerOnly) ...[
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              if (widget.isPickerOnly) ...[
+                Expanded(
+                  child: SizedBox(
+                    height: buttonHeight,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: theme.colorScheme.primary,
+                        foregroundColor: theme.colorScheme.onPrimary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        elevation: 2,
+                      ),
+                      onPressed: widget.cartItems.isEmpty
+                          ? null
+                          : () {
+                              if (Navigator.of(context).canPop()) {
+                                Navigator.of(context).pop(widget.cartItems);
+                              } else if (context.canPop()) {
+                                context.pop(widget.cartItems);
+                              }
+                            },
+                      child: Text(
+                        context.tr(
+                              shared.LocaleKeys.commonSubmit,
+                              track: shared.TrackConstants.commonTrack,
+                            ) ??
+                            'Submit',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onPrimary,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ] else ...[
+                if (widget.orderId != null) ...[
                   Expanded(
                     child: SizedBox(
                       height: buttonHeight,
@@ -389,21 +458,20 @@ class _CurrentOrderTabViewState extends State<CurrentOrderTabView> {
                           ),
                           elevation: 2,
                         ),
-                        onPressed: widget.cartItems.isEmpty
-                            ? null
-                            : () {
-                                if (Navigator.of(context).canPop()) {
-                                  Navigator.of(context).pop(widget.cartItems);
-                                } else if (context.canPop()) {
-                                  context.pop(widget.cartItems);
-                                }
-                              },
+                        onPressed: () {
+                          final currentOrderId =
+                              widget.orderId?.toString() ?? '1';
+                          context.push(
+                            core.AppRoutePath.checkoutRoute(currentOrderId),
+                            extra: currentOrderId,
+                          );
+                        },
                         child: Text(
                           context.tr(
-                                shared.LocaleKeys.commonSubmit,
-                                track: shared.TrackConstants.commonTrack,
+                                shared.LocaleKeys.billNowBtnText,
+                                track: shared.TrackConstants.tablePageTrack,
                               ) ??
-                              'Submit',
+                              'Bill Now',
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onPrimary,
                             fontWeight: FontWeight.bold,
@@ -413,96 +481,57 @@ class _CurrentOrderTabViewState extends State<CurrentOrderTabView> {
                       ),
                     ),
                   ),
-                ] else ...[
-                  if (widget.orderId != null) ...[
-                    Expanded(
-                      child: SizedBox(
-                        height: buttonHeight,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: theme.colorScheme.primary,
-                            foregroundColor: theme.colorScheme.onPrimary,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            elevation: 2,
-                          ),
-                          onPressed: () {
-                            final currentOrderId =
-                                widget.orderId?.toString() ?? '1';
-                            context.push(
-                              core.AppRoutePath.checkoutRoute(currentOrderId),
-                              extra: currentOrderId,
-                            );
-                          },
-                          child: Text(
-                            context.tr(
-                                  shared.LocaleKeys.billNowBtnText,
-                                  track: shared.TrackConstants.tablePageTrack,
-                                ) ??
-                                'Bill Now',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onPrimary,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 1.0,
-                            ),
-                          ),
+                  const SizedBox(width: 10),
+                ],
+                Expanded(
+                  child: SizedBox(
+                    height: buttonHeight,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: theme.colorScheme.primary,
+                        foregroundColor: theme.colorScheme.onPrimary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
                         ),
+                        elevation: 2,
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                  ],
-                  Expanded(
-                    child: SizedBox(
-                      height: buttonHeight,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: theme.colorScheme.primary,
-                          foregroundColor: theme.colorScheme.onPrimary,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          elevation: 2,
-                        ),
-                        onPressed: widget.isSubmitting
-                            ? null
-                            : () {
-                                context.read<MenuItemPickerBloc>().add(
-                                  SubmitOrderEvent(
-                                    tableId: widget.tableId,
-                                    tableName: widget.tableName,
-                                    orderId: widget.orderId,
-                                  ),
-                                );
-                              },
-                        child: widget.isSubmitting
-                            ? SizedBox(
-                                width: 24,
-                                height: 24,
-                                child: CircularProgressIndicator(
-                                  color: theme.colorScheme.onPrimary,
-                                  strokeWidth: 2.5,
+                      onPressed: widget.isSubmitting
+                          ? null
+                          : () {
+                              context.read<MenuItemPickerBloc>().add(
+                                SubmitOrderEvent(
+                                  tableId: widget.tableId,
+                                  tableName: widget.tableName,
+                                  orderId: widget.orderId,
                                 ),
-                              )
-                            : Text(
-                                context.tr(
-                                      shared.LocaleKeys.sendOrderBtnText,
-                                      track:
-                                          shared.TrackConstants.tablePageTrack,
-                                    ) ??
-                                    'Send Order',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: theme.colorScheme.onPrimary,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 1.0,
-                                ),
+                              );
+                            },
+                      child: widget.isSubmitting
+                          ? SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                color: theme.colorScheme.onPrimary,
+                                strokeWidth: 2.5,
                               ),
-                      ),
+                            )
+                          : Text(
+                              context.tr(
+                                    shared.LocaleKeys.sendOrderBtnText,
+                                    track: shared.TrackConstants.tablePageTrack,
+                                  ) ??
+                                  'Send Order',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onPrimary,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 1.0,
+                              ),
+                            ),
                     ),
                   ),
-                ],
+                ),
               ],
-            ),
+            ],
           ),
         ),
       ],

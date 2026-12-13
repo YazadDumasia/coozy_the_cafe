@@ -1,5 +1,7 @@
 part of 'stock_alerts_cubit.dart';
 
+enum StockAlertsFeedback { dismissed, thresholdUpdated, reorderCreated }
+
 sealed class StockAlertsState extends Equatable {
   const StockAlertsState();
 
@@ -13,14 +15,6 @@ class StockAlertsInitial extends StockAlertsState {
 
 class StockAlertsLoading extends StockAlertsState {
   const StockAlertsLoading();
-}
-
-class StockAlertsActionSuccess extends StockAlertsState {
-  final String message;
-  const StockAlertsActionSuccess(this.message);
-
-  @override
-  List<Object?> get props => [message];
 }
 
 class StockAlertsError extends StockAlertsState {
@@ -37,6 +31,8 @@ class StockAlertsLoaded extends StockAlertsState {
   final List<AutoReorderSuggestion> reorderSuggestions;
   final AlertSeverity? filterSeverity;
   final String searchQuery;
+  final StockAlertsFeedback? feedback;
+  final int feedbackCount;
 
   const StockAlertsLoaded({
     required this.alerts,
@@ -44,6 +40,8 @@ class StockAlertsLoaded extends StockAlertsState {
     required this.reorderSuggestions,
     this.filterSeverity,
     this.searchQuery = '',
+    this.feedback,
+    this.feedbackCount = 0,
   });
 
   List<StockAlert> get filteredAlerts {
@@ -82,6 +80,9 @@ class StockAlertsLoaded extends StockAlertsState {
     AlertSeverity? filterSeverity,
     bool clearFilterSeverity = false,
     String? searchQuery,
+    StockAlertsFeedback? feedback,
+    bool clearFeedback = false,
+    int? feedbackCount,
   }) {
     return StockAlertsLoaded(
       alerts: alerts ?? this.alerts,
@@ -91,6 +92,8 @@ class StockAlertsLoaded extends StockAlertsState {
           ? null
           : (filterSeverity ?? this.filterSeverity),
       searchQuery: searchQuery ?? this.searchQuery,
+      feedback: clearFeedback ? null : (feedback ?? this.feedback),
+      feedbackCount: clearFeedback ? 0 : (feedbackCount ?? this.feedbackCount),
     );
   }
 
@@ -101,5 +104,7 @@ class StockAlertsLoaded extends StockAlertsState {
     reorderSuggestions,
     filterSeverity,
     searchQuery,
+    feedback,
+    feedbackCount,
   ];
 }

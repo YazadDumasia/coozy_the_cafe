@@ -1640,6 +1640,32 @@ abstract class LocaleKeys {
       'settings_expenditures_set_title';
   static const String settingsExpendituresSetSubtitle =
       'settings_expenditures_set_subtitle';
+  static const String settingsSoldOutBoardSetTitle =
+      'settings_sold_out_board_set_title';
+  static const String settingsSoldOutBoardSetSubtitle =
+      'settings_sold_out_board_set_subtitle';
+  static const String settingsSoldOutBoardSetOverview =
+      'settings_sold_out_board_set_overview';
+  static const String settingsWasteAndShelfSetTitle =
+      'settings_waste_and_shelf_set_title';
+  static const String settingsWasteAndShelfSetSubtitle =
+      'settings_waste_and_shelf_set_subtitle';
+  static const String settingsWasteAndShelfSetOverview =
+      'settings_waste_and_shelf_set_overview';
+  static const String settingsWalkInWaitlistSetTitle =
+      'settings_walk_in_waitlist_set_title';
+  static const String settingsWalkInWaitlistSetSubtitle =
+      'settings_walk_in_waitlist_set_subtitle';
+  static const String settingsWalkInWaitlistSetOverview =
+      'settings_walk_in_waitlist_set_overview';
+  static const String settingsVoidRefundLogsSetTitle =
+      'settings_void_refund_logs_set_title';
+  static const String settingsVoidRefundLogsSetSubtitle =
+      'settings_void_refund_logs_set_subtitle';
+  static const String settingsVoidRefundLogsSetOverview =
+      'settings_void_refund_logs_set_overview';
+  static const String settingsOperationalFeaturesSetOverview =
+      'settings_operational_features_set_overview';
   static const String settingsSecuritySection = 'settings_security_section';
 
   // form labels, hints, error msgs & tooltips
@@ -2977,4 +3003,116 @@ abstract class LocaleKeys {
   static const String voidRefundLogTypeRefund = 'void_refund_log_type_refund';
   static const String voidRefundLogViewLogAction =
       'void_refund_log_view_log_action';
+
+  // Home Drawer & Waiter Picker Additions
+  static const String homeDrawerStockAlertsLabel =
+      'home_drawer_stock_alerts_label';
+  static const String inventoryWasteLogFailed = 'inventory_waste_log_failed';
+  static const String menuPickerDefaultCategory =
+      'menu_picker_default_category';
+  static const String menuPickerDefaultSubcategory =
+      'menu_picker_default_subcategory';
+
+  // Combo Engine & Picker Additions
+  static const String comboActionActivated = 'combo_action_activated';
+  static const String comboActionCreated = 'combo_action_created';
+  static const String comboActionDeactivated = 'combo_action_deactivated';
+  static const String comboActionDeleted = 'combo_action_deleted';
+  static const String comboActionUpdated = 'combo_action_updated';
+  static const String comboFormDialogSavingsBadge =
+      'combo_form_dialog_savings_badge';
+  static const String comboListPageSearchHint = 'combo_list_page_search_hint';
+  static const String comboPickerAddBundleBtn = 'combo_picker_add_bundle_btn';
+  static const String comboPickerEmptyMsg = 'combo_picker_empty_msg';
+  static const String comboPickerLoadFailed = 'combo_picker_load_failed';
+  static const String comboPickerModalTitle = 'combo_picker_modal_title';
+
+  // Sync Indicator & Status Additions
+  static const String syncIndicatorAllSyncedTooltip =
+      'sync_indicator_all_synced_tooltip';
+  static const String syncIndicatorOfflineTooltip =
+      'sync_indicator_offline_tooltip';
+  static const String syncIndicatorOnlinePendingTooltip =
+      'sync_indicator_online_pending_tooltip';
+  static const String syncIndicatorSyncingTooltip =
+      'sync_indicator_syncing_tooltip';
+  static const String syncLastSyncValue = 'sync_last_sync_value';
+  static const String syncNeverLabel = 'sync_never_label';
+  static const String syncPendingRecordsCount = 'sync_pending_records_count';
+
+  // Stock Alerts & Reorder Additions
+  static const String stockAlertsAllFilter = 'stock_alerts_all_filter';
+  static const String stockAlertsAppbarTitle = 'stock_alerts_appbar_title';
+  static const String stockAlertsConfigAutoReorderSubtitle =
+      'stock_alerts_config_auto_reorder_subtitle';
+  static const String stockAlertsConfigAutoReorderTitle =
+      'stock_alerts_config_auto_reorder_title';
+  static const String stockAlertsConfigItemLabel =
+      'stock_alerts_config_item_label';
+  static const String stockAlertsConfigMinHelper =
+      'stock_alerts_config_min_helper';
+  static const String stockAlertsConfigMinLabel =
+      'stock_alerts_config_min_label';
+  static const String stockAlertsConfigMinNegative =
+      'stock_alerts_config_min_negative';
+  static const String stockAlertsConfigMinRequired =
+      'stock_alerts_config_min_required';
+  static const String stockAlertsConfigReorderHelper =
+      'stock_alerts_config_reorder_helper';
+  static const String stockAlertsConfigReorderLabel =
+      'stock_alerts_config_reorder_label';
+  static const String stockAlertsConfigReorderPositive =
+      'stock_alerts_config_reorder_positive';
+  static const String stockAlertsConfigReorderRequired =
+      'stock_alerts_config_reorder_required';
+  static const String stockAlertsConfigSaveBtn = 'stock_alerts_config_save_btn';
+  static const String stockAlertsConfigTitle = 'stock_alerts_config_title';
+  static const String stockAlertsCriticalFilter =
+      'stock_alerts_critical_filter';
+  static const String stockAlertsCurrentLabel = 'stock_alerts_current_label';
+  static const String stockAlertsDeficitLabel = 'stock_alerts_deficit_label';
+  static const String stockAlertsDismissedMsg = 'stock_alerts_dismissed_msg';
+  static const String stockAlertsDismissedSuccess =
+      'stock_alerts_dismissed_success';
+  static const String stockAlertsEmptyRescanBtn =
+      'stock_alerts_empty_rescan_btn';
+  static const String stockAlertsEmptySubtitle = 'stock_alerts_empty_subtitle';
+  static const String stockAlertsEmptyTitle = 'stock_alerts_empty_title';
+  static const String stockAlertsLowStockFilter =
+      'stock_alerts_low_stock_filter';
+  static const String stockAlertsMinThresholdLabel =
+      'stock_alerts_min_threshold_label';
+  static const String stockAlertsNoSuggestionsMsg =
+      'stock_alerts_no_suggestions_msg';
+  static const String stockAlertsOutOfStockFilter =
+      'stock_alerts_out_of_stock_filter';
+  static const String stockAlertsReorderBtn = 'stock_alerts_reorder_btn';
+  static const String stockAlertsReorderConfirmBtn =
+      'stock_alerts_reorder_confirm_btn';
+  static const String stockAlertsReorderCreatedMsg =
+      'stock_alerts_reorder_created_msg';
+  static const String stockAlertsReorderDialogItemStats =
+      'stock_alerts_reorder_dialog_item_stats';
+  static const String stockAlertsReorderDialogSubtitle =
+      'stock_alerts_reorder_dialog_subtitle';
+  static const String stockAlertsReorderDialogTitle =
+      'stock_alerts_reorder_dialog_title';
+  static const String stockAlertsReorderDialogTotalLabel =
+      'stock_alerts_reorder_dialog_total_label';
+  static const String stockAlertsScanAgainAction =
+      'stock_alerts_scan_again_action';
+  static const String stockAlertsScanTooltip = 'stock_alerts_scan_tooltip';
+  static const String stockAlertsScanningMsg = 'stock_alerts_scanning_msg';
+  static const String stockAlertsSearchHint = 'stock_alerts_search_hint';
+  static const String stockAlertsSeverityCritical =
+      'stock_alerts_severity_critical';
+  static const String stockAlertsSeverityLow = 'stock_alerts_severity_low';
+  static const String stockAlertsSeverityOutOfStock =
+      'stock_alerts_severity_out_of_stock';
+  static const String stockAlertsThresholdTooltip =
+      'stock_alerts_threshold_tooltip';
+  static const String stockAlertsThresholdUpdatedMsg =
+      'stock_alerts_threshold_updated_msg';
+  static const String stockAlertsUnitDefault = 'stock_alerts_unit_default';
+  static const String stockAlertsUnitLabel = 'stock_alerts_unit_label';
 }

@@ -1,6 +1,7 @@
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../domain/entities/void_refund_log_models.dart';
 
@@ -15,6 +16,8 @@ class VoidRefundSummaryBar extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final isMobile = shared.ResponsiveLayout.isMobile(context);
 
+    final numFmt = NumberFormat.decimalPattern();
+
     final cards = [
       _MetricChip(
         icon: Icons.receipt_long_outlined,
@@ -24,7 +27,7 @@ class VoidRefundSummaryBar extends StatelessWidget {
               track: shared.TrackConstants.voidRefundLogPageTrack,
             ) ??
             'Total Events',
-        value: '${summary.totalEvents}',
+        value: numFmt.format(summary.totalEvents),
         color: colorScheme.primary,
         bgColor: colorScheme.primaryContainer.withValues(alpha: 0.45),
       ),
@@ -50,7 +53,7 @@ class VoidRefundSummaryBar extends StatelessWidget {
               track: shared.TrackConstants.voidRefundLogPageTrack,
             ) ??
             'Removed Items',
-        value: '${summary.itemVoidCount}',
+        value: numFmt.format(summary.itemVoidCount),
         color: colorScheme.tertiary,
         bgColor: colorScheme.tertiaryContainer.withValues(alpha: 0.45),
       ),
@@ -62,22 +65,25 @@ class VoidRefundSummaryBar extends StatelessWidget {
               track: shared.TrackConstants.voidRefundLogPageTrack,
             ) ??
             'Refunds',
-        value: '${summary.refundAndBillVoidCount}',
+        value: numFmt.format(summary.refundAndBillVoidCount),
         color: colorScheme.secondary,
         bgColor: colorScheme.secondaryContainer.withValues(alpha: 0.45),
       ),
     ];
 
     if (isMobile) {
-      return SizedBox(
-        height: 76,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          addAutomaticKeepAlives: false,
-          addRepaintBoundaries: true,
-          itemCount: cards.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 8),
-          itemBuilder: (_, index) => SizedBox(width: 155, child: cards[index]),
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (int i = 0; i < cards.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                SizedBox(width: 155, child: cards[i]),
+              ],
+            ],
+          ),
         ),
       );
     }
@@ -133,6 +139,7 @@ class _MetricChip extends StatelessWidget {
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: color,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
                 Text(

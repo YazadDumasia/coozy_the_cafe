@@ -126,7 +126,6 @@ class _OrderCartItemCardState extends State<OrderCartItemCard> {
     const EdgeInsets cardMargin = EdgeInsets.only(bottom: 10.0);
     const EdgeInsets cardPadding = EdgeInsets.all(12.0);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     final currentRemarks = _remarksController.text.trim();
     final activeTags = currentRemarks.isEmpty
@@ -164,12 +163,11 @@ class _OrderCartItemCardState extends State<OrderCartItemCard> {
                         widget.item.displayName,
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
-                          fontSize: 15,
                           color: theme.colorScheme.onSurface,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                      ),
+                      ).inExpandedRow(),
                       const SizedBox(height: 2),
                       Text(
                         core.CurrencyFormatter.format(
@@ -178,7 +176,7 @@ class _OrderCartItemCardState extends State<OrderCartItemCard> {
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.primary,
                           fontWeight: FontWeight.w600,
-                          fontSize: 13,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -195,9 +193,9 @@ class _OrderCartItemCardState extends State<OrderCartItemCard> {
                       icon: const Icon(Icons.remove_circle_outline),
                       color: theme.colorScheme.error,
                       iconSize: 24,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
+                      visualDensity: VisualDensity.compact,
                       onPressed: () async {
+                        FocusManager.instance.primaryFocus?.unfocus();
                         final allowed = await confirmPlacedItemRemovalIfNeeded(
                           context,
                           menuItemId: widget.item.menuItemId,
@@ -214,7 +212,7 @@ class _OrderCartItemCardState extends State<OrderCartItemCard> {
                         );
                       },
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 4),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -226,20 +224,19 @@ class _OrderCartItemCardState extends State<OrderCartItemCard> {
                       ),
                       child: Text(
                         'x ${widget.item.quantity}',
-                        style: TextStyle(
+                        style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.bold,
-                          fontSize: 14,
                           color: theme.colorScheme.onPrimaryContainer,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 4),
                     IconButton(
                       icon: const Icon(Icons.add_circle_outline),
                       color: theme.colorScheme.primary,
                       iconSize: 24,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
+                      visualDensity: VisualDensity.compact,
                       onPressed: () {
                         context.read<MenuItemPickerBloc>().add(
                           UpdateCartItemQuantityEvent(
@@ -274,8 +271,7 @@ class _OrderCartItemCardState extends State<OrderCartItemCard> {
                             child: ChoiceChip(
                               label: Text(
                                 '#$tagText',
-                                style: TextStyle(
-                                  fontSize: 12,
+                                style: theme.textTheme.labelMedium?.copyWith(
                                   fontWeight: isSelected
                                       ? FontWeight.bold
                                       : FontWeight.normal,
@@ -286,15 +282,21 @@ class _OrderCartItemCardState extends State<OrderCartItemCard> {
                               ),
                               selected: isSelected,
                               selectedColor: theme.colorScheme.primary,
-                              backgroundColor: isDark
-                                  ? theme.colorScheme.surfaceContainerHighest
-                                  : const Color(0xFFF0F0F0),
+                              backgroundColor:
+                                  theme.colorScheme.surfaceContainerHighest,
                               showCheckmark: false,
                               visualDensity: VisualDensity.compact,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 4,
                               ),
-                              onSelected: (_) => _toggleSuggestionTag(tagText),
+                              onSelected: (_) {
+                                Scrollable.ensureVisible(
+                                  context,
+                                  alignment: 0.5,
+                                  duration: const Duration(milliseconds: 250),
+                                );
+                                _toggleSuggestionTag(tagText);
+                              },
                             ),
                           );
                         },
@@ -310,8 +312,10 @@ class _OrderCartItemCardState extends State<OrderCartItemCard> {
               TextField(
                 controller: _remarksController,
                 focusNode: _remarksFocusNode,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _remarksFocusNode.unfocus(),
                 onChanged: _onRemarksChanged,
-                style: theme.textTheme.bodyMedium?.copyWith(fontSize: 13),
+                style: theme.textTheme.bodyMedium,
                 decoration: InputDecoration(
                   hintText:
                       context.tr(
@@ -320,7 +324,6 @@ class _OrderCartItemCardState extends State<OrderCartItemCard> {
                       ) ??
                       'Add special instruction or remark...',
                   hintStyle: theme.textTheme.bodyMedium?.copyWith(
-                    fontSize: 13,
                     color: theme.colorScheme.onSurfaceVariant.withValues(
                       alpha: 0.6,
                     ),
@@ -332,9 +335,7 @@ class _OrderCartItemCardState extends State<OrderCartItemCard> {
                   ),
                   isDense: true,
                   filled: true,
-                  fillColor: isDark
-                      ? theme.colorScheme.surfaceContainerHighest
-                      : const Color(0xFFF9F9F9),
+                  fillColor: theme.colorScheme.surfaceContainerLow,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                     borderSide: BorderSide(

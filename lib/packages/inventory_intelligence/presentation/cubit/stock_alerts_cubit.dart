@@ -117,11 +117,21 @@ class StockAlertsCubit extends Cubit<StockAlertsState> {
     }
   }
 
+  void clearFeedback() {
+    final current = state;
+    if (current is StockAlertsLoaded && current.feedback != null) {
+      emit(current.copyWith(clearFeedback: true));
+    }
+  }
+
   Future<void> dismissAlert(int alertId) async {
     PlatformUtils.debugLog(StockAlertsCubit, 'dismissAlert: alertId=$alertId');
     final result = await dismissStockAlertUseCase(alertId);
     result.fold((failure) => emit(StockAlertsError(failure.message)), (_) {
-      emit(const StockAlertsActionSuccess('Alert dismissed'));
+      final latest = state;
+      if (latest is StockAlertsLoaded) {
+        emit(latest.copyWith(feedback: StockAlertsFeedback.dismissed));
+      }
     });
   }
 
@@ -146,7 +156,10 @@ class StockAlertsCubit extends Cubit<StockAlertsState> {
     result.fold((failure) => emit(StockAlertsError(failure.message)), (
       _,
     ) async {
-      emit(const StockAlertsActionSuccess('Threshold updated successfully'));
+      final latest = state;
+      if (latest is StockAlertsLoaded) {
+        emit(latest.copyWith(feedback: StockAlertsFeedback.thresholdUpdated));
+      }
       await scanAndGenerateAlertsUseCase();
       await refreshSuggestions();
     });
@@ -174,11 +187,15 @@ class StockAlertsCubit extends Cubit<StockAlertsState> {
     result.fold((failure) => emit(StockAlertsError(failure.message)), (
       count,
     ) async {
-      emit(
-        StockAlertsActionSuccess(
-          'Generated $count purchase orders successfully!',
-        ),
-      );
+      final latest = state;
+      if (latest is StockAlertsLoaded) {
+        emit(
+          latest.copyWith(
+            feedback: StockAlertsFeedback.reorderCreated,
+            feedbackCount: count,
+          ),
+        );
+      }
       await refreshSuggestions();
       await scanAndGenerateAlertsUseCase();
     });

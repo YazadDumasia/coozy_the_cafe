@@ -27,15 +27,23 @@ class VoidReasonDialog extends StatefulWidget {
     List<VoidReasonPreset> presets = VoidReasonPreset.values,
     String? title,
   }) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final resolvedTitle =
+        title ??
+        context.tr(
+          shared.LocaleKeys.voidRefundLogDialogTitle,
+          track: shared.TrackConstants.voidRefundLogPageTrack,
+        ) ??
+        'Reason for Void / Change';
     return shared.showResponsiveModal<VoidReasonPromptResult>(
       context: context,
       maxWidth: 560,
-      title: title,
+      title: resolvedTitle,
       child: VoidReasonDialog(
         contextSummary: contextSummary,
         amountAffected: amountAffected,
         presets: presets,
-        title: title,
+        title: resolvedTitle,
       ),
     );
   }
@@ -197,28 +205,36 @@ class _VoidReasonDialogState extends State<VoidReasonDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(Icons.history_edu_outlined, color: colorScheme.error),
-                const SizedBox(width: 8),
-                Text(
-                  widget.title ??
-                      (context.tr(
-                            shared.LocaleKeys.voidRefundLogDialogTitle,
-                            track: shared.TrackConstants.voidRefundLogPageTrack,
-                          ) ??
-                          'Reason for Void / Change'),
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
+            if (MediaQuery.sizeOf(context).width <= 560) ...[
+              Row(
+                children: [
+                  Icon(Icons.history_edu_outlined, color: colorScheme.error),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      widget.title ??
+                          (context.tr(
+                                shared.LocaleKeys.voidRefundLogDialogTitle,
+                                track: shared
+                                    .TrackConstants
+                                    .voidRefundLogPageTrack,
+                              ) ??
+                              'Reason for Void / Change'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
-                ).inExpandedRow(),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+            ],
 
             // Context banner
             Container(
@@ -319,8 +335,6 @@ class _VoidReasonDialogState extends State<VoidReasonDialog> {
               controller: _notesController,
               focusNode: _notesFocusNode,
               maxLines: 2,
-              textInputAction: TextInputAction.done,
-              onFieldSubmitted: (_) => _confirm(),
               validator: (val) {
                 if (_selectedPresetNotifier.value == VoidReasonPreset.other &&
                     (val == null || val.trim().isEmpty)) {
@@ -353,36 +367,40 @@ class _VoidReasonDialogState extends State<VoidReasonDialog> {
             ),
             const SizedBox(height: 20),
 
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(
-                    context.tr(
-                          shared.LocaleKeys.commonCancel,
-                          track: shared.TrackConstants.commonTrack,
-                        ) ??
-                        'Cancel',
+            Align(
+              alignment: Alignment.centerRight,
+              child: Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                alignment: WrapAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(
+                      context.tr(
+                            shared.LocaleKeys.commonCancel,
+                            track: shared.TrackConstants.commonTrack,
+                          ) ??
+                          'Cancel',
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: colorScheme.error,
-                    foregroundColor: colorScheme.onError,
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: colorScheme.error,
+                      foregroundColor: colorScheme.onError,
+                    ),
+                    onPressed: _confirm,
+                    icon: const Icon(Icons.check, size: 18),
+                    label: Text(
+                      context.tr(
+                            shared.LocaleKeys.voidRefundLogConfirmBtn,
+                            track: shared.TrackConstants.voidRefundLogPageTrack,
+                          ) ??
+                          'Confirm & Record',
+                    ),
                   ),
-                  onPressed: _confirm,
-                  icon: const Icon(Icons.check, size: 18),
-                  label: Text(
-                    context.tr(
-                          shared.LocaleKeys.voidRefundLogConfirmBtn,
-                          track: shared.TrackConstants.voidRefundLogPageTrack,
-                        ) ??
-                        'Confirm & Record',
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),

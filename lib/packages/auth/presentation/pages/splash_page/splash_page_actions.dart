@@ -1,38 +1,68 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:coozy_the_cafe/packages/shared/gen/assets.gen.dart' as asts;
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
-import 'package:synchronized/synchronized.dart';
 
 class SplashPageActions {
   static Future<void> preloadImages(BuildContext context) async {
-    final List<String> assetList = asts.Assets.images.values
+    final List<String> allAssets = asts.Assets.images.values
         .map((asset) => asset.path)
         .toList();
+    // On Web, only precache lightweight startup/login images to avoid blocking
+    // splash navigation on ~23 MB of multi-megapixel asset HTTP fetches/decodes.
+    final List<String> assetList = kIsWeb
+        ? allAssets
+              .where(
+                (path) =>
+                    path.endsWith('/app_logo_clear_bg.png') ||
+                    path.endsWith('/app_logo.png') ||
+                    path.endsWith('/welcome.jpg') ||
+                    path.endsWith('/image_placeholder.png') ||
+                    path.endsWith('/profile_user.png'),
+              )
+              .toList()
+        : allAssets;
 
-    // Preload all assets from the list and handle errors
-    final Lock lock = Lock();
-    await Future.forEach(assetList, (asset) async {
-      try {
-        await lock.synchronized(() async {
-          await precacheImage(AssetImage(asset), context);
-        });
-      } catch (e) {
-        core.PlatformUtils.debugLog(
-          SplashPageActions,
-          'Error loading image:$asset',
-        );
-      }
-    });
+    const int batchSize = 4;
+    for (int i = 0; i < assetList.length; i += batchSize) {
+      if (!context.mounted) return;
+      final int end = (i + batchSize < assetList.length)
+          ? i + batchSize
+          : assetList.length;
+      final List<String> batch = assetList.sublist(i, end);
+      await Future.wait(
+        batch.map((asset) async {
+          try {
+            await precacheImage(
+              AssetImage(asset),
+              context,
+            ).timeout(const Duration(seconds: 2));
+          } catch (e) {
+            core.PlatformUtils.debugLog(
+              SplashPageActions,
+              'Error loading image:$asset',
+            );
+          }
+        }),
+      );
+    }
     core.PlatformUtils.debugLog(SplashPageActions, 'preloadImages:Done');
   }
 
   static Future<void> checkFirstTime(BuildContext context) async {
     final bool isUserLogin = shared.LocalManager.instance.isLoggedIn;
-    await preloadImages(context);
+    await Future.wait<void>(<Future<void>>[
+      Future<void>.delayed(const Duration(seconds: 3)),
+      preloadImages(context)
+          .timeout(const Duration(seconds: 3), onTimeout: () {}),
+    ]);
+    if (!context.mounted) return;
+
     if (isUserLogin == false) {
-      await Future.delayed(const Duration(seconds: 3)).then((value) async {
-        final bool isloginFirstTime = shared.LocalManager.instance.getBoolValue(
+      bool isloginFirstTime = false;
+      try {
+        isloginFirstTime = shared.LocalManager.instance.getBoolValue(
           key: shared.PreferencesKeys.isAppLoginForFirstTime,
         );
         if (isloginFirstTime) {
@@ -41,16 +71,19 @@ class SplashPageActions {
             value: false,
           );
         }
-        if (context.mounted) {
-          context.navigateToLogin(isFirstTime: isloginFirstTime);
-        }
-      });
+      } catch (e) {
+        core.PlatformUtils.debugLog(
+          SplashPageActions,
+          'checkFirstTime:prefsError:$e',
+        );
+      }
+      if (context.mounted) {
+        context.navigateToLogin(isFirstTime: isloginFirstTime);
+      }
     } else {
-      await Future.delayed(const Duration(seconds: 3)).then((value) async {
-        if (context.mounted) {
-          context.navigateToHome();
-        }
-      });
+      if (context.mounted) {
+        context.navigateToHome();
+      }
     }
   }
 }

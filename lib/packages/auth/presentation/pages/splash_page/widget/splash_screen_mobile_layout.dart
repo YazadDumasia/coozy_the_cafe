@@ -59,7 +59,6 @@ class _SplashScreenMobileLayoutState extends State<SplashScreenMobileLayout>
       primaryColors: const <Color>[Color(0xff1c110c), Color(0xff291811)],
       secondaryColors: const <Color>[Color(0xff24140d), Color(0xff120a06)],
       child: SizedBox(
-        key: UniqueKey(),
         width: size!.width,
         height: size!.height,
         child: Stack(

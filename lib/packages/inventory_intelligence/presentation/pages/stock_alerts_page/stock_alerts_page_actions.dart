@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:coozy_the_cafe/packages/inventory_intelligence/domain/entities/stock_alert.dart';
 import 'package:coozy_the_cafe/packages/inventory_intelligence/presentation/cubit/stock_alerts_cubit.dart';
 import 'package:coozy_the_cafe/packages/inventory_intelligence/presentation/pages/stock_alerts_page/widget/threshold_config_dialog.dart';
@@ -7,11 +8,14 @@ import 'package:coozy_the_cafe/packages/inventory_intelligence/presentation/page
 class StockAlertsPageActions {
   static void scanDeficits(BuildContext context, StockAlertsCubit cubit) {
     cubit.scanDeficits();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Scanning inventory for low-stock deficits...'),
-        duration: Duration(seconds: 2),
-      ),
+    shared.SnackBarUtils.showInfo(
+      context,
+      message:
+          context.tr(
+            shared.LocaleKeys.stockAlertsScanningMsg,
+            track: shared.TrackConstants.stockAlertsPageTrack,
+          ) ??
+          'Scanning inventory for low-stock deficits...',
     );
   }
 
@@ -22,11 +26,23 @@ class StockAlertsPageActions {
   ) {
     if (alert.id != null) {
       cubit.dismissAlert(alert.id!);
+      final msg =
+          context.tr(
+            shared.LocaleKeys.stockAlertsDismissedMsg,
+            track: shared.TrackConstants.stockAlertsPageTrack,
+            params: {'name': alert.inventoryName},
+          ) ??
+          'Dismissed alert for ${alert.inventoryName}';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Dismissed alert for ${alert.inventoryName}'),
+          content: Text(msg),
           action: SnackBarAction(
-            label: 'Scan Again',
+            label:
+                context.tr(
+                  shared.LocaleKeys.stockAlertsScanAgainAction,
+                  track: shared.TrackConstants.stockAlertsPageTrack,
+                ) ??
+                'Scan Again',
             onPressed: () => cubit.scanDeficits(),
           ),
         ),
@@ -43,9 +59,17 @@ class StockAlertsPageActions {
     required double currentReorderQuantity,
     bool currentAutoReorder = true,
   }) {
-    showDialog(
+    FocusManager.instance.primaryFocus?.unfocus();
+    shared.showResponsiveModal(
       context: context,
-      builder: (_) => ThresholdConfigDialog(
+      maxWidth: 500,
+      title:
+          context.tr(
+            shared.LocaleKeys.stockAlertsConfigTitle,
+            track: shared.TrackConstants.stockAlertsPageTrack,
+          ) ??
+          'Configure Safety Stock',
+      child: ThresholdConfigDialog(
         inventoryId: inventoryId,
         itemName: itemName,
         currentMinThreshold: currentMinThreshold,
@@ -67,21 +91,33 @@ class StockAlertsPageActions {
     required BuildContext context,
     required StockAlertsCubit cubit,
   }) async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final suggestions = await cubit.fetchSuggestions();
     if (!context.mounted) return;
 
     if (suggestions.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No reorder suggestions available at this time.'),
-        ),
+      shared.SnackBarUtils.showInfo(
+        context,
+        message:
+            context.tr(
+              shared.LocaleKeys.stockAlertsNoSuggestionsMsg,
+              track: shared.TrackConstants.stockAlertsPageTrack,
+            ) ??
+            'No reorder suggestions available at this time.',
       );
       return;
     }
 
-    showDialog(
+    shared.showResponsiveModal(
       context: context,
-      builder: (_) => ReorderSummaryDialog(
+      maxWidth: 650,
+      title:
+          context.tr(
+            shared.LocaleKeys.stockAlertsReorderDialogTitle,
+            track: shared.TrackConstants.stockAlertsPageTrack,
+          ) ??
+          '1-Click Auto-Reorder',
+      child: ReorderSummaryDialog(
         suggestions: suggestions,
         onConfirmReorder: () {
           cubit.reorderBatch(suggestions);

@@ -15,6 +15,7 @@ class WalkInWaitlistActions {
   WalkInWaitlistActions._();
 
   static Future<void> onAddGuest(BuildContext context) async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final result = await WaitlistGuestFormSheet.show(context);
     if (result == null || !context.mounted) return;
 
@@ -45,6 +46,7 @@ class WalkInWaitlistActions {
     BuildContext context,
     WaitlistEntryEntity entry,
   ) async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final result = await WaitlistGuestFormSheet.show(
       context,
       existingEntry: entry,
@@ -80,6 +82,7 @@ class WalkInWaitlistActions {
     required WaitlistEntryEntity entry,
     required List<TableEntity> tables,
   }) async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final selectedTable = await SeatGuestTableDialog.show(
       context,
       entry: entry,
@@ -121,6 +124,7 @@ class WalkInWaitlistActions {
     BuildContext context,
     WaitlistEntryEntity entry,
   ) async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final confirmed = await shared.DialogUtils.showConfirmationDialog<bool>(
       context: context,
       title:
@@ -159,6 +163,7 @@ class WalkInWaitlistActions {
   }
 
   static Future<void> onClearPastEntries(BuildContext context) async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final confirmed = await shared.DialogUtils.showConfirmationDialog<bool>(
       context: context,
       title:

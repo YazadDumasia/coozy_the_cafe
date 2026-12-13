@@ -34,6 +34,8 @@ class HomeScreenMobileBody extends StatelessWidget {
                   track: shared.TrackConstants.homePageTrack,
                 ) ??
                 'Coozy the Cafe',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
           actions: <Widget>[
             if (currentTabIndex != null)

@@ -57,7 +57,6 @@ class _MenuItemSearchScreenState extends State<MenuItemSearchScreen> {
   }
 
   void _onSearchQueryChanged(String query) {
-    setState(() {});
     context.read<MenuItemPickerBloc>().add(
       FilterSearchQueryEvent(query.trim()),
     );
@@ -82,9 +81,12 @@ class _MenuItemSearchScreenState extends State<MenuItemSearchScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final appBarFgColor = Colors.white;
+    final appBarFgColor =
+        theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary;
+    final bottomPadding = 16.0 + MediaQuery.viewPaddingOf(context).bottom;
 
     return SafeArea(
+      bottom: false,
       child: Scaffold(
         appBar: AppBar(
           leading: IconButton(
@@ -97,6 +99,9 @@ class _MenuItemSearchScreenState extends State<MenuItemSearchScreen> {
             controller: _searchController,
             focusNode: _searchFocusNode,
             autofocus: true,
+            autocorrect: false,
+            textInputAction: TextInputAction.search,
+            onSubmitted: (_) => _searchFocusNode.unfocus(),
             decoration: InputDecoration(
               hintText:
                   context.tr(
@@ -105,19 +110,22 @@ class _MenuItemSearchScreenState extends State<MenuItemSearchScreen> {
                   ) ??
                   'Search dish name...',
               hintStyle: theme.textTheme.titleMedium?.copyWith(
-                color: appBarFgColor,
+                color: appBarFgColor.withValues(alpha: 0.7),
               ),
               border: InputBorder.none,
-
-              suffixIcon: _searchController.text.isNotEmpty
-                  ? IconButton(
-                      icon: Icon(Icons.clear, color: appBarFgColor),
-                      onPressed: () {
-                        _searchController.clear();
-                        _onSearchQueryChanged('');
-                      },
-                    )
-                  : null,
+              suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _searchController,
+                builder: (context, value, _) {
+                  if (value.text.isEmpty) return const SizedBox.shrink();
+                  return IconButton(
+                    icon: Icon(Icons.clear, color: appBarFgColor),
+                    onPressed: () {
+                      _searchController.clear();
+                      _onSearchQueryChanged('');
+                    },
+                  );
+                },
+              ),
             ),
             style: theme.textTheme.titleMedium?.copyWith(color: appBarFgColor),
             onChanged: _onSearchQueryChanged,
@@ -126,165 +134,213 @@ class _MenuItemSearchScreenState extends State<MenuItemSearchScreen> {
         body: BlocBuilder<MenuItemPickerBloc, MenuItemPickerState>(
           builder: (context, state) {
             if (state is! MenuItemPickerLoadedState) {
-              return const Center(child: CircularProgressIndicator());
+              return const shared.LoadingPage(isEmbedded: true);
             }
 
-            final query = _searchController.text.trim();
-            final catalogData = state.catalogData;
+            return ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _searchController,
+              builder: (context, searchVal, _) {
+                final query = searchVal.text.trim();
+                final catalogData = state.catalogData;
+                final fallbackCategory =
+                    context.tr(
+                      shared.LocaleKeys.menuPickerDefaultCategory,
+                      track: shared.TrackConstants.tablePageTrack,
+                    ) ??
+                    'Category';
 
-            // Collect all matching items with category details
-            final List<_SearchResultItem> searchResults = [];
+                // Collect all matching items with category details
+                final List<_SearchResultItem> searchResults = [];
 
-            for (final catData in catalogData.categoryDataList) {
-              final catName = catData.category.name ?? 'Category';
+                for (final catData in catalogData.categoryDataList) {
+                  final rawCatName = catData.category.name;
+                  final catName =
+                      (rawCatName != null &&
+                          rawCatName.trim().isNotEmpty &&
+                          rawCatName.trim() != 'null')
+                      ? rawCatName
+                      : fallbackCategory;
 
-              // 1. Uncategorized items under category
-              for (final itemWithVar in catData.uncategorizedItems) {
-                if (_matchesQuery(itemWithVar, query)) {
-                  searchResults.add(
-                    _SearchResultItem(
-                      itemWithVariations: itemWithVar,
-                      categoryId: catData.category.id,
-                      categoryName: catName,
+                  // 1. Uncategorized items under category
+                  for (final itemWithVar in catData.uncategorizedItems) {
+                    if (_matchesQuery(itemWithVar, query)) {
+                      searchResults.add(
+                        _SearchResultItem(
+                          itemWithVariations: itemWithVar,
+                          categoryId: catData.category.id,
+                          categoryName: catName,
+                        ),
+                      );
+                    }
+                  }
+
+                  // 2. Subcategory items
+                  for (final subcat in catData.subcategories) {
+                    final subcatItems =
+                        catData.subcategoryItems[subcat.id] ?? [];
+                    for (final itemWithVar in subcatItems) {
+                      if (_matchesQuery(itemWithVar, query)) {
+                        searchResults.add(
+                          _SearchResultItem(
+                            itemWithVariations: itemWithVar,
+                            categoryId: catData.category.id,
+                            categoryName: catName,
+                            subcategoryName: subcat.name,
+                          ),
+                        );
+                      }
+                    }
+                  }
+                }
+
+                if (query.isEmpty) {
+                  return Center(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(24, 24, 24, bottomPadding),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.search,
+                            size: 48,
+                            color: theme.colorScheme.onSurfaceVariant
+                                .withValues(alpha: 0.5),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            context.tr(
+                                  shared.LocaleKeys.searchDishNameHint,
+                                  track: shared.TrackConstants.tablePageTrack,
+                                ) ??
+                                'Type dish name to search...',
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 }
-              }
 
-              // 2. Subcategory items
-              for (final subcat in catData.subcategories) {
-                final subcatItems = catData.subcategoryItems[subcat.id] ?? [];
-                for (final itemWithVar in subcatItems) {
-                  if (_matchesQuery(itemWithVar, query)) {
-                    searchResults.add(
-                      _SearchResultItem(
-                        itemWithVariations: itemWithVar,
-                        categoryId: catData.category.id,
-                        categoryName: catName,
-                        subcategoryName: subcat.name,
-                      ),
-                    );
-                  }
-                }
-              }
-            }
-
-            if (query.isEmpty) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24.0),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.search,
-                        size: 48,
-                        color: theme.colorScheme.onSurfaceVariant.withValues(
-                          alpha: 0.5,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        context.tr(
-                              shared.LocaleKeys.searchDishNameHint,
-                              track: shared.TrackConstants.tablePageTrack,
-                            ) ??
-                            'Type dish name to search...',
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }
-
-            if (searchResults.isEmpty) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24.0),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.search_off,
-                        size: 48,
-                        color: theme.colorScheme.error.withValues(alpha: 0.7),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        context.tr(
-                              shared.LocaleKeys.commonNoSearchResultFoundMsg,
-                              track: shared.TrackConstants.commonTrack,
-                            ) ??
-                            'No search result found',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }
-
-            return ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              itemCount: searchResults.length,
-              itemBuilder: (context, index) {
-                final result = searchResults[index];
-                final itemWithVar = result.itemWithVariations;
-                final qty = state.getItemQuantityInCart(
-                  itemWithVar.item.id,
-                  null,
-                );
-
-                final subtitleText = result.subcategoryName != null
-                    ? '${result.categoryName} • ${result.subcategoryName}'
-                    : result.categoryName;
-
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (index == 0 ||
-                        searchResults[index - 1].categoryName !=
-                            result.categoryName) ...[
-                      Padding(
-                        padding: const EdgeInsets.only(
-                          left: 6,
-                          top: 12,
-                          bottom: 4,
-                        ),
-                        child: Text(
-                          subtitleText.toUpperCase(),
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: isDark
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.secondary,
-                            letterSpacing: 0.8,
+                if (searchResults.isEmpty) {
+                  return Center(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(24, 24, 24, bottomPadding),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.search_off,
+                            size: 48,
+                            color: theme.colorScheme.error.withValues(
+                              alpha: 0.7,
+                            ),
                           ),
-                        ),
-                      ),
-                    ],
-                    MenuItemPickerTile(
-                      itemWithVariations: itemWithVar,
-                      quantityInCart: qty,
-                      onAdd: () {
-                        context.read<MenuItemPickerBloc>().add(
-                          AddItemToCartEvent(
-                            item: itemWithVar.item,
-                            categoryId: result.categoryId,
+                          const SizedBox(height: 12),
+                          Text(
+                            context.tr(
+                                  shared
+                                      .LocaleKeys
+                                      .commonNoSearchResultFoundMsg,
+                                  track: shared.TrackConstants.commonTrack,
+                                ) ??
+                                'No search result found',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                            textAlign: TextAlign.center,
                           ),
-                        );
-                      },
-                      onRemove: () =>
-                          handleCatalogTileRemoval(context, itemWithVar),
+                        ],
+                      ),
                     ),
-                  ],
+                  );
+                }
+
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 960),
+                    child: Scrollbar(
+                      interactive: true,
+                      child: ListView.builder(
+                        primary: true,
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        addAutomaticKeepAlives: false,
+                        addRepaintBoundaries: true,
+                        padding: EdgeInsets.fromLTRB(10, 8, 10, bottomPadding),
+                        itemCount: searchResults.length,
+                        itemBuilder: (context, index) {
+                          final result = searchResults[index];
+                          final itemWithVar = result.itemWithVariations;
+                          final qty = state.getItemQuantityInCart(
+                            itemWithVar.item.id,
+                            null,
+                          );
+
+                          final rawSub = result.subcategoryName;
+                          final hasSub =
+                              rawSub != null &&
+                              rawSub.trim().isNotEmpty &&
+                              rawSub.trim() != 'null';
+                          final subtitleText = hasSub
+                              ? '${result.categoryName} • $rawSub'
+                              : result.categoryName;
+
+                          final prev = index > 0
+                              ? searchResults[index - 1]
+                              : null;
+                          final showGroupHeader =
+                              prev == null ||
+                              prev.categoryName != result.categoryName ||
+                              prev.subcategoryName != result.subcategoryName;
+
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (showGroupHeader) ...[
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    left: 6,
+                                    top: 12,
+                                    bottom: 4,
+                                  ),
+                                  child: Text(
+                                    subtitleText.toUpperCase(),
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          color: isDark
+                                              ? theme.colorScheme.primary
+                                              : theme.colorScheme.secondary,
+                                          letterSpacing: 0.8,
+                                        ),
+                                  ),
+                                ),
+                              ],
+                              MenuItemPickerTile(
+                                itemWithVariations: itemWithVar,
+                                quantityInCart: qty,
+                                onAdd: () {
+                                  context.read<MenuItemPickerBloc>().add(
+                                    AddItemToCartEvent(
+                                      item: itemWithVar.item,
+                                      categoryId: result.categoryId,
+                                    ),
+                                  );
+                                },
+                                onRemove: () => handleCatalogTileRemoval(
+                                  context,
+                                  itemWithVar,
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ),
                 );
               },
             );

@@ -42,10 +42,15 @@ class SoldOutBoardEmptyView extends StatelessWidget {
               'Add menu items first to quickly toggle their daily availability here.');
 
     return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
-        child: Padding(
-          padding: EdgeInsets.all(isMobile ? 24.0 : 32.0),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          isMobile ? 24.0 : 32.0,
+          isMobile ? 24.0 : 32.0,
+          isMobile ? 24.0 : 32.0,
+          (isMobile ? 24.0 : 32.0) + MediaQuery.viewPaddingOf(context).bottom,
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

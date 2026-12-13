@@ -107,18 +107,24 @@ class SoldOutBoardCubit extends Cubit<SoldOutBoardState> {
 
     await result.fold(
       (failure) async {
+        final latest = state is SoldOutBoardLoaded
+            ? state as SoldOutBoardLoaded
+            : current;
         emit(
-          current.copyWith(isUpdating: false, errorMessage: failure.message),
+          latest.copyWith(isUpdating: false, errorMessage: failure.message),
         );
       },
       (_) async {
         final refreshed = await getCatalogUseCase();
+        final latest = state is SoldOutBoardLoaded
+            ? state as SoldOutBoardLoaded
+            : current;
         refreshed.fold(
           (failure) => emit(
-            current.copyWith(isUpdating: false, errorMessage: failure.message),
+            latest.copyWith(isUpdating: false, errorMessage: failure.message),
           ),
           (bundle) => emit(
-            current.copyWith(
+            latest.copyWith(
               allItems: bundle.items,
               categories: bundle.categories,
               isUpdating: false,
@@ -147,18 +153,24 @@ class SoldOutBoardCubit extends Cubit<SoldOutBoardState> {
 
     await result.fold(
       (failure) async {
+        final latest = state is SoldOutBoardLoaded
+            ? state as SoldOutBoardLoaded
+            : current;
         emit(
-          current.copyWith(isUpdating: false, errorMessage: failure.message),
+          latest.copyWith(isUpdating: false, errorMessage: failure.message),
         );
       },
       (_) async {
         final refreshed = await getCatalogUseCase();
+        final latest = state is SoldOutBoardLoaded
+            ? state as SoldOutBoardLoaded
+            : current;
         refreshed.fold(
           (failure) => emit(
-            current.copyWith(isUpdating: false, errorMessage: failure.message),
+            latest.copyWith(isUpdating: false, errorMessage: failure.message),
           ),
           (bundle) => emit(
-            current.copyWith(
+            latest.copyWith(
               allItems: bundle.items,
               categories: bundle.categories,
               isUpdating: false,
@@ -180,18 +192,24 @@ class SoldOutBoardCubit extends Cubit<SoldOutBoardState> {
 
     await result.fold(
       (failure) async {
+        final latest = state is SoldOutBoardLoaded
+            ? state as SoldOutBoardLoaded
+            : current;
         emit(
-          current.copyWith(isUpdating: false, errorMessage: failure.message),
+          latest.copyWith(isUpdating: false, errorMessage: failure.message),
         );
       },
       (_) async {
         final refreshed = await getCatalogUseCase();
+        final latest = state is SoldOutBoardLoaded
+            ? state as SoldOutBoardLoaded
+            : current;
         refreshed.fold(
           (failure) => emit(
-            current.copyWith(isUpdating: false, errorMessage: failure.message),
+            latest.copyWith(isUpdating: false, errorMessage: failure.message),
           ),
           (bundle) => emit(
-            current.copyWith(
+            latest.copyWith(
               allItems: bundle.items,
               categories: bundle.categories,
               isUpdating: false,

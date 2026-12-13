@@ -17,6 +17,7 @@ class HomeScreenDrawer extends StatefulWidget {
 }
 
 class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
+  late final ScrollController _scrollController;
   final ValueNotifier<PackageInfo> _packageInfoNotifier = ValueNotifier(
     PackageInfo(
       appName: 'Unknown',
@@ -31,6 +32,7 @@ class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
   @override
   void initState() {
     super.initState();
+    _scrollController = ScrollController();
     HomeScreenDrawerActions.initPackageInfo().then((info) {
       if (mounted) {
         _packageInfoNotifier.value = info;
@@ -40,6 +42,7 @@ class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
 
   @override
   void dispose() {
+    _scrollController.dispose();
     _packageInfoNotifier.dispose();
     super.dispose();
   }
@@ -47,6 +50,7 @@ class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
   @override
   Widget build(BuildContext context) {
     final currentLocation = GoRouterState.of(context).matchedLocation;
+    final theme = Theme.of(context);
 
     return Drawer(
       child: Column(
@@ -55,23 +59,24 @@ class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
         mainAxisSize: MainAxisSize.max,
         children: <Widget>[
           DrawerHeader(
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primary,
-            ),
+            decoration: BoxDecoration(color: theme.colorScheme.primary),
             child: Center(
               child: Text(
                 shared.AppConfig.appName,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onPrimary,
-                  fontSize: 24,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  color: theme.colorScheme.onPrimary,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
           ),
           Expanded(
             child: PrimaryScrollController(
-              controller: ScrollController(),
+              controller: _scrollController,
               child: Scrollbar(
+                controller: _scrollController,
                 interactive: true,
                 child: ListView(
                   primary: true,
@@ -302,7 +307,12 @@ class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
                     _buildDrawerItem(
                       context,
                       icon: Icons.notification_important_outlined,
-                      title: 'Stock Deficit & Reorder',
+                      title:
+                          context.tr(
+                            shared.LocaleKeys.homeDrawerStockAlertsLabel,
+                            track: shared.TrackConstants.homePageTrack,
+                          ) ??
+                          'Stock Deficit & Reorder',
                       isSelected: _isRouteActive(
                         currentLocation,
                         core.AppRoutePath.stockAlertsScreenRoute,
@@ -328,9 +338,15 @@ class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
                             track: shared.TrackConstants.orderPageTrack,
                           ) ??
                           'Kitchen Display System',
-
-                      isSelected: false,
-                      onTap: () {},
+                      isSelected: _isRouteActive(
+                        currentLocation,
+                        core.AppRoutePath.kitchenScreenRoute,
+                      ),
+                      onTap: () => _navigateToRoute(
+                        context,
+                        currentLocation,
+                        core.AppRoutePath.kitchenScreenRoute,
+                      ),
                     ),
 
                     _buildDrawerItem(
@@ -660,7 +676,7 @@ class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
       leading: Icon(icon, color: isSelected ? theme.colorScheme.primary : null),
       title: Text(
         title,
-        style: TextStyle(
+        style: theme.textTheme.bodyLarge?.copyWith(
           decoration: TextDecoration.none,
           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
           color: isSelected ? theme.colorScheme.primary : null,

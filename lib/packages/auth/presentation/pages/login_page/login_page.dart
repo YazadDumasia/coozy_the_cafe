@@ -70,7 +70,7 @@ class _LoginPageState extends State<LoginPage> {
     return SafeArea(
       child: AnimatedBuilder(
         animation:
-            ModalRoute.of(context)!.secondaryAnimation ??
+            ModalRoute.of(context)?.secondaryAnimation ??
             const AlwaysStoppedAnimation(0.0),
         builder: (context, child) {
           final isCurrent =

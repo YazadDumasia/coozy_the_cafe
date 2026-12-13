@@ -29,7 +29,6 @@ class ComboPickerTile extends StatelessWidget {
     );
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
 
     final isSelected = quantityInCart > 0;
     final cardBorderColor = isSelected
@@ -92,15 +91,29 @@ class ComboPickerTile extends StatelessWidget {
                                     vertical: 2,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.green.withValues(alpha: 0.15),
+                                    color: colorScheme.primaryContainer,
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: Text(
-                                    '${discountPct.toStringAsFixed(0)}% OFF',
-                                    style: const TextStyle(
-                                      color: Colors.green,
+                                    context.tr(
+                                          shared
+                                              .LocaleKeys
+                                              .comboListCardBadgeOff,
+                                          track: shared
+                                              .TrackConstants
+                                              .comboPageTrack,
+                                          params: {
+                                            'percent': discountPct
+                                                .toStringAsFixed(0),
+                                          },
+                                        ) ??
+                                        '${discountPct.toStringAsFixed(0)}% OFF',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: colorScheme.onPrimaryContainer,
                                       fontWeight: FontWeight.bold,
-                                      fontSize: 11,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
                                     ),
                                   ),
                                 ),
@@ -120,17 +133,32 @@ class ComboPickerTile extends StatelessWidget {
                                     children: [
                                       Icon(
                                         Icons.timer_outlined,
-                                        size: 11,
+                                        size: 12,
                                         color: colorScheme.onSecondaryContainer,
                                       ),
                                       const SizedBox(width: 3),
                                       Text(
-                                        '${combo.effectiveDuration}m',
+                                        context.tr(
+                                              shared
+                                                  .LocaleKeys
+                                                  .comboListCardBadgeDuration,
+                                              track: shared
+                                                  .TrackConstants
+                                                  .comboPageTrack,
+                                              params: {
+                                                'duration':
+                                                    '${combo.effectiveDuration}',
+                                              },
+                                            ) ??
+                                            '${combo.effectiveDuration}m',
                                         style: theme.textTheme.labelSmall
                                             ?.copyWith(
                                               color: colorScheme
                                                   .onSecondaryContainer,
                                               fontWeight: FontWeight.bold,
+                                              fontFeatures: const [
+                                                FontFeature.tabularFigures(),
+                                              ],
                                             ),
                                       ),
                                     ],
@@ -145,9 +173,7 @@ class ComboPickerTile extends StatelessWidget {
                           Text(
                             combo.description!,
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: isDark
-                                  ? colorScheme.onSurfaceVariant
-                                  : const Color(0xFF666666),
+                              color: colorScheme.onSurfaceVariant,
                             ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -160,7 +186,15 @@ class ComboPickerTile extends StatelessWidget {
                             runSpacing: 4,
                             children: combo.items.map((it) {
                               final itemName =
-                                  it.menuItem?.name ?? 'Item #${it.menuItemId}';
+                                  it.menuItem?.name ??
+                                  context.tr(
+                                    shared
+                                        .LocaleKeys
+                                        .comboListCardFallbackItemName,
+                                    track: shared.TrackConstants.comboPageTrack,
+                                    params: {'id': '${it.menuItemId}'},
+                                  ) ??
+                                  'Item #${it.menuItemId}';
                               final varName = it.variation?.name;
                               final title = varName != null
                                   ? '$itemName ($varName)'
@@ -204,11 +238,10 @@ class ComboPickerTile extends StatelessWidget {
                           icon: const Icon(Icons.remove_circle_outline),
                           color: colorScheme.error,
                           iconSize: 24,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
+                          visualDensity: VisualDensity.compact,
                           onPressed: onRemove,
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 4),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 10,
@@ -223,16 +256,18 @@ class ComboPickerTile extends StatelessWidget {
                             style: theme.textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: colorScheme.onPrimaryContainer,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 4),
                         IconButton(
                           icon: const Icon(Icons.add_circle_outline),
                           color: colorScheme.primary,
                           iconSize: 24,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
+                          visualDensity: VisualDensity.compact,
                           onPressed: onAdd,
                         ),
                       ] else ...[
@@ -241,6 +276,7 @@ class ComboPickerTile extends StatelessWidget {
                           style: theme.textTheme.bodyLarge?.copyWith(
                             fontWeight: FontWeight.w500,
                             color: colorScheme.onSurfaceVariant,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
@@ -250,25 +286,27 @@ class ComboPickerTile extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               // Price display
-              Row(
+              Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     core.CurrencyFormatter.format(value: sellingPrice),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: colorScheme.primary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
-                  if (originalPrice > sellingPrice) ...[
-                    const SizedBox(width: 8),
+                  if (originalPrice > sellingPrice)
                     Text(
                       core.CurrencyFormatter.format(value: originalPrice),
                       style: theme.textTheme.bodySmall?.copyWith(
                         decoration: TextDecoration.lineThrough,
-                        color: colorScheme.onSurface.withValues(alpha: 0.5),
+                        color: colorScheme.onSurfaceVariant,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
-                  ],
                 ],
               ),
             ],

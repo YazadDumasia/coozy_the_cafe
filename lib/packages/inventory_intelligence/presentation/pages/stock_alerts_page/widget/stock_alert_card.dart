@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:coozy_the_cafe/packages/inventory_intelligence/domain/entities/stock_alert.dart';
+import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
 class StockAlertCard extends StatelessWidget {
   final StockAlert alert;
@@ -15,25 +17,37 @@ class StockAlertCard extends StatelessWidget {
     this.onConfigureThreshold,
   });
 
-  Color _getSeverityColor(AlertSeverity severity) {
+  Color _getSeverityColor(ColorScheme colorScheme, AlertSeverity severity) {
     switch (severity) {
       case AlertSeverity.outOfStock:
-        return Colors.red.shade700;
+        return colorScheme.error;
       case AlertSeverity.critical:
-        return Colors.deepOrange.shade600;
+        return colorScheme.tertiary;
       case AlertSeverity.warning:
-        return Colors.amber.shade800;
+        return colorScheme.secondary;
     }
   }
 
-  String _getSeverityLabel(AlertSeverity severity) {
+  String _getSeverityLabel(BuildContext context, AlertSeverity severity) {
     switch (severity) {
       case AlertSeverity.outOfStock:
-        return 'OUT OF STOCK';
+        return context.tr(
+              shared.LocaleKeys.stockAlertsSeverityOutOfStock,
+              track: shared.TrackConstants.stockAlertsPageTrack,
+            ) ??
+            'OUT OF STOCK';
       case AlertSeverity.critical:
-        return 'CRITICAL DEFICIT';
+        return context.tr(
+              shared.LocaleKeys.stockAlertsSeverityCritical,
+              track: shared.TrackConstants.stockAlertsPageTrack,
+            ) ??
+            'CRITICAL DEFICIT';
       case AlertSeverity.warning:
-        return 'LOW STOCK';
+        return context.tr(
+              shared.LocaleKeys.stockAlertsSeverityLow,
+              track: shared.TrackConstants.stockAlertsPageTrack,
+            ) ??
+            'LOW STOCK';
     }
   }
 
@@ -52,12 +66,23 @@ class StockAlertCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final severityColor = _getSeverityColor(alert.severity);
+    final severityColor = _getSeverityColor(colorScheme, alert.severity);
+    final qtyFmt = NumberFormat('#,##0.##');
 
-    // Compute progress ratio (currentStock / minThreshold)
     final progress = alert.minThreshold > 0
         ? (alert.currentStock / alert.minThreshold).clamp(0.0, 1.0)
         : 0.0;
+
+    final rawUnit = alert.purchaseUnit?.trim();
+    final hasUnit = rawUnit != null && rawUnit.isNotEmpty && rawUnit != 'null';
+    final unitName = hasUnit
+        ? rawUnit
+        : (context.tr(
+                shared.LocaleKeys.stockAlertsUnitDefault,
+                track: shared.TrackConstants.stockAlertsPageTrack,
+              ) ??
+              'pcs');
+    final unitText = hasUnit ? rawUnit : '';
 
     return Card(
       elevation: 0,
@@ -75,47 +100,58 @@ class StockAlertCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header Row: Severity badge, item name, and configure icon
+            // Header Row: Severity badge and configure icon
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: severityColor.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: severityColor.withValues(alpha: 0.4),
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: severityColor.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: severityColor.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          _getSeverityIcon(alert.severity),
+                          size: 14,
+                          color: severityColor,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            _getSeverityLabel(context, alert.severity),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: severityColor,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        _getSeverityIcon(alert.severity),
-                        size: 14,
-                        color: severityColor,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        _getSeverityLabel(alert.severity),
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: severityColor,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.4,
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 if (onConfigureThreshold != null)
                   IconButton(
                     icon: const Icon(Icons.tune_rounded, size: 20),
-                    tooltip: 'Adjust Safety Threshold',
+                    tooltip:
+                        context.tr(
+                          shared.LocaleKeys.stockAlertsThresholdTooltip,
+                          track: shared.TrackConstants.stockAlertsPageTrack,
+                        ) ??
+                        'Adjust Safety Threshold',
                     onPressed: onConfigureThreshold,
                     visualDensity: VisualDensity.compact,
                   ),
@@ -136,10 +172,21 @@ class StockAlertCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                Text(
-                  'Unit: ${alert.purchaseUnit != null && alert.purchaseUnit!.isNotEmpty ? alert.purchaseUnit : 'pcs'}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+                const SizedBox(width: 8),
+                Flexible(
+                  flex: 0,
+                  child: Text(
+                    context.tr(
+                          shared.LocaleKeys.stockAlertsUnitLabel,
+                          track: shared.TrackConstants.stockAlertsPageTrack,
+                          params: {'unit': unitName},
+                        ) ??
+                        'Unit: $unitName',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ],
@@ -147,53 +194,69 @@ class StockAlertCard extends StatelessWidget {
             const SizedBox(height: 12),
 
             // Stock progress indicators
-            Row(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          RichText(
-                            text: TextSpan(
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: RichText(
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        text: TextSpan(
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurface,
+                          ),
+                          children: [
+                            TextSpan(
+                              text:
+                                  '${context.tr(shared.LocaleKeys.stockAlertsCurrentLabel, track: shared.TrackConstants.stockAlertsPageTrack) ?? 'Current:'} ',
+                            ),
+                            TextSpan(
+                              text: qtyFmt.format(alert.currentStock),
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: colorScheme.onSurface,
+                                fontWeight: FontWeight.bold,
+                                color: severityColor,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
-                              children: [
-                                const TextSpan(text: 'Current: '),
-                                TextSpan(
-                                  text: '${alert.currentStock}',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: severityColor,
-                                  ),
-                                ),
-                              ],
                             ),
-                          ),
-                          Text(
-                            'Min Threshold: ${alert.minThreshold}',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: progress,
-                          minHeight: 6,
-                          backgroundColor: colorScheme.surfaceContainerHighest,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            severityColor,
-                          ),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        context.tr(
+                              shared.LocaleKeys.stockAlertsMinThresholdLabel,
+                              track: shared.TrackConstants.stockAlertsPageTrack,
+                              params: {
+                                'qty': qtyFmt.format(alert.minThreshold),
+                              },
+                            ) ??
+                            'Min Threshold: ${qtyFmt.format(alert.minThreshold)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 6,
+                    backgroundColor: colorScheme.surfaceContainerHighest,
+                    valueColor: AlwaysStoppedAnimation<Color>(severityColor),
                   ),
                 ),
               ],
@@ -201,41 +264,70 @@ class StockAlertCard extends StatelessWidget {
             const SizedBox(height: 12),
 
             // Suggested Reorder details & Action Buttons
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Deficit: ${alert.deficit} ${alert.purchaseUnit ?? ''}',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: colorScheme.onSurface,
-                        ),
-                      ),
-                    ],
+                Text(
+                  context.tr(
+                        shared.LocaleKeys.stockAlertsDeficitLabel,
+                        track: shared.TrackConstants.stockAlertsPageTrack,
+                        params: {
+                          'qty': qtyFmt.format(alert.deficit),
+                          'unit': unitText,
+                        },
+                      )?.trim() ??
+                      'Deficit: ${qtyFmt.format(alert.deficit)} $unitText'.trim(),
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: colorScheme.onSurface,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
-                if (onDismiss != null)
-                  TextButton(
-                    onPressed: onDismiss,
-                    child: const Text('Dismiss'),
-                  ),
-                const SizedBox(width: 8),
-                if (onReorder != null)
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    onPressed: onReorder,
-                    icon: const Icon(
-                      Icons.shopping_cart_checkout_rounded,
-                      size: 16,
-                    ),
-                    label: const Text('1-Click Reorder'),
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (onDismiss != null)
+                      TextButton(
+                        onPressed: onDismiss,
+                        child: Text(
+                          context.tr(
+                                shared.LocaleKeys.commonDismiss,
+                                track: shared.TrackConstants.commonTrack,
+                              ) ??
+                              'Dismiss',
+                        ),
+                      ),
+                    if (onDismiss != null && onReorder != null)
+                      const SizedBox(width: 4),
+                    if (onReorder != null)
+                      Flexible(
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          onPressed: onReorder,
+                          icon: const Icon(
+                            Icons.shopping_cart_checkout_rounded,
+                            size: 16,
+                          ),
+                          label: Text(
+                            context.tr(
+                                  shared.LocaleKeys.stockAlertsReorderBtn,
+                                  track: shared
+                                      .TrackConstants
+                                      .stockAlertsPageTrack,
+                                ) ??
+                                '1-Click Reorder',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ],
             ),
           ],

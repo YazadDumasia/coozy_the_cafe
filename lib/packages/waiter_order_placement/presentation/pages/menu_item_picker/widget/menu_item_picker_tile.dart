@@ -95,9 +95,10 @@ class MenuItemPickerTile extends StatelessWidget {
                   children: [
                     Text(
                       item.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
-                        fontSize: 15,
                         decoration: isSoldOut
                             ? TextDecoration.lineThrough
                             : null,
@@ -105,7 +106,7 @@ class MenuItemPickerTile extends StatelessWidget {
                             ? theme.colorScheme.onSurfaceVariant
                             : theme.colorScheme.onSurface,
                       ),
-                    ),
+                    ).inExpandedRow(),
                     const SizedBox(height: 4),
                     Wrap(
                       spacing: 8,
@@ -115,11 +116,9 @@ class MenuItemPickerTile extends StatelessWidget {
                         Text(
                           priceDisplay,
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            color: isDark
-                                ? theme.colorScheme.onSurfaceVariant
-                                : const Color(0xFF666666),
-                            fontSize: 13,
+                            color: theme.colorScheme.onSurfaceVariant,
                             fontWeight: FontWeight.w500,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                         if (isSoldOut)
@@ -191,11 +190,10 @@ class MenuItemPickerTile extends StatelessWidget {
                       icon: const Icon(Icons.remove_circle_outline),
                       color: theme.colorScheme.error,
                       iconSize: 24,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
+                      visualDensity: VisualDensity.compact,
                       onPressed: onRemove,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 4),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -207,21 +205,20 @@ class MenuItemPickerTile extends StatelessWidget {
                       ),
                       child: Text(
                         'x $quantityInCart',
-                        style: TextStyle(
+                        style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.bold,
-                          fontSize: 14,
                           color: theme.colorScheme.onPrimaryContainer,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 4),
                     if (!isSoldOut)
                       IconButton(
                         icon: const Icon(Icons.add_circle_outline),
                         color: theme.colorScheme.primary,
                         iconSize: 24,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
+                        visualDensity: VisualDensity.compact,
                         onPressed: onAdd,
                       ),
                   ] else ...[
@@ -230,8 +227,8 @@ class MenuItemPickerTile extends StatelessWidget {
                         'x 0',
                         style: theme.textTheme.bodyLarge?.copyWith(
                           fontWeight: FontWeight.w500,
-                          fontSize: 15,
                           color: theme.colorScheme.onSurfaceVariant,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       )
                     else

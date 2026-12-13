@@ -1,5 +1,6 @@
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:coozy_the_cafe/packages/inventory/domain/entities/inventory_item.dart';
@@ -25,6 +26,9 @@ class _WasteLogTabState extends State<WasteLogTab> {
   final TextEditingController _noteController = TextEditingController();
   final FocusNode _qtyFocusNode = FocusNode();
   final FocusNode _noteFocusNode = FocusNode();
+  final ScrollController _formScrollController = ScrollController();
+  final ScrollController _mobileScrollController = ScrollController();
+  final ScrollController _logsScrollController = ScrollController();
   final ValueNotifier<WasteReason> _selectedReasonNotifier =
       ValueNotifier<WasteReason>(WasteReason.spoiled);
 
@@ -34,6 +38,9 @@ class _WasteLogTabState extends State<WasteLogTab> {
     _noteController.dispose();
     _qtyFocusNode.dispose();
     _noteFocusNode.dispose();
+    _formScrollController.dispose();
+    _mobileScrollController.dispose();
+    _logsScrollController.dispose();
     _selectedReasonNotifier.dispose();
     super.dispose();
   }
@@ -72,15 +79,21 @@ class _WasteLogTabState extends State<WasteLogTab> {
           'Logged waste of ${WasteAndShelfCountActions.formatQty(wastedQty)} ${item.purchaseUnit ?? ''} for ${item.name ?? ''}.';
       shared.SnackBarUtils.showSuccess(context, message: msg);
     } else {
-      final errMsg =
-          (cubit.state is WasteShelfCountLoaded
-              ? (cubit.state as WasteShelfCountLoaded).actionError
-              : null) ??
-          (context.tr(
-                shared.LocaleKeys.commonErrorMsg,
-                track: shared.TrackConstants.commonTrack,
-              ) ??
-              'Something when wrong. Please try again.');
+      final rawErr = cubit.state is WasteShelfCountLoaded
+          ? (cubit.state as WasteShelfCountLoaded).actionError
+          : null;
+      final errMsg = rawErr == 'Failed to log food waste.'
+          ? (context.tr(
+                  shared.LocaleKeys.inventoryWasteLogFailed,
+                  track: shared.TrackConstants.inventoryPageTrack,
+                ) ??
+                rawErr!)
+          : (rawErr ??
+                (context.tr(
+                      shared.LocaleKeys.commonErrorMsg,
+                      track: shared.TrackConstants.commonTrack,
+                    ) ??
+                    'Something went wrong. Please try again.'));
       shared.SnackBarUtils.showError(context, message: errMsg);
     }
   }
@@ -107,19 +120,29 @@ class _WasteLogTabState extends State<WasteLogTab> {
     }
 
     final isWide = !shared.ResponsiveLayout.isMobile(context);
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
 
     if (isWide) {
       return Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1200),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomInset),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   flex: 5,
-                  child: SingleChildScrollView(child: _buildFormCard(context)),
+                  child: Scrollbar(
+                    controller: _formScrollController,
+                    interactive: true,
+                    child: SingleChildScrollView(
+                      controller: _formScrollController,
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      child: _buildFormCard(context),
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(flex: 6, child: _buildRecentLogsCard(context)),
@@ -130,15 +153,24 @@ class _WasteLogTabState extends State<WasteLogTab> {
       );
     }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildFormCard(context),
-          const SizedBox(height: 16),
-          _buildRecentLogsCard(context, shrinkWrap: true),
-        ],
+    return PrimaryScrollController(
+      controller: _mobileScrollController,
+      child: Scrollbar(
+        controller: _mobileScrollController,
+        interactive: true,
+        child: SingleChildScrollView(
+          controller: _mobileScrollController,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomInset),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildFormCard(context),
+              const SizedBox(height: 16),
+              _buildRecentLogsCard(context, shrinkWrap: true),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -243,6 +275,9 @@ class _WasteLogTabState extends State<WasteLogTab> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+                ],
                 decoration: InputDecoration(
                   labelText:
                       context.tr(
@@ -326,6 +361,7 @@ class _WasteLogTabState extends State<WasteLogTab> {
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                       color: typed > 0 ? scheme.error : scheme.onSurfaceVariant,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   );
                 },
@@ -506,9 +542,11 @@ class _WasteLogTabState extends State<WasteLogTab> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    return ListView.separated(
+    final listView = ListView.separated(
+      controller: shrinkWrap ? null : _logsScrollController,
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       addAutomaticKeepAlives: false,
       addRepaintBoundaries: true,
       itemCount: logs.length,
@@ -529,6 +567,18 @@ class _WasteLogTabState extends State<WasteLogTab> {
           widget.state.items,
           log.inventoryId,
         );
+        final rawName = log.inventoryName?.trim();
+        final itemName =
+            (rawName != null && rawName.isNotEmpty && rawName != 'null')
+            ? rawName
+            : (context.tr(
+                    shared.LocaleKeys.commonUnknown,
+                    track: shared.TrackConstants.commonTrack,
+                  ) ??
+                  'Unknown');
+        final rawReason = log.reason?.trim();
+        final hasReason =
+            rawReason != null && rawReason.isNotEmpty && rawReason != 'null';
 
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 10),
@@ -537,20 +587,23 @@ class _WasteLogTabState extends State<WasteLogTab> {
             children: [
               Row(
                 children: [
-                  Text(
-                    log.inventoryName ?? '',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
+                  Expanded(
+                    child: Text(
+                      itemName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ).inExpandedRow(),
+                  ),
                   const SizedBox(width: 8),
                   Text(
                     '-$deltaStr',
                     style: theme.textTheme.labelLarge?.copyWith(
                       color: scheme.error,
                       fontWeight: FontWeight.bold,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
@@ -560,7 +613,7 @@ class _WasteLogTabState extends State<WasteLogTab> {
                 spacing: 8,
                 runSpacing: 4,
                 children: [
-                  if ((log.reason ?? '').isNotEmpty)
+                  if (hasReason)
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
@@ -571,7 +624,7 @@ class _WasteLogTabState extends State<WasteLogTab> {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        log.reason!,
+                        rawReason,
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: scheme.onErrorContainer,
                         ),
@@ -604,8 +657,16 @@ class _WasteLogTabState extends State<WasteLogTab> {
               ),
             ],
           ),
-        );
-      },
-    );
+        ),
+      );
+    }
+
+    return shrinkWrap
+        ? listView
+        : Scrollbar(
+            controller: _logsScrollController,
+            interactive: true,
+            child: listView,
+          );
   }
 }

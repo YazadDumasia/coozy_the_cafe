@@ -30,6 +30,7 @@ class WaiterOrderPlacementView extends StatelessWidget {
     final theme = Theme.of(context);
 
     return SafeArea(
+      bottom: false,
       child: Scaffold(
         resizeToAvoidBottomInset: true,
         body: Column(
@@ -86,7 +87,7 @@ class WaiterOrderPlacementView extends StatelessWidget {
                                 ? Icons.qr_code_scanner_rounded
                                 : CupertinoIcons.add_circled_solid,
                             size: 34,
-                            color: Colors.green,
+                            color: theme.colorScheme.primary,
                           ),
                           Text(
                             isQrDirectScan
@@ -123,7 +124,7 @@ class WaiterOrderPlacementView extends StatelessWidget {
                 builder: (context, state) {
                   if (state is ActiveTableOrdersLoading ||
                       state is ActiveTableOrdersInitial) {
-                    return const shared.LoadingPage();
+                    return const shared.LoadingPage(isEmbedded: true);
                   } else if (state is ActiveTableOrdersError) {
                     return shared.ErrorPage(
                       errorMsg: state.message,
@@ -147,6 +148,10 @@ class WaiterOrderPlacementView extends StatelessWidget {
                         child: SingleChildScrollView(
                           primary: true,
                           physics: const AlwaysScrollableScrollPhysics(),
+                          padding: EdgeInsets.only(
+                            bottom:
+                                16.0 + MediaQuery.viewPaddingOf(context).bottom,
+                          ),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.start,
                             crossAxisAlignment: CrossAxisAlignment.start,

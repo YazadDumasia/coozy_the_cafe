@@ -30,8 +30,7 @@ class AuthRoutes {
       path: AppRoutePath.loginRoute,
       name: AppRouteName.login,
       builder: (context, state) => BlocProvider<LoginScreenCubit>(
-        create: (context) =>
-            GetIt.instance<LoginScreenCubit>()..fetchInitialInfo(),
+        create: (context) => GetIt.instance<LoginScreenCubit>(),
         child: LoginPage(isFirstTime: state.extra as bool? ?? false),
       ),
     ),
@@ -39,7 +38,7 @@ class AuthRoutes {
       path: AppRoutePath.registrationRoute,
       name: AppRouteName.registration,
       builder: (context, state) => BlocProvider<SignUpCubit>(
-        create: (context) => GetIt.instance<SignUpCubit>()..fetchInitialInfo(),
+        create: (context) => GetIt.instance<SignUpCubit>(),
         child: const SignUpPage(),
       ),
     ),

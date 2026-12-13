@@ -20,6 +20,7 @@ class SeatGuestTableDialog extends StatelessWidget {
     required WaitlistEntryEntity entry,
     required List<TableEntity> tables,
   }) {
+    FocusManager.instance.primaryFocus?.unfocus();
     return shared.showResponsiveModal<TableEntity>(
       context: context,
       maxWidth: 680,
@@ -89,17 +90,21 @@ class SeatGuestTableDialog extends StatelessWidget {
               children: [
                 Icon(Icons.table_restaurant, color: colorScheme.primary),
                 const SizedBox(width: 10),
-                Text(
-                  context.tr(
-                        shared.LocaleKeys.walkInWaitlistAssignTableTitle,
-                        track: shared.TrackConstants.walkInWaitlistPageTrack,
-                        params: {'name': entry.guestName},
-                      ) ??
-                      'Seat ${entry.guestName}',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
+                Expanded(
+                  child: Text(
+                    context.tr(
+                          shared.LocaleKeys.walkInWaitlistAssignTableTitle,
+                          track: shared.TrackConstants.walkInWaitlistPageTrack,
+                          params: {'name': entry.guestName},
+                        ) ??
+                        'Seat ${entry.guestName}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ).inExpandedRow(),
+                ),
                 IconButton(
                   icon: const Icon(Icons.close),
                   onPressed: () => Navigator.of(context).pop(),
@@ -124,8 +129,13 @@ class SeatGuestTableDialog extends StatelessWidget {
             const SizedBox(height: 14),
 
             Flexible(
-              child: SingleChildScrollView(
-                child: Column(
+              child: Scrollbar(
+                interactive: true,
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.viewPaddingOf(context).bottom,
+                  ),
+                  child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
