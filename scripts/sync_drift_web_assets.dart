@@ -22,7 +22,7 @@ Future<void> main() async {
   ).firstMatch(content);
 
   final sqlite3Version = sqlite3VersionMatch?.group(1) ?? '3.9.3';
-  final driftVersion = driftVersionMatch?.group(1) ?? '2.35.4';
+  final driftVersion = driftVersionMatch?.group(1) ?? '2.36.0';
 
   print('Detected package:sqlite3 version: $sqlite3Version');
   print('Detected package:drift version: $driftVersion');

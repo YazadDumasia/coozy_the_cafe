@@ -32,7 +32,10 @@ class WalkInWaitlistDao extends DatabaseAccessor<CoozyDatabase>
     return into(walkInWaitlistTable).insert(companion);
   }
 
-  Future<bool> updateEntry(int id, WalkInWaitlistTableCompanion companion) async {
+  Future<bool> updateEntry(
+    int id,
+    WalkInWaitlistTableCompanion companion,
+  ) async {
     final updated = await (update(
       walkInWaitlistTable,
     )..where((t) => t.id.equals(id))).write(companion);

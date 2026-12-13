@@ -128,9 +128,8 @@ class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
                       title:
                           context.tr(
                             shared.LocaleKeys.walkInWaitlistDrawerLabel,
-                            track: shared
-                                .TrackConstants
-                                .walkInWaitlistPageTrack,
+                            track:
+                                shared.TrackConstants.walkInWaitlistPageTrack,
                           ) ??
                           'Walk-In Waitlist',
                       isSelected: _isRouteActive(

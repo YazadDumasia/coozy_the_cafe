@@ -38,7 +38,9 @@ class VoidRefundLogsDao extends DatabaseAccessor<CoozyDatabase>
     }
 
     if (startIso != null && endIso != null) {
-      query.where((t) => t.createdAt.isBetween(Constant(startIso), Constant(endIso)));
+      query.where(
+        (t) => t.createdAt.isBetween(Constant(startIso), Constant(endIso)),
+      );
     }
 
     if (searchQuery != null && searchQuery.trim().isNotEmpty) {

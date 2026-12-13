@@ -26,8 +26,8 @@ dependencies:
 #  database
 #  Note: After updating drift and sqlite3 versions, sync web assets with:
 #  dart run scripts/sync_drift_web_assets.dart
-  synchronized: ^3.6.1+2
-  drift: ^2.35.4
+  synchronized: ^3.6.1+3
+  drift: ^2.36.0
   drift_flutter: ^0.3.1
   sqlite3: ^3.9.3
   path_provider: ^2.1.6
@@ -59,7 +59,7 @@ dependencies:
   material_design_icons_flutter: ^7.0.7296
 
 #
-  csv: ^8.0.2
+  csv: ^8.1.0
   flutter_localization: ^1.0.0
 #
   pin_code_fields: ^10.1.2
@@ -86,7 +86,7 @@ dependencies:
   esc_pos_utils_plus: ^2.0.4
   print_bluetooth_thermal: ^1.2.5
   flutter_thermal_printer: ^2.3.0
-  mobile_scanner: ^7.5.0
+  mobile_scanner: ^7.5.1
 #
   cached_network_image_ce: ^4.14.0
   flutter_cache_manager: ^3.6.0
@@ -108,7 +108,7 @@ dependencies:
   flutter_floating_particles: ^2.0.0
   #
   permission_handler: ^13.1.1
-  http: ^1.6.0
+  http: ^1.7.0
   internet_connection_checker_plus: ^3.1.3
   url_launcher: ^6.3.3
   #
@@ -162,7 +162,7 @@ dependencies:
   marionette_mcp: ^0.7.0
   marionette_logging: ^0.7.0
   #
-  file_picker: ^13.6.0
+  file_picker: ^13.6.2
   desktop_drop: ^0.8.4
   
 
@@ -180,7 +180,7 @@ dev_dependencies:
   #  flutter packages pub run build_runner build
   #  flutter pub run build_runner build
   #  flutter packages pub run build_runner build --delete-conflicting-outputs
-  drift_dev: ^2.35.3
+  drift_dev: ^2.36.0
   build_runner: ^2.17.1
   flutter_gen: ^5.15.1
   flutter_gen_runner: ^5.15.1

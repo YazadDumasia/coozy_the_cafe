@@ -2768,7 +2768,8 @@ abstract class LocaleKeys {
   static const String soldOutBoardPartialVariationsLabel =
       'sold_out_board_partial_variations_label';
   static const String soldOutBoardSearchHint = 'sold_out_board_search_hint';
-  static const String soldOutBoardSoldOutBadge = 'sold_out_board_sold_out_badge';
+  static const String soldOutBoardSoldOutBadge =
+      'sold_out_board_sold_out_badge';
   static const String soldOutBoardSoldOutTodayBanner =
       'sold_out_board_sold_out_today_banner';
   static const String soldOutBoardSubtitle = 'sold_out_board_subtitle';

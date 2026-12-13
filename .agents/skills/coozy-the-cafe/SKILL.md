@@ -200,11 +200,21 @@ All package registrations are called inside `lib/injection.dart` during app init
    - **Pagination & Querying**: Implement pagination (`LIMIT`/`OFFSET`) in Drift DAOs for large tables (menu items, transactions, orders).
    - **Lazy Rendering**: Use `ListView.builder` / `GridView.builder` with `addAutomaticKeepAlives: false` and `addRepaintBoundaries: true` to prevent unnecessary repaints and reduce RAM usage.
    - **Isolate Offloading**: Offload heavy data processing, parsing, or filtering to background isolates (`compute`) to keep the main UI thread at 60/120 FPS.
-   - **Date & Time Formatting**: For all date and time operations, use `DateUtil` from core (`package:coozy_the_cafe/packages/core/coozy_core.dart`).
-   - **Common Shared Screens**: Use `shared.LoadingPage()`, `shared.ErrorPage(...)`, and `shared.NoInternetPage()` exported from `package:coozy_the_cafe/packages/shared/coozy_shared.dart` for consistent loading, error handling, and offline state rendering across the app.
+   - **Date & Time Formatting**: For all date and time operations, use `DateUtil` from core (`package:coozy_the_cafe/packages/core/coozy_core.dart`); never display raw `DateTime.toString()` or manual `'${d.day}/${d.month}/${d.year}'` strings in UI.
+   - **Currency, Numbers & Missing-Value Guards**: Always format currency via `core.CurrencyFormatter.format(...)` and counts/metrics with `intl` `NumberFormat` (leaving IDs, order numbers, and years unformatted). Apply `FontFeature.tabularFigures()` to live timers/counters and column-aligned totals/tables (avoid inside prose sentences). Never render `null`, `''`, or `'null'` in UI text; guard values before display and fall back to a localized placeholder or omit the widget:
+     ```dart
+     // Guard nullable / serialized "null" strings
+     final hasNote = note != null && note.isNotEmpty && note != 'null';
 
-
-
+     // Align tabular figures in counters, timers, and totals
+     Text(
+       core.CurrencyFormatter.format(value: total),
+       style: Theme.of(context).textTheme.titleMedium?.copyWith(
+         fontFeatures: const [FontFeature.tabularFigures()],
+       ),
+     )
+     ```
+   - **Common Shared Screens**: Use `shared.LoadingPage()`, `shared.ErrorPage(...)`, and `shared.NoInternetPage()` exported from `package:coozy_the_cafe/packages/shared/coozy_shared.dart` for consistent loading, error handling, and offline state rendering across the app. Maintain a theme-aware `ErrorWidget.builder` fallback so widget build errors never render a blank box in release builds.
 
 7. **Testing & Quality Assurance**:
    - **Unit Tests Only for Business Logic (No Widget / Full-Fledged Testing)**: Do NOT implement any kind of widget testing or full-fledged integration testing. Only unit test cases for business logic (Domain Use Cases, Repositories, BLoCs/Cubits) are permitted.
@@ -218,13 +228,24 @@ All package registrations are called inside `lib/injection.dart` during app init
    - **Typography Tokens & Text Sizing**: Avoid hardcoding fixed font sizes (e.g. `fontSize: 16`, `fontSize: isMobile ? 15 : 17`). Use standard typography tokens from `Theme.of(context).textTheme` (e.g. `titleLarge`, `titleMedium`, `bodyMedium`, `bodySmall`, `labelLarge`, `labelMedium`).
    - **Title Wrapping & `.inExpandedRow()`**: For title text in lists, cards, and tiles (e.g., dish names, combo titles, receipt headers) that might squeeze on compact screens or wrap into awkward 5–6 vertical lines, wrap the `Text` widget with `.inExpandedRow()` (from `package:coozy_the_cafe/packages/shared/coozy_shared.dart`) and provide `maxLines` with `overflow: TextOverflow.ellipsis`. Badges and auxiliary tags should sit below the title in a responsive `Wrap` rather than competing with the title in the same tight horizontal row.
    - **Modern Color Opacity**: Use Flutter's modern `.withValues(alpha: ...)` API instead of the deprecated `.withOpacity(...)`.
-   - **Theme Extensions**: Utilize `AppThemeExtension` via `Theme.of(context).extension<shared.AppThemeExtension>()` for custom radii, elevation, or brand colors.
+   - **Theme Extensions & Selection Colors**: Utilize `AppThemeExtension` via `Theme.of(context).extension<shared.AppThemeExtension>()` for custom radii, elevation, or brand colors, and keep centralized `textSelectionTheme` in `MaterialTheme` (`lib/packages/shared/theme/material_theme.dart`) aligned with `Theme.of(context).colorScheme`.
 9. **Form & Input Controller Lifecycle Management**:
    - **Explicit Controllers & FocusNodes**: For every form field (`TextFormField`, text input control), explicitly create its corresponding `TextEditingController` and `FocusNode`.
    - **Proper Initialization**: Explicitly initialize all `TextEditingController`s, `FocusNode`s, initial field values, and listeners in `initState()` (or upon declaration) to avoid `LateInitializationError` or null pointer crashes.
    - **Validation & FormKey**: Manage form state using a dedicated `GlobalKey<FormState>`.
    - **Mandatory Lifecycle Disposal**: Always call `.dispose()` on all `TextEditingController`s and `FocusNode`s in the widget's `dispose()` method to prevent memory leaks.
-   - **Focus Navigation**: Properly configure focus nodes to support keyboard action traversal (e.g. Next, Done, Tab navigation).
+   - **Focus Navigation & Keyboard Actions**: Wire focus nodes and set `textInputAction` on single-line inputs (`TextInputAction.next` on intermediate fields, `TextInputAction.done` / `.search` / `.send` with `onFieldSubmitted` submitting on the final field; leave multiline fields at default so Enter adds a newline). Set `autofocus: true` on single-input pages/dialogs.
+   - **Keyboard Types, Autofill & Input Guards**:
+     - Match `keyboardType` and `autofillHints` on single-line fields (`TextInputType.emailAddress`, `TextInputType.phone`, `TextInputType.number` for quantities, `TextInputType.numberWithOptions(decimal: true)` for currency/amounts).
+     - Set `autocorrect: false` (never `enableSuggestions: false`, which triggers Android password keyboards) on non-sentence fields (names, emails, usernames, SKUs, promo codes, tax IDs).
+     - On name fields, preserve diacritics, hyphens, and apostrophes (avoid `a-z`-only filters); block digits, leading spaces, and double spaces instead, use `TextCapitalization.words`, and call `.trim()` when saving.
+     - Use `PhoneNumberTextFormField` / `MaskTextInputFormatter` (and strip duplicated dial codes on paste/autofill when a prefix/country picker is present), and block/clamp excess input on hard-capped amount fields via `inputFormatters` where appropriate.
+     - Wrap login/sign-up forms in `AutofillGroup(onDisposeAction: AutofillContextAction.cancel)` using `AutofillHints.password` / `AutofillHints.newPassword`, and call `TextInput.finishAutofillContext()` only after authentication succeeds.
+   - **Keyboard Dismissal & Modal Unfocus**: Set `keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag` on scrollable form/search views (except chat-style views), and unfocus with `FocusManager.instance.primaryFocus?.unfocus()` (prefer over `FocusScope.of(context).unfocus()`) before opening modals, sheets, dialogs, or pickers:
+     ```dart
+     FocusManager.instance.primaryFocus?.unfocus();
+     await shared.showResponsiveModal(context: context, child: const MyPickerSheet());
+     ```
 10. **Responsive Layout & Adaptive UI Principles (Mobile, Tablet & Web)**:
     - **Multi-Platform Mindset**: Always design every screen view, dialog, and component keeping **Mobile, Tablet, and Web/Desktop** users in mind.
     - **Use `shared.ResponsiveLayout`**: For multi-screen-size adaptation, always leverage `shared.ResponsiveLayout` from `package:coozy_the_cafe/packages/shared/coozy_shared.dart`:
@@ -242,18 +263,68 @@ All package registrations are called inside `lib/injection.dart` during app init
         ```
     - **Responsive Dialog & Modal Sizing (Mobile vs. Tablet & Web)**:
       - Avoid fixed pixel width and height on modal dialogs (prevents clipping, overflow, or miniature windows on web browsers).
+      - Prefer `shared.showResponsiveModal(...)` (`coozy_shared.dart`) to automatically present bottom sheets / full-screen dialogs on mobile and width-constrained dialogs on tablet & web/desktop.
       - On **Mobile**: Use bottom sheets (`showModalBottomSheet`), full-screen dialogs (`Dialog.fullscreen`), or dynamic width `MediaQuery.of(context).size.width * 0.95`.
       - On **Tablet & Web/Desktop**: Use `Dialog` or `AlertDialog` with `BoxConstraints(maxWidth: isDesktop ? 900 : 650, maxHeight: ...)` and center content.
+      - Use Web-safe platform-adaptive date/time pickers (`PlatformUtils.isIOS() || PlatformUtils.isMacOS()`, never `dart:io` `Platform.is*`) rather than showing `CupertinoDatePicker` unconditionally on Android/Web/Desktop.
       - Use responsive split layouts: side-by-side (Row / Expanded) on desktop & web / tablet, stacked (Column / scrollable ListView) on mobile.
       - Provide keyboard traversal, scroll handling, and pointer/hover states for web browsers while ensuring adequate touch targets for mobile/tablet.
+      - On **Web & Desktop**: Disable mobile slide/zoom page transitions (`pageTransitionsTheme` / `GoRouter` `pageBuilder`), register new route titles in `AppRouteName.getTitleForRouteName(...)` (used by `AppWebTitleObserver`), and maintain `#app-loading-indicator` plus Open Graph / Twitter share-card metadata in `web/index.html`.
 11. **Empty Views & View Modularization (Separate Files & Component Breakdown)**:
     - **Dedicated File for Empty Views**: Every screen, list, data table, or chart view displaying an empty or no-data state must have its empty view implemented in a dedicated, separate file (e.g. `<screen_name>_empty_view.dart`) inside the screen's `widget/` folder or `presentation/widgets/`. Do not inline raw, ad-hoc empty text, icon, or placeholder widgets directly within the main page or chart build methods.
     - **Modularize Large Views**: Decompose monolithic page widgets into clean, focused sub-widgets in separate files (e.g., headers, filters, data tables, charts, cards, empty views) to keep individual files maintainable, readable, and easy to navigate.
-    - **Polish & Polish Standards**: Design empty views to look polished and intentional with dual-mode theme support (Light & Dark), visual iconography, localized title & descriptive subtitle, responsive layout handling, and optional actionable buttons (e.g., refresh, reset filters, or create record).
-
-
-
-
+    - **Empty View Standard & Polish**: Design empty views to look polished and intentional with dual-mode theme support (Light & Dark), visual iconography, localized title & descriptive subtitle, responsive layout handling, and optional actionable buttons (e.g., refresh, reset filters, or create record).
+12. **Scrolling, Media, Tap Targets & UX Polish**:
+    - **Scrollable Bottom Safe Area (`SafeArea(bottom: false)` + `viewPaddingOf`)**: Never clip the bottom of a full-screen vertical scrollable with `SafeArea(bottom: true)`. When top/side safe insets are needed (e.g., screens without an `AppBar`), wrap with `SafeArea(bottom: false)` and append dynamic bottom padding via `MediaQuery.viewPaddingOf(context).bottom`:
+      ```dart
+      final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+      PrimaryScrollController(
+        controller: _scrollController,
+        child: Scaffold(
+          body: SafeArea(
+            bottom: false,
+            child: Scrollbar(
+              controller: _scrollController,
+              child: ListView.builder(
+                controller: _scrollController,
+                addAutomaticKeepAlives: false,
+                addRepaintBoundaries: true,
+                padding: EdgeInsets.only(bottom: bottomInset > 16 ? bottomInset : 16),
+                itemCount: items.length,
+                itemBuilder: (context, index) => ItemTile(item: items[index]),
+              ),
+            ),
+          ),
+        ),
+      )
+      ```
+    - **`Scrollbar`, `PrimaryScrollController` & Tab Reselect**: Wrap vertical scrollables (except `PageView` and wheel pickers) in `Scrollbar`. When a scrollable inside a `Scaffold` uses a custom `ScrollController`, wrap the `Scaffold` in `PrimaryScrollController` (as in `home_screen_drawer.dart`) so iOS status-bar tap-to-top keeps working, and scroll back to top when tapping an already-selected `BottomNavigationBar` item.
+    - **Edge-to-Edge Horizontal Lists**: Do NOT put horizontal padding on a page's outer vertical scroll view when it contains horizontal lists; apply horizontal padding per vertical section and inside the horizontal list's `padding` so items scroll to the screen edges. Use subtle edge fades (`ShaderMask`) where appropriate, and call `Scrollable.ensureVisible` when selecting items in custom horizontal tab/chip strips.
+    - **Network Images (`CachedNetworkImage` + Pre-Sized Bounds) & Asset Preloading**: Never use bare `Image.network`. Use `CachedNetworkImage` (`cached_network_image_ce`, using `errorBuilder:` rather than deprecated `errorWidget:`) with a theme-aware placeholder/shimmer, subtle broken-image icon fallback (no raw exception text), and `memCacheWidth` when width is known. Always reserve space before load (`AspectRatio`, explicit `width` & `height`, or `Expanded` in a bounded-height parent) and keep new bundled image assets precached via `SplashPageActions.preloadImages`:
+      ```dart
+      AspectRatio(
+        aspectRatio: 16 / 9,
+        child: CachedNetworkImage(
+          imageUrl: imageUrl,
+          fit: BoxFit.cover,
+          memCacheWidth: 800,
+          placeholder: (context, _) => ColoredBox(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          ),
+          errorBuilder: (context, _, _) => ColoredBox(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            child: Icon(
+              Icons.broken_image_outlined,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      )
+      ```
+    - **Tap Targets, Haptics & External Integrations**:
+      - Always pass `behavior: HitTestBehavior.opaque` on `GestureDetector`s with `onTap` (or `.translucent` only when underlying widgets also need taps) so gaps and padding are tappable, or prefer `InkWell` with `.inMartialInkwell()`.
+      - Add subtle `HapticFeedback` on key mobile moments (tab switches, toggles, submit success/error).
+      - Launch external/social links via `LaunchMode.externalApplication`, and reschedule scheduled local notifications (`flutter_timezone`) when the timezone changes on resume.
 
 ---
 
@@ -286,7 +357,8 @@ flutter test
 3. Implement Repository & Data Source (Drift DAO/Table) in `data/`.
 4. Create Use Cases in `domain/usecases/`.
 5. Create BLoC/Cubit events, states, and logic in `presentation/bloc/`.
-6. Implement Pages & Widgets in `presentation/pages/` and `presentation/widgets/`, ensuring all views and dialogs are designed adaptively for **Mobile, Tablet, and Web** using `shared.ResponsiveLayout`.
+6. Implement Pages & Widgets in `presentation/pages/` and `presentation/widgets/`, ensuring all views and dialogs are localized (`context.tr`), dual-themed (`colorScheme`/`textTheme`), adaptive for **Mobile, Tablet, and Web** (`shared.ResponsiveLayout` / `shared.showResponsiveModal`), and follow the scrolling, media, form UX, and tap-target polish standards above.
 7. Create `<new_feature>_injection.dart` and invoke `register<NewFeature>Dependencies(sl)` in `lib/injection.dart`.
 8. Create barrel file `<new_feature>.dart` exporting necessary public APIs.
-9. At the end of completing the feature code and UI, ask the user: *"Do you want to implement unit test cases for the business logic?"*. Based on the user's response, only implement unit tests if the user allows and confirms it.
+9. Run `flutter analyze` and resolve any warnings/errors before finishing.
+10. At the end of completing the feature code and UI, ask the user: *"Do you want to implement unit test cases for the business logic?"*. Based on the user's response, only implement unit tests if the user allows and confirms it.

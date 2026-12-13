@@ -947,8 +947,9 @@ class WalkInWaitlistTable extends BaseTable {
   TextColumn get phoneNumber => text().nullable()();
   TextColumn get seatingPreference => text().nullable()();
   TextColumn get notes => text().nullable()();
-  TextColumn get status =>
-      text().withDefault(const Constant('waiting'))(); // 'waiting', 'seated', 'cancelled', 'no_show'
+  TextColumn get status => text().withDefault(
+    const Constant('waiting'),
+  )(); // 'waiting', 'seated', 'cancelled', 'no_show'
   IntColumn get assignedTableId => integer().nullable().references(
     TableInfoTable,
     #id,
@@ -972,8 +973,7 @@ class VoidRefundLogsTable extends BaseTable {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get hashId =>
       text().unique().clientDefault(() => const Uuid().v8())();
-  TextColumn get eventType =>
-      text()(); // 'item_void', 'order_cancel', 'invoice_void', 'refund', 'invoice_edit'
+  TextColumn get eventType => text()(); // 'item_void', 'order_cancel', 'invoice_void', 'refund', 'invoice_edit'
   TextColumn get referenceType => text()(); // 'order_item', 'order', 'invoice'
   IntColumn get referenceId => integer().nullable()();
   IntColumn get orderId => integer().nullable()();
