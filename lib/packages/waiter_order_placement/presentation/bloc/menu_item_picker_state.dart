@@ -15,6 +15,34 @@ class MenuItemPickerLoadingState extends MenuItemPickerState {
   const MenuItemPickerLoadingState();
 }
 
+class PendingPlacedItemVoid extends Equatable {
+  final String itemKey;
+  final String itemName;
+  final double unitPrice;
+  final String reasonCode;
+  final String reasonLabel;
+  final String? customNotes;
+
+  const PendingPlacedItemVoid({
+    required this.itemKey,
+    required this.itemName,
+    required this.unitPrice,
+    required this.reasonCode,
+    required this.reasonLabel,
+    this.customNotes,
+  });
+
+  @override
+  List<Object?> get props => [
+    itemKey,
+    itemName,
+    unitPrice,
+    reasonCode,
+    reasonLabel,
+    customNotes,
+  ];
+}
+
 class MenuItemPickerLoadedState extends MenuItemPickerState {
   final MenuCatalogData catalogData;
   final int selectedTabIndex;
@@ -29,6 +57,8 @@ class MenuItemPickerLoadedState extends MenuItemPickerState {
   final int? editingOrderId;
   final int? loadedTableId;
   final String? loadedTableName;
+  final Map<String, int> initialPlacedQuantities;
+  final List<PendingPlacedItemVoid> pendingItemVoids;
 
   const MenuItemPickerLoadedState({
     required this.catalogData,
@@ -44,6 +74,8 @@ class MenuItemPickerLoadedState extends MenuItemPickerState {
     this.editingOrderId,
     this.loadedTableId,
     this.loadedTableName,
+    this.initialPlacedQuantities = const {},
+    this.pendingItemVoids = const [],
   });
 
   MenuItemPickerLoadedState copyWith({
@@ -60,6 +92,8 @@ class MenuItemPickerLoadedState extends MenuItemPickerState {
     int? editingOrderId,
     int? loadedTableId,
     String? loadedTableName,
+    Map<String, int>? initialPlacedQuantities,
+    List<PendingPlacedItemVoid>? pendingItemVoids,
   }) {
     return MenuItemPickerLoadedState(
       catalogData: catalogData ?? this.catalogData,
@@ -75,7 +109,26 @@ class MenuItemPickerLoadedState extends MenuItemPickerState {
       editingOrderId: editingOrderId ?? this.editingOrderId,
       loadedTableId: loadedTableId ?? this.loadedTableId,
       loadedTableName: loadedTableName ?? this.loadedTableName,
+      initialPlacedQuantities:
+          initialPlacedQuantities ?? this.initialPlacedQuantities,
+      pendingItemVoids: pendingItemVoids ?? this.pendingItemVoids,
     );
+  }
+
+  static String placedItemKey(int menuItemId, int? variationId) =>
+      '${menuItemId}_${variationId ?? ''}';
+
+  bool isDecrementingPlacedUnit(int menuItemId, int? variationId) {
+    if (editingOrderId == null) return false;
+    final key = placedItemKey(menuItemId, variationId);
+    final initialQty = initialPlacedQuantities[key] ?? 0;
+    final stagedVoidCount = pendingItemVoids
+        .where((v) => v.itemKey == key)
+        .length;
+    final remainingPlaced = initialQty - stagedVoidCount;
+    if (remainingPlaced <= 0) return false;
+    final currentQty = getItemQuantityInCart(menuItemId, variationId);
+    return currentQty > 0 && currentQty <= remainingPlaced;
   }
 
   int getItemQuantityInCart(int menuItemId, int? variationId) {
@@ -110,6 +163,8 @@ class MenuItemPickerLoadedState extends MenuItemPickerState {
     editingOrderId,
     loadedTableId,
     loadedTableName,
+    initialPlacedQuantities,
+    pendingItemVoids,
   ];
 }
 

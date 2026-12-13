@@ -5,6 +5,8 @@ import 'package:coozy_the_cafe/packages/waiter_order_placement/presentation/bloc
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'placed_item_void_helper.dart';
+
 class OrderCartItemCard extends StatefulWidget {
   final OrderCartItem item;
   final bool showDetailedRemarks;
@@ -195,7 +197,15 @@ class _OrderCartItemCardState extends State<OrderCartItemCard> {
                       iconSize: 24,
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
-                      onPressed: () {
+                      onPressed: () async {
+                        final allowed = await confirmPlacedItemRemovalIfNeeded(
+                          context,
+                          menuItemId: widget.item.menuItemId,
+                          variationId: widget.item.variationId,
+                          itemName: widget.item.displayName,
+                          unitPrice: widget.item.price,
+                        );
+                        if (!allowed || !context.mounted) return;
                         context.read<MenuItemPickerBloc>().add(
                           UpdateCartItemQuantityEvent(
                             cartItem: widget.item,

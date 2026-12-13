@@ -41,9 +41,13 @@ lib/
     ├── reports/               # Sales trends, analytics & stock adjustment reports
     ├── reservation/           # Table reservation management
     ├── settings/              # Application settings & configurations
+    ├── sold_out_board/        # Quick daily sold-out board for menu items & variations
     ├── staff_management/      # Staff roles and scheduling
     ├── table_management/      # Dining table layout and status tracking
-    └── waiter_order_placement/# POS / Waiter order taking flow
+    ├── void_refund_log/       # Cancelled item, order void, & refund reason history log
+    ├── waiter_order_placement/# POS / Waiter order taking flow
+    ├── walk_in_waitlist/      # Walk-in guest waiting queue & quick table seating
+    └── waste_and_shelf/       # Food waste logging & quick end-of-day shelf counts
 ```
 
 ---

@@ -27,6 +27,9 @@ import '../../business_profile/presentation/navigation/business_profile_routes.d
 import '../../combo_engine/presentation/navigation/combo_engine_routes.dart';
 import '../../inventory_intelligence/presentation/navigation/inventory_intelligence_routes.dart';
 import '../../waste_and_shelf/presentation/navigation/waste_and_shelf_routes.dart';
+import '../../sold_out_board/presentation/navigation/sold_out_board_routes.dart';
+import '../../walk_in_waitlist/presentation/navigation/walk_in_waitlist_routes.dart';
+import '../../void_refund_log/presentation/navigation/void_refund_log_routes.dart';
 import 'app_routes.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = shared.navigatorKey;
@@ -104,6 +107,9 @@ class AppRouter {
       ...ComboEngineRoutes.routes,
       ...InventoryIntelligenceRoutes.routes,
       ...WasteAndShelfRoutes.routes,
+      ...SoldOutBoardRoutes.routes,
+      ...WalkInWaitlistRoutes.routes,
+      ...VoidRefundLogRoutes.routes,
     ],
 
     errorBuilder: (context, state) => Scaffold(

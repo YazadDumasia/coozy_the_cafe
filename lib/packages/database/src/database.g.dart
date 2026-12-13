@@ -32529,6 +32529,2110 @@ class SyncQueueTableCompanion extends UpdateCompanion<SyncQueueEntry> {
   }
 }
 
+class $WalkInWaitlistTableTable extends WalkInWaitlistTable
+    with TableInfo<$WalkInWaitlistTableTable, WalkInWaitlistEntryData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WalkInWaitlistTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdByMeta = const VerificationMeta(
+    'createdBy',
+  );
+  @override
+  late final GeneratedColumn<int> createdBy = GeneratedColumn<int>(
+    'created_by',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedByMeta = const VerificationMeta(
+    'updatedBy',
+  );
+  @override
+  late final GeneratedColumn<int> updatedBy = GeneratedColumn<int>(
+    'updated_by',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _hashIdMeta = const VerificationMeta('hashId');
+  @override
+  late final GeneratedColumn<String> hashId = GeneratedColumn<String>(
+    'hash_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+    clientDefault: () => const Uuid().v8(),
+  );
+  static const VerificationMeta _guestNameMeta = const VerificationMeta(
+    'guestName',
+  );
+  @override
+  late final GeneratedColumn<String> guestName = GeneratedColumn<String>(
+    'guest_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _partySizeMeta = const VerificationMeta(
+    'partySize',
+  );
+  @override
+  late final GeneratedColumn<int> partySize = GeneratedColumn<int>(
+    'party_size',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(2),
+  );
+  static const VerificationMeta _phoneNumberMeta = const VerificationMeta(
+    'phoneNumber',
+  );
+  @override
+  late final GeneratedColumn<String> phoneNumber = GeneratedColumn<String>(
+    'phone_number',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _seatingPreferenceMeta = const VerificationMeta(
+    'seatingPreference',
+  );
+  @override
+  late final GeneratedColumn<String> seatingPreference =
+      GeneratedColumn<String>(
+        'seating_preference',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('waiting'),
+  );
+  static const VerificationMeta _assignedTableIdMeta = const VerificationMeta(
+    'assignedTableId',
+  );
+  @override
+  late final GeneratedColumn<int> assignedTableId = GeneratedColumn<int>(
+    'assigned_table_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES table_info (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _assignedTableNameMeta = const VerificationMeta(
+    'assignedTableName',
+  );
+  @override
+  late final GeneratedColumn<String> assignedTableName =
+      GeneratedColumn<String>(
+        'assigned_table_name',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _joinedAtMeta = const VerificationMeta(
+    'joinedAt',
+  );
+  @override
+  late final GeneratedColumn<String> joinedAt = GeneratedColumn<String>(
+    'joined_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now().toUtc().toIso8601String(),
+  );
+  static const VerificationMeta _seatedAtMeta = const VerificationMeta(
+    'seatedAt',
+  );
+  @override
+  late final GeneratedColumn<String> seatedAt = GeneratedColumn<String>(
+    'seated_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _modificationDateMeta = const VerificationMeta(
+    'modificationDate',
+  );
+  @override
+  late final GeneratedColumn<String> modificationDate = GeneratedColumn<String>(
+    'modification_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    createdBy,
+    updatedBy,
+    isDirty,
+    lastSyncedAt,
+    id,
+    hashId,
+    guestName,
+    partySize,
+    phoneNumber,
+    seatingPreference,
+    notes,
+    status,
+    assignedTableId,
+    assignedTableName,
+    joinedAt,
+    seatedAt,
+    modificationDate,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'walk_in_waitlist';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<WalkInWaitlistEntryData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('created_by')) {
+      context.handle(
+        _createdByMeta,
+        createdBy.isAcceptableOrUnknown(data['created_by']!, _createdByMeta),
+      );
+    }
+    if (data.containsKey('updated_by')) {
+      context.handle(
+        _updatedByMeta,
+        updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('hash_id')) {
+      context.handle(
+        _hashIdMeta,
+        hashId.isAcceptableOrUnknown(data['hash_id']!, _hashIdMeta),
+      );
+    }
+    if (data.containsKey('guest_name')) {
+      context.handle(
+        _guestNameMeta,
+        guestName.isAcceptableOrUnknown(data['guest_name']!, _guestNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_guestNameMeta);
+    }
+    if (data.containsKey('party_size')) {
+      context.handle(
+        _partySizeMeta,
+        partySize.isAcceptableOrUnknown(data['party_size']!, _partySizeMeta),
+      );
+    }
+    if (data.containsKey('phone_number')) {
+      context.handle(
+        _phoneNumberMeta,
+        phoneNumber.isAcceptableOrUnknown(
+          data['phone_number']!,
+          _phoneNumberMeta,
+        ),
+      );
+    }
+    if (data.containsKey('seating_preference')) {
+      context.handle(
+        _seatingPreferenceMeta,
+        seatingPreference.isAcceptableOrUnknown(
+          data['seating_preference']!,
+          _seatingPreferenceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('assigned_table_id')) {
+      context.handle(
+        _assignedTableIdMeta,
+        assignedTableId.isAcceptableOrUnknown(
+          data['assigned_table_id']!,
+          _assignedTableIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('assigned_table_name')) {
+      context.handle(
+        _assignedTableNameMeta,
+        assignedTableName.isAcceptableOrUnknown(
+          data['assigned_table_name']!,
+          _assignedTableNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('joined_at')) {
+      context.handle(
+        _joinedAtMeta,
+        joinedAt.isAcceptableOrUnknown(data['joined_at']!, _joinedAtMeta),
+      );
+    }
+    if (data.containsKey('seated_at')) {
+      context.handle(
+        _seatedAtMeta,
+        seatedAt.isAcceptableOrUnknown(data['seated_at']!, _seatedAtMeta),
+      );
+    }
+    if (data.containsKey('modification_date')) {
+      context.handle(
+        _modificationDateMeta,
+        modificationDate.isAcceptableOrUnknown(
+          data['modification_date']!,
+          _modificationDateMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  WalkInWaitlistEntryData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WalkInWaitlistEntryData(
+      createdBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_by'],
+      ),
+      updatedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_by'],
+      ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      hashId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hash_id'],
+      )!,
+      guestName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}guest_name'],
+      )!,
+      partySize: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}party_size'],
+      )!,
+      phoneNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}phone_number'],
+      ),
+      seatingPreference: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}seating_preference'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      assignedTableId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}assigned_table_id'],
+      ),
+      assignedTableName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}assigned_table_name'],
+      ),
+      joinedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}joined_at'],
+      )!,
+      seatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}seated_at'],
+      ),
+      modificationDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}modification_date'],
+      ),
+    );
+  }
+
+  @override
+  $WalkInWaitlistTableTable createAlias(String alias) {
+    return $WalkInWaitlistTableTable(attachedDatabase, alias);
+  }
+}
+
+class WalkInWaitlistEntryData extends DataClass
+    implements Insertable<WalkInWaitlistEntryData> {
+  final int? createdBy;
+  final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
+  final int id;
+  final String hashId;
+  final String guestName;
+  final int partySize;
+  final String? phoneNumber;
+  final String? seatingPreference;
+  final String? notes;
+  final String status;
+  final int? assignedTableId;
+  final String? assignedTableName;
+  final String joinedAt;
+  final String? seatedAt;
+  final String? modificationDate;
+  const WalkInWaitlistEntryData({
+    this.createdBy,
+    this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
+    required this.id,
+    required this.hashId,
+    required this.guestName,
+    required this.partySize,
+    this.phoneNumber,
+    this.seatingPreference,
+    this.notes,
+    required this.status,
+    this.assignedTableId,
+    this.assignedTableName,
+    required this.joinedAt,
+    this.seatedAt,
+    this.modificationDate,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (!nullToAbsent || createdBy != null) {
+      map['created_by'] = Variable<int>(createdBy);
+    }
+    if (!nullToAbsent || updatedBy != null) {
+      map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
+    }
+    map['id'] = Variable<int>(id);
+    map['hash_id'] = Variable<String>(hashId);
+    map['guest_name'] = Variable<String>(guestName);
+    map['party_size'] = Variable<int>(partySize);
+    if (!nullToAbsent || phoneNumber != null) {
+      map['phone_number'] = Variable<String>(phoneNumber);
+    }
+    if (!nullToAbsent || seatingPreference != null) {
+      map['seating_preference'] = Variable<String>(seatingPreference);
+    }
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || assignedTableId != null) {
+      map['assigned_table_id'] = Variable<int>(assignedTableId);
+    }
+    if (!nullToAbsent || assignedTableName != null) {
+      map['assigned_table_name'] = Variable<String>(assignedTableName);
+    }
+    map['joined_at'] = Variable<String>(joinedAt);
+    if (!nullToAbsent || seatedAt != null) {
+      map['seated_at'] = Variable<String>(seatedAt);
+    }
+    if (!nullToAbsent || modificationDate != null) {
+      map['modification_date'] = Variable<String>(modificationDate);
+    }
+    return map;
+  }
+
+  WalkInWaitlistTableCompanion toCompanion(bool nullToAbsent) {
+    return WalkInWaitlistTableCompanion(
+      createdBy: createdBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(createdBy),
+      updatedBy: updatedBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
+      id: Value(id),
+      hashId: Value(hashId),
+      guestName: Value(guestName),
+      partySize: Value(partySize),
+      phoneNumber: phoneNumber == null && nullToAbsent
+          ? const Value.absent()
+          : Value(phoneNumber),
+      seatingPreference: seatingPreference == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seatingPreference),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      status: Value(status),
+      assignedTableId: assignedTableId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(assignedTableId),
+      assignedTableName: assignedTableName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(assignedTableName),
+      joinedAt: Value(joinedAt),
+      seatedAt: seatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seatedAt),
+      modificationDate: modificationDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(modificationDate),
+    );
+  }
+
+  factory WalkInWaitlistEntryData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WalkInWaitlistEntryData(
+      createdBy: serializer.fromJson<int?>(json['createdBy']),
+      updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
+      id: serializer.fromJson<int>(json['id']),
+      hashId: serializer.fromJson<String>(json['hashId']),
+      guestName: serializer.fromJson<String>(json['guestName']),
+      partySize: serializer.fromJson<int>(json['partySize']),
+      phoneNumber: serializer.fromJson<String?>(json['phoneNumber']),
+      seatingPreference: serializer.fromJson<String?>(
+        json['seatingPreference'],
+      ),
+      notes: serializer.fromJson<String?>(json['notes']),
+      status: serializer.fromJson<String>(json['status']),
+      assignedTableId: serializer.fromJson<int?>(json['assignedTableId']),
+      assignedTableName: serializer.fromJson<String?>(
+        json['assignedTableName'],
+      ),
+      joinedAt: serializer.fromJson<String>(json['joinedAt']),
+      seatedAt: serializer.fromJson<String?>(json['seatedAt']),
+      modificationDate: serializer.fromJson<String?>(json['modificationDate']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'createdBy': serializer.toJson<int?>(createdBy),
+      'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
+      'id': serializer.toJson<int>(id),
+      'hashId': serializer.toJson<String>(hashId),
+      'guestName': serializer.toJson<String>(guestName),
+      'partySize': serializer.toJson<int>(partySize),
+      'phoneNumber': serializer.toJson<String?>(phoneNumber),
+      'seatingPreference': serializer.toJson<String?>(seatingPreference),
+      'notes': serializer.toJson<String?>(notes),
+      'status': serializer.toJson<String>(status),
+      'assignedTableId': serializer.toJson<int?>(assignedTableId),
+      'assignedTableName': serializer.toJson<String?>(assignedTableName),
+      'joinedAt': serializer.toJson<String>(joinedAt),
+      'seatedAt': serializer.toJson<String?>(seatedAt),
+      'modificationDate': serializer.toJson<String?>(modificationDate),
+    };
+  }
+
+  WalkInWaitlistEntryData copyWith({
+    Value<int?> createdBy = const Value.absent(),
+    Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
+    int? id,
+    String? hashId,
+    String? guestName,
+    int? partySize,
+    Value<String?> phoneNumber = const Value.absent(),
+    Value<String?> seatingPreference = const Value.absent(),
+    Value<String?> notes = const Value.absent(),
+    String? status,
+    Value<int?> assignedTableId = const Value.absent(),
+    Value<String?> assignedTableName = const Value.absent(),
+    String? joinedAt,
+    Value<String?> seatedAt = const Value.absent(),
+    Value<String?> modificationDate = const Value.absent(),
+  }) => WalkInWaitlistEntryData(
+    createdBy: createdBy.present ? createdBy.value : this.createdBy,
+    updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
+    id: id ?? this.id,
+    hashId: hashId ?? this.hashId,
+    guestName: guestName ?? this.guestName,
+    partySize: partySize ?? this.partySize,
+    phoneNumber: phoneNumber.present ? phoneNumber.value : this.phoneNumber,
+    seatingPreference: seatingPreference.present
+        ? seatingPreference.value
+        : this.seatingPreference,
+    notes: notes.present ? notes.value : this.notes,
+    status: status ?? this.status,
+    assignedTableId: assignedTableId.present
+        ? assignedTableId.value
+        : this.assignedTableId,
+    assignedTableName: assignedTableName.present
+        ? assignedTableName.value
+        : this.assignedTableName,
+    joinedAt: joinedAt ?? this.joinedAt,
+    seatedAt: seatedAt.present ? seatedAt.value : this.seatedAt,
+    modificationDate: modificationDate.present
+        ? modificationDate.value
+        : this.modificationDate,
+  );
+  WalkInWaitlistEntryData copyWithCompanion(WalkInWaitlistTableCompanion data) {
+    return WalkInWaitlistEntryData(
+      createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
+      updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
+      id: data.id.present ? data.id.value : this.id,
+      hashId: data.hashId.present ? data.hashId.value : this.hashId,
+      guestName: data.guestName.present ? data.guestName.value : this.guestName,
+      partySize: data.partySize.present ? data.partySize.value : this.partySize,
+      phoneNumber: data.phoneNumber.present
+          ? data.phoneNumber.value
+          : this.phoneNumber,
+      seatingPreference: data.seatingPreference.present
+          ? data.seatingPreference.value
+          : this.seatingPreference,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      status: data.status.present ? data.status.value : this.status,
+      assignedTableId: data.assignedTableId.present
+          ? data.assignedTableId.value
+          : this.assignedTableId,
+      assignedTableName: data.assignedTableName.present
+          ? data.assignedTableName.value
+          : this.assignedTableName,
+      joinedAt: data.joinedAt.present ? data.joinedAt.value : this.joinedAt,
+      seatedAt: data.seatedAt.present ? data.seatedAt.value : this.seatedAt,
+      modificationDate: data.modificationDate.present
+          ? data.modificationDate.value
+          : this.modificationDate,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WalkInWaitlistEntryData(')
+          ..write('createdBy: $createdBy, ')
+          ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
+          ..write('id: $id, ')
+          ..write('hashId: $hashId, ')
+          ..write('guestName: $guestName, ')
+          ..write('partySize: $partySize, ')
+          ..write('phoneNumber: $phoneNumber, ')
+          ..write('seatingPreference: $seatingPreference, ')
+          ..write('notes: $notes, ')
+          ..write('status: $status, ')
+          ..write('assignedTableId: $assignedTableId, ')
+          ..write('assignedTableName: $assignedTableName, ')
+          ..write('joinedAt: $joinedAt, ')
+          ..write('seatedAt: $seatedAt, ')
+          ..write('modificationDate: $modificationDate')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    createdBy,
+    updatedBy,
+    isDirty,
+    lastSyncedAt,
+    id,
+    hashId,
+    guestName,
+    partySize,
+    phoneNumber,
+    seatingPreference,
+    notes,
+    status,
+    assignedTableId,
+    assignedTableName,
+    joinedAt,
+    seatedAt,
+    modificationDate,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WalkInWaitlistEntryData &&
+          other.createdBy == this.createdBy &&
+          other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
+          other.id == this.id &&
+          other.hashId == this.hashId &&
+          other.guestName == this.guestName &&
+          other.partySize == this.partySize &&
+          other.phoneNumber == this.phoneNumber &&
+          other.seatingPreference == this.seatingPreference &&
+          other.notes == this.notes &&
+          other.status == this.status &&
+          other.assignedTableId == this.assignedTableId &&
+          other.assignedTableName == this.assignedTableName &&
+          other.joinedAt == this.joinedAt &&
+          other.seatedAt == this.seatedAt &&
+          other.modificationDate == this.modificationDate);
+}
+
+class WalkInWaitlistTableCompanion
+    extends UpdateCompanion<WalkInWaitlistEntryData> {
+  final Value<int?> createdBy;
+  final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
+  final Value<int> id;
+  final Value<String> hashId;
+  final Value<String> guestName;
+  final Value<int> partySize;
+  final Value<String?> phoneNumber;
+  final Value<String?> seatingPreference;
+  final Value<String?> notes;
+  final Value<String> status;
+  final Value<int?> assignedTableId;
+  final Value<String?> assignedTableName;
+  final Value<String> joinedAt;
+  final Value<String?> seatedAt;
+  final Value<String?> modificationDate;
+  const WalkInWaitlistTableCompanion({
+    this.createdBy = const Value.absent(),
+    this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
+    this.id = const Value.absent(),
+    this.hashId = const Value.absent(),
+    this.guestName = const Value.absent(),
+    this.partySize = const Value.absent(),
+    this.phoneNumber = const Value.absent(),
+    this.seatingPreference = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.status = const Value.absent(),
+    this.assignedTableId = const Value.absent(),
+    this.assignedTableName = const Value.absent(),
+    this.joinedAt = const Value.absent(),
+    this.seatedAt = const Value.absent(),
+    this.modificationDate = const Value.absent(),
+  });
+  WalkInWaitlistTableCompanion.insert({
+    this.createdBy = const Value.absent(),
+    this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
+    this.id = const Value.absent(),
+    this.hashId = const Value.absent(),
+    required String guestName,
+    this.partySize = const Value.absent(),
+    this.phoneNumber = const Value.absent(),
+    this.seatingPreference = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.status = const Value.absent(),
+    this.assignedTableId = const Value.absent(),
+    this.assignedTableName = const Value.absent(),
+    this.joinedAt = const Value.absent(),
+    this.seatedAt = const Value.absent(),
+    this.modificationDate = const Value.absent(),
+  }) : guestName = Value(guestName);
+  static Insertable<WalkInWaitlistEntryData> custom({
+    Expression<int>? createdBy,
+    Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
+    Expression<int>? id,
+    Expression<String>? hashId,
+    Expression<String>? guestName,
+    Expression<int>? partySize,
+    Expression<String>? phoneNumber,
+    Expression<String>? seatingPreference,
+    Expression<String>? notes,
+    Expression<String>? status,
+    Expression<int>? assignedTableId,
+    Expression<String>? assignedTableName,
+    Expression<String>? joinedAt,
+    Expression<String>? seatedAt,
+    Expression<String>? modificationDate,
+  }) {
+    return RawValuesInsertable({
+      if (createdBy != null) 'created_by': createdBy,
+      if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
+      if (id != null) 'id': id,
+      if (hashId != null) 'hash_id': hashId,
+      if (guestName != null) 'guest_name': guestName,
+      if (partySize != null) 'party_size': partySize,
+      if (phoneNumber != null) 'phone_number': phoneNumber,
+      if (seatingPreference != null) 'seating_preference': seatingPreference,
+      if (notes != null) 'notes': notes,
+      if (status != null) 'status': status,
+      if (assignedTableId != null) 'assigned_table_id': assignedTableId,
+      if (assignedTableName != null) 'assigned_table_name': assignedTableName,
+      if (joinedAt != null) 'joined_at': joinedAt,
+      if (seatedAt != null) 'seated_at': seatedAt,
+      if (modificationDate != null) 'modification_date': modificationDate,
+    });
+  }
+
+  WalkInWaitlistTableCompanion copyWith({
+    Value<int?>? createdBy,
+    Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
+    Value<int>? id,
+    Value<String>? hashId,
+    Value<String>? guestName,
+    Value<int>? partySize,
+    Value<String?>? phoneNumber,
+    Value<String?>? seatingPreference,
+    Value<String?>? notes,
+    Value<String>? status,
+    Value<int?>? assignedTableId,
+    Value<String?>? assignedTableName,
+    Value<String>? joinedAt,
+    Value<String?>? seatedAt,
+    Value<String?>? modificationDate,
+  }) {
+    return WalkInWaitlistTableCompanion(
+      createdBy: createdBy ?? this.createdBy,
+      updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+      id: id ?? this.id,
+      hashId: hashId ?? this.hashId,
+      guestName: guestName ?? this.guestName,
+      partySize: partySize ?? this.partySize,
+      phoneNumber: phoneNumber ?? this.phoneNumber,
+      seatingPreference: seatingPreference ?? this.seatingPreference,
+      notes: notes ?? this.notes,
+      status: status ?? this.status,
+      assignedTableId: assignedTableId ?? this.assignedTableId,
+      assignedTableName: assignedTableName ?? this.assignedTableName,
+      joinedAt: joinedAt ?? this.joinedAt,
+      seatedAt: seatedAt ?? this.seatedAt,
+      modificationDate: modificationDate ?? this.modificationDate,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (createdBy.present) {
+      map['created_by'] = Variable<int>(createdBy.value);
+    }
+    if (updatedBy.present) {
+      map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (hashId.present) {
+      map['hash_id'] = Variable<String>(hashId.value);
+    }
+    if (guestName.present) {
+      map['guest_name'] = Variable<String>(guestName.value);
+    }
+    if (partySize.present) {
+      map['party_size'] = Variable<int>(partySize.value);
+    }
+    if (phoneNumber.present) {
+      map['phone_number'] = Variable<String>(phoneNumber.value);
+    }
+    if (seatingPreference.present) {
+      map['seating_preference'] = Variable<String>(seatingPreference.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (assignedTableId.present) {
+      map['assigned_table_id'] = Variable<int>(assignedTableId.value);
+    }
+    if (assignedTableName.present) {
+      map['assigned_table_name'] = Variable<String>(assignedTableName.value);
+    }
+    if (joinedAt.present) {
+      map['joined_at'] = Variable<String>(joinedAt.value);
+    }
+    if (seatedAt.present) {
+      map['seated_at'] = Variable<String>(seatedAt.value);
+    }
+    if (modificationDate.present) {
+      map['modification_date'] = Variable<String>(modificationDate.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WalkInWaitlistTableCompanion(')
+          ..write('createdBy: $createdBy, ')
+          ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
+          ..write('id: $id, ')
+          ..write('hashId: $hashId, ')
+          ..write('guestName: $guestName, ')
+          ..write('partySize: $partySize, ')
+          ..write('phoneNumber: $phoneNumber, ')
+          ..write('seatingPreference: $seatingPreference, ')
+          ..write('notes: $notes, ')
+          ..write('status: $status, ')
+          ..write('assignedTableId: $assignedTableId, ')
+          ..write('assignedTableName: $assignedTableName, ')
+          ..write('joinedAt: $joinedAt, ')
+          ..write('seatedAt: $seatedAt, ')
+          ..write('modificationDate: $modificationDate')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $VoidRefundLogsTableTable extends VoidRefundLogsTable
+    with TableInfo<$VoidRefundLogsTableTable, VoidRefundLogData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $VoidRefundLogsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdByMeta = const VerificationMeta(
+    'createdBy',
+  );
+  @override
+  late final GeneratedColumn<int> createdBy = GeneratedColumn<int>(
+    'created_by',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedByMeta = const VerificationMeta(
+    'updatedBy',
+  );
+  @override
+  late final GeneratedColumn<int> updatedBy = GeneratedColumn<int>(
+    'updated_by',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _hashIdMeta = const VerificationMeta('hashId');
+  @override
+  late final GeneratedColumn<String> hashId = GeneratedColumn<String>(
+    'hash_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+    clientDefault: () => const Uuid().v8(),
+  );
+  static const VerificationMeta _eventTypeMeta = const VerificationMeta(
+    'eventType',
+  );
+  @override
+  late final GeneratedColumn<String> eventType = GeneratedColumn<String>(
+    'event_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _referenceTypeMeta = const VerificationMeta(
+    'referenceType',
+  );
+  @override
+  late final GeneratedColumn<String> referenceType = GeneratedColumn<String>(
+    'reference_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _referenceIdMeta = const VerificationMeta(
+    'referenceId',
+  );
+  @override
+  late final GeneratedColumn<int> referenceId = GeneratedColumn<int>(
+    'reference_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _orderIdMeta = const VerificationMeta(
+    'orderId',
+  );
+  @override
+  late final GeneratedColumn<int> orderId = GeneratedColumn<int>(
+    'order_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _invoiceIdMeta = const VerificationMeta(
+    'invoiceId',
+  );
+  @override
+  late final GeneratedColumn<int> invoiceId = GeneratedColumn<int>(
+    'invoice_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tableLabelMeta = const VerificationMeta(
+    'tableLabel',
+  );
+  @override
+  late final GeneratedColumn<String> tableLabel = GeneratedColumn<String>(
+    'table_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _itemNameMeta = const VerificationMeta(
+    'itemName',
+  );
+  @override
+  late final GeneratedColumn<String> itemName = GeneratedColumn<String>(
+    'item_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _quantityMeta = const VerificationMeta(
+    'quantity',
+  );
+  @override
+  late final GeneratedColumn<int> quantity = GeneratedColumn<int>(
+    'quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _amountAffectedMeta = const VerificationMeta(
+    'amountAffected',
+  );
+  @override
+  late final GeneratedColumn<double> amountAffected = GeneratedColumn<double>(
+    'amount_affected',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0.0),
+  );
+  static const VerificationMeta _reasonCodeMeta = const VerificationMeta(
+    'reasonCode',
+  );
+  @override
+  late final GeneratedColumn<String> reasonCode = GeneratedColumn<String>(
+    'reason_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _reasonLabelMeta = const VerificationMeta(
+    'reasonLabel',
+  );
+  @override
+  late final GeneratedColumn<String> reasonLabel = GeneratedColumn<String>(
+    'reason_label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _customNotesMeta = const VerificationMeta(
+    'customNotes',
+  );
+  @override
+  late final GeneratedColumn<String> customNotes = GeneratedColumn<String>(
+    'custom_notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _performedByMeta = const VerificationMeta(
+    'performedBy',
+  );
+  @override
+  late final GeneratedColumn<String> performedBy = GeneratedColumn<String>(
+    'performed_by',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now().toUtc().toIso8601String(),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    createdBy,
+    updatedBy,
+    isDirty,
+    lastSyncedAt,
+    id,
+    hashId,
+    eventType,
+    referenceType,
+    referenceId,
+    orderId,
+    invoiceId,
+    tableLabel,
+    itemName,
+    quantity,
+    amountAffected,
+    reasonCode,
+    reasonLabel,
+    customNotes,
+    performedBy,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'void_refund_logs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<VoidRefundLogData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('created_by')) {
+      context.handle(
+        _createdByMeta,
+        createdBy.isAcceptableOrUnknown(data['created_by']!, _createdByMeta),
+      );
+    }
+    if (data.containsKey('updated_by')) {
+      context.handle(
+        _updatedByMeta,
+        updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('hash_id')) {
+      context.handle(
+        _hashIdMeta,
+        hashId.isAcceptableOrUnknown(data['hash_id']!, _hashIdMeta),
+      );
+    }
+    if (data.containsKey('event_type')) {
+      context.handle(
+        _eventTypeMeta,
+        eventType.isAcceptableOrUnknown(data['event_type']!, _eventTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_eventTypeMeta);
+    }
+    if (data.containsKey('reference_type')) {
+      context.handle(
+        _referenceTypeMeta,
+        referenceType.isAcceptableOrUnknown(
+          data['reference_type']!,
+          _referenceTypeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_referenceTypeMeta);
+    }
+    if (data.containsKey('reference_id')) {
+      context.handle(
+        _referenceIdMeta,
+        referenceId.isAcceptableOrUnknown(
+          data['reference_id']!,
+          _referenceIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('order_id')) {
+      context.handle(
+        _orderIdMeta,
+        orderId.isAcceptableOrUnknown(data['order_id']!, _orderIdMeta),
+      );
+    }
+    if (data.containsKey('invoice_id')) {
+      context.handle(
+        _invoiceIdMeta,
+        invoiceId.isAcceptableOrUnknown(data['invoice_id']!, _invoiceIdMeta),
+      );
+    }
+    if (data.containsKey('table_name')) {
+      context.handle(
+        _tableLabelMeta,
+        tableLabel.isAcceptableOrUnknown(data['table_name']!, _tableLabelMeta),
+      );
+    }
+    if (data.containsKey('item_name')) {
+      context.handle(
+        _itemNameMeta,
+        itemName.isAcceptableOrUnknown(data['item_name']!, _itemNameMeta),
+      );
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(
+        _quantityMeta,
+        quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
+      );
+    }
+    if (data.containsKey('amount_affected')) {
+      context.handle(
+        _amountAffectedMeta,
+        amountAffected.isAcceptableOrUnknown(
+          data['amount_affected']!,
+          _amountAffectedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reason_code')) {
+      context.handle(
+        _reasonCodeMeta,
+        reasonCode.isAcceptableOrUnknown(data['reason_code']!, _reasonCodeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_reasonCodeMeta);
+    }
+    if (data.containsKey('reason_label')) {
+      context.handle(
+        _reasonLabelMeta,
+        reasonLabel.isAcceptableOrUnknown(
+          data['reason_label']!,
+          _reasonLabelMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_reasonLabelMeta);
+    }
+    if (data.containsKey('custom_notes')) {
+      context.handle(
+        _customNotesMeta,
+        customNotes.isAcceptableOrUnknown(
+          data['custom_notes']!,
+          _customNotesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('performed_by')) {
+      context.handle(
+        _performedByMeta,
+        performedBy.isAcceptableOrUnknown(
+          data['performed_by']!,
+          _performedByMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  VoidRefundLogData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return VoidRefundLogData(
+      createdBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_by'],
+      ),
+      updatedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_by'],
+      ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      hashId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hash_id'],
+      )!,
+      eventType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_type'],
+      )!,
+      referenceType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reference_type'],
+      )!,
+      referenceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reference_id'],
+      ),
+      orderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}order_id'],
+      ),
+      invoiceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}invoice_id'],
+      ),
+      tableLabel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}table_name'],
+      ),
+      itemName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}item_name'],
+      ),
+      quantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}quantity'],
+      )!,
+      amountAffected: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}amount_affected'],
+      )!,
+      reasonCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reason_code'],
+      )!,
+      reasonLabel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reason_label'],
+      )!,
+      customNotes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}custom_notes'],
+      ),
+      performedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}performed_by'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $VoidRefundLogsTableTable createAlias(String alias) {
+    return $VoidRefundLogsTableTable(attachedDatabase, alias);
+  }
+}
+
+class VoidRefundLogData extends DataClass
+    implements Insertable<VoidRefundLogData> {
+  final int? createdBy;
+  final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
+  final int id;
+  final String hashId;
+  final String eventType;
+  final String referenceType;
+  final int? referenceId;
+  final int? orderId;
+  final int? invoiceId;
+  final String? tableLabel;
+  final String? itemName;
+  final int quantity;
+  final double amountAffected;
+  final String reasonCode;
+  final String reasonLabel;
+  final String? customNotes;
+  final String? performedBy;
+  final String createdAt;
+  const VoidRefundLogData({
+    this.createdBy,
+    this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
+    required this.id,
+    required this.hashId,
+    required this.eventType,
+    required this.referenceType,
+    this.referenceId,
+    this.orderId,
+    this.invoiceId,
+    this.tableLabel,
+    this.itemName,
+    required this.quantity,
+    required this.amountAffected,
+    required this.reasonCode,
+    required this.reasonLabel,
+    this.customNotes,
+    this.performedBy,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (!nullToAbsent || createdBy != null) {
+      map['created_by'] = Variable<int>(createdBy);
+    }
+    if (!nullToAbsent || updatedBy != null) {
+      map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
+    }
+    map['id'] = Variable<int>(id);
+    map['hash_id'] = Variable<String>(hashId);
+    map['event_type'] = Variable<String>(eventType);
+    map['reference_type'] = Variable<String>(referenceType);
+    if (!nullToAbsent || referenceId != null) {
+      map['reference_id'] = Variable<int>(referenceId);
+    }
+    if (!nullToAbsent || orderId != null) {
+      map['order_id'] = Variable<int>(orderId);
+    }
+    if (!nullToAbsent || invoiceId != null) {
+      map['invoice_id'] = Variable<int>(invoiceId);
+    }
+    if (!nullToAbsent || tableLabel != null) {
+      map['table_name'] = Variable<String>(tableLabel);
+    }
+    if (!nullToAbsent || itemName != null) {
+      map['item_name'] = Variable<String>(itemName);
+    }
+    map['quantity'] = Variable<int>(quantity);
+    map['amount_affected'] = Variable<double>(amountAffected);
+    map['reason_code'] = Variable<String>(reasonCode);
+    map['reason_label'] = Variable<String>(reasonLabel);
+    if (!nullToAbsent || customNotes != null) {
+      map['custom_notes'] = Variable<String>(customNotes);
+    }
+    if (!nullToAbsent || performedBy != null) {
+      map['performed_by'] = Variable<String>(performedBy);
+    }
+    map['created_at'] = Variable<String>(createdAt);
+    return map;
+  }
+
+  VoidRefundLogsTableCompanion toCompanion(bool nullToAbsent) {
+    return VoidRefundLogsTableCompanion(
+      createdBy: createdBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(createdBy),
+      updatedBy: updatedBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
+      id: Value(id),
+      hashId: Value(hashId),
+      eventType: Value(eventType),
+      referenceType: Value(referenceType),
+      referenceId: referenceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(referenceId),
+      orderId: orderId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(orderId),
+      invoiceId: invoiceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(invoiceId),
+      tableLabel: tableLabel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tableLabel),
+      itemName: itemName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(itemName),
+      quantity: Value(quantity),
+      amountAffected: Value(amountAffected),
+      reasonCode: Value(reasonCode),
+      reasonLabel: Value(reasonLabel),
+      customNotes: customNotes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(customNotes),
+      performedBy: performedBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(performedBy),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory VoidRefundLogData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return VoidRefundLogData(
+      createdBy: serializer.fromJson<int?>(json['createdBy']),
+      updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
+      id: serializer.fromJson<int>(json['id']),
+      hashId: serializer.fromJson<String>(json['hashId']),
+      eventType: serializer.fromJson<String>(json['eventType']),
+      referenceType: serializer.fromJson<String>(json['referenceType']),
+      referenceId: serializer.fromJson<int?>(json['referenceId']),
+      orderId: serializer.fromJson<int?>(json['orderId']),
+      invoiceId: serializer.fromJson<int?>(json['invoiceId']),
+      tableLabel: serializer.fromJson<String?>(json['tableLabel']),
+      itemName: serializer.fromJson<String?>(json['itemName']),
+      quantity: serializer.fromJson<int>(json['quantity']),
+      amountAffected: serializer.fromJson<double>(json['amountAffected']),
+      reasonCode: serializer.fromJson<String>(json['reasonCode']),
+      reasonLabel: serializer.fromJson<String>(json['reasonLabel']),
+      customNotes: serializer.fromJson<String?>(json['customNotes']),
+      performedBy: serializer.fromJson<String?>(json['performedBy']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'createdBy': serializer.toJson<int?>(createdBy),
+      'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
+      'id': serializer.toJson<int>(id),
+      'hashId': serializer.toJson<String>(hashId),
+      'eventType': serializer.toJson<String>(eventType),
+      'referenceType': serializer.toJson<String>(referenceType),
+      'referenceId': serializer.toJson<int?>(referenceId),
+      'orderId': serializer.toJson<int?>(orderId),
+      'invoiceId': serializer.toJson<int?>(invoiceId),
+      'tableLabel': serializer.toJson<String?>(tableLabel),
+      'itemName': serializer.toJson<String?>(itemName),
+      'quantity': serializer.toJson<int>(quantity),
+      'amountAffected': serializer.toJson<double>(amountAffected),
+      'reasonCode': serializer.toJson<String>(reasonCode),
+      'reasonLabel': serializer.toJson<String>(reasonLabel),
+      'customNotes': serializer.toJson<String?>(customNotes),
+      'performedBy': serializer.toJson<String?>(performedBy),
+      'createdAt': serializer.toJson<String>(createdAt),
+    };
+  }
+
+  VoidRefundLogData copyWith({
+    Value<int?> createdBy = const Value.absent(),
+    Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
+    int? id,
+    String? hashId,
+    String? eventType,
+    String? referenceType,
+    Value<int?> referenceId = const Value.absent(),
+    Value<int?> orderId = const Value.absent(),
+    Value<int?> invoiceId = const Value.absent(),
+    Value<String?> tableLabel = const Value.absent(),
+    Value<String?> itemName = const Value.absent(),
+    int? quantity,
+    double? amountAffected,
+    String? reasonCode,
+    String? reasonLabel,
+    Value<String?> customNotes = const Value.absent(),
+    Value<String?> performedBy = const Value.absent(),
+    String? createdAt,
+  }) => VoidRefundLogData(
+    createdBy: createdBy.present ? createdBy.value : this.createdBy,
+    updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
+    id: id ?? this.id,
+    hashId: hashId ?? this.hashId,
+    eventType: eventType ?? this.eventType,
+    referenceType: referenceType ?? this.referenceType,
+    referenceId: referenceId.present ? referenceId.value : this.referenceId,
+    orderId: orderId.present ? orderId.value : this.orderId,
+    invoiceId: invoiceId.present ? invoiceId.value : this.invoiceId,
+    tableLabel: tableLabel.present ? tableLabel.value : this.tableLabel,
+    itemName: itemName.present ? itemName.value : this.itemName,
+    quantity: quantity ?? this.quantity,
+    amountAffected: amountAffected ?? this.amountAffected,
+    reasonCode: reasonCode ?? this.reasonCode,
+    reasonLabel: reasonLabel ?? this.reasonLabel,
+    customNotes: customNotes.present ? customNotes.value : this.customNotes,
+    performedBy: performedBy.present ? performedBy.value : this.performedBy,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  VoidRefundLogData copyWithCompanion(VoidRefundLogsTableCompanion data) {
+    return VoidRefundLogData(
+      createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
+      updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
+      id: data.id.present ? data.id.value : this.id,
+      hashId: data.hashId.present ? data.hashId.value : this.hashId,
+      eventType: data.eventType.present ? data.eventType.value : this.eventType,
+      referenceType: data.referenceType.present
+          ? data.referenceType.value
+          : this.referenceType,
+      referenceId: data.referenceId.present
+          ? data.referenceId.value
+          : this.referenceId,
+      orderId: data.orderId.present ? data.orderId.value : this.orderId,
+      invoiceId: data.invoiceId.present ? data.invoiceId.value : this.invoiceId,
+      tableLabel: data.tableLabel.present
+          ? data.tableLabel.value
+          : this.tableLabel,
+      itemName: data.itemName.present ? data.itemName.value : this.itemName,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      amountAffected: data.amountAffected.present
+          ? data.amountAffected.value
+          : this.amountAffected,
+      reasonCode: data.reasonCode.present
+          ? data.reasonCode.value
+          : this.reasonCode,
+      reasonLabel: data.reasonLabel.present
+          ? data.reasonLabel.value
+          : this.reasonLabel,
+      customNotes: data.customNotes.present
+          ? data.customNotes.value
+          : this.customNotes,
+      performedBy: data.performedBy.present
+          ? data.performedBy.value
+          : this.performedBy,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VoidRefundLogData(')
+          ..write('createdBy: $createdBy, ')
+          ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
+          ..write('id: $id, ')
+          ..write('hashId: $hashId, ')
+          ..write('eventType: $eventType, ')
+          ..write('referenceType: $referenceType, ')
+          ..write('referenceId: $referenceId, ')
+          ..write('orderId: $orderId, ')
+          ..write('invoiceId: $invoiceId, ')
+          ..write('tableLabel: $tableLabel, ')
+          ..write('itemName: $itemName, ')
+          ..write('quantity: $quantity, ')
+          ..write('amountAffected: $amountAffected, ')
+          ..write('reasonCode: $reasonCode, ')
+          ..write('reasonLabel: $reasonLabel, ')
+          ..write('customNotes: $customNotes, ')
+          ..write('performedBy: $performedBy, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    createdBy,
+    updatedBy,
+    isDirty,
+    lastSyncedAt,
+    id,
+    hashId,
+    eventType,
+    referenceType,
+    referenceId,
+    orderId,
+    invoiceId,
+    tableLabel,
+    itemName,
+    quantity,
+    amountAffected,
+    reasonCode,
+    reasonLabel,
+    customNotes,
+    performedBy,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is VoidRefundLogData &&
+          other.createdBy == this.createdBy &&
+          other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
+          other.id == this.id &&
+          other.hashId == this.hashId &&
+          other.eventType == this.eventType &&
+          other.referenceType == this.referenceType &&
+          other.referenceId == this.referenceId &&
+          other.orderId == this.orderId &&
+          other.invoiceId == this.invoiceId &&
+          other.tableLabel == this.tableLabel &&
+          other.itemName == this.itemName &&
+          other.quantity == this.quantity &&
+          other.amountAffected == this.amountAffected &&
+          other.reasonCode == this.reasonCode &&
+          other.reasonLabel == this.reasonLabel &&
+          other.customNotes == this.customNotes &&
+          other.performedBy == this.performedBy &&
+          other.createdAt == this.createdAt);
+}
+
+class VoidRefundLogsTableCompanion extends UpdateCompanion<VoidRefundLogData> {
+  final Value<int?> createdBy;
+  final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
+  final Value<int> id;
+  final Value<String> hashId;
+  final Value<String> eventType;
+  final Value<String> referenceType;
+  final Value<int?> referenceId;
+  final Value<int?> orderId;
+  final Value<int?> invoiceId;
+  final Value<String?> tableLabel;
+  final Value<String?> itemName;
+  final Value<int> quantity;
+  final Value<double> amountAffected;
+  final Value<String> reasonCode;
+  final Value<String> reasonLabel;
+  final Value<String?> customNotes;
+  final Value<String?> performedBy;
+  final Value<String> createdAt;
+  const VoidRefundLogsTableCompanion({
+    this.createdBy = const Value.absent(),
+    this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
+    this.id = const Value.absent(),
+    this.hashId = const Value.absent(),
+    this.eventType = const Value.absent(),
+    this.referenceType = const Value.absent(),
+    this.referenceId = const Value.absent(),
+    this.orderId = const Value.absent(),
+    this.invoiceId = const Value.absent(),
+    this.tableLabel = const Value.absent(),
+    this.itemName = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.amountAffected = const Value.absent(),
+    this.reasonCode = const Value.absent(),
+    this.reasonLabel = const Value.absent(),
+    this.customNotes = const Value.absent(),
+    this.performedBy = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  VoidRefundLogsTableCompanion.insert({
+    this.createdBy = const Value.absent(),
+    this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
+    this.id = const Value.absent(),
+    this.hashId = const Value.absent(),
+    required String eventType,
+    required String referenceType,
+    this.referenceId = const Value.absent(),
+    this.orderId = const Value.absent(),
+    this.invoiceId = const Value.absent(),
+    this.tableLabel = const Value.absent(),
+    this.itemName = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.amountAffected = const Value.absent(),
+    required String reasonCode,
+    required String reasonLabel,
+    this.customNotes = const Value.absent(),
+    this.performedBy = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  }) : eventType = Value(eventType),
+       referenceType = Value(referenceType),
+       reasonCode = Value(reasonCode),
+       reasonLabel = Value(reasonLabel);
+  static Insertable<VoidRefundLogData> custom({
+    Expression<int>? createdBy,
+    Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
+    Expression<int>? id,
+    Expression<String>? hashId,
+    Expression<String>? eventType,
+    Expression<String>? referenceType,
+    Expression<int>? referenceId,
+    Expression<int>? orderId,
+    Expression<int>? invoiceId,
+    Expression<String>? tableLabel,
+    Expression<String>? itemName,
+    Expression<int>? quantity,
+    Expression<double>? amountAffected,
+    Expression<String>? reasonCode,
+    Expression<String>? reasonLabel,
+    Expression<String>? customNotes,
+    Expression<String>? performedBy,
+    Expression<String>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (createdBy != null) 'created_by': createdBy,
+      if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
+      if (id != null) 'id': id,
+      if (hashId != null) 'hash_id': hashId,
+      if (eventType != null) 'event_type': eventType,
+      if (referenceType != null) 'reference_type': referenceType,
+      if (referenceId != null) 'reference_id': referenceId,
+      if (orderId != null) 'order_id': orderId,
+      if (invoiceId != null) 'invoice_id': invoiceId,
+      if (tableLabel != null) 'table_name': tableLabel,
+      if (itemName != null) 'item_name': itemName,
+      if (quantity != null) 'quantity': quantity,
+      if (amountAffected != null) 'amount_affected': amountAffected,
+      if (reasonCode != null) 'reason_code': reasonCode,
+      if (reasonLabel != null) 'reason_label': reasonLabel,
+      if (customNotes != null) 'custom_notes': customNotes,
+      if (performedBy != null) 'performed_by': performedBy,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  VoidRefundLogsTableCompanion copyWith({
+    Value<int?>? createdBy,
+    Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
+    Value<int>? id,
+    Value<String>? hashId,
+    Value<String>? eventType,
+    Value<String>? referenceType,
+    Value<int?>? referenceId,
+    Value<int?>? orderId,
+    Value<int?>? invoiceId,
+    Value<String?>? tableLabel,
+    Value<String?>? itemName,
+    Value<int>? quantity,
+    Value<double>? amountAffected,
+    Value<String>? reasonCode,
+    Value<String>? reasonLabel,
+    Value<String?>? customNotes,
+    Value<String?>? performedBy,
+    Value<String>? createdAt,
+  }) {
+    return VoidRefundLogsTableCompanion(
+      createdBy: createdBy ?? this.createdBy,
+      updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+      id: id ?? this.id,
+      hashId: hashId ?? this.hashId,
+      eventType: eventType ?? this.eventType,
+      referenceType: referenceType ?? this.referenceType,
+      referenceId: referenceId ?? this.referenceId,
+      orderId: orderId ?? this.orderId,
+      invoiceId: invoiceId ?? this.invoiceId,
+      tableLabel: tableLabel ?? this.tableLabel,
+      itemName: itemName ?? this.itemName,
+      quantity: quantity ?? this.quantity,
+      amountAffected: amountAffected ?? this.amountAffected,
+      reasonCode: reasonCode ?? this.reasonCode,
+      reasonLabel: reasonLabel ?? this.reasonLabel,
+      customNotes: customNotes ?? this.customNotes,
+      performedBy: performedBy ?? this.performedBy,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (createdBy.present) {
+      map['created_by'] = Variable<int>(createdBy.value);
+    }
+    if (updatedBy.present) {
+      map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (hashId.present) {
+      map['hash_id'] = Variable<String>(hashId.value);
+    }
+    if (eventType.present) {
+      map['event_type'] = Variable<String>(eventType.value);
+    }
+    if (referenceType.present) {
+      map['reference_type'] = Variable<String>(referenceType.value);
+    }
+    if (referenceId.present) {
+      map['reference_id'] = Variable<int>(referenceId.value);
+    }
+    if (orderId.present) {
+      map['order_id'] = Variable<int>(orderId.value);
+    }
+    if (invoiceId.present) {
+      map['invoice_id'] = Variable<int>(invoiceId.value);
+    }
+    if (tableLabel.present) {
+      map['table_name'] = Variable<String>(tableLabel.value);
+    }
+    if (itemName.present) {
+      map['item_name'] = Variable<String>(itemName.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<int>(quantity.value);
+    }
+    if (amountAffected.present) {
+      map['amount_affected'] = Variable<double>(amountAffected.value);
+    }
+    if (reasonCode.present) {
+      map['reason_code'] = Variable<String>(reasonCode.value);
+    }
+    if (reasonLabel.present) {
+      map['reason_label'] = Variable<String>(reasonLabel.value);
+    }
+    if (customNotes.present) {
+      map['custom_notes'] = Variable<String>(customNotes.value);
+    }
+    if (performedBy.present) {
+      map['performed_by'] = Variable<String>(performedBy.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VoidRefundLogsTableCompanion(')
+          ..write('createdBy: $createdBy, ')
+          ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
+          ..write('id: $id, ')
+          ..write('hashId: $hashId, ')
+          ..write('eventType: $eventType, ')
+          ..write('referenceType: $referenceType, ')
+          ..write('referenceId: $referenceId, ')
+          ..write('orderId: $orderId, ')
+          ..write('invoiceId: $invoiceId, ')
+          ..write('tableLabel: $tableLabel, ')
+          ..write('itemName: $itemName, ')
+          ..write('quantity: $quantity, ')
+          ..write('amountAffected: $amountAffected, ')
+          ..write('reasonCode: $reasonCode, ')
+          ..write('reasonLabel: $reasonLabel, ')
+          ..write('customNotes: $customNotes, ')
+          ..write('performedBy: $performedBy, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$CoozyDatabase extends GeneratedDatabase {
   _$CoozyDatabase(QueryExecutor e) : super(e);
   $CoozyDatabaseManager get managers => $CoozyDatabaseManager(this);
@@ -32600,6 +34704,10 @@ abstract class _$CoozyDatabase extends GeneratedDatabase {
     this,
   );
   late final $SyncQueueTableTable syncQueueTable = $SyncQueueTableTable(this);
+  late final $WalkInWaitlistTableTable walkInWaitlistTable =
+      $WalkInWaitlistTableTable(this);
+  late final $VoidRefundLogsTableTable voidRefundLogsTable =
+      $VoidRefundLogsTableTable(this);
   late final Index idxTableInfoSortOrder = Index(
     'idx_table_info_sort_order',
     'CREATE INDEX idx_table_info_sort_order ON table_info (sort_order_index)',
@@ -32984,6 +35092,30 @@ abstract class _$CoozyDatabase extends GeneratedDatabase {
     'idx_sync_queue_created_at',
     'CREATE INDEX idx_sync_queue_created_at ON sync_queue (created_at)',
   );
+  late final Index idxWalkInWaitlistStatus = Index(
+    'idx_walk_in_waitlist_status',
+    'CREATE INDEX idx_walk_in_waitlist_status ON walk_in_waitlist (status)',
+  );
+  late final Index idxWalkInWaitlistJoinedAt = Index(
+    'idx_walk_in_waitlist_joined_at',
+    'CREATE INDEX idx_walk_in_waitlist_joined_at ON walk_in_waitlist (joined_at)',
+  );
+  late final Index idxVoidRefundEventType = Index(
+    'idx_void_refund_event_type',
+    'CREATE INDEX idx_void_refund_event_type ON void_refund_logs (event_type)',
+  );
+  late final Index idxVoidRefundCreatedAt = Index(
+    'idx_void_refund_created_at',
+    'CREATE INDEX idx_void_refund_created_at ON void_refund_logs (created_at)',
+  );
+  late final Index idxVoidRefundOrderId = Index(
+    'idx_void_refund_order_id',
+    'CREATE INDEX idx_void_refund_order_id ON void_refund_logs (order_id)',
+  );
+  late final Index idxVoidRefundInvoiceId = Index(
+    'idx_void_refund_invoice_id',
+    'CREATE INDEX idx_void_refund_invoice_id ON void_refund_logs (invoice_id)',
+  );
   late final CategoriesDao categoriesDao = CategoriesDao(this as CoozyDatabase);
   late final CustomersDao customersDao = CustomersDao(this as CoozyDatabase);
   late final StaffManagementDao staffManagementDao = StaffManagementDao(
@@ -33010,6 +35142,12 @@ abstract class _$CoozyDatabase extends GeneratedDatabase {
     this as CoozyDatabase,
   );
   late final SyncQueueDao syncQueueDao = SyncQueueDao(this as CoozyDatabase);
+  late final WalkInWaitlistDao walkInWaitlistDao = WalkInWaitlistDao(
+    this as CoozyDatabase,
+  );
+  late final VoidRefundLogsDao voidRefundLogsDao = VoidRefundLogsDao(
+    this as CoozyDatabase,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -33053,6 +35191,8 @@ abstract class _$CoozyDatabase extends GeneratedDatabase {
     stockThresholdsTable,
     stockAlertsTable,
     syncQueueTable,
+    walkInWaitlistTable,
+    voidRefundLogsTable,
     idxTableInfoSortOrder,
     idxCategoriesPosition,
     idxCategoriesName,
@@ -33149,6 +35289,12 @@ abstract class _$CoozyDatabase extends GeneratedDatabase {
     idxSyncQueueStatus,
     idxSyncQueueEntityType,
     idxSyncQueueCreatedAt,
+    idxWalkInWaitlistStatus,
+    idxWalkInWaitlistJoinedAt,
+    idxVoidRefundEventType,
+    idxVoidRefundCreatedAt,
+    idxVoidRefundOrderId,
+    idxVoidRefundInvoiceId,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -33313,6 +35459,13 @@ abstract class _$CoozyDatabase extends GeneratedDatabase {
       ),
       result: [TableUpdate('stock_alerts', kind: UpdateKind.delete)],
     ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'table_info',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('walk_in_waitlist', kind: UpdateKind.update)],
+    ),
   ]);
 }
 
@@ -33390,6 +35543,30 @@ final class $$TableInfoTableTableReferences
     ).filter((f) => f.tableInfoId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_ordersTableRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $WalkInWaitlistTableTable,
+    List<WalkInWaitlistEntryData>
+  >
+  _walkInWaitlistTableRefsTable(_$CoozyDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.walkInWaitlistTable,
+        aliasName: 'table_info__id__walk_in_waitlist__assigned_table_id',
+      );
+
+  $$WalkInWaitlistTableTableProcessedTableManager get walkInWaitlistTableRefs {
+    final manager = $$WalkInWaitlistTableTableTableManager(
+      $_db,
+      $_db.walkInWaitlistTable,
+    ).filter((f) => f.assignedTableId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _walkInWaitlistTableRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -33506,6 +35683,31 @@ class $$TableInfoTableTableFilterComposer
           }) => $$OrdersTableTableFilterComposer(
             $db: $db,
             $table: $db.ordersTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> walkInWaitlistTableRefs(
+    Expression<bool> Function($$WalkInWaitlistTableTableFilterComposer f) f,
+  ) {
+    final $$WalkInWaitlistTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.walkInWaitlistTable,
+      getReferencedColumn: (t) => t.assignedTableId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WalkInWaitlistTableTableFilterComposer(
+            $db: $db,
+            $table: $db.walkInWaitlistTable,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -33691,6 +35893,32 @@ class $$TableInfoTableTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> walkInWaitlistTableRefs<T extends Object>(
+    Expression<T> Function($$WalkInWaitlistTableTableAnnotationComposer a) f,
+  ) {
+    final $$WalkInWaitlistTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.walkInWaitlistTable,
+          getReferencedColumn: (t) => t.assignedTableId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$WalkInWaitlistTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.walkInWaitlistTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$TableInfoTableTableTableManager
@@ -33709,6 +35937,7 @@ class $$TableInfoTableTableTableManager
           PrefetchHooks Function({
             bool reservationsTableRefs,
             bool ordersTableRefs,
+            bool walkInWaitlistTableRefs,
           })
         > {
   $$TableInfoTableTableTableManager(
@@ -33789,12 +36018,17 @@ class $$TableInfoTableTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({reservationsTableRefs = false, ordersTableRefs = false}) {
+              ({
+                reservationsTableRefs = false,
+                ordersTableRefs = false,
+                walkInWaitlistTableRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (reservationsTableRefs) db.reservationsTable,
                     if (ordersTableRefs) db.ordersTable,
+                    if (walkInWaitlistTableRefs) db.walkInWaitlistTable,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -33839,6 +36073,26 @@ class $$TableInfoTableTableTableManager
                           referencedColumn: 'table_info_id',
                           typedResults: items,
                         ),
+                      if (walkInWaitlistTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          TableInfoData,
+                          $TableInfoTableTable,
+                          WalkInWaitlistEntryData,
+                          $WalkInWaitlistTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TableInfoTableTableReferences
+                              ._walkInWaitlistTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TableInfoTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).walkInWaitlistTableRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'assigned_table_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -33859,7 +36113,11 @@ typedef $$TableInfoTableTableProcessedTableManager =
       $$TableInfoTableTableUpdateCompanionBuilder,
       (TableInfoData, $$TableInfoTableTableReferences),
       TableInfoData,
-      PrefetchHooks Function({bool reservationsTableRefs, bool ordersTableRefs})
+      PrefetchHooks Function({
+        bool reservationsTableRefs,
+        bool ordersTableRefs,
+        bool walkInWaitlistTableRefs,
+      })
     >;
 typedef $$CategoriesTableTableCreateCompanionBuilder =
     CategoriesTableCompanion Function({
@@ -55437,6 +57695,1098 @@ typedef $$SyncQueueTableTableProcessedTableManager =
       SyncQueueEntry,
       PrefetchHooks Function()
     >;
+typedef $$WalkInWaitlistTableTableCreateCompanionBuilder =
+    WalkInWaitlistTableCompanion Function({
+      Value<int?> createdBy,
+      Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
+      Value<int> id,
+      Value<String> hashId,
+      required String guestName,
+      Value<int> partySize,
+      Value<String?> phoneNumber,
+      Value<String?> seatingPreference,
+      Value<String?> notes,
+      Value<String> status,
+      Value<int?> assignedTableId,
+      Value<String?> assignedTableName,
+      Value<String> joinedAt,
+      Value<String?> seatedAt,
+      Value<String?> modificationDate,
+    });
+typedef $$WalkInWaitlistTableTableUpdateCompanionBuilder =
+    WalkInWaitlistTableCompanion Function({
+      Value<int?> createdBy,
+      Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
+      Value<int> id,
+      Value<String> hashId,
+      Value<String> guestName,
+      Value<int> partySize,
+      Value<String?> phoneNumber,
+      Value<String?> seatingPreference,
+      Value<String?> notes,
+      Value<String> status,
+      Value<int?> assignedTableId,
+      Value<String?> assignedTableName,
+      Value<String> joinedAt,
+      Value<String?> seatedAt,
+      Value<String?> modificationDate,
+    });
+
+final class $$WalkInWaitlistTableTableReferences
+    extends
+        BaseReferences<
+          _$CoozyDatabase,
+          $WalkInWaitlistTableTable,
+          WalkInWaitlistEntryData
+        > {
+  $$WalkInWaitlistTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $TableInfoTableTable _assignedTableIdTable(_$CoozyDatabase db) => db
+      .tableInfoTable
+      .createAlias('walk_in_waitlist__assigned_table_id__table_info__id');
+
+  $$TableInfoTableTableProcessedTableManager? get assignedTableId {
+    final $_column = $_itemColumn<int>('assigned_table_id');
+    if ($_column == null) return null;
+    final manager = $$TableInfoTableTableTableManager(
+      $_db,
+      $_db.tableInfoTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_assignedTableIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$WalkInWaitlistTableTableFilterComposer
+    extends Composer<_$CoozyDatabase, $WalkInWaitlistTableTable> {
+  $$WalkInWaitlistTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get createdBy => $composableBuilder(
+    column: $table.createdBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedBy => $composableBuilder(
+    column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hashId => $composableBuilder(
+    column: $table.hashId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get guestName => $composableBuilder(
+    column: $table.guestName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get partySize => $composableBuilder(
+    column: $table.partySize,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get phoneNumber => $composableBuilder(
+    column: $table.phoneNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get seatingPreference => $composableBuilder(
+    column: $table.seatingPreference,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get assignedTableName => $composableBuilder(
+    column: $table.assignedTableName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get joinedAt => $composableBuilder(
+    column: $table.joinedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get seatedAt => $composableBuilder(
+    column: $table.seatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get modificationDate => $composableBuilder(
+    column: $table.modificationDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$TableInfoTableTableFilterComposer get assignedTableId {
+    final $$TableInfoTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.assignedTableId,
+      referencedTable: $db.tableInfoTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TableInfoTableTableFilterComposer(
+            $db: $db,
+            $table: $db.tableInfoTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$WalkInWaitlistTableTableOrderingComposer
+    extends Composer<_$CoozyDatabase, $WalkInWaitlistTableTable> {
+  $$WalkInWaitlistTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get createdBy => $composableBuilder(
+    column: $table.createdBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedBy => $composableBuilder(
+    column: $table.updatedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hashId => $composableBuilder(
+    column: $table.hashId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get guestName => $composableBuilder(
+    column: $table.guestName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get partySize => $composableBuilder(
+    column: $table.partySize,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get phoneNumber => $composableBuilder(
+    column: $table.phoneNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get seatingPreference => $composableBuilder(
+    column: $table.seatingPreference,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get assignedTableName => $composableBuilder(
+    column: $table.assignedTableName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get joinedAt => $composableBuilder(
+    column: $table.joinedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get seatedAt => $composableBuilder(
+    column: $table.seatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get modificationDate => $composableBuilder(
+    column: $table.modificationDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$TableInfoTableTableOrderingComposer get assignedTableId {
+    final $$TableInfoTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.assignedTableId,
+      referencedTable: $db.tableInfoTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TableInfoTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.tableInfoTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$WalkInWaitlistTableTableAnnotationComposer
+    extends Composer<_$CoozyDatabase, $WalkInWaitlistTableTable> {
+  $$WalkInWaitlistTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get createdBy =>
+      $composableBuilder(column: $table.createdBy, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedBy =>
+      $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get hashId =>
+      $composableBuilder(column: $table.hashId, builder: (column) => column);
+
+  GeneratedColumn<String> get guestName =>
+      $composableBuilder(column: $table.guestName, builder: (column) => column);
+
+  GeneratedColumn<int> get partySize =>
+      $composableBuilder(column: $table.partySize, builder: (column) => column);
+
+  GeneratedColumn<String> get phoneNumber => $composableBuilder(
+    column: $table.phoneNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get seatingPreference => $composableBuilder(
+    column: $table.seatingPreference,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get assignedTableName => $composableBuilder(
+    column: $table.assignedTableName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get joinedAt =>
+      $composableBuilder(column: $table.joinedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get seatedAt =>
+      $composableBuilder(column: $table.seatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get modificationDate => $composableBuilder(
+    column: $table.modificationDate,
+    builder: (column) => column,
+  );
+
+  $$TableInfoTableTableAnnotationComposer get assignedTableId {
+    final $$TableInfoTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.assignedTableId,
+      referencedTable: $db.tableInfoTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TableInfoTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.tableInfoTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$WalkInWaitlistTableTableTableManager
+    extends
+        RootTableManager<
+          _$CoozyDatabase,
+          $WalkInWaitlistTableTable,
+          WalkInWaitlistEntryData,
+          $$WalkInWaitlistTableTableFilterComposer,
+          $$WalkInWaitlistTableTableOrderingComposer,
+          $$WalkInWaitlistTableTableAnnotationComposer,
+          $$WalkInWaitlistTableTableCreateCompanionBuilder,
+          $$WalkInWaitlistTableTableUpdateCompanionBuilder,
+          (WalkInWaitlistEntryData, $$WalkInWaitlistTableTableReferences),
+          WalkInWaitlistEntryData,
+          PrefetchHooks Function({bool assignedTableId})
+        > {
+  $$WalkInWaitlistTableTableTableManager(
+    _$CoozyDatabase db,
+    $WalkInWaitlistTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$WalkInWaitlistTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$WalkInWaitlistTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$WalkInWaitlistTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int?> createdBy = const Value.absent(),
+                Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                Value<String> hashId = const Value.absent(),
+                Value<String> guestName = const Value.absent(),
+                Value<int> partySize = const Value.absent(),
+                Value<String?> phoneNumber = const Value.absent(),
+                Value<String?> seatingPreference = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<int?> assignedTableId = const Value.absent(),
+                Value<String?> assignedTableName = const Value.absent(),
+                Value<String> joinedAt = const Value.absent(),
+                Value<String?> seatedAt = const Value.absent(),
+                Value<String?> modificationDate = const Value.absent(),
+              }) => WalkInWaitlistTableCompanion(
+                createdBy: createdBy,
+                updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
+                id: id,
+                hashId: hashId,
+                guestName: guestName,
+                partySize: partySize,
+                phoneNumber: phoneNumber,
+                seatingPreference: seatingPreference,
+                notes: notes,
+                status: status,
+                assignedTableId: assignedTableId,
+                assignedTableName: assignedTableName,
+                joinedAt: joinedAt,
+                seatedAt: seatedAt,
+                modificationDate: modificationDate,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int?> createdBy = const Value.absent(),
+                Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                Value<String> hashId = const Value.absent(),
+                required String guestName,
+                Value<int> partySize = const Value.absent(),
+                Value<String?> phoneNumber = const Value.absent(),
+                Value<String?> seatingPreference = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<int?> assignedTableId = const Value.absent(),
+                Value<String?> assignedTableName = const Value.absent(),
+                Value<String> joinedAt = const Value.absent(),
+                Value<String?> seatedAt = const Value.absent(),
+                Value<String?> modificationDate = const Value.absent(),
+              }) => WalkInWaitlistTableCompanion.insert(
+                createdBy: createdBy,
+                updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
+                id: id,
+                hashId: hashId,
+                guestName: guestName,
+                partySize: partySize,
+                phoneNumber: phoneNumber,
+                seatingPreference: seatingPreference,
+                notes: notes,
+                status: status,
+                assignedTableId: assignedTableId,
+                assignedTableName: assignedTableName,
+                joinedAt: joinedAt,
+                seatedAt: seatedAt,
+                modificationDate: modificationDate,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $WalkInWaitlistTableTable,
+                    WalkInWaitlistEntryData
+                  >(table),
+                  $$WalkInWaitlistTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({assignedTableId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (assignedTableId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.assignedTableId,
+                        referencedTable: $$WalkInWaitlistTableTableReferences
+                            ._assignedTableIdTable(db),
+                        referencedColumn: $$WalkInWaitlistTableTableReferences
+                            ._assignedTableIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$WalkInWaitlistTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$CoozyDatabase,
+      $WalkInWaitlistTableTable,
+      WalkInWaitlistEntryData,
+      $$WalkInWaitlistTableTableFilterComposer,
+      $$WalkInWaitlistTableTableOrderingComposer,
+      $$WalkInWaitlistTableTableAnnotationComposer,
+      $$WalkInWaitlistTableTableCreateCompanionBuilder,
+      $$WalkInWaitlistTableTableUpdateCompanionBuilder,
+      (WalkInWaitlistEntryData, $$WalkInWaitlistTableTableReferences),
+      WalkInWaitlistEntryData,
+      PrefetchHooks Function({bool assignedTableId})
+    >;
+typedef $$VoidRefundLogsTableTableCreateCompanionBuilder =
+    VoidRefundLogsTableCompanion Function({
+      Value<int?> createdBy,
+      Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
+      Value<int> id,
+      Value<String> hashId,
+      required String eventType,
+      required String referenceType,
+      Value<int?> referenceId,
+      Value<int?> orderId,
+      Value<int?> invoiceId,
+      Value<String?> tableLabel,
+      Value<String?> itemName,
+      Value<int> quantity,
+      Value<double> amountAffected,
+      required String reasonCode,
+      required String reasonLabel,
+      Value<String?> customNotes,
+      Value<String?> performedBy,
+      Value<String> createdAt,
+    });
+typedef $$VoidRefundLogsTableTableUpdateCompanionBuilder =
+    VoidRefundLogsTableCompanion Function({
+      Value<int?> createdBy,
+      Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
+      Value<int> id,
+      Value<String> hashId,
+      Value<String> eventType,
+      Value<String> referenceType,
+      Value<int?> referenceId,
+      Value<int?> orderId,
+      Value<int?> invoiceId,
+      Value<String?> tableLabel,
+      Value<String?> itemName,
+      Value<int> quantity,
+      Value<double> amountAffected,
+      Value<String> reasonCode,
+      Value<String> reasonLabel,
+      Value<String?> customNotes,
+      Value<String?> performedBy,
+      Value<String> createdAt,
+    });
+
+class $$VoidRefundLogsTableTableFilterComposer
+    extends Composer<_$CoozyDatabase, $VoidRefundLogsTableTable> {
+  $$VoidRefundLogsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get createdBy => $composableBuilder(
+    column: $table.createdBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedBy => $composableBuilder(
+    column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hashId => $composableBuilder(
+    column: $table.hashId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get eventType => $composableBuilder(
+    column: $table.eventType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get referenceType => $composableBuilder(
+    column: $table.referenceType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get referenceId => $composableBuilder(
+    column: $table.referenceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get orderId => $composableBuilder(
+    column: $table.orderId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get invoiceId => $composableBuilder(
+    column: $table.invoiceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tableLabel => $composableBuilder(
+    column: $table.tableLabel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get itemName => $composableBuilder(
+    column: $table.itemName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get amountAffected => $composableBuilder(
+    column: $table.amountAffected,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reasonCode => $composableBuilder(
+    column: $table.reasonCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reasonLabel => $composableBuilder(
+    column: $table.reasonLabel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get customNotes => $composableBuilder(
+    column: $table.customNotes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get performedBy => $composableBuilder(
+    column: $table.performedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$VoidRefundLogsTableTableOrderingComposer
+    extends Composer<_$CoozyDatabase, $VoidRefundLogsTableTable> {
+  $$VoidRefundLogsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get createdBy => $composableBuilder(
+    column: $table.createdBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedBy => $composableBuilder(
+    column: $table.updatedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hashId => $composableBuilder(
+    column: $table.hashId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get eventType => $composableBuilder(
+    column: $table.eventType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get referenceType => $composableBuilder(
+    column: $table.referenceType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get referenceId => $composableBuilder(
+    column: $table.referenceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get orderId => $composableBuilder(
+    column: $table.orderId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get invoiceId => $composableBuilder(
+    column: $table.invoiceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tableLabel => $composableBuilder(
+    column: $table.tableLabel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get itemName => $composableBuilder(
+    column: $table.itemName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get amountAffected => $composableBuilder(
+    column: $table.amountAffected,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reasonCode => $composableBuilder(
+    column: $table.reasonCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reasonLabel => $composableBuilder(
+    column: $table.reasonLabel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get customNotes => $composableBuilder(
+    column: $table.customNotes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get performedBy => $composableBuilder(
+    column: $table.performedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$VoidRefundLogsTableTableAnnotationComposer
+    extends Composer<_$CoozyDatabase, $VoidRefundLogsTableTable> {
+  $$VoidRefundLogsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get createdBy =>
+      $composableBuilder(column: $table.createdBy, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedBy =>
+      $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get hashId =>
+      $composableBuilder(column: $table.hashId, builder: (column) => column);
+
+  GeneratedColumn<String> get eventType =>
+      $composableBuilder(column: $table.eventType, builder: (column) => column);
+
+  GeneratedColumn<String> get referenceType => $composableBuilder(
+    column: $table.referenceType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get referenceId => $composableBuilder(
+    column: $table.referenceId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get orderId =>
+      $composableBuilder(column: $table.orderId, builder: (column) => column);
+
+  GeneratedColumn<int> get invoiceId =>
+      $composableBuilder(column: $table.invoiceId, builder: (column) => column);
+
+  GeneratedColumn<String> get tableLabel => $composableBuilder(
+    column: $table.tableLabel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get itemName =>
+      $composableBuilder(column: $table.itemName, builder: (column) => column);
+
+  GeneratedColumn<int> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<double> get amountAffected => $composableBuilder(
+    column: $table.amountAffected,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reasonCode => $composableBuilder(
+    column: $table.reasonCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reasonLabel => $composableBuilder(
+    column: $table.reasonLabel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get customNotes => $composableBuilder(
+    column: $table.customNotes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get performedBy => $composableBuilder(
+    column: $table.performedBy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$VoidRefundLogsTableTableTableManager
+    extends
+        RootTableManager<
+          _$CoozyDatabase,
+          $VoidRefundLogsTableTable,
+          VoidRefundLogData,
+          $$VoidRefundLogsTableTableFilterComposer,
+          $$VoidRefundLogsTableTableOrderingComposer,
+          $$VoidRefundLogsTableTableAnnotationComposer,
+          $$VoidRefundLogsTableTableCreateCompanionBuilder,
+          $$VoidRefundLogsTableTableUpdateCompanionBuilder,
+          (
+            VoidRefundLogData,
+            BaseReferences<
+              _$CoozyDatabase,
+              $VoidRefundLogsTableTable,
+              VoidRefundLogData
+            >,
+          ),
+          VoidRefundLogData,
+          PrefetchHooks Function()
+        > {
+  $$VoidRefundLogsTableTableTableManager(
+    _$CoozyDatabase db,
+    $VoidRefundLogsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$VoidRefundLogsTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$VoidRefundLogsTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$VoidRefundLogsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int?> createdBy = const Value.absent(),
+                Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                Value<String> hashId = const Value.absent(),
+                Value<String> eventType = const Value.absent(),
+                Value<String> referenceType = const Value.absent(),
+                Value<int?> referenceId = const Value.absent(),
+                Value<int?> orderId = const Value.absent(),
+                Value<int?> invoiceId = const Value.absent(),
+                Value<String?> tableLabel = const Value.absent(),
+                Value<String?> itemName = const Value.absent(),
+                Value<int> quantity = const Value.absent(),
+                Value<double> amountAffected = const Value.absent(),
+                Value<String> reasonCode = const Value.absent(),
+                Value<String> reasonLabel = const Value.absent(),
+                Value<String?> customNotes = const Value.absent(),
+                Value<String?> performedBy = const Value.absent(),
+                Value<String> createdAt = const Value.absent(),
+              }) => VoidRefundLogsTableCompanion(
+                createdBy: createdBy,
+                updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
+                id: id,
+                hashId: hashId,
+                eventType: eventType,
+                referenceType: referenceType,
+                referenceId: referenceId,
+                orderId: orderId,
+                invoiceId: invoiceId,
+                tableLabel: tableLabel,
+                itemName: itemName,
+                quantity: quantity,
+                amountAffected: amountAffected,
+                reasonCode: reasonCode,
+                reasonLabel: reasonLabel,
+                customNotes: customNotes,
+                performedBy: performedBy,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int?> createdBy = const Value.absent(),
+                Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                Value<String> hashId = const Value.absent(),
+                required String eventType,
+                required String referenceType,
+                Value<int?> referenceId = const Value.absent(),
+                Value<int?> orderId = const Value.absent(),
+                Value<int?> invoiceId = const Value.absent(),
+                Value<String?> tableLabel = const Value.absent(),
+                Value<String?> itemName = const Value.absent(),
+                Value<int> quantity = const Value.absent(),
+                Value<double> amountAffected = const Value.absent(),
+                required String reasonCode,
+                required String reasonLabel,
+                Value<String?> customNotes = const Value.absent(),
+                Value<String?> performedBy = const Value.absent(),
+                Value<String> createdAt = const Value.absent(),
+              }) => VoidRefundLogsTableCompanion.insert(
+                createdBy: createdBy,
+                updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
+                id: id,
+                hashId: hashId,
+                eventType: eventType,
+                referenceType: referenceType,
+                referenceId: referenceId,
+                orderId: orderId,
+                invoiceId: invoiceId,
+                tableLabel: tableLabel,
+                itemName: itemName,
+                quantity: quantity,
+                amountAffected: amountAffected,
+                reasonCode: reasonCode,
+                reasonLabel: reasonLabel,
+                customNotes: customNotes,
+                performedBy: performedBy,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$VoidRefundLogsTableTable, VoidRefundLogData>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$CoozyDatabase,
+                    $VoidRefundLogsTableTable,
+                    VoidRefundLogData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$VoidRefundLogsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$CoozyDatabase,
+      $VoidRefundLogsTableTable,
+      VoidRefundLogData,
+      $$VoidRefundLogsTableTableFilterComposer,
+      $$VoidRefundLogsTableTableOrderingComposer,
+      $$VoidRefundLogsTableTableAnnotationComposer,
+      $$VoidRefundLogsTableTableCreateCompanionBuilder,
+      $$VoidRefundLogsTableTableUpdateCompanionBuilder,
+      (
+        VoidRefundLogData,
+        BaseReferences<
+          _$CoozyDatabase,
+          $VoidRefundLogsTableTable,
+          VoidRefundLogData
+        >,
+      ),
+      VoidRefundLogData,
+      PrefetchHooks Function()
+    >;
 
 class $CoozyDatabaseManager {
   final _$CoozyDatabase _db;
@@ -55534,4 +58884,8 @@ class $CoozyDatabaseManager {
       $$StockAlertsTableTableTableManager(_db, _db.stockAlertsTable);
   $$SyncQueueTableTableTableManager get syncQueueTable =>
       $$SyncQueueTableTableTableManager(_db, _db.syncQueueTable);
+  $$WalkInWaitlistTableTableTableManager get walkInWaitlistTable =>
+      $$WalkInWaitlistTableTableTableManager(_db, _db.walkInWaitlistTable);
+  $$VoidRefundLogsTableTableTableManager get voidRefundLogsTable =>
+      $$VoidRefundLogsTableTableTableManager(_db, _db.voidRefundLogsTable);
 }

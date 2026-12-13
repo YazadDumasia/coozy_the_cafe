@@ -29,6 +29,8 @@ import 'database_dao/user_logins_dao.dart';
 import 'database_dao/combos_dao.dart';
 import 'database_dao/stock_alerts_dao.dart';
 import 'database_dao/sync_queue_dao.dart';
+import 'database_dao/walk_in_waitlist_dao.dart';
+import 'database_dao/void_refund_logs_dao.dart';
 
 import 'package:flutter/foundation.dart';
 
@@ -76,6 +78,8 @@ part 'database.g.dart';
     StockThresholdsTable,
     StockAlertsTable,
     SyncQueueTable,
+    WalkInWaitlistTable,
+    VoidRefundLogsTable,
   ],
   daos: [
     CategoriesDao,
@@ -94,6 +98,8 @@ part 'database.g.dart';
     CombosDao,
     StockAlertsDao,
     SyncQueueDao,
+    WalkInWaitlistDao,
+    VoidRefundLogsDao,
   ],
 )
 class CoozyDatabase extends _$CoozyDatabase {
@@ -302,6 +308,69 @@ class CoozyDatabase extends _$CoozyDatabase {
       );
       await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_loyalty_tx_date ON loyalty_transactions (created_date);',
+      );
+      await customStatement('''
+        CREATE TABLE IF NOT EXISTS walk_in_waitlist (
+          created_by INTEGER,
+          updated_by INTEGER,
+          is_dirty INTEGER NOT NULL DEFAULT 1,
+          last_synced_at TEXT,
+          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+          hash_id TEXT NOT NULL UNIQUE,
+          guest_name TEXT NOT NULL,
+          party_size INTEGER NOT NULL DEFAULT 2,
+          phone_number TEXT,
+          seating_preference TEXT,
+          notes TEXT,
+          status TEXT NOT NULL DEFAULT 'waiting',
+          assigned_table_id INTEGER REFERENCES table_info (id) ON DELETE SET NULL,
+          assigned_table_name TEXT,
+          joined_at TEXT NOT NULL,
+          seated_at TEXT,
+          modification_date TEXT
+        );
+      ''');
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_walk_in_waitlist_status ON walk_in_waitlist (status);',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_walk_in_waitlist_joined_at ON walk_in_waitlist (joined_at);',
+      );
+      await customStatement('''
+        CREATE TABLE IF NOT EXISTS void_refund_logs (
+          created_by INTEGER,
+          updated_by INTEGER,
+          is_dirty INTEGER NOT NULL DEFAULT 1,
+          last_synced_at TEXT,
+          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+          hash_id TEXT NOT NULL UNIQUE,
+          event_type TEXT NOT NULL,
+          reference_type TEXT NOT NULL,
+          reference_id INTEGER,
+          order_id INTEGER,
+          invoice_id INTEGER,
+          table_name TEXT,
+          item_name TEXT,
+          quantity INTEGER NOT NULL DEFAULT 1,
+          amount_affected REAL NOT NULL DEFAULT 0.0,
+          reason_code TEXT NOT NULL,
+          reason_label TEXT NOT NULL,
+          custom_notes TEXT,
+          performed_by TEXT,
+          created_at TEXT NOT NULL
+        );
+      ''');
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_void_refund_event_type ON void_refund_logs (event_type);',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_void_refund_created_at ON void_refund_logs (created_at);',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_void_refund_order_id ON void_refund_logs (order_id);',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_void_refund_invoice_id ON void_refund_logs (invoice_id);',
       );
       await batch((batch) {
         for (final p in db_constants.DbConstants.allPermissions) {

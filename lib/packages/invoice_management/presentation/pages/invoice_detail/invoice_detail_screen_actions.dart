@@ -11,6 +11,7 @@ import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:coozy_the_cafe/packages/settings/coozy_settings.dart'
     as settings;
+import 'package:coozy_the_cafe/packages/void_refund_log/coozy_void_refund_log.dart';
 
 import '../../bloc/invoice_management_bloc.dart';
 import '../../../domain/entities/invoice_management_entity.dart';
@@ -20,40 +21,117 @@ import '../../widgets/invoice_pdf_preview_dialog/invoice_pdf_preview_dialog.dart
 import 'invoice_pdf_preview_screen.dart';
 
 class InvoiceDetailScreenActions {
-  static void onReturn(BuildContext context, InvoiceDetailsEntity details) {
-    shared.SnackBarUtils.showInfo(context, message: 'Return requested');
+  static Future<void> onReturn(
+    BuildContext context,
+    InvoiceDetailsEntity details,
+  ) async {
+    final invoice = details.invoice;
+    final receiptLabel =
+        context.tr(
+          shared.LocaleKeys.voidRefundLogReceiptLabel,
+          track: shared.TrackConstants.voidRefundLogPageTrack,
+          params: {'id': '${invoice.id}'},
+        ) ??
+        'Receipt #${invoice.id}';
+    final reason = await VoidReasonDialog.promptAndLog(
+      context,
+      eventType: VoidRefundEventType.refund,
+      referenceType: 'invoice',
+      referenceId: invoice.id,
+      invoiceId: invoice.id,
+      orderId: invoice.orderId,
+      itemName: receiptLabel,
+      quantity: details.items.length,
+      amountAffected: invoice.netPaymentAmount,
+      presets: const [
+        VoidReasonPreset.customerChangedMind,
+        VoidReasonPreset.qualityIssue,
+        VoidReasonPreset.tooLongWait,
+        VoidReasonPreset.pricingCorrection,
+        VoidReasonPreset.wrongItemTapped,
+        VoidReasonPreset.other,
+      ],
+      contextSummary:
+          context.tr(
+            shared.LocaleKeys.voidRefundLogRefundContext,
+            track: shared.TrackConstants.voidRefundLogPageTrack,
+            params: {'id': '${invoice.id}'},
+          ) ??
+          'Refunding Receipt #${invoice.id}',
+    );
+
+    if (reason != null && context.mounted) {
+      final amountText = core.CurrencyFormatter.format(
+        value: invoice.netPaymentAmount,
+      );
+      final msg =
+          context.tr(
+            shared.LocaleKeys.voidRefundLogRefundLoggedMsg,
+            track: shared.TrackConstants.voidRefundLogPageTrack,
+            params: {'amount': amountText, 'reason': reason.reasonLabel},
+          ) ??
+          'Refund of $amountText recorded (${reason.reasonLabel})';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(msg),
+          action: SnackBarAction(
+            label:
+                context.tr(
+                  shared.LocaleKeys.voidRefundLogViewLogAction,
+                  track: shared.TrackConstants.voidRefundLogPageTrack,
+                ) ??
+                'View Log',
+            onPressed: () {
+              if (context.mounted) {
+                context.push(core.AppRoutePath.voidRefundLogScreenRoute);
+              }
+            },
+          ),
+        ),
+      );
+    }
   }
 
   static Future<void> onDelete(
     BuildContext context,
     int invoiceId, {
+    InvoiceDetailsEntity? details,
     bool fromCheckout = false,
   }) async {
-    final bool? isConfirmed =
-        await shared.DialogUtils.showConfirmationDialog<bool>(
-          context: context,
-          title:
-              context.tr(
-                shared.LocaleKeys.commonDelete,
-                track: shared.TrackConstants.commonTrack,
-              ) ??
-              'Delete Receipt',
-          content: 'Are you sure you want to delete this receipt? This will soft delete the invoice and its linked order.',
-          cancelText:
-              context.tr(
-                shared.LocaleKeys.commonCancel,
-                track: shared.TrackConstants.commonTrack,
-              ) ??
-              'Cancel',
-          confirmText:
-              context.tr(
-                shared.LocaleKeys.commonDelete,
-                track: shared.TrackConstants.commonTrack,
-              ) ??
-              'Delete',
-        );
+    final receiptLabel =
+        context.tr(
+          shared.LocaleKeys.voidRefundLogReceiptLabel,
+          track: shared.TrackConstants.voidRefundLogPageTrack,
+          params: {'id': '$invoiceId'},
+        ) ??
+        'Receipt #$invoiceId';
+    final reason = await VoidReasonDialog.promptAndLog(
+      context,
+      eventType: VoidRefundEventType.invoiceVoid,
+      referenceType: 'invoice',
+      referenceId: invoiceId,
+      invoiceId: invoiceId,
+      orderId: details?.invoice.orderId,
+      itemName: receiptLabel,
+      quantity: details?.items.length ?? 1,
+      amountAffected: details?.invoice.netPaymentAmount ?? 0.0,
+      presets: const [
+        VoidReasonPreset.pricingCorrection,
+        VoidReasonPreset.customerChangedMind,
+        VoidReasonPreset.wrongItemTapped,
+        VoidReasonPreset.qualityIssue,
+        VoidReasonPreset.other,
+      ],
+      contextSummary:
+          context.tr(
+            shared.LocaleKeys.voidRefundLogInvoiceVoidContext,
+            track: shared.TrackConstants.voidRefundLogPageTrack,
+            params: {'id': '$invoiceId'},
+          ) ??
+          'Voiding Receipt #$invoiceId',
+    );
 
-    if (isConfirmed == true && context.mounted) {
+    if (reason != null && context.mounted) {
       context.read<InvoiceManagementBloc>().add(DeleteInvoiceEvent(invoiceId));
       if (fromCheckout) {
         context.go(core.AppRoutePath.homeRoute);

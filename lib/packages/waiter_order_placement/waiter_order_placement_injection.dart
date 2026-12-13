@@ -1,4 +1,5 @@
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
+import 'package:coozy_the_cafe/packages/void_refund_log/coozy_void_refund_log.dart';
 import 'package:get_it/get_it.dart';
 
 import 'data/datasources/waiter_order_placement_local_datasource.dart';
@@ -36,6 +37,9 @@ void registerWaiterOrderPlacementDependencies(GetIt sl) {
       getActiveMenuCatalogUseCase: sl(),
       submitOrderUseCase: sl(),
       getOrderDetailsUseCase: sl(),
+      logVoidRefundUseCase: sl.isRegistered<LogVoidRefundUseCase>()
+          ? sl<LogVoidRefundUseCase>()
+          : null,
     ),
   );
   sl.registerFactory(

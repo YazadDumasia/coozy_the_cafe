@@ -932,3 +932,60 @@ class SyncQueueTable extends BaseTable {
   TextColumn get lastError => text().nullable()();
   TextColumn get lastAttemptAt => text().nullable()();
 }
+
+@DataClassName('WalkInWaitlistEntryData')
+@TableIndex(name: 'idx_walk_in_waitlist_status', columns: {#status})
+@TableIndex(name: 'idx_walk_in_waitlist_joined_at', columns: {#joinedAt})
+class WalkInWaitlistTable extends BaseTable {
+  @override
+  String get tableName => 'walk_in_waitlist';
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get hashId =>
+      text().unique().clientDefault(() => const Uuid().v8())();
+  TextColumn get guestName => text()();
+  IntColumn get partySize => integer().withDefault(const Constant(2))();
+  TextColumn get phoneNumber => text().nullable()();
+  TextColumn get seatingPreference => text().nullable()();
+  TextColumn get notes => text().nullable()();
+  TextColumn get status =>
+      text().withDefault(const Constant('waiting'))(); // 'waiting', 'seated', 'cancelled', 'no_show'
+  IntColumn get assignedTableId => integer().nullable().references(
+    TableInfoTable,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  TextColumn get assignedTableName => text().nullable()();
+  TextColumn get joinedAt =>
+      text().clientDefault(() => DateTime.now().toUtc().toIso8601String())();
+  TextColumn get seatedAt => text().nullable()();
+  TextColumn get modificationDate => text().nullable()();
+}
+
+@DataClassName('VoidRefundLogData')
+@TableIndex(name: 'idx_void_refund_event_type', columns: {#eventType})
+@TableIndex(name: 'idx_void_refund_created_at', columns: {#createdAt})
+@TableIndex(name: 'idx_void_refund_order_id', columns: {#orderId})
+@TableIndex(name: 'idx_void_refund_invoice_id', columns: {#invoiceId})
+class VoidRefundLogsTable extends BaseTable {
+  @override
+  String get tableName => 'void_refund_logs';
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get hashId =>
+      text().unique().clientDefault(() => const Uuid().v8())();
+  TextColumn get eventType =>
+      text()(); // 'item_void', 'order_cancel', 'invoice_void', 'refund', 'invoice_edit'
+  TextColumn get referenceType => text()(); // 'order_item', 'order', 'invoice'
+  IntColumn get referenceId => integer().nullable()();
+  IntColumn get orderId => integer().nullable()();
+  IntColumn get invoiceId => integer().nullable()();
+  TextColumn get tableLabel => text().named('table_name').nullable()();
+  TextColumn get itemName => text().nullable()();
+  IntColumn get quantity => integer().withDefault(const Constant(1))();
+  RealColumn get amountAffected => real().withDefault(const Constant(0.0))();
+  TextColumn get reasonCode => text()();
+  TextColumn get reasonLabel => text()();
+  TextColumn get customNotes => text().nullable()();
+  TextColumn get performedBy => text().nullable()();
+  TextColumn get createdAt =>
+      text().clientDefault(() => DateTime.now().toUtc().toIso8601String())();
+}

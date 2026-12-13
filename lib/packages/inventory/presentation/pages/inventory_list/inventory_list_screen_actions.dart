@@ -30,9 +30,15 @@ class InventoryListScreenActions {
   }
 
   static void navigateToAddInventory(BuildContext context) {
-    context.push(
-      '${core.AppRoutePath.inventoryListScreenRoute}/${core.AppRoutePath.addNewInventoryScreenRoute}',
-    );
+    context
+        .push(
+          '${core.AppRoutePath.inventoryListScreenRoute}/${core.AppRoutePath.addNewInventoryScreenRoute}',
+        )
+        .then((_) {
+          if (context.mounted) {
+            context.read<InventoryBloc>().add(LoadInventoryItems());
+          }
+        });
   }
 
   static Future<void> navigateToWasteAndShelfCount(

@@ -1,4 +1,5 @@
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
+import 'package:coozy_the_cafe/packages/void_refund_log/coozy_void_refund_log.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -16,11 +17,13 @@ class MenuItemPickerBloc
   final GetActiveMenuCatalogUseCase getActiveMenuCatalogUseCase;
   final SubmitOrderUseCase submitOrderUseCase;
   final GetOrderDetailsUseCase getOrderDetailsUseCase;
+  final LogVoidRefundUseCase? logVoidRefundUseCase;
 
   MenuItemPickerBloc({
     required this.getActiveMenuCatalogUseCase,
     required this.submitOrderUseCase,
     required this.getOrderDetailsUseCase,
+    this.logVoidRefundUseCase,
   }) : super(const MenuItemPickerInitialState()) {
     on<LoadMenuCatalogEvent>(_onLoadMenuCatalog);
     on<SelectCategoryTabEvent>(_onSelectCategoryTab);
@@ -31,6 +34,7 @@ class MenuItemPickerBloc
     on<UpdateCartItemRemarksEvent>(_onUpdateCartItemRemarks);
     on<UpdateOverallOrderRemarksEvent>(_onUpdateOverallOrderRemarks);
     on<FilterSearchQueryEvent>(_onFilterSearchQuery);
+    on<StagePlacedItemVoidEvent>(_onStagePlacedItemVoid);
     on<SubmitOrderEvent>(_onSubmitOrder);
   }
 
@@ -74,6 +78,12 @@ class MenuItemPickerBloc
       });
     }
 
+    final initialPlacedQuantities = <String, int>{
+      for (final ci in initialCartItems)
+        MenuItemPickerLoadedState.placedItemKey(ci.menuItemId, ci.variationId):
+            ci.quantity,
+    };
+
     emit(
       MenuItemPickerLoadedState(
         catalogData: catalogData,
@@ -83,6 +93,7 @@ class MenuItemPickerBloc
         editingOrderId: event.orderId,
         loadedTableId: loadedTableId,
         loadedTableName: loadedTableName,
+        initialPlacedQuantities: initialPlacedQuantities,
       ),
     );
   }
@@ -135,7 +146,18 @@ class MenuItemPickerBloc
         );
       }
 
-      emit(currentState.copyWith(cartItems: currentCart));
+      final updatedVoids = _unstageVoidsForKey(
+        currentState.pendingItemVoids,
+        MenuItemPickerLoadedState.placedItemKey(event.item.id, varId),
+        1,
+      );
+
+      emit(
+        currentState.copyWith(
+          cartItems: currentCart,
+          pendingItemVoids: updatedVoids,
+        ),
+      );
     }
   }
 
@@ -209,6 +231,7 @@ class MenuItemPickerBloc
       );
 
       if (existingIndex >= 0) {
+        final previousQty = currentCart[existingIndex].quantity;
         if (event.newQuantity <= 0) {
           currentCart.removeAt(existingIndex);
         } else {
@@ -216,7 +239,23 @@ class MenuItemPickerBloc
             quantity: event.newQuantity,
           );
         }
-        emit(currentState.copyWith(cartItems: currentCart));
+        final deltaIncrease = event.newQuantity - previousQty;
+        final updatedVoids = deltaIncrease > 0
+            ? _unstageVoidsForKey(
+                currentState.pendingItemVoids,
+                MenuItemPickerLoadedState.placedItemKey(
+                  event.cartItem.menuItemId,
+                  event.cartItem.variationId,
+                ),
+                deltaIncrease,
+              )
+            : currentState.pendingItemVoids;
+        emit(
+          currentState.copyWith(
+            cartItems: currentCart,
+            pendingItemVoids: updatedVoids,
+          ),
+        );
       }
     }
   }
@@ -301,23 +340,91 @@ class MenuItemPickerBloc
         orderId: targetOrderId,
       );
 
-      result.fold(
-        (failure) => emit(
+      if (result.isLeft()) {
+        final failureMessage = result.fold(
+          (l) => l.message,
+          (_) => 'Failed to submit order',
+        );
+        emit(
           currentState.copyWith(
             isSubmitting: false,
-            errorMessage: failure.message,
+            errorMessage: failureMessage,
           ),
-        ),
-        (orderId) => emit(
-          currentState.copyWith(
-            isSubmitting: false,
-            orderSuccessMessage: 'order_placed_successfully_for_table_msg',
-            createdOrderId: orderId,
-            submittedTableName: event.tableName,
-            cartItems: const [],
-          ),
+        );
+        return;
+      }
+
+      final orderId = result.getOrElse(() => targetOrderId ?? 0);
+      if (logVoidRefundUseCase != null &&
+          currentState.pendingItemVoids.isNotEmpty) {
+        final tableLabel = currentState.loadedTableName ?? event.tableName;
+        for (final voidEntry in currentState.pendingItemVoids) {
+          await logVoidRefundUseCase!(
+            eventType: VoidRefundEventType.itemVoid,
+            referenceType: 'order_item',
+            orderId: targetOrderId ?? orderId,
+            tableLabel: tableLabel,
+            itemName: voidEntry.itemName,
+            quantity: 1,
+            amountAffected: voidEntry.unitPrice,
+            reasonCode: voidEntry.reasonCode,
+            reasonLabel: voidEntry.reasonLabel,
+            customNotes: voidEntry.customNotes,
+          );
+        }
+      }
+
+      emit(
+        currentState.copyWith(
+          isSubmitting: false,
+          orderSuccessMessage: 'order_placed_successfully_for_table_msg',
+          createdOrderId: orderId,
+          submittedTableName: event.tableName,
+          cartItems: const [],
+          pendingItemVoids: const [],
         ),
       );
     }
+  }
+
+  void _onStagePlacedItemVoid(
+    StagePlacedItemVoidEvent event,
+    Emitter<MenuItemPickerState> emit,
+  ) {
+    final current = state;
+    if (current is! MenuItemPickerLoadedState) return;
+    final key = MenuItemPickerLoadedState.placedItemKey(
+      event.menuItemId,
+      event.variationId,
+    );
+    final updated = List<PendingPlacedItemVoid>.from(current.pendingItemVoids)
+      ..add(
+        PendingPlacedItemVoid(
+          itemKey: key,
+          itemName: event.itemName,
+          unitPrice: event.unitPrice,
+          reasonCode: event.reasonCode,
+          reasonLabel: event.reasonLabel,
+          customNotes: event.customNotes,
+        ),
+      );
+    emit(current.copyWith(pendingItemVoids: updated));
+  }
+
+  List<PendingPlacedItemVoid> _unstageVoidsForKey(
+    List<PendingPlacedItemVoid> voids,
+    String key,
+    int countToRemove,
+  ) {
+    if (voids.isEmpty || countToRemove <= 0) return voids;
+    final updated = List<PendingPlacedItemVoid>.from(voids);
+    int remaining = countToRemove;
+    for (int i = updated.length - 1; i >= 0 && remaining > 0; i--) {
+      if (updated[i].itemKey == key) {
+        updated.removeAt(i);
+        remaining--;
+      }
+    }
+    return updated;
   }
 }

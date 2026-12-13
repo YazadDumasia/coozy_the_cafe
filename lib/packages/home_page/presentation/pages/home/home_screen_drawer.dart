@@ -122,6 +122,27 @@ class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
                         core.AppRoutePath.tableInfoScreenRoute,
                       ),
                     ),
+                    _buildDrawerItem(
+                      context,
+                      icon: Icons.groups_outlined,
+                      title:
+                          context.tr(
+                            shared.LocaleKeys.walkInWaitlistDrawerLabel,
+                            track: shared
+                                .TrackConstants
+                                .walkInWaitlistPageTrack,
+                          ) ??
+                          'Walk-In Waitlist',
+                      isSelected: _isRouteActive(
+                        currentLocation,
+                        core.AppRoutePath.walkInWaitlistScreenRoute,
+                      ),
+                      onTap: () => _navigateToRoute(
+                        context,
+                        currentLocation,
+                        core.AppRoutePath.walkInWaitlistScreenRoute,
+                      ),
+                    ),
 
                     _buildDrawerItem(
                       context,
@@ -179,6 +200,25 @@ class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
                         context,
                         currentLocation,
                         core.AppRoutePath.menuItemFullListScreenRoute,
+                      ),
+                    ),
+                    _buildDrawerItem(
+                      context,
+                      icon: Icons.block,
+                      title:
+                          context.tr(
+                            shared.LocaleKeys.soldOutBoardDrawerLabel,
+                            track: shared.TrackConstants.soldOutBoardPageTrack,
+                          ) ??
+                          'Sold Out Today',
+                      isSelected: _isRouteActive(
+                        currentLocation,
+                        core.AppRoutePath.soldOutBoardScreenRoute,
+                      ),
+                      onTap: () => _navigateToRoute(
+                        context,
+                        currentLocation,
+                        core.AppRoutePath.soldOutBoardScreenRoute,
                       ),
                     ),
                     _buildDrawerItem(
@@ -355,6 +395,25 @@ class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
                         context,
                         currentLocation,
                         core.AppRoutePath.invoiceListScreenRoute,
+                      ),
+                    ),
+                    _buildDrawerItem(
+                      context,
+                      icon: Icons.history_edu_outlined,
+                      title:
+                          context.tr(
+                            shared.LocaleKeys.voidRefundLogDrawerLabel,
+                            track: shared.TrackConstants.voidRefundLogPageTrack,
+                          ) ??
+                          'Void & Refund Log',
+                      isSelected: _isRouteActive(
+                        currentLocation,
+                        core.AppRoutePath.voidRefundLogScreenRoute,
+                      ),
+                      onTap: () => _navigateToRoute(
+                        context,
+                        currentLocation,
+                        core.AppRoutePath.voidRefundLogScreenRoute,
                       ),
                     ),
                     _buildDrawerItem(

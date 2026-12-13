@@ -2728,4 +2728,252 @@ abstract class LocaleKeys {
   static const String syncTimerInterval5Mins = 'sync_timer_interval_5_mins';
   static const String syncTimerIntervalManual = 'sync_timer_interval_manual';
   static const String syncTimerLabel = 'sync_timer_label';
+
+  // sold_out_board_page
+  static const String soldOutBoardAllCategories =
+      'sold_out_board_all_categories';
+  static const String soldOutBoardAllVariationsSoldOutHint =
+      'sold_out_board_all_variations_sold_out_hint';
+  static const String soldOutBoardAppbarTitle = 'sold_out_board_appbar_title';
+  static const String soldOutBoardAvailableBadge =
+      'sold_out_board_available_badge';
+  static const String soldOutBoardAvailableCount =
+      'sold_out_board_available_count';
+  static const String soldOutBoardClearFilters = 'sold_out_board_clear_filters';
+  static const String soldOutBoardDrawerLabel = 'sold_out_board_drawer_label';
+  static const String soldOutBoardEmptyFilterSubtitle =
+      'sold_out_board_empty_filter_subtitle';
+  static const String soldOutBoardEmptyFilterTitle =
+      'sold_out_board_empty_filter_title';
+  static const String soldOutBoardEmptySubtitle =
+      'sold_out_board_empty_subtitle';
+  static const String soldOutBoardEmptyTitle = 'sold_out_board_empty_title';
+  static const String soldOutBoardFilterAll = 'sold_out_board_filter_all';
+  static const String soldOutBoardFilterAvailable =
+      'sold_out_board_filter_available';
+  static const String soldOutBoardFilterSoldOut =
+      'sold_out_board_filter_sold_out';
+  static const String soldOutBoardItemMarkedAvailableMsg =
+      'sold_out_board_item_marked_available_msg';
+  static const String soldOutBoardItemMarkedSoldOutMsg =
+      'sold_out_board_item_marked_sold_out_msg';
+  static const String soldOutBoardMarkAllAvailableBtn =
+      'sold_out_board_mark_all_available_btn';
+  static const String soldOutBoardMarkAllConfirmMsg =
+      'sold_out_board_mark_all_confirm_msg';
+  static const String soldOutBoardMarkAllConfirmTitle =
+      'sold_out_board_mark_all_confirm_title';
+  static const String soldOutBoardMarkAllSuccessMsg =
+      'sold_out_board_mark_all_success_msg';
+  static const String soldOutBoardPartialVariationsLabel =
+      'sold_out_board_partial_variations_label';
+  static const String soldOutBoardSearchHint = 'sold_out_board_search_hint';
+  static const String soldOutBoardSoldOutBadge = 'sold_out_board_sold_out_badge';
+  static const String soldOutBoardSoldOutTodayBanner =
+      'sold_out_board_sold_out_today_banner';
+  static const String soldOutBoardSubtitle = 'sold_out_board_subtitle';
+  static const String soldOutBoardTooltip = 'sold_out_board_tooltip';
+  static const String soldOutBoardVariationsSection =
+      'sold_out_board_variations_section';
+  static const String soldOutBoardWaiterBlockedMsg =
+      'sold_out_board_waiter_blocked_msg';
+
+  // walk_in_waitlist_page
+  static const String walkInWaitlistAddBtn = 'walk_in_waitlist_add_btn';
+  static const String walkInWaitlistAddFormTitle =
+      'walk_in_waitlist_add_form_title';
+  static const String walkInWaitlistAppbarTitle =
+      'walk_in_waitlist_appbar_title';
+  static const String walkInWaitlistAssignTableSubtitle =
+      'walk_in_waitlist_assign_table_subtitle';
+  static const String walkInWaitlistAssignTableTitle =
+      'walk_in_waitlist_assign_table_title';
+  static const String walkInWaitlistCancelGuestBtn =
+      'walk_in_waitlist_cancel_guest_btn';
+  static const String walkInWaitlistCancelGuestMsg =
+      'walk_in_waitlist_cancel_guest_msg';
+  static const String walkInWaitlistCancelGuestTitle =
+      'walk_in_waitlist_cancel_guest_title';
+  static const String walkInWaitlistClearHistoryBtn =
+      'walk_in_waitlist_clear_history_btn';
+  static const String walkInWaitlistClearHistoryMsg =
+      'walk_in_waitlist_clear_history_msg';
+  static const String walkInWaitlistClearHistoryTitle =
+      'walk_in_waitlist_clear_history_title';
+  static const String walkInWaitlistDrawerLabel =
+      'walk_in_waitlist_drawer_label';
+  static const String walkInWaitlistEditFormTitle =
+      'walk_in_waitlist_edit_form_title';
+  static const String walkInWaitlistEmptyActiveSubtitle =
+      'walk_in_waitlist_empty_active_subtitle';
+  static const String walkInWaitlistEmptyActiveTitle =
+      'walk_in_waitlist_empty_active_title';
+  static const String walkInWaitlistEmptyFilterSubtitle =
+      'walk_in_waitlist_empty_filter_subtitle';
+  static const String walkInWaitlistEmptyFilterTitle =
+      'walk_in_waitlist_empty_filter_title';
+  static const String walkInWaitlistFilterActive =
+      'walk_in_waitlist_filter_active';
+  static const String walkInWaitlistFilterAll = 'walk_in_waitlist_filter_all';
+  static const String walkInWaitlistFilterHistory =
+      'walk_in_waitlist_filter_history';
+  static const String walkInWaitlistFilterSeated =
+      'walk_in_waitlist_filter_seated';
+  static const String walkInWaitlistFitsPartyBadge =
+      'walk_in_waitlist_fits_party_badge';
+  static const String walkInWaitlistGuestAddedMsg =
+      'walk_in_waitlist_guest_added_msg';
+  static const String walkInWaitlistGuestNameHint =
+      'walk_in_waitlist_guest_name_hint';
+  static const String walkInWaitlistGuestNameLabel =
+      'walk_in_waitlist_guest_name_label';
+  static const String walkInWaitlistGuestNameRequired =
+      'walk_in_waitlist_guest_name_required';
+  static const String walkInWaitlistGuestUpdatedMsg =
+      'walk_in_waitlist_guest_updated_msg';
+  static const String walkInWaitlistNoShowBtn = 'walk_in_waitlist_no_show_btn';
+  static const String walkInWaitlistNoVacantTablesSubtitle =
+      'walk_in_waitlist_no_vacant_tables_subtitle';
+  static const String walkInWaitlistNoVacantTablesTitle =
+      'walk_in_waitlist_no_vacant_tables_title';
+  static const String walkInWaitlistNotesHint = 'walk_in_waitlist_notes_hint';
+  static const String walkInWaitlistNotesLabel = 'walk_in_waitlist_notes_label';
+  static const String walkInWaitlistOccupiedSectionTitle =
+      'walk_in_waitlist_occupied_section_title';
+  static const String walkInWaitlistOpenTablesCount =
+      'walk_in_waitlist_open_tables_count';
+  static const String walkInWaitlistPartySizeLabel =
+      'walk_in_waitlist_party_size_label';
+  static const String walkInWaitlistPartySizeValue =
+      'walk_in_waitlist_party_size_value';
+  static const String walkInWaitlistPhoneHint = 'walk_in_waitlist_phone_hint';
+  static const String walkInWaitlistPhoneLabel = 'walk_in_waitlist_phone_label';
+  static const String walkInWaitlistPrefAny = 'walk_in_waitlist_pref_any';
+  static const String walkInWaitlistPrefIndoor = 'walk_in_waitlist_pref_indoor';
+  static const String walkInWaitlistPrefOutdoor =
+      'walk_in_waitlist_pref_outdoor';
+  static const String walkInWaitlistPrefQuiet = 'walk_in_waitlist_pref_quiet';
+  static const String walkInWaitlistPrefWindow = 'walk_in_waitlist_pref_window';
+  static const String walkInWaitlistPreferenceLabel =
+      'walk_in_waitlist_preference_label';
+  static const String walkInWaitlistQueuePosition =
+      'walk_in_waitlist_queue_position';
+  static const String walkInWaitlistSaveGuestBtn =
+      'walk_in_waitlist_save_guest_btn';
+  static const String walkInWaitlistSearchHint = 'walk_in_waitlist_search_hint';
+  static const String walkInWaitlistSeatAndOrderBtn =
+      'walk_in_waitlist_seat_and_order_btn';
+  static const String walkInWaitlistSeatedAtTableMsg =
+      'walk_in_waitlist_seated_at_table_msg';
+  static const String walkInWaitlistSeatingCapacityTooSmall =
+      'walk_in_waitlist_seating_capacity_too_small';
+  static const String walkInWaitlistSeatsCount = 'walk_in_waitlist_seats_count';
+  static const String walkInWaitlistStatusCancelled =
+      'walk_in_waitlist_status_cancelled';
+  static const String walkInWaitlistStatusNoShow =
+      'walk_in_waitlist_status_no_show';
+  static const String walkInWaitlistStatusSeated =
+      'walk_in_waitlist_status_seated';
+  static const String walkInWaitlistStatusWaiting =
+      'walk_in_waitlist_status_waiting';
+  static const String walkInWaitlistTableStatusEmpty =
+      'walk_in_waitlist_table_status_empty';
+  static const String walkInWaitlistTableStatusOccupied =
+      'walk_in_waitlist_table_status_occupied';
+  static const String walkInWaitlistTableStatusPendingBill =
+      'walk_in_waitlist_table_status_pending_bill';
+  static const String walkInWaitlistTableStatusReserved =
+      'walk_in_waitlist_table_status_reserved';
+  static const String walkInWaitlistTooltip = 'walk_in_waitlist_tooltip';
+  static const String walkInWaitlistTotalGuestsWaiting =
+      'walk_in_waitlist_total_guests_waiting';
+  static const String walkInWaitlistVacantSectionTitle =
+      'walk_in_waitlist_vacant_section_title';
+  static const String walkInWaitlistWaitHoursMins =
+      'walk_in_waitlist_wait_hours_mins';
+  static const String walkInWaitlistWaitJustNow =
+      'walk_in_waitlist_wait_just_now';
+  static const String walkInWaitlistWaitMins = 'walk_in_waitlist_wait_mins';
+
+  // void_refund_log_page
+  static const String voidRefundLogAmountAffected =
+      'void_refund_log_amount_affected';
+  static const String voidRefundLogAppbarTitle = 'void_refund_log_appbar_title';
+  static const String voidRefundLogConfirmBtn = 'void_refund_log_confirm_btn';
+  static const String voidRefundLogDefaultTable =
+      'void_refund_log_default_table';
+  static const String voidRefundLogDialogNoteHint =
+      'void_refund_log_dialog_note_hint';
+  static const String voidRefundLogDialogNoteLabel =
+      'void_refund_log_dialog_note_label';
+  static const String voidRefundLogDialogNoteRequired =
+      'void_refund_log_dialog_note_required';
+  static const String voidRefundLogDialogReasonPrompt =
+      'void_refund_log_dialog_reason_prompt';
+  static const String voidRefundLogDialogTitle = 'void_refund_log_dialog_title';
+  static const String voidRefundLogDrawerLabel = 'void_refund_log_drawer_label';
+  static const String voidRefundLogEmptyFilterSubtitle =
+      'void_refund_log_empty_filter_subtitle';
+  static const String voidRefundLogEmptyFilterTitle =
+      'void_refund_log_empty_filter_title';
+  static const String voidRefundLogEmptySubtitle =
+      'void_refund_log_empty_subtitle';
+  static const String voidRefundLogEmptyTitle = 'void_refund_log_empty_title';
+  static const String voidRefundLogEntriesCount =
+      'void_refund_log_entries_count';
+  static const String voidRefundLogFilterAll = 'void_refund_log_filter_all';
+  static const String voidRefundLogFilterInvoiceEdit =
+      'void_refund_log_filter_invoice_edit';
+  static const String voidRefundLogFilterInvoiceVoid =
+      'void_refund_log_filter_invoice_void';
+  static const String voidRefundLogFilterItemVoid =
+      'void_refund_log_filter_item_void';
+  static const String voidRefundLogFilterOrderCancel =
+      'void_refund_log_filter_order_cancel';
+  static const String voidRefundLogFilterRefund =
+      'void_refund_log_filter_refund';
+  static const String voidRefundLogInvoiceEditContext =
+      'void_refund_log_invoice_edit_context';
+  static const String voidRefundLogInvoiceVoidContext =
+      'void_refund_log_invoice_void_context';
+  static const String voidRefundLogItemVoidContext =
+      'void_refund_log_item_void_context';
+  static const String voidRefundLogOrderCancelContext =
+      'void_refund_log_order_cancel_context';
+  static const String voidRefundLogOrderLabel = 'void_refund_log_order_label';
+  static const String voidRefundLogQtyLabel = 'void_refund_log_qty_label';
+  static const String voidRefundLogReasonCustomerChangedMind =
+      'void_refund_log_reason_customer_changed_mind';
+  static const String voidRefundLogReasonKitchenMistake =
+      'void_refund_log_reason_kitchen_mistake';
+  static const String voidRefundLogReasonOther = 'void_refund_log_reason_other';
+  static const String voidRefundLogReasonOutOfStock =
+      'void_refund_log_reason_out_of_stock';
+  static const String voidRefundLogReasonPricingCorrection =
+      'void_refund_log_reason_pricing_correction';
+  static const String voidRefundLogReasonQualityIssue =
+      'void_refund_log_reason_quality_issue';
+  static const String voidRefundLogReasonTooLongWait =
+      'void_refund_log_reason_too_long_wait';
+  static const String voidRefundLogReasonWrongItemTapped =
+      'void_refund_log_reason_wrong_item_tapped';
+  static const String voidRefundLogReceiptLabel =
+      'void_refund_log_receipt_label';
+  static const String voidRefundLogRefundContext =
+      'void_refund_log_refund_context';
+  static const String voidRefundLogRefundLoggedMsg =
+      'void_refund_log_refund_logged_msg';
+  static const String voidRefundLogSearchHint = 'void_refund_log_search_hint';
+  static const String voidRefundLogTooltip = 'void_refund_log_tooltip';
+  static const String voidRefundLogTypeInvoiceEdit =
+      'void_refund_log_type_invoice_edit';
+  static const String voidRefundLogTypeInvoiceVoid =
+      'void_refund_log_type_invoice_void';
+  static const String voidRefundLogTypeItemVoid =
+      'void_refund_log_type_item_void';
+  static const String voidRefundLogTypeOrderCancel =
+      'void_refund_log_type_order_cancel';
+  static const String voidRefundLogTypeRefund = 'void_refund_log_type_refund';
+  static const String voidRefundLogViewLogAction =
+      'void_refund_log_view_log_action';
 }

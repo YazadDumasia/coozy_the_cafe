@@ -1,12 +1,11 @@
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
+import 'package:coozy_the_cafe/packages/void_refund_log/coozy_void_refund_log.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:coozy_the_cafe/packages/waiter_order_placement/domain/entities/active_table_order.dart';
 import 'package:coozy_the_cafe/packages/waiter_order_placement/presentation/bloc/active_table_orders_bloc.dart';
-
-import 'delete_order_dialog.dart';
 
 class ActiveTableOrderCard extends StatelessWidget {
   final ActiveTableOrder order;
@@ -43,8 +42,22 @@ class ActiveTableOrderCard extends StatelessWidget {
       child: InkWell(
         onTap: onItemTap,
         onLongPress: () async {
-          final confirm = await DeleteOrderDialog.show(context);
-          if (confirm == true) {
+          final totalItems =
+              order.pendingItemCount +
+              order.cookingItemCount +
+              order.servedItemCount;
+          final reason = await VoidReasonDialog.promptAndLog(
+            context,
+            eventType: VoidRefundEventType.orderCancel,
+            referenceType: 'order',
+            referenceId: order.orderId,
+            orderId: order.orderId,
+            tableLabel: order.tableName,
+            quantity: totalItems > 0 ? totalItems : 1,
+            contextSummary:
+                '${context.tr(shared.LocaleKeys.voidRefundLogOrderCancelContext, track: shared.TrackConstants.voidRefundLogPageTrack, params: {'id': '${order.orderId}'}) ?? 'Cancelling Order #${order.orderId}'} (${order.tableName})',
+          );
+          if (reason != null) {
             onDeleteConfirmed();
           }
         },

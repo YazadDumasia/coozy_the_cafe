@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:coozy_the_cafe/packages/kitchen_management/kitchen_management.dart';
 
@@ -39,16 +41,56 @@ class HomeScreenMobileBody extends StatelessWidget {
                 valueListenable: currentTabIndex!,
                 builder: (context, activeIndex, _) {
                   if (activeIndex == 2) {
-                    return IconButton(
-                      icon: const Icon(Icons.refresh),
-                      tooltip:
-                          context.tr(
-                            shared.LocaleKeys.kitchenRefreshOrders,
-                            track: shared.TrackConstants.orderPageTrack,
-                          ) ??
-                          'Refresh Orders',
-                      onPressed: () =>
-                          KitchenPageActions.refreshOrders(context),
+                    return Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.block),
+                          tooltip:
+                              context.tr(
+                                shared.LocaleKeys.soldOutBoardTooltip,
+                                track:
+                                    shared.TrackConstants.soldOutBoardPageTrack,
+                              ) ??
+                              'Quick Sold Out Board',
+                          onPressed: () => context.push(
+                            core.AppRoutePath.soldOutBoardScreenRoute,
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.refresh),
+                          tooltip:
+                              context.tr(
+                                shared.LocaleKeys.kitchenRefreshOrders,
+                                track: shared.TrackConstants.orderPageTrack,
+                              ) ??
+                              'Refresh Orders',
+                          onPressed: () =>
+                              KitchenPageActions.refreshOrders(context),
+                        ),
+                      ],
+                    );
+                  }
+                  if (activeIndex == 1) {
+                    return Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.groups_outlined),
+                          tooltip:
+                              context.tr(
+                                shared.LocaleKeys.walkInWaitlistTooltip,
+                                track: shared
+                                    .TrackConstants
+                                    .walkInWaitlistPageTrack,
+                              ) ??
+                              'Walk-In Waitlist',
+                          onPressed: () => context.push(
+                            core.AppRoutePath.walkInWaitlistScreenRoute,
+                          ),
+                        ),
+                        const HomeScreenPopupMenu(),
+                      ],
                     );
                   }
                   return const HomeScreenPopupMenu();

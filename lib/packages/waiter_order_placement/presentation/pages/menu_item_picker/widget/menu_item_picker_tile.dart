@@ -1,5 +1,6 @@
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/database/src/database_dao/menu_items_dao.dart';
+import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:flutter/material.dart';
 
 class MenuItemPickerTile extends StatelessWidget {
@@ -40,21 +41,47 @@ class MenuItemPickerTile extends StatelessWidget {
     final priceDisplay = isMultiVariation ? '$formattedPrice+' : formattedPrice;
 
     final isSelected = quantityInCart > 0;
-    final cardBorderColor = isSelected
-        ? theme.colorScheme.primary
-        : theme.colorScheme.outlineVariant;
+    final isSimple = item.isSimpleVariation == true || variations.isEmpty;
+    final soldOutVarCount = isSimple
+        ? 0
+        : variations.where((v) => v.isTodayAvailable == false).length;
+    final isSoldOut =
+        (item.isTodayAvailable == false) ||
+        (!isSimple && soldOutVarCount == variations.length);
+    final hasPartialSoldOut = !isSoldOut && !isSimple && soldOutVarCount > 0;
+
+    final cardBorderColor = isSoldOut
+        ? theme.colorScheme.error.withValues(alpha: 0.45)
+        : (isSelected
+              ? theme.colorScheme.primary
+              : theme.colorScheme.outlineVariant);
 
     return Card(
-      elevation: isSelected ? 2 : 1,
+      elevation: isSoldOut ? 0 : (isSelected ? 2 : 1),
       margin: cardMargin,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
         side: BorderSide(color: cardBorderColor, width: isSelected ? 1.5 : 1.0),
       ),
-      color: theme.colorScheme.surface,
+      color: isSoldOut
+          ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45)
+          : theme.colorScheme.surface,
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
-        onTap: onAdd,
+        onTap: isSoldOut
+            ? () {
+                shared.SnackBarUtils.showWarning(
+                  context,
+                  message:
+                      context.tr(
+                        shared.LocaleKeys.soldOutBoardWaiterBlockedMsg,
+                        track: shared.TrackConstants.soldOutBoardPageTrack,
+                        params: {'name': item.name},
+                      ) ??
+                      '${item.name} is currently Sold Out today',
+                );
+              }
+            : onAdd,
         onLongPress: quantityInCart > 0 ? onRemove : null,
         child: Padding(
           padding: cardPadding,
@@ -71,19 +98,85 @@ class MenuItemPickerTile extends StatelessWidget {
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                         fontSize: 15,
-                        color: theme.colorScheme.onSurface,
+                        decoration: isSoldOut
+                            ? TextDecoration.lineThrough
+                            : null,
+                        color: isSoldOut
+                            ? theme.colorScheme.onSurfaceVariant
+                            : theme.colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      priceDisplay,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: isDark
-                            ? theme.colorScheme.onSurfaceVariant
-                            : const Color(0xFF666666),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                      ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          priceDisplay,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: isDark
+                                ? theme.colorScheme.onSurfaceVariant
+                                : const Color(0xFF666666),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        if (isSoldOut)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.errorContainer,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              context.tr(
+                                    shared.LocaleKeys.soldOutBoardSoldOutBadge,
+                                    track: shared
+                                        .TrackConstants
+                                        .soldOutBoardPageTrack,
+                                  ) ??
+                                  'Sold Out',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: theme.colorScheme.onErrorContainer,
+                              ),
+                            ),
+                          )
+                        else if (hasPartialSoldOut)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.tertiaryContainer,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              context.tr(
+                                    shared
+                                        .LocaleKeys
+                                        .soldOutBoardPartialVariationsLabel,
+                                    track: shared
+                                        .TrackConstants
+                                        .soldOutBoardPageTrack,
+                                    params: {
+                                      'soldOut': '$soldOutVarCount',
+                                      'total': '${variations.length}',
+                                    },
+                                  ) ??
+                                  '$soldOutVarCount/${variations.length} sold out',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onTertiaryContainer,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ],
                 ),
@@ -122,23 +215,31 @@ class MenuItemPickerTile extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    IconButton(
-                      icon: const Icon(Icons.add_circle_outline),
-                      color: theme.colorScheme.primary,
-                      iconSize: 24,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                      onPressed: onAdd,
-                    ),
-                  ] else ...[
-                    Text(
-                      'x 0',
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 15,
-                        color: theme.colorScheme.onSurfaceVariant,
+                    if (!isSoldOut)
+                      IconButton(
+                        icon: const Icon(Icons.add_circle_outline),
+                        color: theme.colorScheme.primary,
+                        iconSize: 24,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        onPressed: onAdd,
                       ),
-                    ),
+                  ] else ...[
+                    if (!isSoldOut)
+                      Text(
+                        'x 0',
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w500,
+                          fontSize: 15,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      )
+                    else
+                      Icon(
+                        Icons.block,
+                        size: 20,
+                        color: theme.colorScheme.error.withValues(alpha: 0.7),
+                      ),
                   ],
                 ],
               ),

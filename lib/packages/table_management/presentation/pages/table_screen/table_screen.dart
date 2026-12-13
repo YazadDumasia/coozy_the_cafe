@@ -2,6 +2,9 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 
 import 'table_screen_actions.dart';
 import '../../widgets/table_list/table_empty_view.dart';
@@ -47,6 +50,17 @@ class _TableScreenState extends State<TableScreen>
                   'Table Info',
             ),
             actions: <Widget>[
+              IconButton(
+                onPressed: () =>
+                    context.push(core.AppRoutePath.walkInWaitlistScreenRoute),
+                icon: const Icon(Icons.groups_outlined),
+                tooltip:
+                    context.tr(
+                      shared.LocaleKeys.walkInWaitlistTooltip,
+                      track: shared.TrackConstants.walkInWaitlistPageTrack,
+                    ) ??
+                    'Walk-In Waitlist',
+              ),
               BlocBuilder<TableCubit, TableState>(
                 builder: (context, state) {
                   if (state is TableLoaded) {

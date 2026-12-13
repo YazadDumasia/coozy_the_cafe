@@ -933,6 +933,9 @@ class _OrderInfoScreenState extends State<OrderInfoScreen> {
                                 context,
                                 orderId: order!.id,
                                 status: 'cancelled',
+                                tableLabel: order.tableNameText,
+                                amountAffected: order.totalAmount,
+                                itemCount: order.items.length,
                               );
                             },
                             icon: const Icon(Icons.cancel_outlined),

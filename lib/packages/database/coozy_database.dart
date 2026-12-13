@@ -18,7 +18,11 @@ export 'src/database_dao/orders_dao.dart';
 export 'src/database_dao/recipes_dao.dart';
 export 'src/database_dao/reports_dao.dart';
 export 'src/database_dao/reservations_dao.dart';
+export 'src/database_dao/stock_alerts_dao.dart';
+export 'src/database_dao/sync_queue_dao.dart';
 export 'src/database_dao/user_logins_dao.dart';
+export 'src/database_dao/void_refund_logs_dao.dart';
+export 'src/database_dao/walk_in_waitlist_dao.dart';
 
 // src/utils
 export 'src/utils/fake_data_helper.dart';

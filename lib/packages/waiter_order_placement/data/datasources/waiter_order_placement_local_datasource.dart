@@ -92,8 +92,8 @@ class WaiterOrderPlacementLocalDataSourceImpl
         allCategories.where((c) => c.isActive == true).toList()
           ..sort((a, b) => (a.position ?? 0).compareTo(b.position ?? 0));
 
-    // 2. Fetch all active menu items with variations
-    final availableMenuItems = await _menuItemsDao.getAvailableMenuItems();
+    // 2. Fetch all menu items (including sold-out items so waiters see badges)
+    final availableMenuItems = await _menuItemsDao.getAllMenuItemsForCatalog();
 
     // 3. For each active category, fetch subcategories and group menu items
     final categoryDataList = <MenuCatalogCategoryData>[];

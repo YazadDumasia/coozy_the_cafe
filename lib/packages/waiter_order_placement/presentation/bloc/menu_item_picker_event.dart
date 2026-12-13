@@ -116,3 +116,34 @@ class SubmitOrderEvent extends MenuItemPickerEvent {
   @override
   List<Object?> get props => [tableId, tableName, orderId];
 }
+
+class StagePlacedItemVoidEvent extends MenuItemPickerEvent {
+  final int menuItemId;
+  final int? variationId;
+  final String itemName;
+  final double unitPrice;
+  final String reasonCode;
+  final String reasonLabel;
+  final String? customNotes;
+
+  const StagePlacedItemVoidEvent({
+    required this.menuItemId,
+    this.variationId,
+    required this.itemName,
+    required this.unitPrice,
+    required this.reasonCode,
+    required this.reasonLabel,
+    this.customNotes,
+  });
+
+  @override
+  List<Object?> get props => [
+    menuItemId,
+    variationId,
+    itemName,
+    unitPrice,
+    reasonCode,
+    reasonLabel,
+    customNotes,
+  ];
+}

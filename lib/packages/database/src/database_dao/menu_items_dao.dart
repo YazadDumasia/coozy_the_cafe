@@ -362,4 +362,114 @@ class MenuItemsDao extends DatabaseAccessor<CoozyDatabase>
     final row = await query.getSingleOrNull();
     return row?.read(avgExpr) ?? 0.0;
   }
+
+  /// Fetches all menu items alongside all their variations for catalog & Sold Out displays.
+  Future<List<MenuItemWithVariations>> getAllMenuItemsForCatalog() async {
+    return (await getAllMenuItems()) ?? [];
+  }
+
+  /// Toggles `isTodayAvailable` on a menu item (and cascades to its variations).
+  Future<bool> setMenuItemTodayAvailability({
+    required int menuItemId,
+    required bool isAvailable,
+    bool cascadeVariations = true,
+  }) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    return transaction(() async {
+      final updated =
+          await (update(
+            menuItemsTable,
+          )..where((t) => t.id.equals(menuItemId))).write(
+            MenuItemsTableCompanion(
+              isTodayAvailable: Value(isAvailable),
+              modificationDate: Value(nowIso),
+              isDirty: const Value(true),
+            ),
+          );
+
+      if (cascadeVariations) {
+        await (update(
+          menuItemVariationsTable,
+        )..where((t) => t.menuItemId.equals(menuItemId))).write(
+          MenuItemVariationsTableCompanion(
+            isTodayAvailable: Value(isAvailable),
+            modificationDate: Value(nowIso),
+            isDirty: const Value(true),
+          ),
+        );
+      }
+
+      return updated > 0;
+    });
+  }
+
+  /// Toggles `isTodayAvailable` for a specific variation and keeps parent availability synchronized.
+  Future<bool> setVariationTodayAvailability({
+    required int variationId,
+    required bool isAvailable,
+  }) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    return transaction(() async {
+      final variation =
+          await (select(menuItemVariationsTable)
+                ..where((t) => t.id.equals(variationId))
+                ..limit(1))
+              .getSingleOrNull();
+      if (variation == null) return false;
+
+      final updated =
+          await (update(
+            menuItemVariationsTable,
+          )..where((t) => t.id.equals(variationId))).write(
+            MenuItemVariationsTableCompanion(
+              isTodayAvailable: Value(isAvailable),
+              modificationDate: Value(nowIso),
+              isDirty: const Value(true),
+            ),
+          );
+
+      final parentId = variation.menuItemId;
+      if (parentId != null) {
+        final siblings = await (select(
+          menuItemVariationsTable,
+        )..where((t) => t.menuItemId.equals(parentId))).get();
+        final anyAvailable = siblings.any(
+          (v) => (v.isTodayAvailable ?? true) == true,
+        );
+        await (update(
+          menuItemsTable,
+        )..where((t) => t.id.equals(parentId))).write(
+          MenuItemsTableCompanion(
+            isTodayAvailable: Value(anyAvailable),
+            modificationDate: Value(nowIso),
+            isDirty: const Value(true),
+          ),
+        );
+      }
+
+      return updated > 0;
+    });
+  }
+
+  /// Marks every menu item and variation as available today.
+  Future<int> markAllMenuItemsAvailableToday() async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    return transaction(() async {
+      final itemsUpdated = await update(menuItemsTable).write(
+        MenuItemsTableCompanion(
+          isTodayAvailable: const Value(true),
+          modificationDate: Value(nowIso),
+          isDirty: const Value(true),
+        ),
+      );
+      await update(menuItemVariationsTable).write(
+        MenuItemVariationsTableCompanion(
+          isTodayAvailable: const Value(true),
+          modificationDate: Value(nowIso),
+          isDirty: const Value(true),
+        ),
+      );
+      return itemsUpdated;
+    });
+  }
 }

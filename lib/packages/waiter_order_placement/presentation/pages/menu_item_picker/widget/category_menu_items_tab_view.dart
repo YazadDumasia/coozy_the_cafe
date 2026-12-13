@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'menu_item_picker_tile.dart';
+import 'placed_item_void_helper.dart';
 import 'subcategory_header_widget.dart';
 
 class CategoryMenuItemsTabView extends StatelessWidget {
@@ -197,11 +198,7 @@ class CategoryMenuItemsTabView extends StatelessWidget {
               ),
             );
           },
-          onRemove: () {
-            context.read<MenuItemPickerBloc>().add(
-              RemoveItemFromCartEvent(item: itemWithVar.item),
-            );
-          },
+          onRemove: () => handleCatalogTileRemoval(context, itemWithVar),
         );
       },
     );

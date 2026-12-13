@@ -67,6 +67,17 @@ class _MenuItemListScreenState extends State<MenuItemListScreen> {
                 'Menu Items',
           ),
           actions: [
+            IconButton(
+              icon: const Icon(Icons.block),
+              tooltip:
+                  context.tr(
+                    shared.LocaleKeys.soldOutBoardTooltip,
+                    track: shared.TrackConstants.soldOutBoardPageTrack,
+                  ) ??
+                  'Quick Sold Out Board',
+              onPressed: () =>
+                  context.push(core.AppRoutePath.soldOutBoardScreenRoute),
+            ),
             BlocBuilder<MenuItemBloc, MenuItemState>(
               builder: (context, state) {
                 Uint8List? prebuiltPdf;

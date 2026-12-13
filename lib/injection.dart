@@ -28,6 +28,9 @@ import 'package:coozy_the_cafe/packages/synchronise/coozy_synchronise.dart';
 import 'package:coozy_the_cafe/packages/combo_engine/coozy_combo_engine.dart';
 import 'package:coozy_the_cafe/packages/inventory_intelligence/inventory_intelligence_injection.dart';
 import 'package:coozy_the_cafe/packages/waste_and_shelf/coozy_waste_and_shelf.dart';
+import 'package:coozy_the_cafe/packages/sold_out_board/coozy_sold_out_board.dart';
+import 'package:coozy_the_cafe/packages/walk_in_waitlist/coozy_walk_in_waitlist.dart';
+import 'package:coozy_the_cafe/packages/void_refund_log/coozy_void_refund_log.dart';
 
 Future<void> initDI() async {
   // Shared Preferences Registration
@@ -101,6 +104,15 @@ Future<void> initDI() async {
 
   // Waste & Shelf Count Package Dependencies
   registerWasteAndShelfDependencies(sl);
+
+  // Sold Out Board Package Dependencies
+  registerSoldOutBoardDependencies(sl);
+
+  // Walk-In Waitlist Package Dependencies
+  registerWalkInWaitlistDependencies(sl);
+
+  // Void & Refund Log Package Dependencies
+  registerVoidRefundLogDependencies(sl);
 
   // Synchronise Package Dependencies
   await initSynchroniseInjection();

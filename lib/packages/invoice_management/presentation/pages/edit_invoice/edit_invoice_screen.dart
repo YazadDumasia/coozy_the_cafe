@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:coozy_the_cafe/packages/waiter_order_placement/waiter_order_placement.dart';
+import 'package:coozy_the_cafe/packages/void_refund_log/coozy_void_refund_log.dart';
 
 import '../../bloc/invoice_management_bloc.dart';
 import '../../../domain/entities/invoice_management_entity.dart';
@@ -432,8 +433,8 @@ class _EditInvoiceScreenState extends State<EditInvoiceScreen> {
                     ),
                     onPressed: isSaving
                         ? null
-                        : () {
-                            _isSavingNotifier.value = true;
+                        : () async {
+                            final originalInv = widget.details.invoice;
                             final updatedInvoice = _invoiceNotifier.value
                                 .copyWith(
                                   phoneNumber: _phoneController.text.trim(),
@@ -441,6 +442,60 @@ class _EditInvoiceScreenState extends State<EditInvoiceScreen> {
                                   paymentMethodName:
                                       _paymentMethodNotifier.value,
                                 );
+                            final itemsChanged =
+                                _itemsNotifier.value.length !=
+                                    widget.details.items.length ||
+                                _itemsNotifier.value != widget.details.items;
+                            final totalDiff =
+                                (originalInv.netPaymentAmount -
+                                        updatedInvoice.netPaymentAmount)
+                                    .abs();
+
+                            if (itemsChanged || totalDiff > 0.001) {
+                              final receiptLabel =
+                                  context.tr(
+                                    shared.LocaleKeys.voidRefundLogReceiptLabel,
+                                    track: shared
+                                        .TrackConstants
+                                        .voidRefundLogPageTrack,
+                                    params: {'id': '${originalInv.id}'},
+                                  ) ??
+                                  'Receipt #${originalInv.id}';
+                              final reason = await VoidReasonDialog.promptAndLog(
+                                context,
+                                eventType: VoidRefundEventType.invoiceEdit,
+                                referenceType: 'invoice',
+                                referenceId: originalInv.id,
+                                invoiceId: originalInv.id,
+                                orderId: originalInv.orderId,
+                                itemName: receiptLabel,
+                                quantity: _itemsNotifier.value.length,
+                                amountAffected: totalDiff > 0.001
+                                    ? totalDiff
+                                    : updatedInvoice.netPaymentAmount,
+                                presets: const [
+                                  VoidReasonPreset.pricingCorrection,
+                                  VoidReasonPreset.customerChangedMind,
+                                  VoidReasonPreset.wrongItemTapped,
+                                  VoidReasonPreset.qualityIssue,
+                                  VoidReasonPreset.other,
+                                ],
+                                contextSummary:
+                                    context.tr(
+                                      shared
+                                          .LocaleKeys
+                                          .voidRefundLogInvoiceEditContext,
+                                      track: shared
+                                          .TrackConstants
+                                          .voidRefundLogPageTrack,
+                                      params: {'id': '${originalInv.id}'},
+                                    ) ??
+                                    'Saving edit on Receipt #${originalInv.id}',
+                              );
+                              if (reason == null || !context.mounted) return;
+                            }
+
+                            _isSavingNotifier.value = true;
                             EditInvoiceScreenActions.onSave(
                               context,
                               invoice: updatedInvoice,

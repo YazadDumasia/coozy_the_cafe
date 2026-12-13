@@ -56,6 +56,9 @@ class AppRoutePath {
   static const String combosScreenRoute = '/combos';
   static const String combosReorderScreenRoute = '/combos/reorder';
   static const String stockAlertsScreenRoute = '/inventory-alerts';
+  static const String soldOutBoardScreenRoute = '/sold-out-board';
+  static const String walkInWaitlistScreenRoute = '/walk-in-waitlist';
+  static const String voidRefundLogScreenRoute = '/void-refund-log';
 
   // Sub-routes for Table Info (Nested under Home -> Table Info)
   static const String addNewTableInfoScreenRoute = 'table-add';
@@ -340,6 +343,9 @@ class AppRouteName {
   static const String combosList = 'combos-list';
   static const String combosReorder = 'combos-reorder';
   static const String stockAlerts = 'stock-alerts';
+  static const String soldOutBoard = 'sold-out-board';
+  static const String walkInWaitlist = 'walk-in-waitlist';
+  static const String voidRefundLog = 'void-refund-log';
 
   static String getTitleForRouteName(String? name) {
     final pageTitle = _getPageTitle(name);
@@ -358,6 +364,12 @@ class AppRouteName {
         return 'Waste & Shelf Count';
       case stockAlerts:
         return 'Stock Alerts & Auto-Reorder';
+      case soldOutBoard:
+        return 'Sold Out Today';
+      case walkInWaitlist:
+        return 'Walk-In Waitlist';
+      case voidRefundLog:
+        return 'Void & Refund Log';
       case combosList:
         return 'Menu Item Combos';
       case combosReorder:

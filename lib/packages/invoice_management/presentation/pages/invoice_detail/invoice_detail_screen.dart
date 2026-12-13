@@ -526,6 +526,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                                 InvoiceDetailScreenActions.onDelete(
                                   context,
                                   inv.id,
+                                  details: details,
                                   fromCheckout: widget.fromCheckout,
                                 ),
                             child: FittedBox(
