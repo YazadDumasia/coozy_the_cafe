@@ -1996,7 +1996,9 @@
   "void_refund_log_page": {
     "void_refund_log_amount_affected": "Amount Affected",
     "void_refund_log_appbar_title": "Void & Refund Log",
+    "void_refund_log_clear_date": "Clear Date",
     "void_refund_log_confirm_btn": "Confirm & Record",
+    "void_refund_log_date_range_filter": "Filter by Date",
     "void_refund_log_default_table": "Table",
     "void_refund_log_dialog_note_hint": "Add optional context...",
     "void_refund_log_dialog_note_label": "Additional Notes",

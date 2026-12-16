@@ -657,9 +657,9 @@ class _WasteLogTabState extends State<WasteLogTab> {
               ),
             ],
           ),
-        ),
-      );
-    }
+        );
+      },
+    );
 
     return shrinkWrap
         ? listView

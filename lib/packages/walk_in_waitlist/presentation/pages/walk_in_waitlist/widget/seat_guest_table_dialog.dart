@@ -136,179 +136,183 @@ class SeatGuestTableDialog extends StatelessWidget {
                     bottom: MediaQuery.viewPaddingOf(context).bottom,
                   ),
                   child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (vacantTables.isEmpty) ...[
-                      const VacantTablesEmptyView(),
-                    ] else ...[
-                      Text(
-                        context.tr(
-                              shared
-                                  .LocaleKeys
-                                  .walkInWaitlistVacantSectionTitle,
-                              track:
-                                  shared.TrackConstants.walkInWaitlistPageTrack,
-                              params: {'count': '${vacantTables.length}'},
-                            ) ??
-                            'Ready to Seat (${vacantTables.length})',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: colorScheme.primary,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      ...vacantTables.map((table) {
-                        final fits = table.nosOfChairs >= entry.partySize;
-                        final tableTitle =
-                            (table.tableNumber != null &&
-                                table.tableNumber!.trim().isNotEmpty)
-                            ? '${table.name} (${table.tableNumber})'
-                            : table.name;
-                        return Card(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            side: BorderSide(
-                              color: fits
-                                  ? colorScheme.primary.withValues(alpha: 0.6)
-                                  : colorScheme.outlineVariant,
-                            ),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (vacantTables.isEmpty) ...[
+                        const VacantTablesEmptyView(),
+                      ] else ...[
+                        Text(
+                          context.tr(
+                                shared
+                                    .LocaleKeys
+                                    .walkInWaitlistVacantSectionTitle,
+                                track: shared
+                                    .TrackConstants
+                                    .walkInWaitlistPageTrack,
+                                params: {'count': '${vacantTables.length}'},
+                              ) ??
+                              'Ready to Seat (${vacantTables.length})',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: colorScheme.primary,
                           ),
-                          child: ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: fits
-                                  ? colorScheme.primaryContainer
-                                  : colorScheme.surfaceContainerHighest,
-                              child: Icon(
-                                Icons.table_bar,
+                        ),
+                        const SizedBox(height: 8),
+                        ...vacantTables.map((table) {
+                          final fits = table.nosOfChairs >= entry.partySize;
+                          final tableTitle =
+                              (table.tableNumber != null &&
+                                  table.tableNumber!.trim().isNotEmpty)
+                              ? '${table.name} (${table.tableNumber})'
+                              : table.name;
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              side: BorderSide(
                                 color: fits
-                                    ? colorScheme.onPrimaryContainer
-                                    : colorScheme.onSurfaceVariant,
+                                    ? colorScheme.primary.withValues(alpha: 0.6)
+                                    : colorScheme.outlineVariant,
                               ),
                             ),
-                            title: Text(
-                              tableTitle,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            subtitle: Wrap(
-                              spacing: 8,
-                              runSpacing: 4,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Text(
-                                  fits
-                                      ? (context.tr(
-                                              shared
-                                                  .LocaleKeys
-                                                  .walkInWaitlistSeatsCount,
-                                              track: shared
-                                                  .TrackConstants
-                                                  .walkInWaitlistPageTrack,
-                                              params: {
-                                                'chairs':
-                                                    '${table.nosOfChairs}',
-                                              },
-                                            ) ??
-                                            '${table.nosOfChairs} seats')
-                                      : (context.tr(
-                                              shared
-                                                  .LocaleKeys
-                                                  .walkInWaitlistSeatingCapacityTooSmall,
-                                              track: shared
-                                                  .TrackConstants
-                                                  .walkInWaitlistPageTrack,
-                                              params: {
-                                                'chairs':
-                                                    '${table.nosOfChairs}',
-                                              },
-                                            ) ??
-                                            '${table.nosOfChairs} seats (smaller than party)'),
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: fits
-                                        ? colorScheme.onSurfaceVariant
-                                        : colorScheme.tertiary,
-                                  ),
+                            child: ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: fits
+                                    ? colorScheme.primaryContainer
+                                    : colorScheme.surfaceContainerHighest,
+                                child: Icon(
+                                  Icons.table_bar,
+                                  color: fits
+                                      ? colorScheme.onPrimaryContainer
+                                      : colorScheme.onSurfaceVariant,
                                 ),
-                                if (fits)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: colorScheme.primaryContainer,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      context.tr(
-                                            shared
-                                                .LocaleKeys
-                                                .walkInWaitlistFitsPartyBadge,
-                                            track: shared
-                                                .TrackConstants
-                                                .walkInWaitlistPageTrack,
-                                          ) ??
-                                          'Fits party',
-                                      style: theme.textTheme.labelSmall
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.bold,
-                                            color:
-                                                colorScheme.onPrimaryContainer,
-                                          ),
+                              ),
+                              title: Text(
+                                tableTitle,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              subtitle: Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    fits
+                                        ? (context.tr(
+                                                shared
+                                                    .LocaleKeys
+                                                    .walkInWaitlistSeatsCount,
+                                                track: shared
+                                                    .TrackConstants
+                                                    .walkInWaitlistPageTrack,
+                                                params: {
+                                                  'chairs':
+                                                      '${table.nosOfChairs}',
+                                                },
+                                              ) ??
+                                              '${table.nosOfChairs} seats')
+                                        : (context.tr(
+                                                shared
+                                                    .LocaleKeys
+                                                    .walkInWaitlistSeatingCapacityTooSmall,
+                                                track: shared
+                                                    .TrackConstants
+                                                    .walkInWaitlistPageTrack,
+                                                params: {
+                                                  'chairs':
+                                                      '${table.nosOfChairs}',
+                                                },
+                                              ) ??
+                                              '${table.nosOfChairs} seats (smaller than party)'),
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: fits
+                                          ? colorScheme.onSurfaceVariant
+                                          : colorScheme.tertiary,
                                     ),
                                   ),
-                              ],
-                            ),
-                            trailing: const Icon(
-                              Icons.arrow_forward_ios,
-                              size: 16,
-                            ),
-                            onTap: () => Navigator.of(context).pop(table),
-                          ),
-                        );
-                      }),
-                    ],
-
-                    if (busyTables.isNotEmpty) ...[
-                      const SizedBox(height: 14),
-                      Text(
-                        context.tr(
-                              shared
-                                  .LocaleKeys
-                                  .walkInWaitlistOccupiedSectionTitle,
-                              track:
-                                  shared.TrackConstants.walkInWaitlistPageTrack,
-                              params: {'count': '${busyTables.length}'},
-                            ) ??
-                            'Currently Busy / Reserved Tables (${busyTables.length})',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: busyTables.map((t) {
-                          return Chip(
-                            label: Text(
-                              '${t.name} • ${_tableStatusLabel(context, t.status)}',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
+                                  if (fits)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: colorScheme.primaryContainer,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        context.tr(
+                                              shared
+                                                  .LocaleKeys
+                                                  .walkInWaitlistFitsPartyBadge,
+                                              track: shared
+                                                  .TrackConstants
+                                                  .walkInWaitlistPageTrack,
+                                            ) ??
+                                            'Fits party',
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.bold,
+                                              color: colorScheme
+                                                  .onPrimaryContainer,
+                                            ),
+                                      ),
+                                    ),
+                                ],
                               ),
+                              trailing: const Icon(
+                                Icons.arrow_forward_ios,
+                                size: 16,
+                              ),
+                              onTap: () => Navigator.of(context).pop(table),
                             ),
-                            visualDensity: VisualDensity.compact,
-                            backgroundColor: colorScheme.surfaceContainerLow,
                           );
-                        }).toList(),
-                      ),
+                        }),
+                      ],
+
+                      if (busyTables.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        Text(
+                          context.tr(
+                                shared
+                                    .LocaleKeys
+                                    .walkInWaitlistOccupiedSectionTitle,
+                                track: shared
+                                    .TrackConstants
+                                    .walkInWaitlistPageTrack,
+                                params: {'count': '${busyTables.length}'},
+                              ) ??
+                              'Currently Busy / Reserved Tables (${busyTables.length})',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: busyTables.map((t) {
+                            return Chip(
+                              label: Text(
+                                '${t.name} • ${_tableStatusLabel(context, t.status)}',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              visualDensity: VisualDensity.compact,
+                              backgroundColor: colorScheme.surfaceContainerLow,
+                            );
+                          }).toList(),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
+            ),
             ),
           ],
         ),

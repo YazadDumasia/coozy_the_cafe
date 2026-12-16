@@ -2926,7 +2926,10 @@ abstract class LocaleKeys {
   static const String voidRefundLogAmountAffected =
       'void_refund_log_amount_affected';
   static const String voidRefundLogAppbarTitle = 'void_refund_log_appbar_title';
+  static const String voidRefundLogClearDate = 'void_refund_log_clear_date';
   static const String voidRefundLogConfirmBtn = 'void_refund_log_confirm_btn';
+  static const String voidRefundLogDateRangeFilter =
+      'void_refund_log_date_range_filter';
   static const String voidRefundLogDefaultTable =
       'void_refund_log_default_table';
   static const String voidRefundLogDialogNoteHint =
