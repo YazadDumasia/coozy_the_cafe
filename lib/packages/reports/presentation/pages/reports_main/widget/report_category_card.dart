@@ -37,9 +37,11 @@ class ReportCategoryCard extends StatelessWidget {
             ),
             gradient: LinearGradient(
               colors: [
-                accentColor.withValues(alpha: 0.12),
+                accentColor.withValues(alpha: 0.2),
+                accentColor.withValues(alpha: 0.08),
                 scheme.surfaceContainerLow,
               ],
+              stops: const [0, 0.58, 1],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),

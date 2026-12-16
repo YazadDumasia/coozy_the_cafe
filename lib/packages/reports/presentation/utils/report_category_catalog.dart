@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
 import '../../domain/entities/report_category.dart';
+import 'report_theme_colors.dart';
 
 /// Presentation-layer catalog and visual metadata for [ReportCategory] and [ReportSection].
 class ReportCategoryCatalog {
@@ -31,34 +32,31 @@ class ReportCategoryCatalog {
     ReportType.aiDemandInsights => Icons.insights_rounded,
   };
 
-  /// Theme-harmonized accent color per report type for both Light and Dark mode.
+  /// Subject-appropriate accent color per report type for both Light and Dark mode.
   static Color accentForType(BuildContext context, ReportType type) {
     final scheme = Theme.of(context).colorScheme;
-    return switch (type.defaultSection) {
-      ReportSection.salesAndRevenue => switch (type) {
-        ReportType.paymentModes || ReportType.orderTypes => scheme.secondary,
-        ReportType.salesDashboard => scheme.tertiary,
-        _ => scheme.primary,
-      },
-      ReportSection.profitAndFinancial => switch (type) {
-        ReportType.profitAndLoss => scheme.primary,
-        ReportType.expenditure => scheme.tertiary,
-        ReportType.discountAndTax => scheme.secondary,
-        _ => scheme.primary,
-      },
-      ReportSection.menuAndCustomers => switch (type) {
-        ReportType.menuEngineering ||
-        ReportType.customerInsights => scheme.tertiary,
-        ReportType.categorySales => scheme.secondary,
-        _ => scheme.primary,
-      },
-      ReportSection.inventoryAndOperations => switch (type) {
-        ReportType.inventoryStock ||
-        ReportType.stockAdjustments => scheme.secondary,
-        ReportType.purchases => scheme.error,
-        _ => scheme.tertiary,
-      },
-      ReportSection.forecastingAndInsights => scheme.primary,
+    return switch (type) {
+      ReportType.salesTrends ||
+      ReportType.dailySales ||
+      ReportType.monthlySales => ReportThemeColors.info(context),
+      ReportType.topSellingItems ||
+      ReportType.peakHours => ReportThemeColors.warning(context),
+      ReportType.paymentModes ||
+      ReportType.staffSummary => ReportThemeColors.accentTeal(context),
+      ReportType.salesDashboard => scheme.primary,
+      ReportType.inventoryStock ||
+      ReportType.categorySales ||
+      ReportType.orderTypes => ReportThemeColors.accentTeal(context),
+      ReportType.purchases ||
+      ReportType.expenditure => ReportThemeColors.warning(context),
+      ReportType.menuItemSales ||
+      ReportType.tablePerformance => scheme.tertiary,
+      ReportType.stockAdjustments ||
+      ReportType.discountAndTax => scheme.secondary,
+      ReportType.aiDemandInsights ||
+      ReportType.menuEngineering ||
+      ReportType.customerInsights => ReportThemeColors.accentPurple(context),
+      ReportType.profitAndLoss => ReportThemeColors.positive(context),
     };
   }
 
