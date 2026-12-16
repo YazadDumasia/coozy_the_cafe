@@ -312,163 +312,172 @@ class _LoyaltyTierSetupDialogState extends State<LoyaltyTierSetupDialog> {
   void _editTierThreshold(LoyaltyTierConfig tier) async {
     final controller = TextEditingController(text: tier.minPoints.toString());
     final focusNode = FocusNode();
-    Color selectedColor = tier.color;
+    final selectedColorNotifier = ValueNotifier<Color>(tier.color);
 
-    final updated = await showDialog<LoyaltyTierConfig>(
-      context: context,
-      builder: (ctx) {
-        final scheme = Theme.of(ctx).colorScheme;
-        return StatefulBuilder(
-          builder: (dCtx, setDState) {
-            return AlertDialog(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              title: Row(
-                children: [
-                  Icon(Icons.tune_rounded, color: scheme.primary),
-                  const SizedBox(width: 8),
-                  Text('Edit ${tier.name} Tier'),
-                ],
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TextField(
-                    controller: controller,
-                    focusNode: focusNode,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: 'Minimum Points Threshold',
-                      hintText: 'e.g. 500',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
+    LoyaltyTierConfig? updated;
+    try {
+      updated = await showDialog<LoyaltyTierConfig>(
+        context: context,
+        builder: (ctx) {
+          final scheme = Theme.of(ctx).colorScheme;
+          return ValueListenableBuilder<Color>(
+            valueListenable: selectedColorNotifier,
+            builder: (dCtx, selectedColor, _) {
+              return AlertDialog(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                title: Row(
+                  children: [
+                    Icon(Icons.tune_rounded, color: scheme.primary),
+                    const SizedBox(width: 8),
+                    Text('Edit ${tier.name} Tier'),
+                  ],
+                ),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextField(
+                      controller: controller,
+                      focusNode: focusNode,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: 'Minimum Points Threshold',
+                        hintText: 'e.g. 500',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        prefixIcon: const Icon(Icons.star_rounded),
                       ),
-                      prefixIcon: const Icon(Icons.star_rounded),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  const Text('Tier Badge Color:'),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: LoyaltyTierSetupDialog.selectableColors.map((
-                          color,
-                        ) {
-                          final isSelected =
-                              selectedColor.toARGB32() == color.toARGB32();
-                          return InkWell(
-                            onTap: () {
-                              setDState(() => selectedColor = color);
-                            },
-                            borderRadius: BorderRadius.circular(16),
-                            child: Container(
-                              width: 32,
-                              height: 32,
-                              decoration: BoxDecoration(
-                                color: color,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: isSelected
-                                      ? scheme.onSurface
-                                      : Colors.transparent,
-                                  width: 2.5,
+                    const SizedBox(height: 16),
+                    const Text('Tier Badge Color:'),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: LoyaltyTierSetupDialog.selectableColors.map(
+                            (color) {
+                              final isSelected =
+                                  selectedColor.toARGB32() == color.toARGB32();
+                              return InkWell(
+                                onTap: () {
+                                  selectedColorNotifier.value = color;
+                                },
+                                borderRadius: BorderRadius.circular(16),
+                                child: Container(
+                                  width: 32,
+                                  height: 32,
+                                  decoration: BoxDecoration(
+                                    color: color,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: isSelected
+                                          ? scheme.onSurface
+                                          : Colors.transparent,
+                                      width: 2.5,
+                                    ),
+                                  ),
+                                  child: isSelected
+                                      ? const Icon(
+                                          Icons.check,
+                                          size: 18,
+                                          color: Colors.white,
+                                        )
+                                      : null,
                                 ),
-                              ),
-                              child: isSelected
-                                  ? const Icon(
-                                      Icons.check,
-                                      size: 18,
-                                      color: Colors.white,
-                                    )
-                                  : null,
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                      const SizedBox(width: 8),
-                      Builder(
-                        builder: (_) {
-                          final isPredefined = LoyaltyTierSetupDialog
-                              .selectableColors
-                              .any(
-                                (c) => c.toARGB32() == selectedColor.toARGB32(),
                               );
-                          return Tooltip(
-                            message: 'Pick custom color',
-                            child: InkWell(
-                              onTap: () async {
-                                final picked = await _openColorPickerDialog(
-                                  ctx,
-                                  selectedColor,
+                            },
+                          ).toList(),
+                        ),
+                        const SizedBox(width: 8),
+                        Builder(
+                          builder: (_) {
+                            final isPredefined = LoyaltyTierSetupDialog
+                                .selectableColors
+                                .any(
+                                  (c) =>
+                                      c.toARGB32() == selectedColor.toARGB32(),
                                 );
-                                if (picked != null) {
-                                  setDState(() => selectedColor = picked);
-                                }
-                              },
-                              borderRadius: BorderRadius.circular(16),
-                              child: Container(
-                                width: 32,
-                                height: 32,
-                                decoration: BoxDecoration(
-                                  color: !isPredefined
-                                      ? selectedColor
-                                      : scheme.surfaceContainerHighest,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
+                            return Tooltip(
+                              message: 'Pick custom color',
+                              child: InkWell(
+                                onTap: () async {
+                                  final picked = await _openColorPickerDialog(
+                                    ctx,
+                                    selectedColor,
+                                  );
+                                  if (picked != null && dCtx.mounted) {
+                                    selectedColorNotifier.value = picked;
+                                  }
+                                },
+                                borderRadius: BorderRadius.circular(16),
+                                child: Container(
+                                  width: 32,
+                                  height: 32,
+                                  decoration: BoxDecoration(
                                     color: !isPredefined
-                                        ? scheme.onSurface
-                                        : scheme.outline.withValues(alpha: 0.5),
-                                    width: 2.5,
+                                        ? selectedColor
+                                        : scheme.surfaceContainerHighest,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: !isPredefined
+                                          ? scheme.onSurface
+                                          : scheme.outline.withValues(
+                                              alpha: 0.5,
+                                            ),
+                                      width: 2.5,
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    Icons.colorize_rounded,
+                                    size: 16,
+                                    color: !isPredefined
+                                        ? Colors.white
+                                        : scheme.onSurfaceVariant,
                                   ),
                                 ),
-                                child: Icon(
-                                  Icons.colorize_rounded,
-                                  size: 16,
-                                  color: !isPredefined
-                                      ? Colors.white
-                                      : scheme.onSurfaceVariant,
-                                ),
                               ),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(null),
+                    child: const Text('Cancel'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () {
+                      final pts =
+                          int.tryParse(controller.text.trim()) ??
+                          tier.minPoints;
+                      Navigator.of(ctx).pop(
+                        tier.copyWith(
+                          minPoints: pts >= 0 ? pts : 0,
+                          colorHex: _colorToHex(selectedColor),
+                        ),
+                      );
+                    },
+                    child: const Text('Save'),
                   ),
                 ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(ctx).pop(null),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    final pts =
-                        int.tryParse(controller.text.trim()) ?? tier.minPoints;
-                    Navigator.of(ctx).pop(
-                      tier.copyWith(
-                        minPoints: pts >= 0 ? pts : 0,
-                        colorHex: _colorToHex(selectedColor),
-                      ),
-                    );
-                  },
-                  child: const Text('Save'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-
-    controller.dispose();
-    focusNode.dispose();
+              );
+            },
+          );
+        },
+      );
+    } finally {
+      selectedColorNotifier.dispose();
+      controller.dispose();
+      focusNode.dispose();
+    }
 
     if (updated != null && mounted) {
       final current = List<LoyaltyTierConfig>.from(_tierConfigsNotifier.value);

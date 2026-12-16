@@ -22,8 +22,8 @@ class CardOrOtherPaymentView extends StatefulWidget {
 class _CardOrOtherPaymentViewState extends State<CardOrOtherPaymentView> {
   late final TextEditingController _receiptNoteController;
   late final FocusNode _receiptNoteFocusNode;
-  bool _sendSms = true;
-  bool _isNoteExpanded = true;
+  final ValueNotifier<bool> _sendSmsNotifier = ValueNotifier<bool>(true);
+  final ValueNotifier<bool> _isNoteExpandedNotifier = ValueNotifier<bool>(true);
 
   @override
   void initState() {
@@ -36,6 +36,8 @@ class _CardOrOtherPaymentViewState extends State<CardOrOtherPaymentView> {
   void dispose() {
     _receiptNoteController.dispose();
     _receiptNoteFocusNode.dispose();
+    _sendSmsNotifier.dispose();
+    _isNoteExpandedNotifier.dispose();
     super.dispose();
   }
 
@@ -148,75 +150,79 @@ class _CardOrOtherPaymentViewState extends State<CardOrOtherPaymentView> {
                   ),
                 ),
                 color: theme.colorScheme.surface,
-                child: Column(
-                  children: [
-                    InkWell(
-                      onTap: () {
-                        setState(() {
-                          _isNoteExpanded = !_isNoteExpanded;
-                        });
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16.0,
-                          vertical: 14.0,
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              _isNoteExpanded
-                                  ? Icons.keyboard_arrow_up
-                                  : Icons.keyboard_arrow_down,
-                              color: theme.colorScheme.onSurfaceVariant,
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: _isNoteExpandedNotifier,
+                  builder: (context, isNoteExpanded, _) {
+                    return Column(
+                      children: [
+                        InkWell(
+                          onTap: () {
+                            _isNoteExpandedNotifier.value = !isNoteExpanded;
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16.0,
+                              vertical: 14.0,
                             ),
-                            const SizedBox(width: 8),
-                            Text(
-                              context.tr(
-                                    shared
-                                        .LocaleKeys
-                                        .checkoutReceiptNoteOptional,
-                                    track:
-                                        shared.TrackConstants.checkoutPageTrack,
-                                  ) ??
-                                  'Receipt Note (Optional)',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w500,
-                                fontSize: 16,
+                            child: Row(
+                              children: [
+                                Icon(
+                                  isNoteExpanded
+                                      ? Icons.keyboard_arrow_up
+                                      : Icons.keyboard_arrow_down,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  context.tr(
+                                        shared
+                                            .LocaleKeys
+                                            .checkoutReceiptNoteOptional,
+                                        track: shared
+                                            .TrackConstants
+                                            .checkoutPageTrack,
+                                      ) ??
+                                      'Receipt Note (Optional)',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        if (isNoteExpanded) ...[
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              16.0,
+                              0.0,
+                              16.0,
+                              16.0,
+                            ),
+                            child: Container(
+                              height: 70,
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.surfaceContainerHighest
+                                    .withValues(alpha: 0.5),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: TextField(
+                                controller: _receiptNoteController,
+                                focusNode: _receiptNoteFocusNode,
+                                maxLines: null,
+                                expands: true,
+                                decoration: const InputDecoration(
+                                  border: InputBorder.none,
+                                  contentPadding: EdgeInsets.all(12),
+                                ),
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (_isNoteExpanded) ...[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          16.0,
-                          0.0,
-                          16.0,
-                          16.0,
-                        ),
-                        child: Container(
-                          height: 70,
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surfaceContainerHighest
-                                .withValues(alpha: 0.5),
-                            borderRadius: BorderRadius.circular(6),
                           ),
-                          child: TextField(
-                            controller: _receiptNoteController,
-                            focusNode: _receiptNoteFocusNode,
-                            maxLines: null,
-                            expands: true,
-                            decoration: const InputDecoration(
-                              border: InputBorder.none,
-                              contentPadding: EdgeInsets.all(12),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
+                        ],
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
@@ -237,36 +243,39 @@ class _CardOrOtherPaymentViewState extends State<CardOrOtherPaymentView> {
                   ),
                 ),
                 color: theme.colorScheme.surface,
-                child: CheckboxListTile(
-                  value: _sendSms,
-                  onChanged: (val) {
-                    setState(() {
-                      _sendSms = val ?? false;
-                    });
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: _sendSmsNotifier,
+                  builder: (context, sendSms, _) {
+                    return CheckboxListTile(
+                      value: sendSms,
+                      onChanged: (val) {
+                        _sendSmsNotifier.value = val ?? false;
+                      },
+                      title: Text(
+                        context.tr(
+                              shared.LocaleKeys.checkoutSendTransactionSms,
+                              track: shared.TrackConstants.checkoutPageTrack,
+                            ) ??
+                            'Send Transaction SMS',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontStyle: FontStyle.italic,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      subtitle: Text(
+                        context.tr(
+                              shared.LocaleKeys.checkoutSmsLeftZero,
+                              track: shared.TrackConstants.checkoutPageTrack,
+                            ) ??
+                            'SMS left 0',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                      controlAffinity: ListTileControlAffinity.trailing,
+                    );
                   },
-                  title: Text(
-                    context.tr(
-                          shared.LocaleKeys.checkoutSendTransactionSms,
-                          track: shared.TrackConstants.checkoutPageTrack,
-                        ) ??
-                        'Send Transaction SMS',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontStyle: FontStyle.italic,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  subtitle: Text(
-                    context.tr(
-                          shared.LocaleKeys.checkoutSmsLeftZero,
-                          track: shared.TrackConstants.checkoutPageTrack,
-                        ) ??
-                        'SMS left 0',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontStyle: FontStyle.italic,
-                    ),
-                  ),
-                  controlAffinity: ListTileControlAffinity.trailing,
                 ),
               ),
             ),

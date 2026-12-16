@@ -1,9 +1,9 @@
 import 'dart:math';
 
 import 'package:drift/drift.dart';
-import 'package:uuid/uuid.dart';
 
 import '../database.dart';
+import 'fake_report_data_seeder.dart';
 
 /// Generates realistic seed data for newly added operational features:
 /// - Daily Sold-Out Board (86'd items and individual variations)
@@ -13,10 +13,7 @@ import '../database.dart';
 class FakeFeatureDataSeeder {
   const FakeFeatureDataSeeder._();
 
-  static String seedId(String token) {
-    final rest = const Uuid().v4().substring(8);
-    return '$token$rest';
-  }
+  static String seedId(String token) => FakeReportDataSeeder.seedId(token);
 
   /// Marks curated menu items and individual variations as sold out today so the
   /// Sold-Out Board immediately showcases both full-item and partial-variation
@@ -70,32 +67,20 @@ class FakeFeatureDataSeeder {
 
     int updatedCount = 0;
 
-    // 1. Fully sold-out items (matching 0-stock Biscoff / Caramel + bakery prep).
-    const fullSoldOutNames = [
-      'caramel biscoff frappe',
-      'chunky biscoff hot chocolate',
-      'croissant sandwich',
-      'sabudana vada',
-    ];
+    // 1 & 2. Wrap sold-out board mutations in a single atomic transaction
+    await db.transaction(() async {
+      // 1. Fully sold-out items (matching 0-stock Biscoff / Caramel + bakery prep).
+      const fullSoldOutNames = [
+        'caramel biscoff frappe',
+        'chunky biscoff hot chocolate',
+        'croissant sandwich',
+        'sabudana vada',
+      ];
 
-    final markedFullIds = <int>{};
-    for (final targetName in fullSoldOutNames) {
-      final item = itemByName[targetName];
-      if (item == null) continue;
-      final success = await db.menuItemsDao.setMenuItemTodayAvailability(
-        menuItemId: item.id,
-        isAvailable: false,
-        cascadeVariations: true,
-      );
-      if (success) {
-        markedFullIds.add(item.id);
-        updatedCount += 1 + (variationsByItemId[item.id]?.length ?? 0);
-      }
-    }
-
-    // Fallback if user has custom menu names and none of the defaults matched.
-    if (markedFullIds.isEmpty) {
-      for (final item in menuItems.take(3)) {
+      final markedFullIds = <int>{};
+      for (final targetName in fullSoldOutNames) {
+        final item = itemByName[targetName];
+        if (item == null) continue;
         final success = await db.menuItemsDao.setMenuItemTodayAvailability(
           menuItemId: item.id,
           isAvailable: false,
@@ -106,32 +91,47 @@ class FakeFeatureDataSeeder {
           updatedCount += 1 + (variationsByItemId[item.id]?.length ?? 0);
         }
       }
-    }
 
-    // 2. Partial variation sold-out items (some sizes/flavours out, others live).
-    const partialSoldOutTargets = <String, String>{
-      'cold drink': 'sprite',
-      'special shake': 'caramel',
-      'peri-peri fries': 'large',
-    };
-
-    for (final entry in partialSoldOutTargets.entries) {
-      final item = itemByName[entry.key];
-      if (item == null || markedFullIds.contains(item.id)) continue;
-      final vars = variationsByItemId[item.id] ?? const [];
-      for (final v in vars) {
-        if ((v.name ?? '').trim().toLowerCase() == entry.value) {
-          final ok = await db.menuItemsDao.setVariationTodayAvailability(
-            variationId: v.id,
+      // Fallback if user has custom menu names and none of the defaults matched.
+      if (markedFullIds.isEmpty) {
+        for (final item in menuItems.take(3)) {
+          final success = await db.menuItemsDao.setMenuItemTodayAvailability(
+            menuItemId: item.id,
             isAvailable: false,
+            cascadeVariations: true,
           );
-          if (ok) {
-            updatedCount++;
+          if (success) {
+            markedFullIds.add(item.id);
+            updatedCount += 1 + (variationsByItemId[item.id]?.length ?? 0);
           }
-          break;
         }
       }
-    }
+
+      // 2. Partial variation sold-out items (some sizes/flavours out, others live).
+      const partialSoldOutTargets = <String, String>{
+        'cold drink': 'sprite',
+        'special shake': 'caramel',
+        'peri-peri fries': 'large',
+      };
+
+      for (final entry in partialSoldOutTargets.entries) {
+        final item = itemByName[entry.key];
+        if (item == null || markedFullIds.contains(item.id)) continue;
+        final vars = variationsByItemId[item.id] ?? const [];
+        for (final v in vars) {
+          if ((v.name ?? '').trim().toLowerCase() == entry.value) {
+            final ok = await db.menuItemsDao.setVariationTodayAvailability(
+              variationId: v.id,
+              isAvailable: false,
+            );
+            if (ok) {
+              updatedCount++;
+            }
+            break;
+          }
+        }
+      }
+    });
 
     return updatedCount;
   }
@@ -697,22 +697,28 @@ class FakeFeatureDataSeeder {
     String token,
     DateTime now,
   ) async {
-    final orders =
-        await (db.select(db.ordersTable)
+    final ordersFuture =
+        (db.select(db.ordersTable)
               ..orderBy([(t) => OrderingTerm.desc(t.id)])
               ..limit(60))
             .get();
-    final canceledOrders = orders
-        .where((o) => o.isCanceled == true || o.status == 'cancelled')
-        .toList();
-    final invoices =
-        await (db.select(db.invoicesTable)
+    final invoicesFuture =
+        (db.select(db.invoicesTable)
               ..orderBy([(t) => OrderingTerm.desc(t.id)])
               ..limit(50))
             .get();
-    final tables = await db.select(db.tableInfoTable).get();
-    final employees = await db.select(db.employeesTable).get();
-    final menuItems = await db.select(db.menuItemsTable).get();
+    final tablesFuture = db.select(db.tableInfoTable).get();
+    final employeesFuture = db.select(db.employeesTable).get();
+    final menuItemsFuture = db.select(db.menuItemsTable).get();
+
+    final orders = await ordersFuture;
+    final canceledOrders = orders
+        .where((o) => o.isCanceled == true || o.status == 'cancelled')
+        .toList();
+    final invoices = await invoicesFuture;
+    final tables = await tablesFuture;
+    final employees = await employeesFuture;
+    final menuItems = await menuItemsFuture;
 
     const fallbackItems = [
       ('Caramel Biscoff Frappe', 170.0),

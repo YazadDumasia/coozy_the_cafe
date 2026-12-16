@@ -360,9 +360,7 @@ class _EmployeeFormDialogState extends State<EmployeeFormDialog> {
                     border: const OutlineInputBorder(),
                   ),
                   onCountryChanged: (shared.Country country) {
-                    setState(() {
-                      _isoCode = country.isoCode;
-                    });
+                    _isoCode = country.isoCode;
                   },
                   autovalidateMode: AutovalidateMode.onUserInteraction,
                   validator: (phoneNumber) {

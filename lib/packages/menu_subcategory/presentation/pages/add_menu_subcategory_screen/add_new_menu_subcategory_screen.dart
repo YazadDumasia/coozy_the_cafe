@@ -25,8 +25,11 @@ class _AddNewMenuSubcategoryScreenState
   late AddNewMenuSubcategoryCubit _cubit;
   ScrollController? _scrollController;
 
-  List<MenuCategory> _categories = [];
-  bool _isLoadingCategories = true;
+  final ValueNotifier<({List<MenuCategory> categories, bool isLoading})>
+  _categoriesStateNotifier = ValueNotifier((
+    categories: const <MenuCategory>[],
+    isLoading: true,
+  ));
 
   @override
   void initState() {
@@ -45,14 +48,11 @@ class _AddNewMenuSubcategoryScreenState
       final getCategoriesUseCase = core.sl<GetMenuCategoriesUseCase>();
       final list = await getCategoriesUseCase();
       if (mounted) {
-        setState(() {
-          _categories = list;
-          _isLoadingCategories = false;
-        });
+        _categoriesStateNotifier.value = (categories: list, isLoading: false);
 
         // Pre-select category if initialCategoryId was passed
         if (widget.initialCategoryId != null) {
-          final matched = _categories.cast<MenuCategory?>().firstWhere(
+          final matched = list.cast<MenuCategory?>().firstWhere(
             (c) => c?.id == widget.initialCategoryId,
             orElse: () => null,
           );
@@ -63,9 +63,10 @@ class _AddNewMenuSubcategoryScreenState
       }
     } catch (e) {
       if (mounted) {
-        setState(() {
-          _isLoadingCategories = false;
-        });
+        _categoriesStateNotifier.value = (
+          categories: _categoriesStateNotifier.value.categories,
+          isLoading: false,
+        );
       }
     }
   }
@@ -122,105 +123,35 @@ class _AddNewMenuSubcategoryScreenState
                     // Category Selection / Creation Section
                     Padding(
                       padding: const EdgeInsets.all(10.0),
-                      child: _isLoadingCategories
-                          ? const Center(child: CircularProgressIndicator())
-                          : Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                DropdownButtonFormField<dynamic>(
-                                  key: ValueKey(
-                                    '${_cubit.isCreatingNewCategory}_${_cubit.selectedCategory?.id}',
-                                  ),
-                                  initialValue: _cubit.isCreatingNewCategory
-                                      ? 'NEW_CATEGORY_OPTION'
-                                      : _categories
-                                            .cast<MenuCategory?>()
-                                            .firstWhere(
-                                              (c) =>
-                                                  c?.id ==
-                                                  _cubit.selectedCategory?.id,
-                                              orElse: () => null,
-                                            ),
-                                  decoration: InputDecoration(
-                                    floatingLabelBehavior:
-                                        FloatingLabelBehavior.never,
-                                    labelText:
-                                        context.tr(
-                                          shared
-                                              .LocaleKeys
-                                              .menuCategoryLabelText,
-                                          track: shared
-                                              .TrackConstants
-                                              .menuCategoryPageTrack,
-                                        ) ??
-                                        'Select Category',
-                                    hintText:
-                                        context.tr(
-                                          shared.LocaleKeys.selectACategoryHint,
-                                          track: shared
-                                              .TrackConstants
-                                              .menuSubCategoryPageTrack,
-                                        ) ??
-                                        'Select a category',
-                                  ),
-                                  items: [
-                                    ..._categories.map((cat) {
-                                      return DropdownMenuItem<dynamic>(
-                                        value: cat,
-                                        child: Text(cat.name ?? ''),
-                                      );
-                                    }),
-                                    DropdownMenuItem<dynamic>(
-                                      value: 'NEW_CATEGORY_OPTION',
-                                      child: Row(
-                                        children: [
-                                          Icon(
-                                            Icons.add,
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .primary,
-                                          ),
-                                          SizedBox(width: 8),
-                                          Text(
-                                            'Add New Category',
-                                            style: TextStyle(
-                                              color: Theme.of(context)
-                                                  .colorScheme
-                                                  .primary,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                      child:
+                          ValueListenableBuilder<
+                            ({List<MenuCategory> categories, bool isLoading})
+                          >(
+                            valueListenable: _categoriesStateNotifier,
+                            builder: (context, categoriesState, _) {
+                              if (categoriesState.isLoading) {
+                                return const Center(
+                                  child: CircularProgressIndicator(),
+                                );
+                              }
+                              final categories = categoriesState.categories;
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  DropdownButtonFormField<dynamic>(
+                                    key: ValueKey(
+                                      '${_cubit.isCreatingNewCategory}_${_cubit.selectedCategory?.id}',
                                     ),
-                                  ],
-                                  onChanged: (dynamic value) {
-                                    if (value == 'NEW_CATEGORY_OPTION') {
-                                      _cubit.toggleCreatingNewCategory(true);
-                                    } else if (value is MenuCategory) {
-                                      _cubit.setSelectedCategory(value);
-                                    }
-                                  },
-                                  onSaved: (dynamic value) {
-                                    if (value is MenuCategory) {
-                                      _cubit.setSelectedCategory(value);
-                                    }
-                                  },
-                                  validator: (value) {
-                                    if (value == null &&
-                                        !_cubit.isCreatingNewCategory) {
-                                      return 'Category is required.';
-                                    }
-                                    return null;
-                                  },
-                                ),
-                                if (_cubit.isCreatingNewCategory) ...[
-                                  const SizedBox(height: 10),
-                                  TextFormField(
-                                    controller:
-                                        _cubit.newCategoryNameController,
-                                    focusNode: _cubit.newCategoryNameFocusNode,
-                                    autofocus: true,
+                                    initialValue: _cubit.isCreatingNewCategory
+                                        ? 'NEW_CATEGORY_OPTION'
+                                        : categories
+                                              .cast<MenuCategory?>()
+                                              .firstWhere(
+                                                (c) =>
+                                                    c?.id ==
+                                                    _cubit.selectedCategory?.id,
+                                                orElse: () => null,
+                                              ),
                                     decoration: InputDecoration(
                                       floatingLabelBehavior:
                                           FloatingLabelBehavior.never,
@@ -233,48 +164,133 @@ class _AddNewMenuSubcategoryScreenState
                                                 .TrackConstants
                                                 .menuCategoryPageTrack,
                                           ) ??
-                                          'Category Name',
+                                          'Select Category',
                                       hintText:
                                           context.tr(
                                             shared
                                                 .LocaleKeys
-                                                .enterNewCategoryNameHint,
+                                                .selectACategoryHint,
                                             track: shared
                                                 .TrackConstants
                                                 .menuSubCategoryPageTrack,
                                           ) ??
-                                          'Enter new category name',
-                                      suffixIcon: IconButton(
-                                        icon: const Icon(Icons.close),
-                                        tooltip:
-                                            context.tr(
-                                              shared
-                                                  .LocaleKeys
-                                                  .cancelNewCategoryTooltip,
-                                              track: shared
-                                                  .TrackConstants
-                                                  .menuSubCategoryPageTrack,
-                                            ) ??
-                                            'Cancel new category',
-                                        onPressed: () {
-                                          _cubit.toggleCreatingNewCategory(
-                                            false,
-                                          );
-                                        },
-                                      ),
+                                          'Select a category',
                                     ),
+                                    items: [
+                                      ...categories.map((cat) {
+                                        return DropdownMenuItem<dynamic>(
+                                          value: cat,
+                                          child: Text(cat.name ?? ''),
+                                        );
+                                      }),
+                                      DropdownMenuItem<dynamic>(
+                                        value: 'NEW_CATEGORY_OPTION',
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              Icons.add,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .primary,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              'Add New Category',
+                                              style: TextStyle(
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .primary,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                    onChanged: (dynamic value) {
+                                      if (value == 'NEW_CATEGORY_OPTION') {
+                                        _cubit.toggleCreatingNewCategory(true);
+                                      } else if (value is MenuCategory) {
+                                        _cubit.setSelectedCategory(value);
+                                      }
+                                    },
+                                    onSaved: (dynamic value) {
+                                      if (value is MenuCategory) {
+                                        _cubit.setSelectedCategory(value);
+                                      }
+                                    },
                                     validator: (value) {
-                                      if (_cubit.isCreatingNewCategory &&
-                                          (value == null ||
-                                              value.trim().isEmpty)) {
-                                        return 'Category name is required.';
+                                      if (value == null &&
+                                          !_cubit.isCreatingNewCategory) {
+                                        return 'Category is required.';
                                       }
                                       return null;
                                     },
                                   ),
+                                  if (_cubit.isCreatingNewCategory) ...[
+                                    const SizedBox(height: 10),
+                                    TextFormField(
+                                      controller:
+                                          _cubit.newCategoryNameController,
+                                      focusNode:
+                                          _cubit.newCategoryNameFocusNode,
+                                      autofocus: true,
+                                      decoration: InputDecoration(
+                                        floatingLabelBehavior:
+                                            FloatingLabelBehavior.never,
+                                        labelText:
+                                            context.tr(
+                                              shared
+                                                  .LocaleKeys
+                                                  .menuCategoryLabelText,
+                                              track: shared
+                                                  .TrackConstants
+                                                  .menuCategoryPageTrack,
+                                            ) ??
+                                            'Category Name',
+                                        hintText:
+                                            context.tr(
+                                              shared
+                                                  .LocaleKeys
+                                                  .enterNewCategoryNameHint,
+                                              track: shared
+                                                  .TrackConstants
+                                                  .menuSubCategoryPageTrack,
+                                            ) ??
+                                            'Enter new category name',
+                                        suffixIcon: IconButton(
+                                          icon: const Icon(Icons.close),
+                                          tooltip:
+                                              context.tr(
+                                                shared
+                                                    .LocaleKeys
+                                                    .cancelNewCategoryTooltip,
+                                                track: shared
+                                                    .TrackConstants
+                                                    .menuSubCategoryPageTrack,
+                                              ) ??
+                                              'Cancel new category',
+                                          onPressed: () {
+                                            _cubit.toggleCreatingNewCategory(
+                                              false,
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                      validator: (value) {
+                                        if (_cubit.isCreatingNewCategory &&
+                                            (value == null ||
+                                                value.trim().isEmpty)) {
+                                          return 'Category name is required.';
+                                        }
+                                        return null;
+                                      },
+                                    ),
+                                  ],
                                 ],
-                              ],
-                            ),
+                              );
+                            },
+                          ),
                     ).inExpandedRow(
                       mainAxisAlignment: MainAxisAlignment.start,
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -379,6 +395,7 @@ class _AddNewMenuSubcategoryScreenState
   @override
   void dispose() {
     _scrollController?.dispose();
+    _categoriesStateNotifier.dispose();
     super.dispose();
   }
 }

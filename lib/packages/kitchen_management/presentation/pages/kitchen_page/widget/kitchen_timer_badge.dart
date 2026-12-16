@@ -13,37 +13,39 @@ class KitchenTimerBadge extends StatefulWidget {
 
 class _KitchenTimerBadgeState extends State<KitchenTimerBadge> {
   Timer? _timer;
-  Duration _elapsed = Duration.zero;
+  late final ValueNotifier<Duration> _elapsedNotifier;
 
   @override
   void initState() {
     super.initState();
-    _calculateElapsed();
+    _elapsedNotifier = ValueNotifier<Duration>(_computeElapsed());
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      _calculateElapsed();
+      if (mounted) {
+        _elapsedNotifier.value = _computeElapsed();
+      }
     });
   }
 
-  void _calculateElapsed() {
-    if (widget.creationDate == null) return;
+  Duration _computeElapsed() {
+    if (widget.creationDate == null) return Duration.zero;
     try {
       final created = DateTime.tryParse(widget.creationDate!);
-      if (created != null && mounted) {
-        setState(() {
-          _elapsed = DateTime.now().difference(created);
-        });
+      if (created != null) {
+        return DateTime.now().difference(created);
       }
     } catch (_) {}
+    return Duration.zero;
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _elapsedNotifier.dispose();
     super.dispose();
   }
 
-  Color _getBadgeColor(BuildContext context) {
-    final minutes = _elapsed.inMinutes;
+  Color _getBadgeColor(BuildContext context, Duration elapsed) {
+    final minutes = elapsed.inMinutes;
     if (minutes < 5) {
       return Colors.green;
     } else if (minutes < 10) {
@@ -62,29 +64,35 @@ class _KitchenTimerBadgeState extends State<KitchenTimerBadge> {
 
   @override
   Widget build(BuildContext context) {
-    final badgeColor = _getBadgeColor(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: badgeColor.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: badgeColor, width: 1),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.timer_outlined, size: 14, color: badgeColor),
-          const SizedBox(width: 4),
-          Text(
-            _formatDuration(_elapsed),
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              color: badgeColor,
-            ),
+    return ValueListenableBuilder<Duration>(
+      valueListenable: _elapsedNotifier,
+      builder: (context, elapsed, _) {
+        final badgeColor = _getBadgeColor(context, elapsed);
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: badgeColor.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: badgeColor, width: 1),
           ),
-        ],
-      ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.timer_outlined, size: 14, color: badgeColor),
+              const SizedBox(width: 4),
+              Text(
+                _formatDuration(elapsed),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: badgeColor,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

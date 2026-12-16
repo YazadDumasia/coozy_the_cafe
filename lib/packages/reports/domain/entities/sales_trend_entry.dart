@@ -1,3 +1,5 @@
+import 'package:equatable/equatable.dart';
+
 import '../utils/report_date_utils.dart';
 
 enum SalesPeriodFormat {
@@ -20,7 +22,7 @@ enum SalesPeriodFormat {
   }
 }
 
-class SalesTrendEntry {
+class SalesTrendEntry extends Equatable {
   const SalesTrendEntry({
     required this.period,
     this.startDate,
@@ -87,4 +89,19 @@ class SalesTrendEntry {
         startDate: startDate,
         endDate: endDate,
       );
+
+  @override
+  List<Object?> get props => [
+    period,
+    startDate,
+    endDate,
+    totalInvoices,
+    totalSales,
+    totalTax,
+    totalDiscount,
+    netTotal,
+    totalCost,
+    totalProfit,
+    profitPercentage,
+  ];
 }

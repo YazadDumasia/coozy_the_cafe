@@ -3,11 +3,10 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:drift/drift.dart' hide Column;
-import 'package:faker/faker.dart';
 import 'package:flutter/material.dart' hide Table;
 import 'package:get_it/get_it.dart';
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:uuid/uuid.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
 import '../database.dart';
@@ -47,12 +46,19 @@ class FakeDataHelper {
 
   /// Generates a hashId that looks like a real UUID but has the seed token
   /// embedded as the first 8 hex chars so we can query it later.
-  static String _seedId(String token) {
-    final rest = const Uuid().v4().substring(
-      8,
-    ); // "-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-    return '$token$rest';
-  }
+  static String _seedId(String token) => FakeReportDataSeeder.seedId(token);
+
+  /// Recipe names created by [_generateRecipes] (shared with count & cleanup).
+  static const List<String> _seededRecipeNames = [
+    'Espresso Cappuccino Blend',
+    'Caramel Biscoff Frappe',
+    'Tandoori Paneer Pizza',
+    'Nutella Brownie Shake',
+    'Spicy Ramen with Cheese',
+    'Cheese Overload Loaded Fries',
+    'Dal Makhani',
+    'Coozy 4 Cheese Grill Sandwich',
+  ];
 
   /// List of all supported individual dataset keys.
   static const List<String> allDatasetKeys = [
@@ -128,7 +134,6 @@ class FakeDataHelper {
       }
     }
 
-    final faker = Faker();
     final random = Random();
     final now = DateTime.now();
     final startDate = now.subtract(const Duration(days: 547));
@@ -155,13 +160,12 @@ class FakeDataHelper {
       );
       totalInserted += await _generateCustomers(
         db,
-        faker,
         random,
         token,
         now,
         startDate,
       );
-      await Future.delayed(const Duration(milliseconds: 1));
+      await Future.delayed(Duration.zero);
     }
 
     // 2. Employees
@@ -175,13 +179,12 @@ class FakeDataHelper {
       );
       totalInserted += await _generateEmployees(
         db,
-        faker,
         random,
         token,
         now,
         startDate,
       );
-      await Future.delayed(const Duration(milliseconds: 1));
+      await Future.delayed(Duration.zero);
     }
 
     // 3. Attendance
@@ -194,7 +197,7 @@ class FakeDataHelper {
         totalSteps,
       );
       totalInserted += await _generateAttendance(db, random, now, startDate);
-      await Future.delayed(const Duration(milliseconds: 1));
+      await Future.delayed(Duration.zero);
     }
 
     // 4. Leaves
@@ -207,7 +210,7 @@ class FakeDataHelper {
         totalSteps,
       );
       totalInserted += await _generateLeaves(db, random, now, startDate);
-      await Future.delayed(const Duration(milliseconds: 1));
+      await Future.delayed(Duration.zero);
     }
 
     // 5. Dining Tables
@@ -220,7 +223,7 @@ class FakeDataHelper {
         totalSteps,
       );
       totalInserted += await _generateDiningTables(db, token);
-      await Future.delayed(const Duration(milliseconds: 1));
+      await Future.delayed(Duration.zero);
     }
 
     // 6. Categories
@@ -233,7 +236,7 @@ class FakeDataHelper {
         totalSteps,
       );
       totalInserted += await _generateCategories(db, token, startDate);
-      await Future.delayed(const Duration(milliseconds: 1));
+      await Future.delayed(Duration.zero);
     }
 
     // 7. Subcategories
@@ -246,7 +249,7 @@ class FakeDataHelper {
         totalSteps,
       );
       totalInserted += await _generateSubcategories(db, token, startDate);
-      await Future.delayed(const Duration(milliseconds: 1));
+      await Future.delayed(Duration.zero);
     }
 
     // 8. Menu Items & Variations
@@ -265,7 +268,7 @@ class FakeDataHelper {
         startDate,
         getRandomDate,
       );
-      await Future.delayed(const Duration(milliseconds: 1));
+      await Future.delayed(Duration.zero);
     }
 
     // 8b. Daily Sold-Out Board (86'd items & variations)
@@ -283,7 +286,7 @@ class FakeDataHelper {
         ensureMenuItems: () =>
             _generateMenuItems(db, random, token, startDate, getRandomDate),
       );
-      await Future.delayed(const Duration(milliseconds: 1));
+      await Future.delayed(Duration.zero);
     }
 
     // 9. Combos & Promotions
@@ -296,7 +299,7 @@ class FakeDataHelper {
         totalSteps,
       );
       totalInserted += await _generateCombos(db, random, token, startDate);
-      await Future.delayed(const Duration(milliseconds: 1));
+      await Future.delayed(Duration.zero);
     }
 
     // 10. Recipes
@@ -308,8 +311,8 @@ class FakeDataHelper {
         stepIndex,
         totalSteps,
       );
-      totalInserted += await _generateRecipes(db, random);
-      await Future.delayed(const Duration(milliseconds: 1));
+      totalInserted += await _generateRecipes(db);
+      await Future.delayed(Duration.zero);
     }
 
     // 10. Inventory Raw Stock
@@ -321,14 +324,8 @@ class FakeDataHelper {
         stepIndex,
         totalSteps,
       );
-      totalInserted += await _generateInventory(
-        db,
-        faker,
-        random,
-        token,
-        startDate,
-      );
-      await Future.delayed(const Duration(milliseconds: 1));
+      totalInserted += await _generateInventory(db, random, token, startDate);
+      await Future.delayed(Duration.zero);
     }
 
     // 11. Stock Purchases
@@ -348,7 +345,7 @@ class FakeDataHelper {
         startDate,
         getRandomDate,
       );
-      await Future.delayed(const Duration(milliseconds: 1));
+      await Future.delayed(Duration.zero);
     }
 
     // 11b. Food Waste Logs & Physical Shelf Counts
@@ -365,10 +362,9 @@ class FakeDataHelper {
         random,
         token,
         now,
-        ensureInventory: () =>
-            _generateInventory(db, faker, random, token, startDate),
+        ensureInventory: () => _generateInventory(db, random, token, startDate),
       );
-      await Future.delayed(const Duration(milliseconds: 1));
+      await Future.delayed(Duration.zero);
     }
 
     // 12. Reservations
@@ -380,14 +376,8 @@ class FakeDataHelper {
         stepIndex,
         totalSteps,
       );
-      totalInserted += await _generateReservations(
-        db,
-        faker,
-        random,
-        token,
-        now,
-      );
-      await Future.delayed(const Duration(milliseconds: 1));
+      totalInserted += await _generateReservations(db, random, token, now);
+      await Future.delayed(Duration.zero);
     }
 
     // 12b. Walk-In Waitlist Queue
@@ -406,7 +396,7 @@ class FakeDataHelper {
         now,
         ensureTables: () => _generateDiningTables(db, token),
       );
-      await Future.delayed(const Duration(milliseconds: 1));
+      await Future.delayed(Duration.zero);
     }
 
     // 13. Orders
@@ -420,13 +410,12 @@ class FakeDataHelper {
       );
       totalInserted += await _generateOrders(
         db,
-        faker,
         random,
         token,
         now,
         getRandomDate,
       );
-      await Future.delayed(const Duration(milliseconds: 1));
+      await Future.delayed(Duration.zero);
     }
 
     // 14. Invoices & Payments
@@ -440,13 +429,12 @@ class FakeDataHelper {
       );
       totalInserted += await _generateInvoices(
         db,
-        faker,
         random,
         token,
         now,
         getRandomDate,
       );
-      await Future.delayed(const Duration(milliseconds: 1));
+      await Future.delayed(Duration.zero);
     }
 
     // 14b. Void, Cancel & Refund Audit Logs
@@ -464,7 +452,7 @@ class FakeDataHelper {
         token,
         now,
       );
-      await Future.delayed(const Duration(milliseconds: 1));
+      await Future.delayed(Duration.zero);
     }
 
     // 15. Expenditures & Cash Flow
@@ -478,14 +466,13 @@ class FakeDataHelper {
       );
       totalInserted += await _generateExpenditures(
         db,
-        faker,
         random,
         token,
         now,
         startDate,
         getRandomDate,
       );
-      await Future.delayed(const Duration(milliseconds: 1));
+      await Future.delayed(Duration.zero);
     }
 
     return totalInserted;
@@ -599,14 +586,13 @@ class FakeDataHelper {
 
   static Future<int> _generateCustomers(
     CoozyDatabase db,
-    Faker faker,
     Random random,
     String token,
     DateTime now,
     DateTime startDate,
   ) async {
     final list = <CustomersTableCompanion>[];
-    final phonePrefixes = [
+    const phonePrefixes = [
       '98',
       '99',
       '96',
@@ -618,14 +604,14 @@ class FakeDataHelper {
       '91',
       '70',
     ];
+    final diffDays = now.difference(startDate).inDays;
+    final daySpan = diffDays > 0 ? diffDays : 1;
     for (int i = 0; i < 250; i++) {
       final custName = _customerNames[i % _customerNames.length];
       final prefix = phonePrefixes[random.nextInt(phonePrefixes.length)];
       final phone = '$prefix${10000000 + random.nextInt(89999999)}';
-      final diffDays = now.difference(startDate).inDays;
-      final randomDays = random.nextInt(diffDays > 0 ? diffDays : 1);
       final created = startDate.add(
-        Duration(days: randomDays, minutes: random.nextInt(1440)),
+        Duration(days: random.nextInt(daySpan), minutes: random.nextInt(1440)),
       );
       list.add(
         CustomersTableCompanion.insert(
@@ -637,9 +623,7 @@ class FakeDataHelper {
         ),
       );
     }
-    await db.batch((b) {
-      b.insertAll(db.customersTable, list);
-    });
+    await FakeReportDataSeeder.batchInsertInChunks(db, db.customersTable, list);
     return list.length;
   }
 
@@ -669,13 +653,12 @@ class FakeDataHelper {
 
   static Future<int> _generateEmployees(
     CoozyDatabase db,
-    Faker faker,
     Random random,
     String token,
     DateTime now,
     DateTime startDate,
   ) async {
-    final positions = [
+    const positions = [
       'Manager',
       'Assistant Manager',
       'Head Chef',
@@ -690,16 +673,26 @@ class FakeDataHelper {
       'Cleaner',
     ];
 
+    final existingEmployees = await db.select(db.employeesTable).get();
+    final usedPhones = <String>{
+      for (final e in existingEmployees)
+        if (e.phoneNumber != null && e.phoneNumber!.isNotEmpty) e.phoneNumber!,
+    };
+
+    final diffDays = now.difference(startDate).inDays;
+    final daySpan = diffDays > 0 ? diffDays : 1;
     final list = <EmployeesTableCompanion>[];
     for (int i = 0; i < 100; i++) {
       final empName = _employeeNames[i % _employeeNames.length];
-      final prefix = '9${8 + random.nextInt(2)}';
-      final phone = '$prefix${10000000 + random.nextInt(89999999)}';
+      late String phone;
+      do {
+        final prefix = '9${8 + random.nextInt(2)}';
+        phone = '$prefix${10000000 + random.nextInt(89999999)}';
+      } while (!usedPhones.add(phone));
+
       final pos = positions[i % positions.length];
-      final diffDays = now.difference(startDate).inDays;
-      final randomDays = random.nextInt(diffDays > 0 ? diffDays : 1);
       final joining = startDate.add(
-        Duration(days: randomDays, minutes: random.nextInt(1440)),
+        Duration(days: random.nextInt(daySpan), minutes: random.nextInt(1440)),
       );
       final firstPart = empName.split(' ').first.toLowerCase();
       final email = '$firstPart.${i + 1}@coozycafe.in';
@@ -728,9 +721,7 @@ class FakeDataHelper {
         ),
       );
     }
-    await db.batch((b) {
-      b.insertAll(db.employeesTable, list);
-    });
+    await FakeReportDataSeeder.batchInsertInChunks(db, db.employeesTable, list);
     return list.length;
   }
 
@@ -745,7 +736,6 @@ class FakeDataHelper {
     if (employees.isEmpty) {
       await _generateEmployees(
         db,
-        Faker(),
         random,
         await _getSeedToken(),
         now,
@@ -755,14 +745,14 @@ class FakeDataHelper {
     }
 
     final attendanceCompanions = <AttendanceTableCompanion>[];
-    final checkInTimes = [
+    const checkInTimes = [
       '08:45 AM',
       '09:00 AM',
       '09:15 AM',
       '09:30 AM',
       '10:00 AM',
     ];
-    final checkOutTimes = [
+    const checkOutTimes = [
       '05:30 PM',
       '06:00 PM',
       '06:15 PM',
@@ -770,19 +760,23 @@ class FakeDataHelper {
       '07:00 PM',
     ];
 
-    final currentDay = now.day;
-    for (int day = 1; day <= currentDay; day++) {
-      final dayDate = DateTime(now.year, now.month, day, 9, 0);
+    // Cover a rolling 35-day window so Today, Last 7 Days & Last 30 Days always
+    // have rich attendance even on the 1st of the month.
+    final todayBase = DateTime(now.year, now.month, now.day, 9, 0);
+    for (int daysAgo = 0; daysAgo < 35; daysAgo++) {
+      final dayIso = todayBase
+          .subtract(Duration(days: daysAgo))
+          .toIso8601String();
       for (final emp in employees) {
         final randType = random.nextDouble();
-        int status = randType < 0.80 ? 1 : (randType < 0.92 ? 2 : 3);
-        String checkInStr = status == 1
+        final int status = randType < 0.80 ? 1 : (randType < 0.92 ? 2 : 3);
+        final String checkInStr = status == 1
             ? checkInTimes[random.nextInt(checkInTimes.length)]
             : (status == 2 ? '09:00 AM' : 'N/A');
-        String checkOutStr = status == 1
+        final String checkOutStr = status == 1
             ? checkOutTimes[random.nextInt(checkOutTimes.length)]
             : (status == 2 ? '01:00 PM' : 'N/A');
-        String durationStr = status == 1
+        final String durationStr = status == 1
             ? '8 hours 30 mins'
             : (status == 2 ? '4 hours (Half Day)' : 'Absent / On Leave');
 
@@ -795,16 +789,18 @@ class FakeDataHelper {
             checkIn: Value(checkInStr),
             checkOut: Value(checkOutStr),
             employeeWorkingDurations: Value(durationStr),
-            creationDate: Value(dayDate.toIso8601String()),
+            creationDate: Value(dayIso),
             isDeleted: const Value(false),
           ),
         );
       }
     }
 
-    await db.batch((b) {
-      b.insertAll(db.attendanceTable, attendanceCompanions);
-    });
+    await FakeReportDataSeeder.batchInsertInChunks(
+      db,
+      db.attendanceTable,
+      attendanceCompanions,
+    );
     return attendanceCompanions.length;
   }
 
@@ -818,7 +814,6 @@ class FakeDataHelper {
     if (employees.isEmpty) {
       await _generateEmployees(
         db,
-        Faker(),
         random,
         await _getSeedToken(),
         now,
@@ -827,26 +822,25 @@ class FakeDataHelper {
       employees = await db.select(db.employeesTable).get();
     }
 
-    final fullDayLeaveReasons = [
+    const fullDayLeaveReasons = [
       'Full Day Leave - Medical Emergency & Doctor Advice',
       'Full Day Leave - Family Function & Relative Wedding',
       'Full Day Leave - Annual Paid Vacation',
       'Full Day Leave - Personal Work & Bank Visit',
       'Full Day Leave - Sick Leave (Fever & Rest)',
     ];
-    final halfDayLeaveReasons = [
+    const halfDayLeaveReasons = [
       'Half Day Leave - Morning Shift (Doctor Visit)',
       'Half Day Leave - Afternoon Shift (Urgent Family Errand)',
       'Half Day Leave - Morning Shift (Personal Work)',
     ];
 
+    final diffDays = now.difference(startDate).inDays;
+    final daySpan = diffDays > 0 ? diffDays : 1;
     final leaveCompanions = <LeavesTableCompanion>[];
     for (int i = 0; i < 200; i++) {
       final emp = employees[random.nextInt(employees.length)];
-      final diffDays = now.difference(startDate).inDays;
-      final leaveDate = startDate.add(
-        Duration(days: random.nextInt(diffDays > 0 ? diffDays : 1)),
-      );
+      final leaveDate = startDate.add(Duration(days: random.nextInt(daySpan)));
 
       final isHalfDay = random.nextBool();
       final reason = isHalfDay
@@ -856,6 +850,7 @@ class FakeDataHelper {
           ? leaveDate
           : leaveDate.add(Duration(days: 1 + random.nextInt(2)));
       final status = random.nextDouble() < 0.75 ? 1 : 2;
+      final leaveIso = leaveDate.toIso8601String();
 
       leaveCompanions.add(
         LeavesTableCompanion.insert(
@@ -863,18 +858,20 @@ class FakeDataHelper {
           employeeName: Value(emp.name ?? 'Staff'),
           employeePosition: Value(emp.position ?? 'Staff'),
           currentStatus: Value(status),
-          startDate: Value(leaveDate.toIso8601String()),
+          startDate: Value(leaveIso),
           endDate: Value(endDate.toIso8601String()),
           reason: Value(reason),
-          creationDate: Value(leaveDate.toIso8601String()),
+          creationDate: Value(leaveIso),
           isDeleted: const Value(false),
         ),
       );
     }
 
-    await db.batch((b) {
-      b.insertAll(db.leavesTable, leaveCompanions);
-    });
+    await FakeReportDataSeeder.batchInsertInChunks(
+      db,
+      db.leavesTable,
+      leaveCompanions,
+    );
     return leaveCompanions.length;
   }
 
@@ -996,25 +993,24 @@ class FakeDataHelper {
     CoozyDatabase db,
     String token,
   ) async {
-    int inserted = 0;
-    for (int i = 0; i < _diningTables.length; i++) {
-      final t = _diningTables[i];
-      await db
-          .into(db.tableInfoTable)
-          .insert(
-            TableInfoTableCompanion.insert(
-              hashId: Value(_seedId(token)),
-              tableLabel: Value(t['label'] as String),
-              tableNo: Value(t['no'] as String),
-              colorValue: Value(t['color'] as String),
-              sortOrderIndex: Value(i + 1),
-              nosOfChairs: Value(t['chairs'] as int),
-              isActive: const Value(true),
-            ),
-          );
-      inserted++;
-    }
-    return inserted;
+    final companions = [
+      for (int i = 0; i < _diningTables.length; i++)
+        TableInfoTableCompanion.insert(
+          hashId: Value(_seedId(token)),
+          tableLabel: Value(_diningTables[i]['label'] as String),
+          tableNo: Value(_diningTables[i]['no'] as String),
+          colorValue: Value(_diningTables[i]['color'] as String),
+          sortOrderIndex: Value(i + 1),
+          nosOfChairs: Value(_diningTables[i]['chairs'] as int),
+          isActive: const Value(true),
+        ),
+    ];
+    await FakeReportDataSeeder.batchInsertInChunks(
+      db,
+      db.tableInfoTable,
+      companions,
+    );
+    return companions.length;
   }
 
   // Real Coozy The Cafe menu categories
@@ -1034,22 +1030,23 @@ class FakeDataHelper {
     String token,
     DateTime startDate,
   ) async {
-    int inserted = 0;
-    for (final cat in _menuCategories) {
-      await db
-          .into(db.categoriesTable)
-          .insert(
-            CategoriesTableCompanion.insert(
-              hashId: Value(_seedId(token)),
-              name: Value(cat['name'] as String),
-              isActive: const Value(true),
-              position: Value(cat['pos'] as int),
-              createdDate: Value(startDate.toIso8601String()),
-            ),
-          );
-      inserted++;
-    }
-    return inserted;
+    final createdIso = startDate.toIso8601String();
+    final companions = [
+      for (final cat in _menuCategories)
+        CategoriesTableCompanion.insert(
+          hashId: Value(_seedId(token)),
+          name: Value(cat['name'] as String),
+          isActive: const Value(true),
+          position: Value(cat['pos'] as int),
+          createdDate: Value(createdIso),
+        ),
+    ];
+    await FakeReportDataSeeder.batchInsertInChunks(
+      db,
+      db.categoriesTable,
+      companions,
+    );
+    return companions.length;
   }
 
   // Real Coozy subcategories mapped to parent category names
@@ -1075,26 +1072,29 @@ class FakeDataHelper {
       categories = await db.select(db.categoriesTable).get();
     }
 
-    int inserted = 0;
+    final createdIso = startDate.toIso8601String();
+    final companions = <SubcategoriesTableCompanion>[];
     for (final cat in categories) {
       final subs = _subcategoryMap[cat.name] ?? ['General'];
       for (int s = 0; s < subs.length; s++) {
-        await db
-            .into(db.subcategoriesTable)
-            .insert(
-              SubcategoriesTableCompanion.insert(
-                hashId: Value(_seedId(token)),
-                name: Value(subs[s]),
-                categoryId: Value(cat.id),
-                isActive: const Value(true),
-                position: Value(s + 1),
-                createdDate: Value(startDate.toIso8601String()),
-              ),
-            );
-        inserted++;
+        companions.add(
+          SubcategoriesTableCompanion.insert(
+            hashId: Value(_seedId(token)),
+            name: Value(subs[s]),
+            categoryId: Value(cat.id),
+            isActive: const Value(true),
+            position: Value(s + 1),
+            createdDate: Value(createdIso),
+          ),
+        );
       }
     }
-    return inserted;
+    await FakeReportDataSeeder.batchInsertInChunks(
+      db,
+      db.subcategoriesTable,
+      companions,
+    );
+    return companions.length;
   }
 
   // Real Coozy The Cafe menu items: {name, catName, subName, foodType, isSimple,
@@ -1869,93 +1869,113 @@ class FakeDataHelper {
       for (final s in subcategories) '${s.categoryId}__${s.name}': s.id,
     };
 
-    int inserted = 0;
-    int sortIdx = 0;
+    final createdIso = startDate.toIso8601String();
+    final itemCompanions = <MenuItemsTableCompanion>[];
+    final itemHashOrder = <String>[];
+    final itemSpecByHash = <String, Map<String, dynamic>>{};
 
-    for (final item in _menuItems) {
+    for (int sortIdx = 1; sortIdx <= _menuItems.length; sortIdx++) {
+      final item = _menuItems[sortIdx - 1];
       final catName = item['cat'] as String;
       final subName = item['sub'] as String;
       final catId = catMap[catName];
       final subId = subMap['${catId}__$subName'];
 
       final isSimple = item['simple'] as bool;
-      final sell = (item['sell'] as double);
-      final cost = (item['cost'] as double);
-      sortIdx++;
+      final sell = item['sell'] as double;
+      final cost = item['cost'] as double;
+      final itemHash = _seedId(token);
 
-      final itemId = await db
-          .into(db.menuItemsTable)
-          .insert(
-            MenuItemsTableCompanion.insert(
-              hashId: Value(_seedId(token)),
-              name: item['name'] as String,
-              description: item['desc'] as String,
-              foodType: Value(item['type'] as String),
-              creationDate: Value(startDate.toIso8601String()),
-              duration: Value(item['dur'] as int),
-              categoryId: Value(catId),
-              subcategoryId: Value(subId),
-              isTodayAvailable: const Value(true),
-              isSimpleVariation: Value(isSimple),
-              costPrice: Value(cost),
-              sellingPrice: Value(sell),
-              stockQuantity: const Value(150),
-              quantity: const Value('1'),
-              purchaseUnit: const Value('portion'),
-              sortOrderIndex: Value(sortIdx),
-            ),
-          );
-      inserted++;
+      itemHashOrder.add(itemHash);
+      itemSpecByHash[itemHash] = item;
+
+      itemCompanions.add(
+        MenuItemsTableCompanion.insert(
+          hashId: Value(itemHash),
+          name: item['name'] as String,
+          description: item['desc'] as String,
+          foodType: Value(item['type'] as String),
+          creationDate: Value(createdIso),
+          duration: Value(item['dur'] as int),
+          categoryId: Value(catId),
+          subcategoryId: Value(subId),
+          isTodayAvailable: const Value(true),
+          isSimpleVariation: Value(isSimple),
+          costPrice: Value(cost),
+          sellingPrice: Value(sell),
+          stockQuantity: const Value(150),
+          quantity: const Value('1'),
+          purchaseUnit: const Value('portion'),
+          sortOrderIndex: Value(sortIdx),
+        ),
+      );
+    }
+
+    await FakeReportDataSeeder.batchInsertInChunks(
+      db,
+      db.menuItemsTable,
+      itemCompanions,
+    );
+    final seededMenuItems = await (db.select(
+      db.menuItemsTable,
+    )..where((t) => t.hashId.isIn(itemHashOrder))).get();
+
+    final variationCompanions = <MenuItemVariationsTableCompanion>[];
+    for (final menuItem in seededMenuItems) {
+      final item = itemSpecByHash[menuItem.hashId];
+      if (item == null) continue;
+      final isSimple = item['simple'] as bool;
+      final sell = item['sell'] as double;
+      final cost = item['cost'] as double;
+      final dur = item['dur'] as int?;
 
       if (isSimple) {
-        await db
-            .into(db.menuItemVariationsTable)
-            .insert(
-              MenuItemVariationsTableCompanion.insert(
-                hashId: Value(_seedId(token)),
-                name: const Value(null),
-                menuItemId: Value(itemId),
-                quantity: const Value(1),
-                purchaseUnit: const Value('portion'),
-                isTodayAvailable: const Value(true),
-                costPrice: Value(cost),
-                sellingPrice: Value(sell),
-                stockQuantity: const Value(150),
-                sortOrderIndex: const Value(1),
-                duration: Value(item['dur'] as int?),
-                creationDate: Value(startDate.toIso8601String()),
-              ),
-            );
-        inserted++;
+        variationCompanions.add(
+          MenuItemVariationsTableCompanion.insert(
+            hashId: Value(_seedId(token)),
+            name: const Value(null),
+            menuItemId: Value(menuItem.id),
+            quantity: const Value(1),
+            purchaseUnit: const Value('portion'),
+            isTodayAvailable: const Value(true),
+            costPrice: Value(cost),
+            sellingPrice: Value(sell),
+            stockQuantity: const Value(150),
+            sortOrderIndex: const Value(1),
+            duration: Value(dur),
+            creationDate: Value(createdIso),
+          ),
+        );
       } else {
-        final rawVariations = item['variations'] as List<Map<String, dynamic>>?;
-        final variations = rawVariations ?? [];
+        final variations =
+            (item['variations'] as List<Map<String, dynamic>>?) ?? const [];
         for (int v = 0; v < variations.length; v++) {
           final vari = variations[v];
-          await db
-              .into(db.menuItemVariationsTable)
-              .insert(
-                MenuItemVariationsTableCompanion.insert(
-                  hashId: Value(_seedId(token)),
-                  name: Value(vari['name'] as String),
-                  menuItemId: Value(itemId),
-                  quantity: const Value(1),
-                  purchaseUnit: const Value('portion'),
-                  isTodayAvailable: const Value(true),
-                  costPrice: Value((vari['cost'] as num).toDouble()),
-                  sellingPrice: Value((vari['sell'] as num).toDouble()),
-                  stockQuantity: const Value(100),
-                  sortOrderIndex: Value(v + 1),
-                  duration: Value(
-                    (vari['dur'] as int?) ?? (item['dur'] as int?),
-                  ),
-                  creationDate: Value(startDate.toIso8601String()),
-                ),
-              );
-          inserted++;
+          variationCompanions.add(
+            MenuItemVariationsTableCompanion.insert(
+              hashId: Value(_seedId(token)),
+              name: Value(vari['name'] as String),
+              menuItemId: Value(menuItem.id),
+              quantity: const Value(1),
+              purchaseUnit: const Value('portion'),
+              isTodayAvailable: const Value(true),
+              costPrice: Value((vari['cost'] as num).toDouble()),
+              sellingPrice: Value((vari['sell'] as num).toDouble()),
+              stockQuantity: const Value(100),
+              sortOrderIndex: Value(v + 1),
+              duration: Value((vari['dur'] as int?) ?? dur),
+              creationDate: Value(createdIso),
+            ),
+          );
         }
       }
     }
+
+    await FakeReportDataSeeder.batchInsertInChunks(
+      db,
+      db.menuItemVariationsTable,
+      variationCompanions,
+    );
 
     // Seed sample customer reviews for menu items
     final maxReviewRes = await db
@@ -1965,9 +1985,6 @@ class FakeDataHelper {
         .getSingle();
     int nextReviewId = (maxReviewRes.read<int>('max_id')) + 1;
 
-    final seededMenuItems = await (db.select(
-      db.menuItemsTable,
-    )..where((t) => t.hashId.like('$token%'))).get();
     final customers = await db.select(db.customersTable).get();
 
     const reviewSnippets = [
@@ -2001,13 +2018,16 @@ class FakeDataHelper {
       }
     }
     if (reviewCompanions.isNotEmpty) {
-      await db.batch((b) {
-        b.insertAll(db.menuItemReviewsTable, reviewCompanions);
-      });
-      inserted += reviewCompanions.length;
+      await FakeReportDataSeeder.batchInsertInChunks(
+        db,
+        db.menuItemReviewsTable,
+        reviewCompanions,
+      );
     }
 
-    return inserted;
+    return seededMenuItems.length +
+        variationCompanions.length +
+        reviewCompanions.length;
   }
 
   static Future<int> _generateCombos(
@@ -2029,12 +2049,18 @@ class FakeDataHelper {
       }
     }
 
+    final indexedMenuItems = [
+      for (final m in menuItems) (item: m, lowerName: m.name.toLowerCase()),
+    ];
+
     MenuItem? findItem(List<String> keywords) {
       for (final kw in keywords) {
-        final match = menuItems.where(
-          (m) => m.name.toLowerCase().contains(kw.toLowerCase()),
-        );
-        if (match.isNotEmpty) return match.first;
+        final lowerKw = kw.toLowerCase();
+        for (final entry in indexedMenuItems) {
+          if (entry.lowerName.contains(lowerKw)) {
+            return entry.item;
+          }
+        }
       }
       return null;
     }
@@ -2166,16 +2192,19 @@ class FakeDataHelper {
       },
     ];
 
-    int inserted = 0;
-    int sortIdx = 0;
+    final createdIso = startDate.toIso8601String();
+    final comboCompanions = <CombosTableCompanion>[];
+    final comboHashOrder = <String>[];
+    final bundlesByComboHash =
+        <String, List<({MenuItem item, MenuItemVariation? variation})>>{};
 
-    for (final def in comboDefs) {
+    for (int sortIdx = 1; sortIdx <= comboDefs.length; sortIdx++) {
+      final def = comboDefs[sortIdx - 1];
       final name = def['name'] as String;
       final desc = def['desc'] as String;
       final itemSlotKeywords = def['items'] as List<List<String>>;
       final discountPct = def['discountPct'] as double;
       final dur = def['duration'] as int;
-      sortIdx++;
 
       final bundledItems = <({MenuItem item, MenuItemVariation? variation})>[];
       double origTotal = 0.0;
@@ -2199,45 +2228,61 @@ class FakeDataHelper {
       final effectiveDiscountPct = discountPct.clamp(0.12, 0.20);
       final rawSelling = origTotal * (1.0 - effectiveDiscountPct);
       final sellingPrice = double.parse(rawSelling.toStringAsFixed(2));
+      final comboHash = _seedId(token);
 
-      final comboId = await db
-          .into(db.combosTable)
-          .insert(
-            CombosTableCompanion.insert(
-              hashId: Value(_seedId(token)),
-              name: name,
-              description: Value(desc),
-              originalPrice: Value(origTotal),
-              sellingPrice: Value(sellingPrice),
-              duration: Value(dur),
-              isActive: const Value(true),
-              sortOrderIndex: Value(sortIdx),
-              creationDate: Value(startDate.toIso8601String()),
-              modificationDate: Value(startDate.toIso8601String()),
-            ),
-          );
-      inserted++;
+      comboHashOrder.add(comboHash);
+      bundlesByComboHash[comboHash] = bundledItems;
 
-      for (final bundle in bundledItems) {
-        await db
-            .into(db.comboItemsTable)
-            .insert(
-              ComboItemsTableCompanion.insert(
-                hashId: Value(_seedId(token)),
-                comboId: comboId,
-                menuItemId: bundle.item.id,
-                variationId: Value(bundle.variation?.id),
-                quantity: const Value(1),
-              ),
-            );
-        inserted++;
-      }
+      comboCompanions.add(
+        CombosTableCompanion.insert(
+          hashId: Value(comboHash),
+          name: name,
+          description: Value(desc),
+          originalPrice: Value(origTotal),
+          sellingPrice: Value(sellingPrice),
+          duration: Value(dur),
+          isActive: const Value(true),
+          sortOrderIndex: Value(sortIdx),
+          creationDate: Value(createdIso),
+          modificationDate: Value(createdIso),
+        ),
+      );
     }
 
-    return inserted;
+    await FakeReportDataSeeder.batchInsertInChunks(
+      db,
+      db.combosTable,
+      comboCompanions,
+    );
+    final insertedCombos = await (db.select(
+      db.combosTable,
+    )..where((t) => t.hashId.isIn(comboHashOrder))).get();
+
+    final comboItemCompanions = <ComboItemsTableCompanion>[];
+    for (final combo in insertedCombos) {
+      final bundles = bundlesByComboHash[combo.hashId] ?? const [];
+      for (final bundle in bundles) {
+        comboItemCompanions.add(
+          ComboItemsTableCompanion.insert(
+            hashId: Value(_seedId(token)),
+            comboId: combo.id,
+            menuItemId: bundle.item.id,
+            variationId: Value(bundle.variation?.id),
+            quantity: const Value(1),
+          ),
+        );
+      }
+    }
+    await FakeReportDataSeeder.batchInsertInChunks(
+      db,
+      db.comboItemsTable,
+      comboItemCompanions,
+    );
+
+    return insertedCombos.length + comboItemCompanions.length;
   }
 
-  static Future<int> _generateRecipes(CoozyDatabase db, Random random) async {
+  static Future<int> _generateRecipes(CoozyDatabase db) async {
     // Real Coozy The Cafe recipes – no prefix in the name
     final recipes = [
       {
@@ -2342,38 +2387,37 @@ class FakeDataHelper {
       },
     ];
 
-    int inserted = 0;
-    for (final r in recipes) {
-      final prepMins = r['prepMins'] as int;
-      final cookMins = r['cookMins'] as int;
-      await db
-          .into(db.recipesTable)
-          .insert(
-            RecipesTableCompanion.insert(
-              recipeOriginalName: Value(r['original'] as String),
-              translatedRecipeName: Value(r['translated'] as String),
-              recipeOriginalIngredients: Value(r['ingredients'] as String),
-              recipeTranslatedIngredientList: Value(
-                r['translated_ingredients'] as String,
-              ),
-              recipePreparationTimeInMins: Value(prepMins),
-              recipeCookingTimeInMins: Value(cookMins),
-              recipeTotalTimeInMins: Value(prepMins + cookMins),
-              recipeServings: Value(r['servings'] as int),
-              recipeCuisine: Value(r['cuisine'] as String),
-              recipeCourse: Value(r['course'] as String),
-              recipeDiet: Value(r['diet'] as String),
-              isBookmark: const Value(false),
-            ),
-          );
-      inserted++;
-    }
-    return inserted;
+    final companions = [
+      for (final r in recipes)
+        RecipesTableCompanion.insert(
+          recipeOriginalName: Value(r['original'] as String),
+          translatedRecipeName: Value(r['translated'] as String),
+          recipeOriginalIngredients: Value(r['ingredients'] as String),
+          recipeTranslatedIngredientList: Value(
+            r['translated_ingredients'] as String,
+          ),
+          recipePreparationTimeInMins: Value(r['prepMins'] as int),
+          recipeCookingTimeInMins: Value(r['cookMins'] as int),
+          recipeTotalTimeInMins: Value(
+            (r['prepMins'] as int) + (r['cookMins'] as int),
+          ),
+          recipeServings: Value(r['servings'] as int),
+          recipeCuisine: Value(r['cuisine'] as String),
+          recipeCourse: Value(r['course'] as String),
+          recipeDiet: Value(r['diet'] as String),
+          isBookmark: const Value(false),
+        ),
+    ];
+    await FakeReportDataSeeder.batchInsertInChunks(
+      db,
+      db.recipesTable,
+      companions,
+    );
+    return companions.length;
   }
 
   static Future<int> _generateInventory(
     CoozyDatabase db,
-    Faker faker,
     Random random,
     String token,
     DateTime startDate,
@@ -2390,7 +2434,6 @@ class FakeDataHelper {
 
   static Future<int> _generateReservations(
     CoozyDatabase db,
-    Faker faker,
     Random random,
     String token,
     DateTime now,
@@ -2399,7 +2442,6 @@ class FakeDataHelper {
     if (customers.isEmpty) {
       await _generateCustomers(
         db,
-        faker,
         random,
         token,
         now,
@@ -2426,18 +2468,19 @@ class FakeDataHelper {
       menuItems = await db.select(db.menuItemsTable).get();
     }
 
-    int inserted = 0;
     final todayStart = DateTime(now.year, now.month, now.day);
+    final createdIso = now.toIso8601String();
+    final companions = <ReservationsTableCompanion>[];
 
-    String generateRandomPreOrders(Random random, List<dynamic> items) {
-      if (items.isEmpty || random.nextDouble() > 0.6) return '';
+    String generateRandomPreOrders() {
+      if (menuItems.isEmpty || random.nextDouble() > 0.6) return '';
       final count = 1 + random.nextInt(3);
-      final List<Map<String, dynamic>> selected = [];
+      final selected = <Map<String, dynamic>>[];
       for (int i = 0; i < count; i++) {
-        final item = items[random.nextInt(items.length)];
+        final item = menuItems[random.nextInt(menuItems.length)];
         selected.add({
           'id': item.id,
-          'item_name': item.name ?? 'Cafe Item',
+          'item_name': item.name,
           'quantity': 1 + random.nextInt(3),
           'price': item.sellingPrice ?? 5.0,
         });
@@ -2445,7 +2488,7 @@ class FakeDataHelper {
       return 'PRE_ORDERED_ITEMS:${jsonEncode(selected)}';
     }
 
-    final reservationNotes = [
+    const reservationNotes = [
       'Birthday celebration, please arrange decoration.',
       'Anniversary dinner – couple seating preferred.',
       'Business meeting, need a quiet corner table.',
@@ -2458,92 +2501,69 @@ class FakeDataHelper {
       'Coming after office, might be 15 minutes late.',
     ];
 
-    // 1. Current Reservations: 15 records for Today
-    for (int r = 0; r < 15; r++) {
+    void enqueueReservation(DateTime rDate) {
       final cust = customers[random.nextInt(customers.length)];
       final table = tables[random.nextInt(tables.length)];
-      final rDate = todayStart.add(
-        Duration(
-          hours: 9 + random.nextInt(13),
-          minutes: random.nextInt(4) * 15,
-        ),
-      );
-
-      final preOrdersStr = generateRandomPreOrders(random, menuItems);
+      final preOrdersStr = generateRandomPreOrders();
       final baseNotes =
           reservationNotes[random.nextInt(reservationNotes.length)];
       final finalNotes = preOrdersStr.isNotEmpty
           ? '$baseNotes\n$preOrdersStr'
           : baseNotes;
 
-      await db
-          .into(db.reservationsTable)
-          .insert(
-            ReservationsTableCompanion.insert(
-              hashId: Value(_seedId(token)),
-              customerName: Value(cust.name ?? 'Customer'),
-              phoneNumber: Value(cust.phoneNumber ?? '+91 9876543210'),
-              isoCode: const Value('IN'),
-              customerId: Value(cust.id),
-              tableId: Value(table.id),
-              tableReservedName: Value(table.tableLabel ?? 'Table 1'),
-              reservationDateTime: Value(rDate.toIso8601String()),
-              numberOfPeople: Value(1 + random.nextInt(8)),
-              status: Value(random.nextInt(2)),
-              notes: Value(finalNotes),
-              creationDate: Value(now.toIso8601String()),
-            ),
-          );
-      inserted++;
+      companions.add(
+        ReservationsTableCompanion.insert(
+          hashId: Value(_seedId(token)),
+          customerName: Value(cust.name ?? 'Customer'),
+          phoneNumber: Value(cust.phoneNumber ?? '+91 9876543210'),
+          isoCode: const Value('IN'),
+          customerId: Value(cust.id),
+          tableId: Value(table.id),
+          tableReservedName: Value(table.tableLabel ?? 'Table 1'),
+          reservationDateTime: Value(rDate.toIso8601String()),
+          numberOfPeople: Value(1 + random.nextInt(8)),
+          status: Value(random.nextInt(2)),
+          notes: Value(finalNotes),
+          creationDate: Value(createdIso),
+        ),
+      );
+    }
+
+    // 1. Current Reservations: 15 records for Today
+    for (int r = 0; r < 15; r++) {
+      enqueueReservation(
+        todayStart.add(
+          Duration(
+            hours: 9 + random.nextInt(13),
+            minutes: random.nextInt(4) * 15,
+          ),
+        ),
+      );
     }
 
     // 2. Upcoming Reservations: 200 records spanning next day to 2 weeks
     for (int r = 0; r < 200; r++) {
-      final cust = customers[random.nextInt(customers.length)];
-      final table = tables[random.nextInt(tables.length)];
-      final dayOffset = 1 + random.nextInt(14);
-      final rDate = todayStart.add(
-        Duration(
-          days: dayOffset,
-          hours: 9 + random.nextInt(13),
-          minutes: random.nextInt(4) * 15,
+      enqueueReservation(
+        todayStart.add(
+          Duration(
+            days: 1 + random.nextInt(14),
+            hours: 9 + random.nextInt(13),
+            minutes: random.nextInt(4) * 15,
+          ),
         ),
       );
-
-      final preOrdersStr = generateRandomPreOrders(random, menuItems);
-      final baseNotes =
-          reservationNotes[random.nextInt(reservationNotes.length)];
-      final finalNotes = preOrdersStr.isNotEmpty
-          ? '$baseNotes\n$preOrdersStr'
-          : baseNotes;
-
-      await db
-          .into(db.reservationsTable)
-          .insert(
-            ReservationsTableCompanion.insert(
-              hashId: Value(_seedId(token)),
-              customerName: Value(cust.name ?? 'Customer'),
-              phoneNumber: Value(cust.phoneNumber ?? '+91 9876543210'),
-              isoCode: const Value('IN'),
-              customerId: Value(cust.id),
-              tableId: Value(table.id),
-              tableReservedName: Value(table.tableLabel ?? 'Table 1'),
-              reservationDateTime: Value(rDate.toIso8601String()),
-              numberOfPeople: Value(1 + random.nextInt(8)),
-              status: Value(random.nextInt(2)),
-              notes: Value(finalNotes),
-              creationDate: Value(now.toIso8601String()),
-            ),
-          );
-      inserted++;
     }
 
-    return inserted;
+    await FakeReportDataSeeder.batchInsertInChunks(
+      db,
+      db.reservationsTable,
+      companions,
+    );
+    return companions.length;
   }
 
   static Future<int> _generateOrders(
     CoozyDatabase db,
-    Faker faker,
     Random random,
     String token,
     DateTime now,
@@ -2555,7 +2575,6 @@ class FakeDataHelper {
     now,
     ensureCustomers: () => _generateCustomers(
       db,
-      faker,
       random,
       token,
       now,
@@ -2573,7 +2592,6 @@ class FakeDataHelper {
 
   static Future<int> _generateInvoices(
     CoozyDatabase db,
-    Faker faker,
     Random random,
     String token,
     DateTime now,
@@ -2583,13 +2601,11 @@ class FakeDataHelper {
     random,
     token,
     now,
-    ensureOrders: () =>
-        _generateOrders(db, faker, random, token, now, getRandomDate),
+    ensureOrders: () => _generateOrders(db, random, token, now, getRandomDate),
   );
 
   static Future<int> _generateExpenditures(
     CoozyDatabase db,
-    Faker faker,
     Random random,
     String token,
     DateTime now,
@@ -2675,6 +2691,18 @@ class FakeDataHelper {
     final incomeCategories = categories
         .where((c) => c.type == 'INCOME')
         .toList();
+    final expCategoryByName = <String, ExpenditureCategoryTableData>{
+      for (final c in expenseCategories) c.name.toLowerCase(): c,
+    };
+    final incCategoryByName = <String, ExpenditureCategoryTableData>{
+      for (final c in incomeCategories) c.name.toLowerCase(): c,
+    };
+    final defaultExpCat = expenseCategories.isNotEmpty
+        ? expenseCategories.first
+        : null;
+    final defaultIncCat = incomeCategories.isNotEmpty
+        ? incomeCategories.first
+        : null;
 
     // Fetch employee names if available for salary expenses
     final employees = await db.select(db.employeesTable).get();
@@ -2741,11 +2769,9 @@ class FakeDataHelper {
       String refType = 'MANUAL',
     }) {
       final isExp = type == 'EXPENSE';
-      final catList = isExp ? expenseCategories : incomeCategories;
-      final cat = catList.cast<ExpenditureCategoryTableData?>().firstWhere(
-        (c) => c?.name.toLowerCase() == catName.toLowerCase(),
-        orElse: () => catList.isNotEmpty ? catList.first : null,
-      );
+      final cat = isExp
+          ? (expCategoryByName[catName.toLowerCase()] ?? defaultExpCat)
+          : (incCategoryByName[catName.toLowerCase()] ?? defaultIncCat);
 
       final isoDate = date.toIso8601String();
       companions.add(
@@ -4732,12 +4758,12 @@ class FakeDataHelper {
       );
     }
 
-    // Insert all records in an optimized batch
-    await db.batch((batch) {
-      for (final companion in companions) {
-        batch.insert(db.expendituresTable, companion);
-      }
-    });
+    // Insert all records in chunked batches
+    await FakeReportDataSeeder.batchInsertInChunks(
+      db,
+      db.expendituresTable,
+      companions,
+    );
 
     return companions.length;
   }
@@ -4815,6 +4841,12 @@ class FakeDataHelper {
     int stepIndex = 0;
     final totalSteps = sortedKeys.length;
 
+    final recipePlaceholders = List.filled(
+      _seededRecipeNames.length,
+      '?',
+    ).join(',');
+    final tokenVars = [Variable.withString(tokenPattern)];
+
     for (final key in sortedKeys) {
       stepIndex++;
       onProgress?.call(
@@ -4823,313 +4855,416 @@ class FakeDataHelper {
         stepIndex,
         totalSteps,
       );
-      if (key == 'expenditures') {
-        await db.customStatement(
-          "DELETE FROM expenditures WHERE hash_id LIKE '$tokenPattern';",
-        );
-      } else if (key == 'void_refund_logs') {
-        await db.customStatement(
-          "DELETE FROM void_refund_logs WHERE hash_id LIKE '$tokenPattern';",
-        );
-      } else if (key == 'invoices') {
-        await db.customStatement(
-          "DELETE FROM loyalty_transactions WHERE hash_id LIKE '$tokenPattern' OR invoice_id IN (SELECT id FROM invoices WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM invoice_items WHERE invoice_id IN (SELECT id FROM invoices WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM payment_transactions WHERE invoice_id IN (SELECT id FROM invoices WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM invoices WHERE hash_id LIKE '$tokenPattern';",
-        );
-      } else if (key == 'orders') {
-        await db.customStatement(
-          "DELETE FROM loyalty_transactions WHERE order_id IN (SELECT id FROM orders WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM invoice_items WHERE invoice_id IN (SELECT id FROM invoices WHERE order_id IN (SELECT id FROM orders WHERE hash_id LIKE '$tokenPattern'));",
-        );
-        await db.customStatement(
-          "DELETE FROM payment_transactions WHERE invoice_id IN (SELECT id FROM invoices WHERE order_id IN (SELECT id FROM orders WHERE hash_id LIKE '$tokenPattern'));",
-        );
-        await db.customStatement(
-          "DELETE FROM invoices WHERE order_id IN (SELECT id FROM orders WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM orders WHERE hash_id LIKE '$tokenPattern';",
-        );
-      } else if (key == 'walk_in_waitlist') {
-        await db.customStatement(
-          "DELETE FROM walk_in_waitlist WHERE hash_id LIKE '$tokenPattern';",
-        );
-      } else if (key == 'reservations') {
-        await db.customStatement(
-          "DELETE FROM reservations WHERE hash_id LIKE '$tokenPattern';",
-        );
-      } else if (key == 'waste_and_shelf') {
-        await db.customStatement(
-          "DELETE FROM inventory_stock_adjustments WHERE hash_id LIKE '$tokenPattern' AND (reason LIKE 'Waste:%' OR reason LIKE 'Shelf Count%');",
-        );
-      } else if (key == 'purchases') {
-        await db.customStatement(
-          "DELETE FROM inventory_stock_adjustments WHERE hash_id LIKE '$tokenPattern';",
-        );
-        await db.customStatement(
-          "DELETE FROM purchase WHERE hash_id LIKE '$tokenPattern';",
-        );
-      } else if (key == 'combos') {
-        await db.customStatement(
-          "DELETE FROM combo_items WHERE hash_id LIKE '$tokenPattern' OR combo_id IN (SELECT id FROM combos WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM combos WHERE hash_id LIKE '$tokenPattern';",
-        );
-      } else if (key == 'recipes') {
-        // Recipes are deleted by matching their names from our seed list
-        for (final r in [
-          'Espresso Cappuccino Blend',
-          'Caramel Biscoff Frappe',
-          'Tandoori Paneer Pizza',
-          'Nutella Brownie Shake',
-          'Spicy Ramen with Cheese',
-          'Cheese Overload Loaded Fries',
-          'Dal Makhani',
-          'Coozy 4 Cheese Grill Sandwich',
-        ]) {
-          await db.customStatement(
-            "DELETE FROM recipes WHERE recipe_original_name = '${r.replaceAll("'", "''")}';",
-          );
+      await db.transaction(() async {
+        switch (key) {
+          case 'expenditures':
+            await db.customUpdate(
+              'DELETE FROM expenditures WHERE hash_id LIKE ?',
+              variables: tokenVars,
+            );
+          case 'void_refund_logs':
+            await db.customUpdate(
+              'DELETE FROM void_refund_logs WHERE hash_id LIKE ?',
+              variables: tokenVars,
+            );
+          case 'invoices':
+            await db.customUpdate(
+              'DELETE FROM void_refund_logs WHERE invoice_id IN (SELECT id FROM invoices WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM loyalty_transactions WHERE hash_id LIKE ? OR invoice_id IN (SELECT id FROM invoices WHERE hash_id LIKE ?)',
+              variables: [
+                Variable.withString(tokenPattern),
+                Variable.withString(tokenPattern),
+              ],
+            );
+            await db.customUpdate(
+              'DELETE FROM invoice_items WHERE invoice_id IN (SELECT id FROM invoices WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM payment_transactions WHERE invoice_id IN (SELECT id FROM invoices WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM invoices WHERE hash_id LIKE ?',
+              variables: tokenVars,
+            );
+          case 'orders':
+            await db.customUpdate(
+              'DELETE FROM void_refund_logs WHERE order_id IN (SELECT id FROM orders WHERE hash_id LIKE ?) OR invoice_id IN (SELECT id FROM invoices WHERE order_id IN (SELECT id FROM orders WHERE hash_id LIKE ?))',
+              variables: [
+                Variable.withString(tokenPattern),
+                Variable.withString(tokenPattern),
+              ],
+            );
+            await db.customUpdate(
+              'DELETE FROM loyalty_transactions WHERE order_id IN (SELECT id FROM orders WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM invoice_items WHERE invoice_id IN (SELECT id FROM invoices WHERE order_id IN (SELECT id FROM orders WHERE hash_id LIKE ?))',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM payment_transactions WHERE invoice_id IN (SELECT id FROM invoices WHERE order_id IN (SELECT id FROM orders WHERE hash_id LIKE ?))',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM invoices WHERE order_id IN (SELECT id FROM orders WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM orders WHERE hash_id LIKE ?',
+              variables: tokenVars,
+            );
+          case 'walk_in_waitlist':
+            await db.customUpdate(
+              'DELETE FROM walk_in_waitlist WHERE hash_id LIKE ?',
+              variables: tokenVars,
+            );
+          case 'reservations':
+            await db.customUpdate(
+              'DELETE FROM reservations WHERE hash_id LIKE ?',
+              variables: tokenVars,
+            );
+          case 'waste_and_shelf':
+            await db.customUpdate(
+              "DELETE FROM inventory_stock_adjustments WHERE hash_id LIKE ? AND (reason LIKE 'Waste:%' OR reason LIKE 'Shelf Count%')",
+              variables: tokenVars,
+            );
+          case 'purchases':
+            await db.customUpdate(
+              'DELETE FROM inventory_stock_adjustments WHERE hash_id LIKE ?',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM purchase WHERE hash_id LIKE ?',
+              variables: tokenVars,
+            );
+          case 'combos':
+            await db.customUpdate(
+              'DELETE FROM combo_items WHERE hash_id LIKE ? OR combo_id IN (SELECT id FROM combos WHERE hash_id LIKE ?)',
+              variables: [
+                Variable.withString(tokenPattern),
+                Variable.withString(tokenPattern),
+              ],
+            );
+            await db.customUpdate(
+              'DELETE FROM combos WHERE hash_id LIKE ?',
+              variables: tokenVars,
+            );
+          case 'recipes':
+            await db.customUpdate(
+              'DELETE FROM recipes WHERE recipe_original_name IN ($recipePlaceholders)',
+              variables: [
+                for (final name in _seededRecipeNames)
+                  Variable.withString(name),
+              ],
+            );
+          case 'inventory':
+            await db.customUpdate(
+              'DELETE FROM stock_alerts WHERE hash_id LIKE ? OR inventory_id IN (SELECT id FROM inventory WHERE hash_id LIKE ?)',
+              variables: [
+                Variable.withString(tokenPattern),
+                Variable.withString(tokenPattern),
+              ],
+            );
+            await db.customUpdate(
+              'DELETE FROM stock_thresholds WHERE hash_id LIKE ? OR inventory_id IN (SELECT id FROM inventory WHERE hash_id LIKE ?)',
+              variables: [
+                Variable.withString(tokenPattern),
+                Variable.withString(tokenPattern),
+              ],
+            );
+            await db.customUpdate(
+              'DELETE FROM inventory_stock_adjustments WHERE hash_id LIKE ? OR inventory_id IN (SELECT id FROM inventory WHERE hash_id LIKE ?)',
+              variables: [
+                Variable.withString(tokenPattern),
+                Variable.withString(tokenPattern),
+              ],
+            );
+            await db.customUpdate(
+              'DELETE FROM purchase WHERE inventory_id IN (SELECT id FROM inventory WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM inventory WHERE hash_id LIKE ?',
+              variables: tokenVars,
+            );
+          case 'sold_out_board':
+            await db.customUpdate(
+              'UPDATE menu_items SET is_today_available = 1 WHERE hash_id LIKE ?',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'UPDATE menu_item_variations SET is_today_available = 1 WHERE hash_id LIKE ?',
+              variables: tokenVars,
+            );
+          case 'menu_items':
+            await db.customUpdate(
+              'DELETE FROM combo_items WHERE hash_id LIKE ? OR menu_item_id IN (SELECT id FROM menu_items WHERE hash_id LIKE ?)',
+              variables: [
+                Variable.withString(tokenPattern),
+                Variable.withString(tokenPattern),
+              ],
+            );
+            await db.customUpdate(
+              'DELETE FROM combos WHERE hash_id LIKE ?',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM order_items WHERE menu_item_id IN (SELECT id FROM menu_items WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM menu_item_variations WHERE menu_item_id IN (SELECT id FROM menu_items WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM menu_item_reviews WHERE item_id IN (SELECT id FROM menu_items WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM menu_items WHERE hash_id LIKE ?',
+              variables: tokenVars,
+            );
+          case 'subcategories':
+            await db.customUpdate(
+              'DELETE FROM menu_item_variations WHERE menu_item_id IN (SELECT id FROM menu_items WHERE subcategory_id IN (SELECT id FROM menu_subcategories WHERE hash_id LIKE ?))',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM menu_item_reviews WHERE item_id IN (SELECT id FROM menu_items WHERE subcategory_id IN (SELECT id FROM menu_subcategories WHERE hash_id LIKE ?))',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM menu_items WHERE subcategory_id IN (SELECT id FROM menu_subcategories WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM menu_subcategories WHERE hash_id LIKE ?',
+              variables: tokenVars,
+            );
+          case 'categories':
+            await db.customUpdate(
+              'DELETE FROM menu_item_variations WHERE menu_item_id IN (SELECT id FROM menu_items WHERE category_id IN (SELECT id FROM menu_categories WHERE hash_id LIKE ?))',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM menu_item_reviews WHERE item_id IN (SELECT id FROM menu_items WHERE category_id IN (SELECT id FROM menu_categories WHERE hash_id LIKE ?))',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM menu_items WHERE category_id IN (SELECT id FROM menu_categories WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM menu_subcategories WHERE category_id IN (SELECT id FROM menu_categories WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM menu_categories WHERE hash_id LIKE ?',
+              variables: tokenVars,
+            );
+          case 'attendance':
+            await db.customUpdate(
+              'DELETE FROM attendance WHERE employee_id IN (SELECT id FROM employees WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+          case 'leaves':
+            await db.customUpdate(
+              'DELETE FROM leaves WHERE employee_id IN (SELECT id FROM employees WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+          case 'employees':
+            await db.customUpdate(
+              'DELETE FROM attendance WHERE employee_id IN (SELECT id FROM employees WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM leaves WHERE employee_id IN (SELECT id FROM employees WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM employees WHERE hash_id LIKE ?',
+              variables: tokenVars,
+            );
+          case 'customers':
+            await db.customUpdate(
+              'DELETE FROM invoice_items WHERE invoice_id IN (SELECT id FROM invoices WHERE customer_id IN (SELECT id FROM customers WHERE hash_id LIKE ?))',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM payment_transactions WHERE invoice_id IN (SELECT id FROM invoices WHERE customer_id IN (SELECT id FROM customers WHERE hash_id LIKE ?))',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM invoices WHERE customer_id IN (SELECT id FROM customers WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE customer_id IN (SELECT id FROM customers WHERE hash_id LIKE ?))',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM orders WHERE customer_id IN (SELECT id FROM customers WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM reservations WHERE customer_id IN (SELECT id FROM customers WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM loyalty_transactions WHERE customer_id IN (SELECT id FROM customers WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM customer_loyalty WHERE customer_id IN (SELECT id FROM customers WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM customers WHERE hash_id LIKE ?',
+              variables: tokenVars,
+            );
+          case 'table_info':
+            await db.customUpdate(
+              'DELETE FROM invoice_items WHERE invoice_id IN (SELECT id FROM invoices WHERE order_id IN (SELECT id FROM orders WHERE table_info_id IN (SELECT id FROM table_info WHERE hash_id LIKE ?)))',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM payment_transactions WHERE invoice_id IN (SELECT id FROM invoices WHERE order_id IN (SELECT id FROM orders WHERE table_info_id IN (SELECT id FROM table_info WHERE hash_id LIKE ?)))',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM invoices WHERE order_id IN (SELECT id FROM orders WHERE table_info_id IN (SELECT id FROM table_info WHERE hash_id LIKE ?))',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE table_info_id IN (SELECT id FROM table_info WHERE hash_id LIKE ?))',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM orders WHERE table_info_id IN (SELECT id FROM table_info WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM walk_in_waitlist WHERE assigned_table_id IN (SELECT id FROM table_info WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM reservations WHERE table_id IN (SELECT id FROM table_info WHERE hash_id LIKE ?)',
+              variables: tokenVars,
+            );
+            await db.customUpdate(
+              'DELETE FROM table_info WHERE hash_id LIKE ?',
+              variables: tokenVars,
+            );
         }
-      } else if (key == 'inventory') {
-        await db.customStatement(
-          "DELETE FROM stock_alerts WHERE hash_id LIKE '$tokenPattern' OR inventory_id IN (SELECT id FROM inventory WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM stock_thresholds WHERE hash_id LIKE '$tokenPattern' OR inventory_id IN (SELECT id FROM inventory WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM inventory_stock_adjustments WHERE hash_id LIKE '$tokenPattern' OR inventory_id IN (SELECT id FROM inventory WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM purchase WHERE inventory_id IN (SELECT id FROM inventory WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM inventory WHERE hash_id LIKE '$tokenPattern';",
-        );
-      } else if (key == 'sold_out_board') {
-        await db.customStatement(
-          "UPDATE menu_items SET is_today_available = 1 WHERE hash_id LIKE '$tokenPattern';",
-        );
-        await db.customStatement(
-          "UPDATE menu_item_variations SET is_today_available = 1 WHERE hash_id LIKE '$tokenPattern';",
-        );
-      } else if (key == 'menu_items') {
-        await db.customStatement(
-          "DELETE FROM combo_items WHERE hash_id LIKE '$tokenPattern' OR menu_item_id IN (SELECT id FROM menu_items WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM combos WHERE hash_id LIKE '$tokenPattern';",
-        );
-        await db.customStatement(
-          "DELETE FROM order_items WHERE menu_item_id IN (SELECT id FROM menu_items WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM menu_item_variations WHERE menu_item_id IN (SELECT id FROM menu_items WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM menu_item_reviews WHERE item_id IN (SELECT id FROM menu_items WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM menu_items WHERE hash_id LIKE '$tokenPattern';",
-        );
-      } else if (key == 'subcategories') {
-        await db.customStatement(
-          "DELETE FROM menu_item_variations WHERE menu_item_id IN (SELECT id FROM menu_items WHERE subcategory_id IN (SELECT id FROM menu_subcategories WHERE hash_id LIKE '$tokenPattern'));",
-        );
-        await db.customStatement(
-          "DELETE FROM menu_item_reviews WHERE item_id IN (SELECT id FROM menu_items WHERE subcategory_id IN (SELECT id FROM menu_subcategories WHERE hash_id LIKE '$tokenPattern'));",
-        );
-        await db.customStatement(
-          "DELETE FROM menu_items WHERE subcategory_id IN (SELECT id FROM menu_subcategories WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM menu_subcategories WHERE hash_id LIKE '$tokenPattern';",
-        );
-      } else if (key == 'categories') {
-        await db.customStatement(
-          "DELETE FROM menu_item_variations WHERE menu_item_id IN (SELECT id FROM menu_items WHERE category_id IN (SELECT id FROM menu_categories WHERE hash_id LIKE '$tokenPattern'));",
-        );
-        await db.customStatement(
-          "DELETE FROM menu_item_reviews WHERE item_id IN (SELECT id FROM menu_items WHERE category_id IN (SELECT id FROM menu_categories WHERE hash_id LIKE '$tokenPattern'));",
-        );
-        await db.customStatement(
-          "DELETE FROM menu_items WHERE category_id IN (SELECT id FROM menu_categories WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM menu_subcategories WHERE category_id IN (SELECT id FROM menu_categories WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM menu_categories WHERE hash_id LIKE '$tokenPattern';",
-        );
-      } else if (key == 'attendance') {
-        await db.customStatement(
-          "DELETE FROM attendance WHERE employee_id IN (SELECT id FROM employees WHERE hash_id LIKE '$tokenPattern');",
-        );
-      } else if (key == 'leaves') {
-        await db.customStatement(
-          "DELETE FROM leaves WHERE employee_id IN (SELECT id FROM employees WHERE hash_id LIKE '$tokenPattern');",
-        );
-      } else if (key == 'employees') {
-        await db.customStatement(
-          "DELETE FROM attendance WHERE employee_id IN (SELECT id FROM employees WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM leaves WHERE employee_id IN (SELECT id FROM employees WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM employees WHERE hash_id LIKE '$tokenPattern';",
-        );
-      } else if (key == 'customers') {
-        await db.customStatement(
-          "DELETE FROM invoice_items WHERE invoice_id IN (SELECT id FROM invoices WHERE customer_id IN (SELECT id FROM customers WHERE hash_id LIKE '$tokenPattern'));",
-        );
-        await db.customStatement(
-          "DELETE FROM payment_transactions WHERE invoice_id IN (SELECT id FROM invoices WHERE customer_id IN (SELECT id FROM customers WHERE hash_id LIKE '$tokenPattern'));",
-        );
-        await db.customStatement(
-          "DELETE FROM invoices WHERE customer_id IN (SELECT id FROM customers WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE customer_id IN (SELECT id FROM customers WHERE hash_id LIKE '$tokenPattern'));",
-        );
-        await db.customStatement(
-          "DELETE FROM orders WHERE customer_id IN (SELECT id FROM customers WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM reservations WHERE customer_id IN (SELECT id FROM customers WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM loyalty_transactions WHERE customer_id IN (SELECT id FROM customers WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM customer_loyalty WHERE customer_id IN (SELECT id FROM customers WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM customers WHERE hash_id LIKE '$tokenPattern';",
-        );
-      } else if (key == 'table_info') {
-        await db.customStatement(
-          "DELETE FROM invoice_items WHERE invoice_id IN (SELECT id FROM invoices WHERE order_id IN (SELECT id FROM orders WHERE table_info_id IN (SELECT id FROM table_info WHERE hash_id LIKE '$tokenPattern')));",
-        );
-        await db.customStatement(
-          "DELETE FROM payment_transactions WHERE invoice_id IN (SELECT id FROM invoices WHERE order_id IN (SELECT id FROM orders WHERE table_info_id IN (SELECT id FROM table_info WHERE hash_id LIKE '$tokenPattern')));",
-        );
-        await db.customStatement(
-          "DELETE FROM invoices WHERE order_id IN (SELECT id FROM orders WHERE table_info_id IN (SELECT id FROM table_info WHERE hash_id LIKE '$tokenPattern'));",
-        );
-        await db.customStatement(
-          "DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE table_info_id IN (SELECT id FROM table_info WHERE hash_id LIKE '$tokenPattern'));",
-        );
-        await db.customStatement(
-          "DELETE FROM orders WHERE table_info_id IN (SELECT id FROM table_info WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM walk_in_waitlist WHERE assigned_table_id IN (SELECT id FROM table_info WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM reservations WHERE table_id IN (SELECT id FROM table_info WHERE hash_id LIKE '$tokenPattern');",
-        );
-        await db.customStatement(
-          "DELETE FROM table_info WHERE hash_id LIKE '$tokenPattern';",
-        );
-      }
+      });
     }
   }
 
-  /// Returns current seed record counts per dataset key.
+  /// Returns current seed record counts per dataset key in a single SQL query.
   static Future<Map<String, int>> getDatasetCounts(CoozyDatabase db) async {
     final token = await _getSeedToken();
     final tokenPattern = '$token%';
-    final Map<String, int> counts = {};
+    final recipePlaceholders = List.filled(
+      _seededRecipeNames.length,
+      '?',
+    ).join(',');
+    final counts = <String, int>{};
 
-    Future<int> queryCount(String sql) async {
-      try {
-        final res = await db.customSelect(sql).getSingle();
-        return res.read<int>('c');
-      } catch (_) {
-        return 0;
+    const scalarQueries = [
+      ('customers', 'SELECT COUNT(*) FROM customers WHERE hash_id LIKE ?'),
+      ('employees', 'SELECT COUNT(*) FROM employees WHERE hash_id LIKE ?'),
+      (
+        'attendance',
+        'SELECT COUNT(*) FROM attendance WHERE employee_id IN (SELECT id FROM employees WHERE hash_id LIKE ?)',
+      ),
+      (
+        'leaves',
+        'SELECT COUNT(*) FROM leaves WHERE employee_id IN (SELECT id FROM employees WHERE hash_id LIKE ?)',
+      ),
+      ('table_info', 'SELECT COUNT(*) FROM table_info WHERE hash_id LIKE ?'),
+      (
+        'categories',
+        'SELECT COUNT(*) FROM menu_categories WHERE hash_id LIKE ?',
+      ),
+      (
+        'subcategories',
+        'SELECT COUNT(*) FROM menu_subcategories WHERE hash_id LIKE ?',
+      ),
+      ('menu_items', 'SELECT COUNT(*) FROM menu_items WHERE hash_id LIKE ?'),
+      (
+        'sold_out_items',
+        'SELECT COUNT(*) FROM menu_items WHERE hash_id LIKE ? AND is_today_available = 0',
+      ),
+      (
+        'sold_out_vars',
+        'SELECT COUNT(*) FROM menu_item_variations WHERE hash_id LIKE ? AND is_today_available = 0',
+      ),
+      ('combos', 'SELECT COUNT(*) FROM combos WHERE hash_id LIKE ?'),
+      ('inventory', 'SELECT COUNT(*) FROM inventory WHERE hash_id LIKE ?'),
+      ('purchases', 'SELECT COUNT(*) FROM purchase WHERE hash_id LIKE ?'),
+      (
+        'waste_and_shelf',
+        "SELECT COUNT(*) FROM inventory_stock_adjustments WHERE hash_id LIKE ? AND (reason LIKE 'Waste:%' OR reason LIKE 'Shelf Count%')",
+      ),
+      (
+        'reservations',
+        'SELECT COUNT(*) FROM reservations WHERE hash_id LIKE ?',
+      ),
+      (
+        'walk_in_waitlist',
+        'SELECT COUNT(*) FROM walk_in_waitlist WHERE hash_id LIKE ?',
+      ),
+      ('orders', 'SELECT COUNT(*) FROM orders WHERE hash_id LIKE ?'),
+      ('invoices', 'SELECT COUNT(*) FROM invoices WHERE hash_id LIKE ?'),
+      (
+        'void_refund_logs',
+        'SELECT COUNT(*) FROM void_refund_logs WHERE hash_id LIKE ?',
+      ),
+      (
+        'expenditures',
+        'SELECT COUNT(*) FROM expenditures WHERE hash_id LIKE ?',
+      ),
+    ];
+
+    try {
+      final selectCols = <String>[
+        for (final entry in scalarQueries) '(${entry.$2}) AS ${entry.$1}',
+        '(SELECT COUNT(*) FROM recipes WHERE recipe_original_name IN ($recipePlaceholders)) AS recipes',
+      ];
+      final variables = <Variable<Object>>[
+        for (int i = 0; i < scalarQueries.length; i++)
+          Variable.withString(tokenPattern),
+        for (final name in _seededRecipeNames) Variable.withString(name),
+      ];
+
+      final row = await db
+          .customSelect('SELECT ${selectCols.join(', ')}', variables: variables)
+          .getSingle();
+
+      for (final entry in scalarQueries) {
+        if (entry.$1 == 'sold_out_items' || entry.$1 == 'sold_out_vars') {
+          continue;
+        }
+        counts[entry.$1] = row.read<int>(entry.$1);
+      }
+      counts['sold_out_board'] =
+          row.read<int>('sold_out_items') + row.read<int>('sold_out_vars');
+      counts['recipes'] = row.read<int>('recipes');
+    } catch (_) {
+      for (final key in allDatasetKeys) {
+        counts.putIfAbsent(key, () => 0);
       }
     }
-
-    counts['customers'] = await queryCount(
-      "SELECT COUNT(*) as c FROM customers WHERE hash_id LIKE '$tokenPattern'",
-    );
-    counts['employees'] = await queryCount(
-      "SELECT COUNT(*) as c FROM employees WHERE hash_id LIKE '$tokenPattern'",
-    );
-    counts['attendance'] = await queryCount(
-      "SELECT COUNT(*) as c FROM attendance WHERE creation_date IS NOT NULL",
-    );
-    counts['leaves'] = await queryCount(
-      "SELECT COUNT(*) as c FROM leaves WHERE creation_date IS NOT NULL",
-    );
-    counts['table_info'] = await queryCount(
-      "SELECT COUNT(*) as c FROM table_info WHERE hash_id LIKE '$tokenPattern'",
-    );
-    counts['categories'] = await queryCount(
-      "SELECT COUNT(*) as c FROM menu_categories WHERE hash_id LIKE '$tokenPattern'",
-    );
-    counts['subcategories'] = await queryCount(
-      "SELECT COUNT(*) as c FROM menu_subcategories WHERE hash_id LIKE '$tokenPattern'",
-    );
-    counts['menu_items'] = await queryCount(
-      "SELECT COUNT(*) as c FROM menu_items WHERE hash_id LIKE '$tokenPattern'",
-    );
-    final soldOutItemsCount = await queryCount(
-      "SELECT COUNT(*) as c FROM menu_items WHERE hash_id LIKE '$tokenPattern' AND is_today_available = 0",
-    );
-    final soldOutVarsCount = await queryCount(
-      "SELECT COUNT(*) as c FROM menu_item_variations WHERE hash_id LIKE '$tokenPattern' AND is_today_available = 0",
-    );
-    counts['sold_out_board'] = soldOutItemsCount + soldOutVarsCount;
-    counts['combos'] = await queryCount(
-      "SELECT COUNT(*) as c FROM combos WHERE hash_id LIKE '$tokenPattern'",
-    );
-    counts['recipes'] = await queryCount(
-      "SELECT COUNT(*) as c FROM recipes WHERE recipe_original_name IN (${['Espresso Cappuccino Blend', 'Caramel Biscoff Frappe', 'Tandoori Paneer Pizza', 'Nutella Brownie Shake', 'Spicy Ramen with Cheese', 'Cheese Overload Loaded Fries', 'Dal Makhani', 'Coozy 4 Cheese Grill Sandwich'].map((n) => "'${n.replaceAll("'", "''")}'").join(',')})",
-    );
-    counts['inventory'] = await queryCount(
-      "SELECT COUNT(*) as c FROM inventory WHERE hash_id LIKE '$tokenPattern'",
-    );
-    counts['purchases'] = await queryCount(
-      "SELECT COUNT(*) as c FROM purchase WHERE hash_id LIKE '$tokenPattern'",
-    );
-    counts['waste_and_shelf'] = await queryCount(
-      "SELECT COUNT(*) as c FROM inventory_stock_adjustments WHERE hash_id LIKE '$tokenPattern' AND (reason LIKE 'Waste:%' OR reason LIKE 'Shelf Count%')",
-    );
-    counts['reservations'] = await queryCount(
-      "SELECT COUNT(*) as c FROM reservations WHERE hash_id LIKE '$tokenPattern'",
-    );
-    counts['walk_in_waitlist'] = await queryCount(
-      "SELECT COUNT(*) as c FROM walk_in_waitlist WHERE hash_id LIKE '$tokenPattern'",
-    );
-    counts['orders'] = await queryCount(
-      "SELECT COUNT(*) as c FROM orders WHERE hash_id LIKE '$tokenPattern'",
-    );
-    counts['invoices'] = await queryCount(
-      "SELECT COUNT(*) as c FROM invoices WHERE hash_id LIKE '$tokenPattern'",
-    );
-    counts['void_refund_logs'] = await queryCount(
-      "SELECT COUNT(*) as c FROM void_refund_logs WHERE hash_id LIKE '$tokenPattern'",
-    );
-    counts['expenditures'] = await queryCount(
-      "SELECT COUNT(*) as c FROM expenditures WHERE hash_id LIKE '$tokenPattern'",
-    );
 
     // Composite keys for backward compatibility
     counts['tables_menu'] =
@@ -5148,7 +5283,7 @@ class FakeDataHelper {
     return counts;
   }
 
-  /// Shows a quick module-level seed data toggle dialog.
+  /// Shows a responsive, dual-theme, localized module seed-data toggle dialog.
   static Future<void> showFakeDataToggleDialog({
     required BuildContext context,
     required String title,
@@ -5161,26 +5296,36 @@ class FakeDataHelper {
 
     if (!context.mounted) return;
 
-    showDialog(
+    final isLoadingNotifier = ValueNotifier<bool>(false);
+
+    await showDialog<void>(
       context: context,
       builder: (dialogContext) {
-        bool isLoading = false;
+        final theme = Theme.of(dialogContext);
+        final scheme = theme.colorScheme;
+        final textTheme = theme.textTheme;
 
-        return StatefulBuilder(
-          builder: (context, setState) {
+        return ValueListenableBuilder<bool>(
+          valueListenable: isLoadingNotifier,
+          builder: (ctx, isLoading, _) {
             return AlertDialog(
+              constraints: const BoxConstraints(maxWidth: 420),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
               title: Row(
                 children: [
-                  const Icon(Icons.data_array_rounded, color: Colors.amber),
+                  Icon(Icons.data_array_rounded, color: scheme.primary),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Sample $title Data',
-                      style: const TextStyle(
-                        fontSize: 16,
+                      dialogContext.tr(
+                            shared.LocaleKeys.fakeDataSampleTitle,
+                            track: shared.TrackConstants.utilsTrack,
+                            params: {'title': title},
+                          ) ??
+                          'Sample $title Data',
+                      style: textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -5193,46 +5338,59 @@ class FakeDataHelper {
                 children: [
                   Text(
                     isPresent
-                        ? 'Sample $title data is currently ACTIVE in database.'
-                        : 'Sample $title data is currently INACTIVE.',
-                    style: TextStyle(
-                      fontSize: 13,
+                        ? (dialogContext.tr(
+                                shared.LocaleKeys.fakeDataSampleActiveDesc,
+                                track: shared.TrackConstants.utilsTrack,
+                                params: {'title': title},
+                              ) ??
+                              'Sample $title data is currently ACTIVE in database.')
+                        : (dialogContext.tr(
+                                shared.LocaleKeys.fakeDataSampleInactiveDesc,
+                                track: shared.TrackConstants.utilsTrack,
+                                params: {'title': title},
+                              ) ??
+                              'Sample $title data is currently INACTIVE.'),
+                    style: textTheme.bodyMedium?.copyWith(
                       color: isPresent
-                          ? Colors.green.shade800
-                          : Colors.grey.shade700,
+                          ? scheme.primary
+                          : scheme.onSurfaceVariant,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  if (isLoading)
-                    const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(8.0),
-                        child: CircularProgressIndicator(),
-                      ),
-                    ),
+                  if (isLoading) ...[
+                    const SizedBox(height: 16),
+                    const Center(child: CircularProgressIndicator()),
+                  ],
                 ],
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('Close'),
+                  onPressed: isLoading
+                      ? null
+                      : () => Navigator.of(dialogContext).pop(),
+                  child: Text(
+                    dialogContext.tr(
+                          shared.LocaleKeys.commonClose,
+                          track: shared.TrackConstants.commonTrack,
+                        ) ??
+                        'Close',
+                  ),
                 ),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: isPresent
-                        ? Colors.red.shade600
-                        : Colors.green.shade700,
-                    foregroundColor: Colors.white,
+                    backgroundColor: isPresent ? scheme.error : scheme.primary,
+                    foregroundColor: isPresent
+                        ? scheme.onError
+                        : scheme.onPrimary,
                   ),
                   onPressed: isLoading
                       ? null
                       : () async {
-                          setState(() => isLoading = true);
+                          isLoadingNotifier.value = true;
                           int? generatedCount;
-                          bool wasPresent = isPresent;
+                          final bool wasPresent = isPresent;
                           try {
-                            if (isPresent) {
+                            if (wasPresent) {
                               await removeDatasetData(database, stageKeys);
                             } else {
                               generatedCount = await generateDatasetData(
@@ -5248,37 +5406,68 @@ class FakeDataHelper {
 
                           // Defer snackbar & refresh until after the dialog
                           // route is fully removed from the Navigator stack.
-                          // Pushing a Flushbar route while the dialog is still
-                          // in the _RouteLifecycle.popping state causes an
-                          // assertion error on Flutter Web.
                           WidgetsBinding.instance.addPostFrameCallback((_) {
-                            if (context.mounted) {
-                              if (wasPresent) {
-                                shared.SnackBarUtils.showWarning(
-                                  context,
-                                  message: 'Sample $title data removed.',
-                                );
-                              } else {
-                                shared.SnackBarUtils.showSuccess(
-                                  context,
-                                  message:
-                                      'Generated ${generatedCount ?? 0} sample $title records!',
-                                );
-                              }
-                              onRefresh();
+                            if (!context.mounted) return;
+                            if (wasPresent) {
+                              shared.SnackBarUtils.showWarning(
+                                context,
+                                message:
+                                    context.tr(
+                                      shared
+                                          .LocaleKeys
+                                          .fakeDataRemovedFromDatabaseMsg,
+                                      track: shared.TrackConstants.utilsTrack,
+                                      params: {'name': title},
+                                    ) ??
+                                    '$title fake data removed from database.',
+                              );
+                            } else {
+                              final formattedCount =
+                                  NumberFormat.decimalPattern().format(
+                                    generatedCount ?? 0,
+                                  );
+                              shared.SnackBarUtils.showSuccess(
+                                context,
+                                message:
+                                    context.tr(
+                                      shared
+                                          .LocaleKeys
+                                          .fakedRecordsAddedSuccessfullyMsg,
+                                      track: shared.TrackConstants.utilsTrack,
+                                      params: {'count': formattedCount},
+                                    ) ??
+                                    'Faked records of $formattedCount added successfully.',
+                              );
                             }
+                            onRefresh();
                           });
                         },
                   icon: Icon(
                     isPresent ? Icons.delete_outline : Icons.add_rounded,
                   ),
-                  label: Text(isPresent ? 'Remove Data' : 'Populate Data'),
+                  label: Text(
+                    isPresent
+                        ? (dialogContext.tr(
+                                shared.LocaleKeys.removeDataButton,
+                                track: shared
+                                    .TrackConstants
+                                    .staffManagementPageTrack,
+                              ) ??
+                              'Remove Data')
+                        : (dialogContext.tr(
+                                shared.LocaleKeys.populateDataButton,
+                                track: shared
+                                    .TrackConstants
+                                    .staffManagementPageTrack,
+                              ) ??
+                              'Populate Data'),
+                  ),
                 ),
               ],
             );
           },
         );
       },
-    );
+    ).whenComplete(isLoadingNotifier.dispose);
   }
 }

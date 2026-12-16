@@ -57,9 +57,10 @@ class _ComboFormDialogState extends State<ComboFormDialog> {
   bool _isProgrammaticDurationUpdate = false;
 
   late final PageController _pageController;
-  int _currentStep = 0;
+  final ValueNotifier<int> _currentStepNotifier = ValueNotifier<int>(0);
   static const int _totalSteps = 3;
-  Combo? _savedComboSuccess;
+  final ValueNotifier<Combo?> _savedComboSuccessNotifier =
+      ValueNotifier<Combo?>(null);
 
   @override
   void initState() {
@@ -120,6 +121,8 @@ class _ComboFormDialogState extends State<ComboFormDialog> {
     _isActiveNotifier.dispose();
     _isTotalDurationModeNotifier.dispose();
     _pageController.dispose();
+    _currentStepNotifier.dispose();
+    _savedComboSuccessNotifier.dispose();
     super.dispose();
   }
 
@@ -310,16 +313,15 @@ class _ComboFormDialogState extends State<ComboFormDialog> {
   void _goToStep(int targetIndex) {
     if (targetIndex < 0 || targetIndex >= _totalSteps) return;
 
+    final currentStep = _currentStepNotifier.value;
     // If moving forward, validate current step first
-    if (targetIndex > _currentStep) {
-      for (int s = _currentStep; s < targetIndex; s++) {
+    if (targetIndex > currentStep) {
+      for (int s = currentStep; s < targetIndex; s++) {
         if (!_validateCurrentStep(s)) return;
       }
     }
 
-    setState(() {
-      _currentStep = targetIndex;
-    });
+    _currentStepNotifier.value = targetIndex;
 
     _pageController.animateToPage(
       targetIndex,
@@ -329,16 +331,18 @@ class _ComboFormDialogState extends State<ComboFormDialog> {
   }
 
   void _onNext() {
-    if (_validateCurrentStep(_currentStep)) {
-      if (_currentStep < _totalSteps - 1) {
-        _goToStep(_currentStep + 1);
+    final currentStep = _currentStepNotifier.value;
+    if (_validateCurrentStep(currentStep)) {
+      if (currentStep < _totalSteps - 1) {
+        _goToStep(currentStep + 1);
       }
     }
   }
 
   void _onBack() {
-    if (_currentStep > 0) {
-      _goToStep(_currentStep - 1);
+    final currentStep = _currentStepNotifier.value;
+    if (currentStep > 0) {
+      _goToStep(currentStep - 1);
     }
   }
 
@@ -409,9 +413,7 @@ class _ComboFormDialogState extends State<ComboFormDialog> {
       '_onSubmit: saving combo "${combo.name}" with ${combo.items.length} items, sellingPrice=${combo.sellingPrice}, duration=${combo.duration}',
     );
     widget.onSave(combo);
-    setState(() {
-      _savedComboSuccess = combo;
-    });
+    _savedComboSuccessNotifier.value = combo;
   }
 
   List<ComboStepInfo> _buildStepInfoList(BuildContext context) {
@@ -489,251 +491,289 @@ class _ComboFormDialogState extends State<ComboFormDialog> {
 
     final isFullScreen = isMobile || isTablet;
 
-    if (_savedComboSuccess != null) {
-      final successWidget = ComboSuccessCelebrationView(
-        combo: _savedComboSuccess!,
-        isEditMode: widget.initialCombo != null,
-        onDone: () => Navigator.of(context).pop(),
-      );
+    return ValueListenableBuilder<Combo?>(
+      valueListenable: _savedComboSuccessNotifier,
+      builder: (context, savedComboSuccess, _) {
+        if (savedComboSuccess != null) {
+          final successWidget = ComboSuccessCelebrationView(
+            combo: savedComboSuccess,
+            isEditMode: widget.initialCombo != null,
+            onDone: () => Navigator.of(context).pop(),
+          );
 
-      if (isFullScreen) {
-        return Dialog.fullscreen(
-          child: Scaffold(body: SafeArea(child: successWidget)),
+          if (isFullScreen) {
+            return Dialog.fullscreen(
+              child: Scaffold(body: SafeArea(child: successWidget)),
+            );
+          }
+
+          return Dialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+            ),
+            clipBehavior: Clip.antiAlias,
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 40,
+              vertical: 36,
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: 620,
+                maxHeight: screenSize.height * 0.85,
+              ),
+              child: Scaffold(body: SafeArea(child: successWidget)),
+            ),
+          );
+        }
+
+        if (isFullScreen) {
+          return Dialog.fullscreen(
+            child: Scaffold(
+              appBar: AppBar(
+                title: Text(
+                  dialogTitle,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: isMobile ? 18 : 20,
+                  ),
+                ),
+                elevation: 0,
+                leading: IconButton(
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(
+                      context.tr(
+                            shared.LocaleKeys.commonCancel,
+                            track: shared.TrackConstants.commonTrack,
+                          ) ??
+                          'Cancel',
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              ),
+              body: Form(
+                key: _formKey,
+                child: Column(
+                  children: [
+                    ValueListenableBuilder<int>(
+                      valueListenable: _currentStepNotifier,
+                      builder: (context, currentStep, _) {
+                        if (isTablet) {
+                          return TabletSegmentedStepper(
+                            activeIndex: currentStep,
+                            steps: steps,
+                            onStepTapped: _goToStep,
+                          );
+                        }
+                        return MobileIconStepper(
+                          activeIndex: currentStep,
+                          steps: steps,
+                          onStepTapped: _goToStep,
+                        );
+                      },
+                    ),
+                    Expanded(
+                      child: PageView(
+                        controller: _pageController,
+                        physics: const NeverScrollableScrollPhysics(),
+                        onPageChanged: (idx) {
+                          _currentStepNotifier.value = idx;
+                        },
+                        children: [
+                          ComboStepBasicInfo(
+                            nameController: _nameController,
+                            nameFocusNode: _nameFocusNode,
+                            descriptionController: _descriptionController,
+                            descriptionFocusNode: _descriptionFocusNode,
+                            isActiveNotifier: _isActiveNotifier,
+                          ),
+                          ComboStepSelectItems(
+                            searchUseCase: widget.searchUseCase,
+                            countUseCase: widget.countUseCase,
+                            selectedItemsNotifier: _selectedItemsNotifier,
+                            onMenuItemSelected: _onMenuItemSelected,
+                            onQuantityChanged: _onQuantityChanged,
+                            onRemoveItem: _onRemoveItem,
+                          ),
+                          ComboStepPricingReview(
+                            sellingPriceController: _sellingPriceController,
+                            sellingPriceFocusNode: _sellingPriceFocusNode,
+                            discountPercentController:
+                                _discountPercentController,
+                            discountPercentFocusNode: _discountPercentFocusNode,
+                            durationController: _durationController,
+                            durationFocusNode: _durationFocusNode,
+                            selectedItemsNotifier: _selectedItemsNotifier,
+                            isTotalDurationModeNotifier:
+                                _isTotalDurationModeNotifier,
+                            onRecalculateDuration: () => _recalculateDuration(
+                              _selectedItemsNotifier.value,
+                            ),
+                            onQuantityChanged: _onQuantityChanged,
+                            onRemoveItem: _onRemoveItem,
+                          ),
+                        ],
+                      ),
+                    ),
+                    ValueListenableBuilder<int>(
+                      valueListenable: _currentStepNotifier,
+                      builder: (context, currentStep, _) {
+                        return ComboStepperNavButtons(
+                          currentStep: currentStep,
+                          totalSteps: _totalSteps,
+                          onBack: _onBack,
+                          onNext: _onNext,
+                          onSubmit: _onSubmit,
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        // Web / Desktop modal dialog: Centered popup card as shown in reference Image 2
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+          clipBehavior: Clip.antiAlias,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 40,
+            vertical: 36,
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 1120,
+              maxHeight: screenSize.height * 0.88,
+            ),
+            child: Scaffold(
+              appBar: AppBar(
+                title: Text(
+                  dialogTitle,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 20,
+                  ),
+                ),
+                elevation: 0,
+                leading: IconButton(
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(
+                      context.tr(
+                            shared.LocaleKeys.commonCancel,
+                            track: shared.TrackConstants.commonTrack,
+                          ) ??
+                          'Cancel',
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              ),
+              body: Form(
+                key: _formKey,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Left sidebar: Web Stepper
+                    SizedBox(
+                      width: 320,
+                      child: ValueListenableBuilder<int>(
+                        valueListenable: _currentStepNotifier,
+                        builder: (context, currentStep, _) {
+                          return WebStepperSidebar(
+                            activeIndex: currentStep,
+                            steps: steps,
+                            onStepTapped: _goToStep,
+                            isEditMode: widget.initialCombo != null,
+                          );
+                        },
+                      ),
+                    ),
+                    // Right side: Active form step content + bottom nav
+                    Expanded(
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: PageView(
+                              controller: _pageController,
+                              physics: const NeverScrollableScrollPhysics(),
+                              onPageChanged: (idx) {
+                                _currentStepNotifier.value = idx;
+                              },
+                              children: [
+                                ComboStepBasicInfo(
+                                  nameController: _nameController,
+                                  nameFocusNode: _nameFocusNode,
+                                  descriptionController: _descriptionController,
+                                  descriptionFocusNode: _descriptionFocusNode,
+                                  isActiveNotifier: _isActiveNotifier,
+                                ),
+                                ComboStepSelectItems(
+                                  searchUseCase: widget.searchUseCase,
+                                  countUseCase: widget.countUseCase,
+                                  selectedItemsNotifier: _selectedItemsNotifier,
+                                  onMenuItemSelected: _onMenuItemSelected,
+                                  onQuantityChanged: _onQuantityChanged,
+                                  onRemoveItem: _onRemoveItem,
+                                ),
+                                ComboStepPricingReview(
+                                  sellingPriceController:
+                                      _sellingPriceController,
+                                  sellingPriceFocusNode: _sellingPriceFocusNode,
+                                  discountPercentController:
+                                      _discountPercentController,
+                                  discountPercentFocusNode:
+                                      _discountPercentFocusNode,
+                                  durationController: _durationController,
+                                  durationFocusNode: _durationFocusNode,
+                                  selectedItemsNotifier: _selectedItemsNotifier,
+                                  isTotalDurationModeNotifier:
+                                      _isTotalDurationModeNotifier,
+                                  onRecalculateDuration: () =>
+                                      _recalculateDuration(
+                                        _selectedItemsNotifier.value,
+                                      ),
+                                  onQuantityChanged: _onQuantityChanged,
+                                  onRemoveItem: _onRemoveItem,
+                                ),
+                              ],
+                            ),
+                          ),
+                          ValueListenableBuilder<int>(
+                            valueListenable: _currentStepNotifier,
+                            builder: (context, currentStep, _) {
+                              return ComboStepperNavButtons(
+                                currentStep: currentStep,
+                                totalSteps: _totalSteps,
+                                onBack: _onBack,
+                                onNext: _onNext,
+                                onSubmit: _onSubmit,
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         );
-      }
-
-      return Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        clipBehavior: Clip.antiAlias,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 36),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: 620,
-            maxHeight: screenSize.height * 0.85,
-          ),
-          child: Scaffold(body: SafeArea(child: successWidget)),
-        ),
-      );
-    }
-
-    if (isFullScreen) {
-      return Dialog.fullscreen(
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text(
-              dialogTitle,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: isMobile ? 18 : 20,
-              ),
-            ),
-            elevation: 0,
-            leading: IconButton(
-              icon: const Icon(Icons.close_rounded),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(
-                  context.tr(
-                        shared.LocaleKeys.commonCancel,
-                        track: shared.TrackConstants.commonTrack,
-                      ) ??
-                      'Cancel',
-                ),
-              ),
-              const SizedBox(width: 8),
-            ],
-          ),
-          body: Form(
-            key: _formKey,
-            child: Column(
-              children: [
-                if (isTablet)
-                  TabletSegmentedStepper(
-                    activeIndex: _currentStep,
-                    steps: steps,
-                    onStepTapped: _goToStep,
-                  )
-                else
-                  MobileIconStepper(
-                    activeIndex: _currentStep,
-                    steps: steps,
-                    onStepTapped: _goToStep,
-                  ),
-                Expanded(
-                  child: PageView(
-                    controller: _pageController,
-                    physics: const NeverScrollableScrollPhysics(),
-                    onPageChanged: (idx) {
-                      setState(() {
-                        _currentStep = idx;
-                      });
-                    },
-                    children: [
-                      ComboStepBasicInfo(
-                        nameController: _nameController,
-                        nameFocusNode: _nameFocusNode,
-                        descriptionController: _descriptionController,
-                        descriptionFocusNode: _descriptionFocusNode,
-                        isActiveNotifier: _isActiveNotifier,
-                      ),
-                      ComboStepSelectItems(
-                        searchUseCase: widget.searchUseCase,
-                        countUseCase: widget.countUseCase,
-                        selectedItemsNotifier: _selectedItemsNotifier,
-                        onMenuItemSelected: _onMenuItemSelected,
-                        onQuantityChanged: _onQuantityChanged,
-                        onRemoveItem: _onRemoveItem,
-                      ),
-                      ComboStepPricingReview(
-                        sellingPriceController: _sellingPriceController,
-                        sellingPriceFocusNode: _sellingPriceFocusNode,
-                        discountPercentController: _discountPercentController,
-                        discountPercentFocusNode: _discountPercentFocusNode,
-                        durationController: _durationController,
-                        durationFocusNode: _durationFocusNode,
-                        selectedItemsNotifier: _selectedItemsNotifier,
-                        isTotalDurationModeNotifier:
-                            _isTotalDurationModeNotifier,
-                        onRecalculateDuration: () =>
-                            _recalculateDuration(_selectedItemsNotifier.value),
-                        onQuantityChanged: _onQuantityChanged,
-                        onRemoveItem: _onRemoveItem,
-                      ),
-                    ],
-                  ),
-                ),
-                ComboStepperNavButtons(
-                  currentStep: _currentStep,
-                  totalSteps: _totalSteps,
-                  onBack: _onBack,
-                  onNext: _onNext,
-                  onSubmit: _onSubmit,
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    // Web / Desktop modal dialog: Centered popup card as shown in reference Image 2
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      clipBehavior: Clip.antiAlias,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 36),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: 1120,
-          maxHeight: screenSize.height * 0.88,
-        ),
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text(
-              dialogTitle,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
-            ),
-            elevation: 0,
-            leading: IconButton(
-              icon: const Icon(Icons.close_rounded),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(
-                  context.tr(
-                        shared.LocaleKeys.commonCancel,
-                        track: shared.TrackConstants.commonTrack,
-                      ) ??
-                      'Cancel',
-                ),
-              ),
-              const SizedBox(width: 8),
-            ],
-          ),
-          body: Form(
-            key: _formKey,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Left sidebar: Web Stepper
-                SizedBox(
-                  width: 320,
-                  child: WebStepperSidebar(
-                    activeIndex: _currentStep,
-                    steps: steps,
-                    onStepTapped: _goToStep,
-                    isEditMode: widget.initialCombo != null,
-                  ),
-                ),
-                // Right side: Active form step content + bottom nav
-                Expanded(
-                  child: Column(
-                    children: [
-                      Expanded(
-                        child: PageView(
-                          controller: _pageController,
-                          physics: const NeverScrollableScrollPhysics(),
-                          onPageChanged: (idx) {
-                            setState(() {
-                              _currentStep = idx;
-                            });
-                          },
-                          children: [
-                            ComboStepBasicInfo(
-                              nameController: _nameController,
-                              nameFocusNode: _nameFocusNode,
-                              descriptionController: _descriptionController,
-                              descriptionFocusNode: _descriptionFocusNode,
-                              isActiveNotifier: _isActiveNotifier,
-                            ),
-                            ComboStepSelectItems(
-                              searchUseCase: widget.searchUseCase,
-                              countUseCase: widget.countUseCase,
-                              selectedItemsNotifier: _selectedItemsNotifier,
-                              onMenuItemSelected: _onMenuItemSelected,
-                              onQuantityChanged: _onQuantityChanged,
-                              onRemoveItem: _onRemoveItem,
-                            ),
-                            ComboStepPricingReview(
-                              sellingPriceController: _sellingPriceController,
-                              sellingPriceFocusNode: _sellingPriceFocusNode,
-                              discountPercentController:
-                                  _discountPercentController,
-                              discountPercentFocusNode:
-                                  _discountPercentFocusNode,
-                              durationController: _durationController,
-                              durationFocusNode: _durationFocusNode,
-                              selectedItemsNotifier: _selectedItemsNotifier,
-                              isTotalDurationModeNotifier:
-                                  _isTotalDurationModeNotifier,
-                              onRecalculateDuration: () => _recalculateDuration(
-                                _selectedItemsNotifier.value,
-                              ),
-                              onQuantityChanged: _onQuantityChanged,
-                              onRemoveItem: _onRemoveItem,
-                            ),
-                          ],
-                        ),
-                      ),
-                      ComboStepperNavButtons(
-                        currentStep: _currentStep,
-                        totalSteps: _totalSteps,
-                        onBack: _onBack,
-                        onNext: _onNext,
-                        onSubmit: _onSubmit,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      },
     );
   }
 }

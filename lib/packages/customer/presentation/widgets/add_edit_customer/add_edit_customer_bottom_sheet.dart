@@ -287,9 +287,7 @@ class _AddEditCustomerBottomSheetState
                   border: const OutlineInputBorder(),
                 ),
                 onCountryChanged: (shared.Country country) {
-                  setState(() {
-                    _isoCode = country.isoCode;
-                  });
+                  _isoCode = country.isoCode;
                 },
               ),
               SizedBox(height: 24),

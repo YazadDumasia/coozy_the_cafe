@@ -1,4 +1,6 @@
-class BusinessOverview {
+import 'package:equatable/equatable.dart';
+
+class BusinessOverview extends Equatable {
   const BusinessOverview({
     this.todayRevenue = 0,
     this.yesterdayRevenue = 0,
@@ -38,4 +40,23 @@ class BusinessOverview {
   final int outOfStockCount;
 
   static BusinessOverview empty() => const BusinessOverview();
+
+  @override
+  List<Object?> get props => [
+    todayRevenue,
+    yesterdayRevenue,
+    revenueChangePct,
+    todayOrders,
+    yesterdayOrders,
+    ordersChangePct,
+    todayAov,
+    yesterdayAov,
+    aovChangePct,
+    todayOtherIncome,
+    todayExpenses,
+    todayNetProfit,
+    todayNetMarginPct,
+    lowStockCount,
+    outOfStockCount,
+  ];
 }

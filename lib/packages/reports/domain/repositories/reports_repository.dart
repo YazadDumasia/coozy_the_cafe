@@ -1,3 +1,6 @@
+import 'package:dartz/dartz.dart';
+import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
+
 import '../entities/daily_sales_entry.dart';
 import '../entities/sales_trend_entry.dart';
 import '../entities/menu_item_sales_entry.dart';
@@ -19,119 +22,126 @@ import '../entities/order_type_entry.dart';
 import '../entities/customer_insight_entry.dart';
 import '../entities/table_performance_entry.dart';
 import '../entities/discount_tax_entry.dart';
+import '../entities/report_drill_down.dart';
 import '../entities/staff_attendance_entry.dart';
 
 abstract class ReportsRepository {
-  Future<List<SalesTrendEntry>> getSalesTrendsReport(
+  Future<Either<Failure, List<SalesTrendEntry>>> getSalesTrendsReport(
     String startIso,
     String endIso, {
     SalesPeriodFormat format = SalesPeriodFormat.daily,
   });
 
-  Future<List<DailySalesEntry>> getDailySalesSummary(
+  Future<Either<Failure, List<DailySalesEntry>>> getDailySalesSummary(
     String startIso,
     String endIso,
   );
 
-  Future<List<MonthlySalesEntry>> getMonthlySalesSummary(
+  Future<Either<Failure, List<MonthlySalesEntry>>> getMonthlySalesSummary(
     String startIso,
     String endIso,
   );
 
-  Future<List<TopItemEntry>> getTopSellingItems(
+  Future<Either<Failure, List<TopItemEntry>>> getTopSellingItems(
     String startIso,
     String endIso, {
     int limit,
   });
 
-  Future<List<PaymentModeEntry>> getPaymentModeReport(
+  Future<Either<Failure, List<PaymentModeEntry>>> getPaymentModeReport(
     String startIso,
     String endIso,
   );
 
-  Future<SalesDashboard> getSalesDashboard(String startIso, String endIso);
+  Future<Either<Failure, SalesDashboard>> getSalesDashboard(
+    String startIso,
+    String endIso,
+  );
 
-  Future<List<MenuItemSalesEntry>> getMenuItemSalesReport(
+  Future<Either<Failure, List<MenuItemSalesEntry>>> getMenuItemSalesReport(
     String startIso,
     String endIso, {
     String? itemName,
     SalesPeriodFormat format = SalesPeriodFormat.daily,
   });
 
-  Future<List<InventoryStockEntry>> getInventoryStockReport();
+  Future<Either<Failure, List<InventoryStockEntry>>> getInventoryStockReport();
 
-  Future<List<PurchaseSummaryEntry>> getPurchaseSummaryReport(
+  Future<Either<Failure, List<PurchaseSummaryEntry>>> getPurchaseSummaryReport(
     String startIso,
     String endIso, {
     SalesPeriodFormat format = SalesPeriodFormat.daily,
   });
 
-  Future<List<ExpenditureSummaryEntry>> getExpenditureSummaryReport(
+  Future<Either<Failure, List<ExpenditureSummaryEntry>>>
+  getExpenditureSummaryReport(
     String startIso,
     String endIso, {
     SalesPeriodFormat format = SalesPeriodFormat.daily,
   });
 
-  Future<List<StockAdjustmentEntry>> getStockAdjustmentsReport(
+  Future<Either<Failure, List<StockAdjustmentEntry>>> getStockAdjustmentsReport(
     String startIso,
     String endIso, {
     SalesPeriodFormat format = SalesPeriodFormat.daily,
   });
 
-  Future<AiDemandInsights> getAiDemandInsights({
+  Future<Either<Failure, AiDemandInsights>> getAiDemandInsights({
     required String startIso,
     required String endIso,
   });
 
-  Future<BusinessOverview> getBusinessOverview({
+  Future<Either<Failure, BusinessOverview>> getBusinessOverview({
     required String todayStartIso,
     required String todayEndIso,
     required String yesterdayStartIso,
     required String yesterdayEndIso,
   });
 
-  Future<ProfitLossSummary> getProfitLossSummary(
+  Future<Either<Failure, ProfitLossSummary>> getProfitLossSummary(
     String startIso,
     String endIso,
   );
 
-  Future<List<MenuEngineeringEntry>> getMenuEngineeringReport(
+  Future<Either<Failure, List<MenuEngineeringEntry>>> getMenuEngineeringReport(
     String startIso,
     String endIso,
   );
 
-  Future<List<PeakHourEntry>> getPeakHoursReport(
+  Future<Either<Failure, List<PeakHourEntry>>> getPeakHoursReport(
     String startIso,
     String endIso,
   );
 
-  Future<List<CategorySalesEntry>> getCategorySalesReport(
+  Future<Either<Failure, List<CategorySalesEntry>>> getCategorySalesReport(
     String startIso,
     String endIso,
   );
 
-  Future<List<OrderTypeEntry>> getOrderTypeReport(
+  Future<Either<Failure, List<OrderTypeEntry>>> getOrderTypeReport(
     String startIso,
     String endIso,
   );
 
-  Future<List<CustomerInsightEntry>> getCustomerInsightsReport(
+  Future<Either<Failure, List<CustomerInsightEntry>>> getCustomerInsightsReport(
     String startIso,
     String endIso,
   );
 
-  Future<List<TablePerformanceEntry>> getTablePerformanceReport(
+  Future<Either<Failure, List<TablePerformanceEntry>>>
+  getTablePerformanceReport(String startIso, String endIso);
+
+  Future<Either<Failure, List<DiscountTaxEntry>>> getDiscountAndTaxReport(
     String startIso,
     String endIso,
   );
 
-  Future<List<DiscountTaxEntry>> getDiscountAndTaxReport(
+  Future<Either<Failure, List<StaffAttendanceEntry>>> getStaffAttendanceReport(
     String startIso,
     String endIso,
   );
 
-  Future<List<StaffAttendanceEntry>> getStaffAttendanceReport(
-    String startIso,
-    String endIso,
+  Future<Either<Failure, ReportDrillDownResult>> getReportDrillDown(
+    ReportDrillDownQuery query,
   );
 }

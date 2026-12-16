@@ -1,4 +1,6 @@
-class DailySalesEntry {
+import 'package:equatable/equatable.dart';
+
+class DailySalesEntry extends Equatable {
   const DailySalesEntry({
     required this.saleDate,
     this.totalInvoices = 0,
@@ -34,4 +36,17 @@ class DailySalesEntry {
   final double dailyCost;
   final double dailyProfit;
   final double? profitPercentage;
+
+  @override
+  List<Object?> get props => [
+    saleDate,
+    totalInvoices,
+    totalSales,
+    totalTax,
+    totalDiscount,
+    netTotal,
+    dailyCost,
+    dailyProfit,
+    profitPercentage,
+  ];
 }

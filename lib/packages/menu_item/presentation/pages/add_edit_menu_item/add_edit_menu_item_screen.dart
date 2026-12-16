@@ -59,7 +59,8 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
   Duration _selectedDuration = Duration.zero;
 
   // ── Variations ───────────────────────────────────────────────────────────
-  final List<_VariationFormModel> _variations = <_VariationFormModel>[];
+  final ValueNotifier<List<_VariationFormModel>> _variationsNotifier =
+      ValueNotifier<List<_VariationFormModel>>(const []);
 
   // ── Static data ── key: locale key, value: English fallback (stored in DB) ──
   static const Map<String, String> _foodTypes = <String, String>{
@@ -180,12 +181,13 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
     }
 
     // Variations initialization
+    final initialVariations = <_VariationFormModel>[];
     if (item != null && item.variations.isNotEmpty) {
       for (final v in item.variations) {
-        _variations.add(_VariationFormModel.fromEntity(v));
+        initialVariations.add(_VariationFormModel.fromEntity(v));
       }
     } else {
-      _variations.add(
+      initialVariations.add(
         _VariationFormModel(
           unit: item?.purchaseUnit ?? 'Unit',
           quantity: item?.quantity ?? '1',
@@ -195,6 +197,7 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
         ),
       );
     }
+    _variationsNotifier.value = initialVariations;
 
     // Live profit margin listener
     _costPriceController.addListener(_updateProfitMargin);
@@ -207,9 +210,10 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
     _costPriceController.removeListener(_updateProfitMargin);
     _sellingPriceController.removeListener(_updateProfitMargin);
 
-    for (final v in _variations) {
+    for (final v in _variationsNotifier.value) {
       v.dispose();
     }
+    _variationsNotifier.dispose();
 
     _nameController.dispose();
     _descriptionController.dispose();
@@ -327,13 +331,14 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
   // ── Save ──────────────────────────────────────────────────────────────────
   void _saveItem() {
     final bool isSimple = _isSimpleVariationNotifier.value;
+    final variations = _variationsNotifier.value;
     final List<MenuItemVariation> variationEntities = isSimple
-        ? (_variations.isNotEmpty
-              ? <MenuItemVariation>[_variations.first.toEntity()]
+        ? (variations.isNotEmpty
+              ? <MenuItemVariation>[variations.first.toEntity()]
               : <MenuItemVariation>[])
-        : _variations.map((v) => v.toEntity()).toList();
+        : variations.map((v) => v.toEntity()).toList();
 
-    final firstVar = _variations.isNotEmpty ? _variations.first : null;
+    final firstVar = variations.isNotEmpty ? variations.first : null;
     final costPriceText = firstVar != null
         ? firstVar.costPriceController.text
         : _costPriceController.text;
@@ -941,9 +946,7 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
                 ],
                 selected: <bool>{isSimple},
                 onSelectionChanged: (Set<bool> newSelection) {
-                  setState(() {
-                    _isSimpleVariationNotifier.value = newSelection.first;
-                  });
+                  _isSimpleVariationNotifier.value = newSelection.first;
                 },
                 style: SegmentedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -952,70 +955,80 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            if (isSimple) ...[
-              _buildSingleVariationCard(
-                v: _variations.isNotEmpty
-                    ? _variations.first
-                    : _VariationFormModel(unit: 'Unit', quantity: '1'),
-              ),
-            ] else ...[
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Variations (${_variations.length})',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
+            ValueListenableBuilder<List<_VariationFormModel>>(
+              valueListenable: _variationsNotifier,
+              builder: (context, variations, _) {
+                if (isSimple) {
+                  return _buildSingleVariationCard(
+                    v: variations.isNotEmpty
+                        ? variations.first
+                        : _VariationFormModel(unit: 'Unit', quantity: '1'),
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Variations (${variations.length})',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            _variationsNotifier.value = [
+                              ...variations,
+                              _VariationFormModel(unit: 'Unit', quantity: '1'),
+                            ];
+                          },
+                          icon: const Icon(Icons.add, size: 16),
+                          label: Text(
+                            context.tr(
+                                  shared.LocaleKeys.menuItemPageAddVariation,
+                                  track:
+                                      shared.TrackConstants.menuItemPageTrack,
+                                ) ??
+                                'Add Variation',
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8.0),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () {
-                      setState(() {
-                        _variations.add(
-                          _VariationFormModel(unit: 'Unit', quantity: '1'),
-                        );
-                      });
-                    },
-                    icon: const Icon(Icons.add, size: 16),
-                    label: Text(
-                      context.tr(
-                            shared.LocaleKeys.menuItemPageAddVariation,
-                            track: shared.TrackConstants.menuItemPageTrack,
-                          ) ??
-                          'Add Variation',
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
+                    const SizedBox(height: 8),
+                    ...variations.asMap().entries.map((entry) {
+                      final int idx = entry.key;
+                      final _VariationFormModel v = entry.value;
 
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8.0),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              ..._variations.asMap().entries.map((entry) {
-                final int idx = entry.key;
-                final _VariationFormModel v = entry.value;
-
-                return _buildSingleVariationCard(
-                  v: v,
-                  title: 'Variation #${idx + 1}',
-                  showDelete: _variations.length > 1,
-                  onDelete: () {
-                    setState(() {
-                      final removed = _variations.removeAt(idx);
-                      removed.dispose();
-                    });
-                  },
+                      return _buildSingleVariationCard(
+                        v: v,
+                        title: 'Variation #${idx + 1}',
+                        showDelete: variations.length > 1,
+                        onDelete: () {
+                          final updated = List<_VariationFormModel>.from(
+                            variations,
+                          );
+                          final removed = updated.removeAt(idx);
+                          removed.dispose();
+                          _variationsNotifier.value = updated;
+                        },
+                      );
+                    }),
+                  ],
                 );
-              }),
-            ],
+              },
+            ),
           ],
         );
       },

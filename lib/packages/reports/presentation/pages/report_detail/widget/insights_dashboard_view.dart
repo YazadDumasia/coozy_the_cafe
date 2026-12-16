@@ -1,58 +1,77 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
-import 'report_empty_view.dart';
 import '../../../../domain/entities/demand_insights.dart';
+import '../../../../domain/entities/report_category.dart';
+import '../../../../domain/entities/sales_trend_entry.dart';
+import '../../../../domain/utils/report_date_utils.dart';
+import '../../../utils/report_theme_colors.dart';
+import 'report_empty_view.dart';
 
 class InsightsDashboardView extends StatelessWidget {
-  const InsightsDashboardView({super.key, required this.insights});
+  const InsightsDashboardView({
+    super.key,
+    required this.insights,
+    this.onNavigateReport,
+    this.onTapMenuItem,
+    this.onTapInventoryItem,
+    this.onTapPeakHour,
+  });
 
   final DemandInsights insights;
+  final ValueChanged<ReportType>? onNavigateReport;
+  final ValueChanged<String>? onTapMenuItem;
+  final ValueChanged<String>? onTapInventoryItem;
+  final ValueChanged<int>? onTapPeakHour;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+    final bottomPad = bottomInset > 32 ? bottomInset : 32.0;
+    final scrollController = PrimaryScrollController.maybeOf(context);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // ── Summary KPI Cards ─────────────────────────────────────────────
-          _buildSummaryCards(context, scheme, isDark),
-          const SizedBox(height: 24),
-
-          // ── 7-Day Demand & Sales Projection Chart ─────────────────────────
-          _buildProjectionSection(context, scheme, isDark),
-          const SizedBox(height: 24),
-
-          // ── Rush-Hour / Peak Demand Heatmap Bar Chart ────────────────────
-          _buildHourlyPeakSection(context, scheme, isDark),
-          const SizedBox(height: 24),
-
-          // ── Inventory Stock Depletion & Low Stock Runout Forecast ────────
-          _buildDepletionSection(context, scheme, isDark),
-          const SizedBox(height: 24),
-
-          // ── Menu Engineering (BCG Matrix) ─────────────────────────────────
-          _buildMenuMatrixSection(context, scheme, isDark),
-          const SizedBox(height: 32),
-        ],
+    return Scrollbar(
+      controller: scrollController,
+      child: SingleChildScrollView(
+        controller: scrollController,
+        padding: EdgeInsets.fromLTRB(16, 16, 16, bottomPad),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildSummaryCards(context, theme, scheme),
+            const SizedBox(height: 24),
+            _buildProjectionSection(context, theme, scheme),
+            const SizedBox(height: 24),
+            _buildHourlyPeakSection(context, theme, scheme),
+            const SizedBox(height: 24),
+            _buildDepletionSection(context, theme, scheme),
+            const SizedBox(height: 24),
+            _buildMenuMatrixSection(context, theme, scheme),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildSummaryCards(
     BuildContext context,
+    ThemeData theme,
     ColorScheme scheme,
-    bool isDark,
   ) {
     final isDesktop = shared.ResponsiveLayout.isDesktop(context);
     final isTablet = shared.ResponsiveLayout.isTablet(context);
+    final countFormat = NumberFormat.decimalPattern();
+    final urgentCount = insights.depletionForecasts
+        .where((d) => d.isUrgentReorder)
+        .length;
+    final starCount = insights.menuMatrixItems
+        .where((m) => m.category == MenuEngineeringCategory.star)
+        .length;
 
     final cards = [
       _KpiMiniCard(
@@ -74,6 +93,9 @@ class InsightsDashboardView extends StatelessWidget {
               track: shared.TrackConstants.reportPageTrack,
             ) ??
             'Holt-Winters double exponential forecast',
+        onTap: onNavigateReport != null
+            ? () => onNavigateReport!(ReportType.salesTrends)
+            : null,
       ),
       _KpiMiniCard(
         title:
@@ -88,14 +110,17 @@ class InsightsDashboardView extends StatelessWidget {
             ? Icons.trending_up_rounded
             : Icons.trending_down_rounded,
         color: insights.growthTrendPercentage >= 0
-            ? Colors.green
-            : Colors.orange,
+            ? ReportThemeColors.positive(context)
+            : ReportThemeColors.warning(context),
         subtitle:
             context.tr(
               shared.LocaleKeys.reportPageAiVelocityMomentumSub,
               track: shared.TrackConstants.reportPageTrack,
             ) ??
             'Period-over-period momentum',
+        onTap: onNavigateReport != null
+            ? () => onNavigateReport!(ReportType.dailySales)
+            : null,
       ),
       _KpiMiniCard(
         title:
@@ -108,22 +133,22 @@ class InsightsDashboardView extends StatelessWidget {
             context.tr(
               shared.LocaleKeys.reportPageAiItemsCount,
               track: shared.TrackConstants.reportPageTrack,
-              params: {
-                'count':
-                    '${insights.depletionForecasts.where((d) => d.isUrgentReorder).length}',
-              },
+              params: {'count': countFormat.format(urgentCount)},
             ) ??
-            '${insights.depletionForecasts.where((d) => d.isUrgentReorder).length} Items',
+            '${countFormat.format(urgentCount)} Items',
         icon: Icons.warning_amber_rounded,
-        color: insights.depletionForecasts.any((d) => d.isUrgentReorder)
-            ? Colors.red
-            : Colors.teal,
+        color: urgentCount > 0
+            ? scheme.error
+            : ReportThemeColors.accentTeal(context),
         subtitle:
             context.tr(
               shared.LocaleKeys.reportPageAiDepletingSoonSub,
               track: shared.TrackConstants.reportPageTrack,
             ) ??
             'Depleting in ≤ 2.5 days',
+        onTap: onNavigateReport != null
+            ? () => onNavigateReport!(ReportType.inventoryStock)
+            : null,
       ),
       _KpiMiniCard(
         title:
@@ -136,25 +161,26 @@ class InsightsDashboardView extends StatelessWidget {
             context.tr(
               shared.LocaleKeys.reportPageAiStarsCount,
               track: shared.TrackConstants.reportPageTrack,
-              params: {
-                'count':
-                    '${insights.menuMatrixItems.where((m) => m.category == MenuEngineeringCategory.star).length}',
-              },
+              params: {'count': countFormat.format(starCount)},
             ) ??
-            '${insights.menuMatrixItems.where((m) => m.category == MenuEngineeringCategory.star).length} Stars',
+            '${countFormat.format(starCount)} Stars',
         icon: Icons.star_rounded,
-        color: Colors.amber.shade700,
+        color: ReportThemeColors.warning(context),
         subtitle:
             context.tr(
               shared.LocaleKeys.reportPageAiStarItemsSub,
               track: shared.TrackConstants.reportPageTrack,
             ) ??
             'High profit + high sales volume',
+        onTap: onNavigateReport != null
+            ? () => onNavigateReport!(ReportType.menuEngineering)
+            : null,
       ),
     ];
 
     if (isDesktop) {
       return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: cards
             .map(
               (c) => Expanded(
@@ -190,7 +216,6 @@ class InsightsDashboardView extends StatelessWidget {
       );
     }
 
-    // Mobile layout
     return Column(
       children: cards
           .map(
@@ -203,21 +228,16 @@ class InsightsDashboardView extends StatelessWidget {
 
   Widget _buildProjectionSection(
     BuildContext context,
+    ThemeData theme,
     ColorScheme scheme,
-    bool isDark,
   ) {
-    final theme = Theme.of(context);
     final points = insights.salesForecasts;
 
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.1)
-              : Colors.grey.withValues(alpha: 0.2),
-        ),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.4)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -253,9 +273,7 @@ class InsightsDashboardView extends StatelessWidget {
                             ) ??
                             'Projected revenue with confidence interval band',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.textTheme.bodySmall?.color?.withValues(
-                            alpha: 0.7,
-                          ),
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -283,15 +301,21 @@ class InsightsDashboardView extends StatelessWidget {
                           'Need more historical sales data to project the next 7 days.',
                     )
                   : SfCartesianChart(
-                      primaryXAxis: const CategoryAxis(
-                        majorGridLines: MajorGridLines(width: 0),
+                      primaryXAxis: CategoryAxis(
+                        labelStyle: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.onSurface,
+                        ),
+                        majorGridLines: const MajorGridLines(width: 0),
                       ),
                       primaryYAxis: NumericAxis(
-                        numberFormat: null,
                         axisLine: const AxisLine(width: 0),
                         majorTickLines: const MajorTickLines(size: 0),
-                        labelFormat:
-                            '${core.CurrencyFormatter.activeSymbol}{value}',
+                        labelStyle: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.onSurface,
+                        ),
+                        numberFormat: NumberFormat.compactCurrency(
+                          symbol: core.CurrencyFormatter.activeSymbol,
+                        ),
                       ),
                       tooltipBehavior: TooltipBehavior(enable: true),
                       series: <CartesianSeries<SalesForecastPoint, String>>[
@@ -303,15 +327,14 @@ class InsightsDashboardView extends StatelessWidget {
                               ) ??
                               'Upper Bound',
                           dataSource: points,
-                          xValueMapper: (f, _) {
-                            final parts = f.dateIso.split('-');
-                            return parts.length >= 3
-                                ? '${parts[1]}/${parts[2]}'
-                                : f.dateIso;
-                          },
+                          xValueMapper: (f, _) =>
+                              ReportDateUtils.formatChartLabel(
+                                period: f.dateIso,
+                                format: SalesPeriodFormat.daily,
+                              ),
                           yValueMapper: (f, _) => f.upperBound,
                           color: scheme.primary.withValues(alpha: 0.1),
-                          borderColor: Colors.transparent,
+                          borderColor: scheme.primary.withValues(alpha: 0),
                         ),
                         SplineSeries<SalesForecastPoint, String>(
                           name:
@@ -323,12 +346,11 @@ class InsightsDashboardView extends StatelessWidget {
                               ) ??
                               'Predicted Sales',
                           dataSource: points,
-                          xValueMapper: (f, _) {
-                            final parts = f.dateIso.split('-');
-                            return parts.length >= 3
-                                ? '${parts[1]}/${parts[2]}'
-                                : f.dateIso;
-                          },
+                          xValueMapper: (f, _) =>
+                              ReportDateUtils.formatChartLabel(
+                                period: f.dateIso,
+                                format: SalesPeriodFormat.daily,
+                              ),
                           yValueMapper: (f, _) => f.predictedSales,
                           color: scheme.primary,
                           width: 3,
@@ -338,9 +360,12 @@ class InsightsDashboardView extends StatelessWidget {
                             width: 6,
                             shape: DataMarkerType.circle,
                           ),
-                          dataLabelSettings: const DataLabelSettings(
+                          dataLabelSettings: DataLabelSettings(
                             isVisible: true,
                             labelAlignment: ChartDataLabelAlignment.top,
+                            textStyle: theme.textTheme.labelSmall?.copyWith(
+                              color: scheme.onSurface,
+                            ),
                           ),
                         ),
                       ],
@@ -354,21 +379,17 @@ class InsightsDashboardView extends StatelessWidget {
 
   Widget _buildHourlyPeakSection(
     BuildContext context,
+    ThemeData theme,
     ColorScheme scheme,
-    bool isDark,
   ) {
-    final theme = Theme.of(context);
     final hours = insights.hourlyDemands;
+    final warningColor = ReportThemeColors.warning(context);
 
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.1)
-              : Colors.grey.withValues(alpha: 0.2),
-        ),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.4)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -377,9 +398,9 @@ class InsightsDashboardView extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.access_time_filled_rounded,
-                  color: Colors.amber,
+                  color: warningColor,
                   size: 24,
                 ),
                 const SizedBox(width: 10),
@@ -404,9 +425,7 @@ class InsightsDashboardView extends StatelessWidget {
                             ) ??
                             'Order concentration throughout the day for staffing & kitchen prep optimization',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.textTheme.bodySmall?.color?.withValues(
-                            alpha: 0.7,
-                          ),
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -418,13 +437,19 @@ class InsightsDashboardView extends StatelessWidget {
             SizedBox(
               height: 220,
               child: SfCartesianChart(
-                primaryXAxis: const CategoryAxis(
-                  majorGridLines: MajorGridLines(width: 0),
+                primaryXAxis: CategoryAxis(
+                  majorGridLines: const MajorGridLines(width: 0),
                   labelRotation: -45,
+                  labelStyle: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.onSurface,
+                  ),
                 ),
-                primaryYAxis: const NumericAxis(
-                  axisLine: AxisLine(width: 0),
-                  majorTickLines: MajorTickLines(size: 0),
+                primaryYAxis: NumericAxis(
+                  axisLine: const AxisLine(width: 0),
+                  majorTickLines: const MajorTickLines(size: 0),
+                  labelStyle: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.onSurface,
+                  ),
                 ),
                 tooltipBehavior: TooltipBehavior(enable: true),
                 series: <CartesianSeries<HourlyDemandPoint, String>>[
@@ -438,8 +463,16 @@ class InsightsDashboardView extends StatelessWidget {
                     dataSource: hours,
                     xValueMapper: (h, _) => h.timeLabel,
                     yValueMapper: (h, _) => h.orderCount,
+                    onPointTap: onTapPeakHour == null
+                        ? null
+                        : (details) {
+                            final idx = details.pointIndex;
+                            if (idx != null && idx >= 0 && idx < hours.length) {
+                              onTapPeakHour!(hours[idx].hourOfDay);
+                            }
+                          },
                     pointColorMapper: (h, _) => h.isPeakHour
-                        ? Colors.orange.shade700
+                        ? warningColor
                         : scheme.primary.withValues(alpha: 0.6),
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(4),
@@ -456,21 +489,18 @@ class InsightsDashboardView extends StatelessWidget {
 
   Widget _buildDepletionSection(
     BuildContext context,
+    ThemeData theme,
     ColorScheme scheme,
-    bool isDark,
   ) {
-    final theme = Theme.of(context);
     final items = insights.depletionForecasts;
+    final tealColor = ReportThemeColors.accentTeal(context);
+    final qtyFormat = NumberFormat('#,##0.##');
 
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.1)
-              : Colors.grey.withValues(alpha: 0.2),
-        ),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.4)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -479,11 +509,7 @@ class InsightsDashboardView extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(
-                  Icons.inventory_2_rounded,
-                  color: Colors.teal,
-                  size: 24,
-                ),
+                Icon(Icons.inventory_2_rounded, color: tealColor, size: 24),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -506,9 +532,7 @@ class InsightsDashboardView extends StatelessWidget {
                             ) ??
                             'Predicts days until raw stock depletion based on recent consumption velocity',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.textTheme.bodySmall?.color?.withValues(
-                            alpha: 0.7,
-                          ),
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -534,73 +558,98 @@ class InsightsDashboardView extends StatelessWidget {
                     'Add and track inventory items to view burn-rate runout forecasts.',
               )
             else
-              ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                addAutomaticKeepAlives: false,
-                addRepaintBoundaries: true,
-                itemCount: items.take(6).length,
-                separatorBuilder: (_, _) => const Divider(height: 1),
-                itemBuilder: (context, i) {
-                  final item = items[i];
-                  return ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      item.inventoryName,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (
+                    int i = 0;
+                    i < (items.length < 6 ? items.length : 6);
+                    i++
+                  ) ...[
+                    if (i > 0) const Divider(height: 1),
+                    Builder(
+                      builder: (context) {
+                        final item = items[i];
+                        final statusColor = item.isUrgentReorder
+                            ? scheme.error
+                            : tealColor;
+                        return ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          onTap: onTapInventoryItem != null
+                              ? () => onTapInventoryItem!(item.inventoryName)
+                              : null,
+                          title: Text(
+                            item.inventoryName,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: Text(
+                            context.tr(
+                                  shared.LocaleKeys.reportPageAiStockBurnLine,
+                                  track: shared.TrackConstants.reportPageTrack,
+                                  params: {
+                                    'stock': qtyFormat.format(
+                                      item.currentStock,
+                                    ),
+                                    'unit': item.unit,
+                                    'rate': qtyFormat.format(
+                                      item.dailyConsumptionRate,
+                                    ),
+                                  },
+                                ) ??
+                                'Stock: ${qtyFormat.format(item.currentStock)} ${item.unit} • Burn rate: ${qtyFormat.format(item.dailyConsumptionRate)} ${item.unit}/day',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                          trailing: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: statusColor.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              item.estimatedDaysRemaining > 90
+                                  ? (context.tr(
+                                          shared
+                                              .LocaleKeys
+                                              .reportPageAiAmpleStock,
+                                          track: shared
+                                              .TrackConstants
+                                              .reportPageTrack,
+                                        ) ??
+                                        'Ample Stock')
+                                  : (context.tr(
+                                          shared
+                                              .LocaleKeys
+                                              .reportPageAiDaysLeft,
+                                          track: shared
+                                              .TrackConstants
+                                              .reportPageTrack,
+                                          params: {
+                                            'days':
+                                                '${item.estimatedDaysRemaining}',
+                                          },
+                                        ) ??
+                                        '${item.estimatedDaysRemaining} Days left'),
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: statusColor,
+                                fontWeight: FontWeight.bold,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
                     ),
-                    subtitle: Text(
-                      context.tr(
-                            shared.LocaleKeys.reportPageAiStockBurnLine,
-                            track: shared.TrackConstants.reportPageTrack,
-                            params: {
-                              'stock': '${item.currentStock}',
-                              'unit': item.unit,
-                              'rate': '${item.dailyConsumptionRate}',
-                            },
-                          ) ??
-                          'Stock: ${item.currentStock} ${item.unit} • Burn rate: ${item.dailyConsumptionRate} ${item.unit}/day',
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    trailing: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: item.isUrgentReorder
-                            ? Colors.red.withValues(alpha: 0.15)
-                            : Colors.teal.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        item.estimatedDaysRemaining > 90
-                            ? (context.tr(
-                                    shared.LocaleKeys.reportPageAiAmpleStock,
-                                    track:
-                                        shared.TrackConstants.reportPageTrack,
-                                  ) ??
-                                  'Ample Stock')
-                            : (context.tr(
-                                    shared.LocaleKeys.reportPageAiDaysLeft,
-                                    track:
-                                        shared.TrackConstants.reportPageTrack,
-                                    params: {
-                                      'days': '${item.estimatedDaysRemaining}',
-                                    },
-                                  ) ??
-                                  '${item.estimatedDaysRemaining} Days left'),
-                        style: TextStyle(
-                          color: item.isUrgentReorder
-                              ? Colors.red
-                              : Colors.teal,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                  );
-                },
+                  ],
+                ],
               ),
           ],
         ),
@@ -610,21 +659,20 @@ class InsightsDashboardView extends StatelessWidget {
 
   Widget _buildMenuMatrixSection(
     BuildContext context,
+    ThemeData theme,
     ColorScheme scheme,
-    bool isDark,
   ) {
-    final theme = Theme.of(context);
     final items = insights.menuMatrixItems;
+    final purpleColor = ReportThemeColors.accentPurple(context);
+    final warningColor = ReportThemeColors.warning(context);
+    final infoColor = ReportThemeColors.info(context);
+    final countFormat = NumberFormat.decimalPattern();
 
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.1)
-              : Colors.grey.withValues(alpha: 0.2),
-        ),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.4)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -633,11 +681,7 @@ class InsightsDashboardView extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(
-                  Icons.grid_view_rounded,
-                  color: Colors.purple,
-                  size: 24,
-                ),
+                Icon(Icons.grid_view_rounded, color: purpleColor, size: 24),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -660,9 +704,7 @@ class InsightsDashboardView extends StatelessWidget {
                             ) ??
                             'Classifies dishes by Sales Volume vs Profit Margin to optimize pricing & menu placement',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.textTheme.bodySmall?.color?.withValues(
-                            alpha: 0.7,
-                          ),
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -692,98 +734,114 @@ class InsightsDashboardView extends StatelessWidget {
                 spacing: 12,
                 runSpacing: 12,
                 children: items.take(12).map((item) {
-                  Color badgeColor;
-                  String label;
-                  IconData icon;
-                  switch (item.category) {
-                    case MenuEngineeringCategory.star:
-                      badgeColor = Colors.amber.shade700;
-                      label =
-                          context.tr(
+                  final (badgeColor, label, icon) = switch (item.category) {
+                    MenuEngineeringCategory.star => (
+                      warningColor,
+                      context.tr(
                             shared.LocaleKeys.reportPageMenuStarLabel,
                             track: shared.TrackConstants.reportPageTrack,
                           ) ??
-                          'Star';
-                      icon = Icons.star_rounded;
-                    case MenuEngineeringCategory.plowhorse:
-                      badgeColor = Colors.blue.shade700;
-                      label =
-                          context.tr(
+                          'Star',
+                      Icons.star_rounded,
+                    ),
+                    MenuEngineeringCategory.plowhorse => (
+                      infoColor,
+                      context.tr(
                             shared.LocaleKeys.reportPageAiWorkhorseLabel,
                             track: shared.TrackConstants.reportPageTrack,
                           ) ??
-                          'Workhorse';
-                      icon = Icons.flash_on_rounded;
-                    case MenuEngineeringCategory.puzzle:
-                      badgeColor = Colors.purple.shade600;
-                      label =
-                          context.tr(
+                          'Workhorse',
+                      Icons.flash_on_rounded,
+                    ),
+                    MenuEngineeringCategory.puzzle => (
+                      purpleColor,
+                      context.tr(
                             shared.LocaleKeys.reportPageAiHiddenGemLabel,
                             track: shared.TrackConstants.reportPageTrack,
                           ) ??
-                          'Hidden Gem';
-                      icon = Icons.lightbulb_rounded;
-                    case MenuEngineeringCategory.dog:
-                      badgeColor = Colors.grey.shade600;
-                      label =
-                          context.tr(
+                          'Hidden Gem',
+                      Icons.lightbulb_rounded,
+                    ),
+                    MenuEngineeringCategory.dog => (
+                      scheme.onSurfaceVariant,
+                      context.tr(
                             shared.LocaleKeys.reportPageAiUnderperformerLabel,
                             track: shared.TrackConstants.reportPageTrack,
                           ) ??
-                          'Underperformer';
-                      icon = Icons.low_priority_rounded;
-                  }
+                          'Underperformer',
+                      Icons.low_priority_rounded,
+                    ),
+                  };
 
-                  return Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: badgeColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: badgeColor.withValues(alpha: 0.3),
+                  return InkWell(
+                    onTap: onTapMenuItem != null
+                        ? () => onTapMenuItem!(item.name)
+                        : null,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
                       ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(icon, size: 18, color: badgeColor),
-                        const SizedBox(width: 8),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                              ),
+                      decoration: BoxDecoration(
+                        color: badgeColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: badgeColor.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(icon, size: 18, color: badgeColor),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.labelLarge?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Text(
+                                  context.tr(
+                                        shared
+                                            .LocaleKeys
+                                            .reportPageAiMatrixItemSummary,
+                                        track: shared
+                                            .TrackConstants
+                                            .reportPageTrack,
+                                        params: {
+                                          'label': label,
+                                          'sold': countFormat.format(
+                                            item.totalQuantitySold,
+                                          ),
+                                          'margin': '${item.marginPercentage}',
+                                        },
+                                      ) ??
+                                      '$label • ${countFormat.format(item.totalQuantitySold)} sold • ${item.marginPercentage}% margin',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: badgeColor,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
                             ),
-                            Text(
-                              context.tr(
-                                    shared
-                                        .LocaleKeys
-                                        .reportPageAiMatrixItemSummary,
-                                    track:
-                                        shared.TrackConstants.reportPageTrack,
-                                    params: {
-                                      'label': label,
-                                      'sold': '${item.totalQuantitySold}',
-                                      'margin': '${item.marginPercentage}',
-                                    },
-                                  ) ??
-                                  '$label • ${item.totalQuantitySold} sold • ${item.marginPercentage}% margin',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: badgeColor,
-                                fontWeight: FontWeight.w600,
-                              ),
+                          ),
+                          if (onTapMenuItem != null) ...[
+                            const SizedBox(width: 4),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 16,
+                              color: badgeColor,
                             ),
                           ],
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   );
                 }).toList(),
@@ -802,6 +860,7 @@ class _KpiMiniCard extends StatelessWidget {
     required this.icon,
     required this.color,
     required this.subtitle,
+    this.onTap,
   });
 
   final String title;
@@ -809,65 +868,73 @@ class _KpiMiniCard extends StatelessWidget {
   final IconData icon;
   final Color color;
   final String subtitle;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final scheme = theme.colorScheme;
 
     return Card(
       elevation: 0,
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.08)
-              : Colors.grey.withValues(alpha: 0.2),
-        ),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.4)),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(icon, color: color, size: 20),
                   ),
-                  child: Icon(icon, color: color, size: 20),
+                  if (onTap != null)
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                value,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: scheme.onSurface,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
-                const Spacer(),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              value,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: isDark ? Colors.white : Colors.black87,
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              title,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+              const SizedBox(height: 4),
+              Text(
+                title,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-            Text(
-              subtitle,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.6),
-                fontSize: 11,
+              Text(
+                subtitle,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

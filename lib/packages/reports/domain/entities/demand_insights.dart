@@ -1,4 +1,6 @@
-class SalesForecastPoint {
+import 'package:equatable/equatable.dart';
+
+class SalesForecastPoint extends Equatable {
   const SalesForecastPoint({
     required this.dateIso,
     required this.predictedSales,
@@ -20,9 +22,18 @@ class SalesForecastPoint {
     'lowerBound': lowerBound,
     'upperBound': upperBound,
   };
+
+  @override
+  List<Object?> get props => [
+    dateIso,
+    predictedSales,
+    predictedOrders,
+    lowerBound,
+    upperBound,
+  ];
 }
 
-class HourlyDemandPoint {
+class HourlyDemandPoint extends Equatable {
   const HourlyDemandPoint({
     required this.hourOfDay,
     required this.orderCount,
@@ -40,9 +51,12 @@ class HourlyDemandPoint {
     final amPm = hourOfDay < 12 ? 'AM' : 'PM';
     return '$hour $amPm';
   }
+
+  @override
+  List<Object?> get props => [hourOfDay, orderCount, totalSales, isPeakHour];
 }
 
-class StockDepletionForecast {
+class StockDepletionForecast extends Equatable {
   const StockDepletionForecast({
     required this.inventoryId,
     required this.inventoryName,
@@ -60,6 +74,17 @@ class StockDepletionForecast {
   final double dailyConsumptionRate;
   final double estimatedDaysRemaining;
   final bool isUrgentReorder; // <= 2 days
+
+  @override
+  List<Object?> get props => [
+    inventoryId,
+    inventoryName,
+    currentStock,
+    unit,
+    dailyConsumptionRate,
+    estimatedDaysRemaining,
+    isUrgentReorder,
+  ];
 }
 
 enum MenuEngineeringCategory {
@@ -69,7 +94,7 @@ enum MenuEngineeringCategory {
   dog, // Low profit, low sales (reconsider/remove)
 }
 
-class MenuEngineeringItem {
+class MenuEngineeringItem extends Equatable {
   const MenuEngineeringItem({
     required this.itemId,
     required this.name,
@@ -87,9 +112,20 @@ class MenuEngineeringItem {
   final double unitMargin;
   final double marginPercentage;
   final MenuEngineeringCategory category;
+
+  @override
+  List<Object?> get props => [
+    itemId,
+    name,
+    totalQuantitySold,
+    totalRevenue,
+    unitMargin,
+    marginPercentage,
+    category,
+  ];
 }
 
-class DemandInsights {
+class DemandInsights extends Equatable {
   const DemandInsights({
     required this.salesForecasts,
     required this.hourlyDemands,
@@ -105,6 +141,16 @@ class DemandInsights {
   final List<MenuEngineeringItem> menuMatrixItems;
   final double expectedTomorrowSales;
   final double growthTrendPercentage;
+
+  @override
+  List<Object?> get props => [
+    salesForecasts,
+    hourlyDemands,
+    depletionForecasts,
+    menuMatrixItems,
+    expectedTomorrowSales,
+    growthTrendPercentage,
+  ];
 }
 
 typedef AiDemandInsights = DemandInsights;

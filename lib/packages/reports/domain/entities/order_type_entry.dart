@@ -1,4 +1,6 @@
-class OrderTypeEntry {
+import 'package:equatable/equatable.dart';
+
+class OrderTypeEntry extends Equatable {
   const OrderTypeEntry({
     required this.orderType,
     required this.completedOrders,
@@ -27,4 +29,14 @@ class OrderTypeEntry {
   final double totalRevenue;
   final double canceledAmount;
   final double averageOrderValue;
+
+  @override
+  List<Object?> get props => [
+    orderType,
+    completedOrders,
+    canceledOrders,
+    totalRevenue,
+    canceledAmount,
+    averageOrderValue,
+  ];
 }

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:coozy_the_cafe/packages/reports/presentation/utils/report_theme_colors.dart';
+import 'package:intl/intl.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
@@ -6,8 +8,13 @@ import 'report_empty_view.dart';
 import '../../../../domain/entities/inventory_stock_entry.dart';
 
 class InventoryStockBarChart extends StatelessWidget {
-  const InventoryStockBarChart({super.key, required this.entries});
+  const InventoryStockBarChart({
+    super.key,
+    required this.entries,
+    this.onEntryTap,
+  });
   final List<InventoryStockEntry> entries;
+  final ValueChanged<InventoryStockEntry>? onEntryTap;
 
   @override
   Widget build(BuildContext context) {
@@ -28,16 +35,17 @@ class InventoryStockBarChart extends StatelessWidget {
             'No inventory items are currently tracked in the database.',
       );
     }
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final stockFormat = NumberFormat('#,##0.##');
     // Take top 15 items by lowest stock to highlight items needing restock
     final display = entries.take(15).toList();
     return SfCartesianChart(
       plotAreaBorderWidth: 0,
       margin: const EdgeInsets.fromLTRB(12, 16, 16, 16),
       primaryXAxis: CategoryAxis(
-        labelStyle: TextStyle(
+        labelStyle: theme.textTheme.labelSmall?.copyWith(
           color: scheme.onSurface,
-          fontSize: 10,
           fontWeight: FontWeight.w500,
         ),
         majorGridLines: const MajorGridLines(width: 0),
@@ -47,7 +55,10 @@ class InventoryStockBarChart extends StatelessWidget {
       ),
       primaryYAxis: NumericAxis(
         minimum: 0,
-        labelStyle: TextStyle(color: scheme.onSurface, fontSize: 10),
+        labelStyle: theme.textTheme.labelSmall?.copyWith(
+          color: scheme.onSurface,
+        ),
+        numberFormat: stockFormat,
         majorGridLines: MajorGridLines(
           color: scheme.outlineVariant.withValues(alpha: 0.4),
           dashArray: const <double>[4, 4],
@@ -73,20 +84,27 @@ class InventoryStockBarChart extends StatelessWidget {
           dataSource: display,
           xValueMapper: (InventoryStockEntry e, _) => e.name,
           yValueMapper: (InventoryStockEntry e, _) => e.currentStock,
+          onPointTap: onEntryTap == null
+              ? null
+              : (details) {
+                  final idx = details.pointIndex;
+                  if (idx != null && idx >= 0 && idx < display.length) {
+                    onEntryTap!(display[idx]);
+                  }
+                },
           dataLabelMapper: (InventoryStockEntry e, _) =>
-              e.currentStock == e.currentStock.toInt()
-              ? '${e.currentStock.toInt()}'
-              : '${e.currentStock}',
+              stockFormat.format(e.currentStock),
           pointColorMapper: (InventoryStockEntry e, _) => e.isOutOfStock
               ? scheme.error
-              : (e.isLowStock ? Colors.orange : scheme.primary),
+              : (e.isLowStock
+                    ? ReportThemeColors.warning(context)
+                    : scheme.primary),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
           dataLabelSettings: DataLabelSettings(
             isVisible: true,
             labelAlignment: ChartDataLabelAlignment.top,
-            textStyle: TextStyle(
+            textStyle: theme.textTheme.labelSmall?.copyWith(
               color: scheme.onSurface,
-              fontSize: 9,
               fontWeight: FontWeight.bold,
             ),
           ),

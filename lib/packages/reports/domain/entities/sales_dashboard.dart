@@ -1,4 +1,6 @@
-class SalesDashboard {
+import 'package:equatable/equatable.dart';
+
+class SalesDashboard extends Equatable {
   const SalesDashboard({
     this.totalInvoices = 0,
     this.totalSales = 0,
@@ -36,4 +38,17 @@ class SalesDashboard {
   final double? profitPercentage;
 
   static SalesDashboard empty() => const SalesDashboard();
+
+  @override
+  List<Object?> get props => [
+    totalInvoices,
+    totalSales,
+    totalTax,
+    totalDiscount,
+    netTotal,
+    averageOrderValue,
+    totalCost,
+    totalProfit,
+    profitPercentage,
+  ];
 }

@@ -91,9 +91,7 @@ class _AddEditReservationScreenState extends State<AddEditReservationScreen> {
       final db = GetIt.I<CoozyDatabase>();
       final list = await db.customersDao.searchCustomers(limit: 100);
       if (list != null && mounted) {
-        setState(() {
-          _customerSuggestions = list;
-        });
+        _customerSuggestions = list;
       }
     } catch (_) {}
   }

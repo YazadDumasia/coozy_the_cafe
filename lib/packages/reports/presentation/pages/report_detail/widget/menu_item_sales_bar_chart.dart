@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
+import 'package:coozy_the_cafe/packages/reports/presentation/utils/report_theme_colors.dart';
 import 'package:intl/intl.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
@@ -9,34 +11,57 @@ import '../../../../domain/entities/menu_item_sales_entry.dart';
 import '../../../../domain/entities/sales_trend_entry.dart';
 import '../../../../domain/utils/report_date_utils.dart';
 
-class MenuItemSalesBarChart extends StatelessWidget {
+class MenuItemSalesBarChart extends StatefulWidget {
   const MenuItemSalesBarChart({
     super.key,
     required this.entries,
     this.format = SalesPeriodFormat.daily,
+    this.onEntryTap,
   });
   final List<MenuItemSalesEntry> entries;
   final SalesPeriodFormat format;
+  final ValueChanged<MenuItemSalesEntry>? onEntryTap;
 
   @override
-  Widget build(BuildContext context) {
-    if (entries.isEmpty) {
-      return const ReportEmptyView();
+  State<MenuItemSalesBarChart> createState() => _MenuItemSalesBarChartState();
+}
+
+class _MenuItemSalesBarChartState extends State<MenuItemSalesBarChart> {
+  late bool _isSingleItem;
+  late List<MenuItemSalesEntry> _display;
+
+  @override
+  void initState() {
+    super.initState();
+    _rebuildData();
+  }
+
+  @override
+  void didUpdateWidget(covariant MenuItemSalesBarChart oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.entries, widget.entries)) {
+      _rebuildData();
     }
-    final scheme = Theme.of(context).colorScheme;
+  }
 
-    final uniqueItems = entries.map((e) => e.itemName).toSet();
-    final bool isSingleItem = uniqueItems.length == 1;
+  void _rebuildData() {
+    if (widget.entries.isEmpty) {
+      _isSingleItem = false;
+      _display = const [];
+      return;
+    }
 
-    final List<MenuItemSalesEntry> display;
-    if (isSingleItem) {
-      display = entries.reversed.toList();
+    final uniqueItems = widget.entries.map((e) => e.itemName).toSet();
+    _isSingleItem = uniqueItems.length == 1;
+
+    if (_isSingleItem) {
+      _display = widget.entries.reversed.toList();
     } else {
       // Aggregate by item name across periods
       final Map<String, MenuItemSalesEntry> aggregated = {};
-      for (final e in entries) {
-        if (aggregated.containsKey(e.itemName)) {
-          final existing = aggregated[e.itemName]!;
+      for (final e in widget.entries) {
+        final existing = aggregated[e.itemName];
+        if (existing != null) {
           final newQty = existing.quantitySold + e.quantitySold;
           final newTotal = existing.totalAmount + e.totalAmount;
           final newCost = existing.totalCost + e.totalCost;
@@ -61,17 +86,33 @@ class MenuItemSalesBarChart extends StatelessWidget {
       final sortedItems = aggregated.values.toList()
         ..sort((a, b) => b.totalAmount.compareTo(a.totalAmount));
 
-      display = sortedItems.take(12).toList();
+      _display = sortedItems.take(12).toList();
     }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_display.isEmpty) {
+      return const ReportEmptyView();
+    }
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final display = _display;
+    final isSingleItem = _isSingleItem;
 
     return SfCartesianChart(
       plotAreaBorderWidth: 0,
       margin: const EdgeInsets.fromLTRB(12, 16, 16, 16),
-      legend: const Legend(isVisible: true, position: LegendPosition.bottom),
-      primaryXAxis: CategoryAxis(
-        labelStyle: TextStyle(
+      legend: Legend(
+        isVisible: true,
+        position: LegendPosition.bottom,
+        textStyle: theme.textTheme.labelSmall?.copyWith(
           color: scheme.onSurface,
-          fontSize: 10,
+        ),
+      ),
+      primaryXAxis: CategoryAxis(
+        labelStyle: theme.textTheme.labelSmall?.copyWith(
+          color: scheme.onSurface,
           fontWeight: FontWeight.w500,
         ),
         majorGridLines: const MajorGridLines(width: 0),
@@ -81,8 +122,12 @@ class MenuItemSalesBarChart extends StatelessWidget {
       ),
       primaryYAxis: NumericAxis(
         minimum: 0,
-        labelStyle: TextStyle(color: scheme.onSurface, fontSize: 10),
-        numberFormat: NumberFormat.compactCurrency(symbol: ''),
+        labelStyle: theme.textTheme.labelSmall?.copyWith(
+          color: scheme.onSurface,
+        ),
+        numberFormat: NumberFormat.compactCurrency(
+          symbol: core.CurrencyFormatter.activeSymbol,
+        ),
         majorGridLines: MajorGridLines(
           color: scheme.outlineVariant.withValues(alpha: 0.4),
           dashArray: const <double>[4, 4],
@@ -109,20 +154,27 @@ class MenuItemSalesBarChart extends StatelessWidget {
           xValueMapper: (MenuItemSalesEntry e, _) => isSingleItem
               ? ReportDateUtils.formatChartLabel(
                   period: e.period,
-                  format: format,
+                  format: widget.format,
                   startDate: e.startDate,
                   endDate: e.endDate,
                 )
               : e.itemName,
           yValueMapper: (MenuItemSalesEntry e, _) => e.totalAmount,
+          onPointTap: widget.onEntryTap == null
+              ? null
+              : (details) {
+                  final idx = details.pointIndex;
+                  if (idx != null && idx >= 0 && idx < display.length) {
+                    widget.onEntryTap!(display[idx]);
+                  }
+                },
           color: scheme.primary,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-          dataLabelSettings: const DataLabelSettings(
-            isVisible: true,
+          dataLabelSettings: DataLabelSettings(
+            isVisible: display.length <= 12,
             labelAlignment: ChartDataLabelAlignment.top,
-            textStyle: TextStyle(
-              color: Colors.white,
-              fontSize: 9,
+            textStyle: theme.textTheme.labelSmall?.copyWith(
+              color: ReportThemeColors.chartDataLabel(context),
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -138,20 +190,27 @@ class MenuItemSalesBarChart extends StatelessWidget {
           xValueMapper: (MenuItemSalesEntry e, _) => isSingleItem
               ? ReportDateUtils.formatChartLabel(
                   period: e.period,
-                  format: format,
+                  format: widget.format,
                   startDate: e.startDate,
                   endDate: e.endDate,
                 )
               : e.itemName,
           yValueMapper: (MenuItemSalesEntry e, _) => e.totalProfit,
-          color: Colors.teal,
+          onPointTap: widget.onEntryTap == null
+              ? null
+              : (details) {
+                  final idx = details.pointIndex;
+                  if (idx != null && idx >= 0 && idx < display.length) {
+                    widget.onEntryTap!(display[idx]);
+                  }
+                },
+          color: ReportThemeColors.accentTeal(context),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-          dataLabelSettings: const DataLabelSettings(
-            isVisible: true,
+          dataLabelSettings: DataLabelSettings(
+            isVisible: display.length <= 12,
             labelAlignment: ChartDataLabelAlignment.top,
-            textStyle: TextStyle(
-              color: Colors.white,
-              fontSize: 9,
+            textStyle: theme.textTheme.labelSmall?.copyWith(
+              color: ReportThemeColors.chartDataLabel(context),
               fontWeight: FontWeight.bold,
             ),
           ),

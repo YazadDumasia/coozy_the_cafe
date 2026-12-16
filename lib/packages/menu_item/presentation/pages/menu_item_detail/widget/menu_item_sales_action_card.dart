@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:get_it/get_it.dart';
+import 'package:go_router/go_router.dart';
+import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:coozy_the_cafe/packages/menu_item/domain/entities/menu_item.dart';
 import 'package:coozy_the_cafe/packages/reports/domain/entities/report_category.dart';
-import 'package:coozy_the_cafe/packages/reports/presentation/bloc/reports_cubit/reports_cubit.dart';
-import 'package:coozy_the_cafe/packages/reports/presentation/pages/report_detail/report_detail_page.dart';
+import 'package:coozy_the_cafe/packages/reports/presentation/utils/report_category_catalog.dart';
 
 class MenuItemSalesActionCard extends StatelessWidget {
   const MenuItemSalesActionCard({super.key, required this.item});
@@ -28,22 +27,17 @@ class MenuItemSalesActionCard extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: () {
-          final category = ReportCategory(
-            id: 'item_sales_${item.id ?? item.name}',
-            title: '${item.name} Sales',
-            subtitle: 'Detailed sales, quantity sold & profit trends',
+          final category = ReportCategoryCatalog.resolveCategory(
+            context,
             type: ReportType.menuItemSales,
-            icon: Icons.insights_rounded,
-            filterItemName: item.name,
+            itemName: item.name,
           );
-
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => BlocProvider<ReportsCubit>(
-                create: (_) => GetIt.instance<ReportsCubit>(),
-                child: ReportDetailPage(category: category),
-              ),
+          context.push(
+            core.AppRoutePath.reportDetailRoute(
+              ReportType.menuItemSales.slug,
+              itemName: item.name,
             ),
+            extra: category,
           );
         },
         child: Padding(
@@ -80,7 +74,12 @@ class MenuItemSalesActionCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'Check sales trends, quantity sold, and profit margins for ${item.name}',
+                      context.tr(
+                            shared.LocaleKeys.reportPageItemSalesActionDesc,
+                            track: shared.TrackConstants.reportPageTrack,
+                            params: {'name': item.name},
+                          ) ??
+                          'Check sales trends, quantity sold, and profit margins for ${item.name}',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(

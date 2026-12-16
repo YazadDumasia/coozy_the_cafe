@@ -1,4 +1,6 @@
-class InventoryStockEntry {
+import 'package:equatable/equatable.dart';
+
+class InventoryStockEntry extends Equatable {
   const InventoryStockEntry({
     required this.id,
     required this.name,
@@ -31,4 +33,15 @@ class InventoryStockEntry {
 
   bool get isOutOfStock => currentStock <= 0;
   bool get isLowStock => currentStock > 0 && currentStock <= minThreshold;
+
+  @override
+  List<Object?> get props => [
+    id,
+    name,
+    currentStock,
+    purchaseUnit,
+    isEnabled,
+    minThreshold,
+    reorderQuantity,
+  ];
 }

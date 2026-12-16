@@ -1,4 +1,6 @@
-class StaffAttendanceEntry {
+import 'package:equatable/equatable.dart';
+
+class StaffAttendanceEntry extends Equatable {
   const StaffAttendanceEntry({
     required this.employeeId,
     required this.employeeName,
@@ -36,4 +38,16 @@ class StaffAttendanceEntry {
     if (totalRecords <= 0) return 0.0;
     return ((presentDays + (halfDays * 0.5)) / totalRecords) * 100;
   }
+
+  @override
+  List<Object?> get props => [
+    employeeId,
+    employeeName,
+    position,
+    monthlySalary,
+    presentDays,
+    halfDays,
+    absentDays,
+    totalRecords,
+  ];
 }

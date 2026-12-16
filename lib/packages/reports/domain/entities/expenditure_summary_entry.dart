@@ -1,7 +1,9 @@
+import 'package:equatable/equatable.dart';
+
 import '../utils/report_date_utils.dart';
 import 'sales_trend_entry.dart';
 
-class ExpenditureSummaryEntry {
+class ExpenditureSummaryEntry extends Equatable {
   const ExpenditureSummaryEntry({
     required this.type,
     required this.categoryName,
@@ -53,4 +55,15 @@ class ExpenditureSummaryEntry {
         startDate: startDate,
         endDate: endDate,
       );
+
+  @override
+  List<Object?> get props => [
+    type,
+    categoryName,
+    period,
+    startDate,
+    endDate,
+    totalAmount,
+    transactionCount,
+  ];
 }

@@ -271,16 +271,15 @@ class _RecipeIngredientsSectionState extends State<RecipeIngredientsSection> {
   }
 
   void _showIngredientLanguageSelectionBottomSheet(BuildContext context) {
-    List<TranslatorLanguageModel> filteredLanguages = List.from(
-      TranslatorLanguageModel.languages,
-    );
+    final filteredLanguagesNotifier =
+        ValueNotifier<List<TranslatorLanguageModel>>(
+          List.from(TranslatorLanguageModel.languages),
+        );
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (BuildContext context) {
-        return StatefulBuilder(
-          builder: (BuildContext context, setLocalState) {
+    showModalBottomSheet<TranslatorLanguageModel>(
+          context: context,
+          isScrollControlled: true,
+          builder: (BuildContext context) {
             return Container(
               padding: const EdgeInsets.all(16.0),
               height: MediaQuery.of(context).size.height * 0.7,
@@ -311,47 +310,55 @@ class _RecipeIngredientsSectionState extends State<RecipeIngredientsSection> {
                       prefixIcon: const Icon(Icons.search),
                     ),
                     onChanged: (value) {
-                      setLocalState(() {
-                        filteredLanguages = TranslatorLanguageModel.languages
-                            .where(
-                              (lang) => lang.name.toLowerCase().contains(
-                                value.toLowerCase(),
-                              ),
-                            )
-                            .toList();
-                      });
+                      filteredLanguagesNotifier.value = TranslatorLanguageModel
+                          .languages
+                          .where(
+                            (lang) => lang.name.toLowerCase().contains(
+                              value.toLowerCase(),
+                            ),
+                          )
+                          .toList();
                     },
                   ),
                   const SizedBox(height: 16.0),
                   Expanded(
-                    child: ListView.builder(
-                      shrinkWrap: true,
-                      itemCount: filteredLanguages.length,
-                      itemBuilder: (BuildContext context, int index) {
-                        return ListTile(
-                          title: Text(filteredLanguages[index].name),
-                          onTap: () {
-                            Navigator.pop(context, filteredLanguages[index]);
+                    child:
+                        ValueListenableBuilder<List<TranslatorLanguageModel>>(
+                          valueListenable: filteredLanguagesNotifier,
+                          builder: (context, filteredLanguages, _) {
+                            return ListView.builder(
+                              shrinkWrap: true,
+                              itemCount: filteredLanguages.length,
+                              itemBuilder: (BuildContext context, int index) {
+                                return ListTile(
+                                  title: Text(filteredLanguages[index].name),
+                                  onTap: () {
+                                    Navigator.pop(
+                                      context,
+                                      filteredLanguages[index],
+                                    );
+                                  },
+                                );
+                              },
+                            );
                           },
-                        );
-                      },
-                    ),
+                        ),
                   ),
                 ],
               ),
             );
           },
-        );
-      },
-    ).then((selectedLanguage) {
-      if (selectedLanguage != null) {
-        widget.stateHolder.updateIngredientLanguage(selectedLanguage);
-        _translateIngredients(
-          'en',
-          widget.stateHolder.ingredientSelectedLanguage.code2,
-        );
-      }
-    });
+        )
+        .then((selectedLanguage) {
+          if (selectedLanguage != null) {
+            widget.stateHolder.updateIngredientLanguage(selectedLanguage);
+            _translateIngredients(
+              'en',
+              widget.stateHolder.ingredientSelectedLanguage.code2,
+            );
+          }
+        })
+        .whenComplete(filteredLanguagesNotifier.dispose);
   }
 
   Future<void> _translateIngredients(

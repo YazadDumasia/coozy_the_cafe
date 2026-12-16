@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:dartz/dartz.dart';
+import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
 import 'package:coozy_the_cafe/packages/reports/data/datasources/reports_local_data_source.dart';
 import 'package:coozy_the_cafe/packages/reports/data/repositories/reports_repository_impl.dart';
 import 'package:coozy_the_cafe/packages/reports/domain/entities/business_overview.dart';
@@ -19,6 +21,7 @@ import 'package:coozy_the_cafe/packages/reports/domain/entities/peak_hour_entry.
 import 'package:coozy_the_cafe/packages/reports/domain/entities/profit_loss_summary.dart';
 import 'package:coozy_the_cafe/packages/reports/domain/entities/purchase_summary_entry.dart';
 import 'package:coozy_the_cafe/packages/reports/domain/entities/report_category.dart';
+import 'package:coozy_the_cafe/packages/reports/domain/entities/report_drill_down.dart';
 import 'package:coozy_the_cafe/packages/reports/domain/entities/sales_dashboard.dart';
 import 'package:coozy_the_cafe/packages/reports/domain/entities/sales_trend_entry.dart';
 import 'package:coozy_the_cafe/packages/reports/domain/entities/staff_attendance_entry.dart';
@@ -174,6 +177,77 @@ class FakeReportsLocalDataSource implements ReportsLocalDataSource {
     String endIso, {
     int limit = 10,
   }) async => [];
+
+  @override
+  Future<List<Map<String, dynamic>>> getCategoryItemsDrillDown(
+    String categoryName,
+    String startIso,
+    String endIso,
+  ) async => [];
+
+  @override
+  Future<Map<String, dynamic>> getMenuItemDrillDown(
+    String itemName,
+    String startIso,
+    String endIso,
+  ) async => {};
+
+  @override
+  Future<Map<String, dynamic>> getPeriodSalesDrillDown({
+    required String startIso,
+    required String endIso,
+    String? period,
+    String format = 'daily',
+    String? paymentMethod,
+    int? hour,
+  }) async => {};
+
+  @override
+  Future<Map<String, dynamic>> getOrderChannelDrillDown(
+    String orderType,
+    String startIso,
+    String endIso,
+  ) async => {};
+
+  @override
+  Future<Map<String, dynamic>> getCustomerDrillDown({
+    required int customerId,
+    required String customerName,
+    required String startIso,
+    required String endIso,
+  }) async => {};
+
+  @override
+  Future<Map<String, dynamic>> getTableDrillDown(
+    String tableName,
+    String startIso,
+    String endIso,
+  ) async => {};
+
+  @override
+  Future<Map<String, dynamic>> getStaffShiftDrillDown(
+    int employeeId,
+    String startIso,
+    String endIso,
+  ) async => {};
+
+  @override
+  Future<Map<String, dynamic>> getInventoryLedgerDrillDown({
+    int? inventoryId,
+    required String itemName,
+    required String startIso,
+    required String endIso,
+  }) async => {};
+
+  @override
+  Future<List<Map<String, dynamic>>> getExpenditureDrillDown({
+    required String categoryName,
+    String? type,
+    String? period,
+    String format = 'daily',
+    required String startIso,
+    required String endIso,
+  }) async => [];
 }
 
 class FakeReportsRepository implements ReportsRepository {
@@ -189,177 +263,156 @@ class FakeReportsRepository implements ReportsRepository {
   List<DiscountTaxEntry> discountAndTax = [];
   List<StaffAttendanceEntry> staffAttendance = [];
 
-  void _checkThrow() {
-    if (shouldThrow) throw Exception('Database query failed');
+  Either<Failure, T> _wrap<T>(T value) {
+    if (shouldThrow) {
+      return const Left(DatabaseFailure(message: 'Database query failed'));
+    }
+    return Right(value);
   }
 
   @override
-  Future<BusinessOverview> getBusinessOverview({
+  Future<Either<Failure, BusinessOverview>> getBusinessOverview({
     required String todayStartIso,
     required String todayEndIso,
     required String yesterdayStartIso,
     required String yesterdayEndIso,
-  }) async {
-    _checkThrow();
-    return overview;
-  }
+  }) async => _wrap(overview);
 
   @override
-  Future<ProfitLossSummary> getProfitLossSummary(
+  Future<Either<Failure, ProfitLossSummary>> getProfitLossSummary(
     String startIso,
     String endIso,
-  ) async {
-    _checkThrow();
-    return profitLoss;
-  }
+  ) async => _wrap(profitLoss);
 
   @override
-  Future<List<MenuEngineeringEntry>> getMenuEngineeringReport(
+  Future<Either<Failure, List<MenuEngineeringEntry>>> getMenuEngineeringReport(
     String startIso,
     String endIso,
-  ) async {
-    _checkThrow();
-    return menuEngineering;
-  }
+  ) async => _wrap(menuEngineering);
 
   @override
-  Future<List<PeakHourEntry>> getPeakHoursReport(
+  Future<Either<Failure, List<PeakHourEntry>>> getPeakHoursReport(
     String startIso,
     String endIso,
-  ) async {
-    _checkThrow();
-    return peakHours;
-  }
+  ) async => _wrap(peakHours);
 
   @override
-  Future<List<CategorySalesEntry>> getCategorySalesReport(
+  Future<Either<Failure, List<CategorySalesEntry>>> getCategorySalesReport(
     String startIso,
     String endIso,
-  ) async {
-    _checkThrow();
-    return categorySales;
-  }
+  ) async => _wrap(categorySales);
 
   @override
-  Future<List<OrderTypeEntry>> getOrderTypeReport(
+  Future<Either<Failure, List<OrderTypeEntry>>> getOrderTypeReport(
     String startIso,
     String endIso,
-  ) async {
-    _checkThrow();
-    return orderTypes;
-  }
+  ) async => _wrap(orderTypes);
 
   @override
-  Future<List<CustomerInsightEntry>> getCustomerInsightsReport(
+  Future<Either<Failure, List<CustomerInsightEntry>>> getCustomerInsightsReport(
     String startIso,
     String endIso,
-  ) async {
-    _checkThrow();
-    return customerInsights;
-  }
+  ) async => _wrap(customerInsights);
 
   @override
-  Future<List<TablePerformanceEntry>> getTablePerformanceReport(
+  Future<Either<Failure, List<TablePerformanceEntry>>>
+  getTablePerformanceReport(String startIso, String endIso) async =>
+      _wrap(tablePerformance);
+
+  @override
+  Future<Either<Failure, List<DiscountTaxEntry>>> getDiscountAndTaxReport(
     String startIso,
     String endIso,
-  ) async {
-    _checkThrow();
-    return tablePerformance;
-  }
+  ) async => _wrap(discountAndTax);
 
   @override
-  Future<List<DiscountTaxEntry>> getDiscountAndTaxReport(
+  Future<Either<Failure, List<StaffAttendanceEntry>>> getStaffAttendanceReport(
     String startIso,
     String endIso,
-  ) async {
-    _checkThrow();
-    return discountAndTax;
-  }
+  ) async => _wrap(staffAttendance);
 
   @override
-  Future<List<StaffAttendanceEntry>> getStaffAttendanceReport(
-    String startIso,
-    String endIso,
-  ) async {
-    _checkThrow();
-    return staffAttendance;
-  }
-
-  @override
-  Future<AiDemandInsights> getAiDemandInsights({
+  Future<Either<Failure, AiDemandInsights>> getAiDemandInsights({
     required String startIso,
     required String endIso,
-  }) async => throw UnimplementedError();
+  }) async => const Left(DatabaseFailure(message: 'Not implemented in fake'));
 
   @override
-  Future<List<DailySalesEntry>> getDailySalesSummary(
+  Future<Either<Failure, List<DailySalesEntry>>> getDailySalesSummary(
     String startIso,
     String endIso,
-  ) async => [];
+  ) async => const Right([]);
 
   @override
-  Future<List<ExpenditureSummaryEntry>> getExpenditureSummaryReport(
+  Future<Either<Failure, List<ExpenditureSummaryEntry>>>
+  getExpenditureSummaryReport(
     String startIso,
     String endIso, {
     SalesPeriodFormat format = SalesPeriodFormat.daily,
-  }) async => [];
+  }) async => const Right([]);
 
   @override
-  Future<List<InventoryStockEntry>> getInventoryStockReport() async => [];
+  Future<Either<Failure, List<InventoryStockEntry>>>
+  getInventoryStockReport() async => const Right([]);
 
   @override
-  Future<List<MenuItemSalesEntry>> getMenuItemSalesReport(
+  Future<Either<Failure, List<MenuItemSalesEntry>>> getMenuItemSalesReport(
     String startIso,
     String endIso, {
     String? itemName,
     SalesPeriodFormat format = SalesPeriodFormat.daily,
-  }) async => [];
+  }) async => const Right([]);
 
   @override
-  Future<List<MonthlySalesEntry>> getMonthlySalesSummary(
+  Future<Either<Failure, List<MonthlySalesEntry>>> getMonthlySalesSummary(
     String startIso,
     String endIso,
-  ) async => [];
+  ) async => const Right([]);
 
   @override
-  Future<List<PaymentModeEntry>> getPaymentModeReport(
+  Future<Either<Failure, List<PaymentModeEntry>>> getPaymentModeReport(
     String startIso,
     String endIso,
-  ) async => [];
+  ) async => const Right([]);
 
   @override
-  Future<List<PurchaseSummaryEntry>> getPurchaseSummaryReport(
+  Future<Either<Failure, List<PurchaseSummaryEntry>>> getPurchaseSummaryReport(
     String startIso,
     String endIso, {
     SalesPeriodFormat format = SalesPeriodFormat.daily,
-  }) async => [];
+  }) async => const Right([]);
 
   @override
-  Future<SalesDashboard> getSalesDashboard(
+  Future<Either<Failure, SalesDashboard>> getSalesDashboard(
     String startIso,
     String endIso,
-  ) async => SalesDashboard.empty();
+  ) async => Right(SalesDashboard.empty());
 
   @override
-  Future<List<SalesTrendEntry>> getSalesTrendsReport(
+  Future<Either<Failure, List<SalesTrendEntry>>> getSalesTrendsReport(
     String startIso,
     String endIso, {
     SalesPeriodFormat format = SalesPeriodFormat.daily,
-  }) async => [];
+  }) async => const Right([]);
 
   @override
-  Future<List<StockAdjustmentEntry>> getStockAdjustmentsReport(
+  Future<Either<Failure, List<StockAdjustmentEntry>>> getStockAdjustmentsReport(
     String startIso,
     String endIso, {
     SalesPeriodFormat format = SalesPeriodFormat.daily,
-  }) async => [];
+  }) async => const Right([]);
 
   @override
-  Future<List<TopItemEntry>> getTopSellingItems(
+  Future<Either<Failure, List<TopItemEntry>>> getTopSellingItems(
     String startIso,
     String endIso, {
     int limit = 10,
-  }) async => [];
+  }) async => const Right([]);
+
+  @override
+  Future<Either<Failure, ReportDrillDownResult>> getReportDrillDown(
+    ReportDrillDownQuery query,
+  ) async => const Left(DatabaseFailure(message: 'Not implemented in fake'));
 }
 
 ReportsCubit _createCubit(ReportsRepository repo) {
@@ -433,11 +486,15 @@ void main() {
           {'currentStock': 25.0, 'minThreshold': 5.0},
         ];
 
-        final overview = await repository.getBusinessOverview(
+        final overviewResult = await repository.getBusinessOverview(
           todayStartIso: '2026-12-09T00:00:00',
           todayEndIso: '2026-12-09T23:59:59',
           yesterdayStartIso: '2026-12-08T00:00:00',
           yesterdayEndIso: '2026-12-08T23:59:59',
+        );
+        expect(overviewResult.isRight(), isTrue);
+        final overview = overviewResult.getOrElse(
+          () => throw AssertionError('Expected Right'),
         );
 
         expect(overview.todayRevenue, 6000.0);
@@ -459,11 +516,15 @@ void main() {
     );
 
     test('getBusinessOverview handles empty dataset gracefully', () async {
-      final overview = await repository.getBusinessOverview(
+      final overviewResult = await repository.getBusinessOverview(
         todayStartIso: '2026-12-09T00:00:00',
         todayEndIso: '2026-12-09T23:59:59',
         yesterdayStartIso: '2026-12-08T00:00:00',
         yesterdayEndIso: '2026-12-08T23:59:59',
+      );
+      expect(overviewResult.isRight(), isTrue);
+      final overview = overviewResult.getOrElse(
+        () => throw AssertionError('Expected Right'),
       );
 
       expect(overview.todayRevenue, 0.0);
@@ -492,7 +553,11 @@ void main() {
         {'type': 'EXPENSE', 'totalAmount': 4000.0},
       ];
 
-      final pnl = await repository.getProfitLossSummary('start', 'end');
+      final pnlResult = await repository.getProfitLossSummary('start', 'end');
+      expect(pnlResult.isRight(), isTrue);
+      final pnl = pnlResult.getOrElse(
+        () => throw AssertionError('Expected Right'),
+      );
 
       expect(pnl.totalInvoices, 50);
       expect(pnl.grossProfit, 14150.0);
@@ -531,7 +596,14 @@ void main() {
         }, // 20% margin -> Dog
       ];
 
-      final entries = await repository.getMenuEngineeringReport('start', 'end');
+      final entriesResult = await repository.getMenuEngineeringReport(
+        'start',
+        'end',
+      );
+      expect(entriesResult.isRight(), isTrue);
+      final entries = entriesResult.getOrElse(
+        () => throw AssertionError('Expected Right'),
+      );
 
       expect(entries.length, 4);
       expect(entries[0].quadrant, MenuQuadrant.star);
@@ -548,7 +620,11 @@ void main() {
           {'hour': 9, 'orders': 10, 'sales': 2500.0},
         ];
 
-        final hours = await repository.getPeakHoursReport('start', 'end');
+        final hoursResult = await repository.getPeakHoursReport('start', 'end');
+        expect(hoursResult.isRight(), isTrue);
+        final hours = hoursResult.getOrElse(
+          () => throw AssertionError('Expected Right'),
+        );
 
         expect(hours.length, 2);
         expect(hours[0].hour, 9);
@@ -569,7 +645,14 @@ void main() {
         },
       );
 
-      final entries = await repository.getMenuEngineeringReport('start', 'end');
+      final entriesResult = await repository.getMenuEngineeringReport(
+        'start',
+        'end',
+      );
+      expect(entriesResult.isRight(), isTrue);
+      final entries = entriesResult.getOrElse(
+        () => throw AssertionError('Expected Right'),
+      );
       expect(entries.length, 10000);
     });
 

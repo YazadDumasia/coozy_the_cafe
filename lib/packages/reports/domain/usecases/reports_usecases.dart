@@ -1,3 +1,6 @@
+import 'package:dartz/dartz.dart';
+import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
+
 import '../entities/daily_sales_entry.dart';
 import '../entities/sales_trend_entry.dart';
 import '../entities/menu_item_sales_entry.dart';
@@ -19,6 +22,7 @@ import '../entities/order_type_entry.dart';
 import '../entities/customer_insight_entry.dart';
 import '../entities/table_performance_entry.dart';
 import '../entities/discount_tax_entry.dart';
+import '../entities/report_drill_down.dart';
 import '../entities/staff_attendance_entry.dart';
 import '../repositories/reports_repository.dart';
 
@@ -26,7 +30,7 @@ class GetSalesTrendsReportUseCase {
   GetSalesTrendsReportUseCase(this.repository);
   final ReportsRepository repository;
 
-  Future<List<SalesTrendEntry>> call(
+  Future<Either<Failure, List<SalesTrendEntry>>> call(
     String startIso,
     String endIso, {
     SalesPeriodFormat format = SalesPeriodFormat.daily,
@@ -37,23 +41,27 @@ class GetDailySalesSummaryUseCase {
   GetDailySalesSummaryUseCase(this.repository);
   final ReportsRepository repository;
 
-  Future<List<DailySalesEntry>> call(String startIso, String endIso) =>
-      repository.getDailySalesSummary(startIso, endIso);
+  Future<Either<Failure, List<DailySalesEntry>>> call(
+    String startIso,
+    String endIso,
+  ) => repository.getDailySalesSummary(startIso, endIso);
 }
 
 class GetMonthlySalesSummaryUseCase {
   GetMonthlySalesSummaryUseCase(this.repository);
   final ReportsRepository repository;
 
-  Future<List<MonthlySalesEntry>> call(String startIso, String endIso) =>
-      repository.getMonthlySalesSummary(startIso, endIso);
+  Future<Either<Failure, List<MonthlySalesEntry>>> call(
+    String startIso,
+    String endIso,
+  ) => repository.getMonthlySalesSummary(startIso, endIso);
 }
 
 class GetTopSellingItemsUseCase {
   GetTopSellingItemsUseCase(this.repository);
   final ReportsRepository repository;
 
-  Future<List<TopItemEntry>> call(
+  Future<Either<Failure, List<TopItemEntry>>> call(
     String startIso,
     String endIso, {
     int limit = 10,
@@ -64,23 +72,27 @@ class GetPaymentModeReportUseCase {
   GetPaymentModeReportUseCase(this.repository);
   final ReportsRepository repository;
 
-  Future<List<PaymentModeEntry>> call(String startIso, String endIso) =>
-      repository.getPaymentModeReport(startIso, endIso);
+  Future<Either<Failure, List<PaymentModeEntry>>> call(
+    String startIso,
+    String endIso,
+  ) => repository.getPaymentModeReport(startIso, endIso);
 }
 
 class GetSalesDashboardUseCase {
   GetSalesDashboardUseCase(this.repository);
   final ReportsRepository repository;
 
-  Future<SalesDashboard> call(String startIso, String endIso) =>
-      repository.getSalesDashboard(startIso, endIso);
+  Future<Either<Failure, SalesDashboard>> call(
+    String startIso,
+    String endIso,
+  ) => repository.getSalesDashboard(startIso, endIso);
 }
 
 class GetMenuItemSalesReportUseCase {
   GetMenuItemSalesReportUseCase(this.repository);
   final ReportsRepository repository;
 
-  Future<List<MenuItemSalesEntry>> call(
+  Future<Either<Failure, List<MenuItemSalesEntry>>> call(
     String startIso,
     String endIso, {
     String? itemName,
@@ -97,7 +109,7 @@ class GetInventoryStockReportUseCase {
   GetInventoryStockReportUseCase(this.repository);
   final ReportsRepository repository;
 
-  Future<List<InventoryStockEntry>> call() =>
+  Future<Either<Failure, List<InventoryStockEntry>>> call() =>
       repository.getInventoryStockReport();
 }
 
@@ -105,7 +117,7 @@ class GetPurchaseSummaryReportUseCase {
   GetPurchaseSummaryReportUseCase(this.repository);
   final ReportsRepository repository;
 
-  Future<List<PurchaseSummaryEntry>> call(
+  Future<Either<Failure, List<PurchaseSummaryEntry>>> call(
     String startIso,
     String endIso, {
     SalesPeriodFormat format = SalesPeriodFormat.daily,
@@ -116,7 +128,7 @@ class GetExpenditureSummaryReportUseCase {
   GetExpenditureSummaryReportUseCase(this.repository);
   final ReportsRepository repository;
 
-  Future<List<ExpenditureSummaryEntry>> call(
+  Future<Either<Failure, List<ExpenditureSummaryEntry>>> call(
     String startIso,
     String endIso, {
     SalesPeriodFormat format = SalesPeriodFormat.daily,
@@ -128,7 +140,7 @@ class GetStockAdjustmentsReportUseCase {
   GetStockAdjustmentsReportUseCase(this.repository);
   final ReportsRepository repository;
 
-  Future<List<StockAdjustmentEntry>> call(
+  Future<Either<Failure, List<StockAdjustmentEntry>>> call(
     String startIso,
     String endIso, {
     SalesPeriodFormat format = SalesPeriodFormat.daily,
@@ -139,15 +151,17 @@ class GetAiDemandInsightsUseCase {
   GetAiDemandInsightsUseCase(this.repository);
   final ReportsRepository repository;
 
-  Future<AiDemandInsights> call(String startIso, String endIso) =>
-      repository.getAiDemandInsights(startIso: startIso, endIso: endIso);
+  Future<Either<Failure, AiDemandInsights>> call(
+    String startIso,
+    String endIso,
+  ) => repository.getAiDemandInsights(startIso: startIso, endIso: endIso);
 }
 
 class GetBusinessOverviewUseCase {
   GetBusinessOverviewUseCase(this.repository);
   final ReportsRepository repository;
 
-  Future<BusinessOverview> call({
+  Future<Either<Failure, BusinessOverview>> call({
     required String todayStartIso,
     required String todayEndIso,
     required String yesterdayStartIso,
@@ -164,70 +178,97 @@ class GetProfitLossSummaryUseCase {
   GetProfitLossSummaryUseCase(this.repository);
   final ReportsRepository repository;
 
-  Future<ProfitLossSummary> call(String startIso, String endIso) =>
-      repository.getProfitLossSummary(startIso, endIso);
+  Future<Either<Failure, ProfitLossSummary>> call(
+    String startIso,
+    String endIso,
+  ) => repository.getProfitLossSummary(startIso, endIso);
 }
 
 class GetMenuEngineeringReportUseCase {
   GetMenuEngineeringReportUseCase(this.repository);
   final ReportsRepository repository;
 
-  Future<List<MenuEngineeringEntry>> call(String startIso, String endIso) =>
-      repository.getMenuEngineeringReport(startIso, endIso);
+  Future<Either<Failure, List<MenuEngineeringEntry>>> call(
+    String startIso,
+    String endIso,
+  ) => repository.getMenuEngineeringReport(startIso, endIso);
 }
 
 class GetPeakHoursReportUseCase {
   GetPeakHoursReportUseCase(this.repository);
   final ReportsRepository repository;
 
-  Future<List<PeakHourEntry>> call(String startIso, String endIso) =>
-      repository.getPeakHoursReport(startIso, endIso);
+  Future<Either<Failure, List<PeakHourEntry>>> call(
+    String startIso,
+    String endIso,
+  ) => repository.getPeakHoursReport(startIso, endIso);
 }
 
 class GetCategorySalesReportUseCase {
   GetCategorySalesReportUseCase(this.repository);
   final ReportsRepository repository;
 
-  Future<List<CategorySalesEntry>> call(String startIso, String endIso) =>
-      repository.getCategorySalesReport(startIso, endIso);
+  Future<Either<Failure, List<CategorySalesEntry>>> call(
+    String startIso,
+    String endIso,
+  ) => repository.getCategorySalesReport(startIso, endIso);
 }
 
 class GetOrderTypeReportUseCase {
   GetOrderTypeReportUseCase(this.repository);
   final ReportsRepository repository;
 
-  Future<List<OrderTypeEntry>> call(String startIso, String endIso) =>
-      repository.getOrderTypeReport(startIso, endIso);
+  Future<Either<Failure, List<OrderTypeEntry>>> call(
+    String startIso,
+    String endIso,
+  ) => repository.getOrderTypeReport(startIso, endIso);
 }
 
 class GetCustomerInsightsReportUseCase {
   GetCustomerInsightsReportUseCase(this.repository);
   final ReportsRepository repository;
 
-  Future<List<CustomerInsightEntry>> call(String startIso, String endIso) =>
-      repository.getCustomerInsightsReport(startIso, endIso);
+  Future<Either<Failure, List<CustomerInsightEntry>>> call(
+    String startIso,
+    String endIso,
+  ) => repository.getCustomerInsightsReport(startIso, endIso);
 }
 
 class GetTablePerformanceReportUseCase {
   GetTablePerformanceReportUseCase(this.repository);
   final ReportsRepository repository;
 
-  Future<List<TablePerformanceEntry>> call(String startIso, String endIso) =>
-      repository.getTablePerformanceReport(startIso, endIso);
+  Future<Either<Failure, List<TablePerformanceEntry>>> call(
+    String startIso,
+    String endIso,
+  ) => repository.getTablePerformanceReport(startIso, endIso);
 }
 
 class GetDiscountAndTaxReportUseCase {
   GetDiscountAndTaxReportUseCase(this.repository);
   final ReportsRepository repository;
 
-  Future<List<DiscountTaxEntry>> call(String startIso, String endIso) =>
-      repository.getDiscountAndTaxReport(startIso, endIso);
+  Future<Either<Failure, List<DiscountTaxEntry>>> call(
+    String startIso,
+    String endIso,
+  ) => repository.getDiscountAndTaxReport(startIso, endIso);
 }
 
 class GetStaffAttendanceReportUseCase {
   GetStaffAttendanceReportUseCase(this.repository);
   final ReportsRepository repository;
 
-  Future<List<StaffAttendanceEntry>> call(String startIso, String endIso) =>
-      repository.getStaffAttendanceReport(startIso, endIso);
+  Future<Either<Failure, List<StaffAttendanceEntry>>> call(
+    String startIso,
+    String endIso,
+  ) => repository.getStaffAttendanceReport(startIso, endIso);
+}
+
+class GetReportDrillDownUseCase {
+  GetReportDrillDownUseCase(this.repository);
+  final ReportsRepository repository;
+
+  Future<Either<Failure, ReportDrillDownResult>> call(
+    ReportDrillDownQuery query,
+  ) => repository.getReportDrillDown(query);
 }

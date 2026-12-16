@@ -228,6 +228,15 @@ class AppRoutePath {
 
   // Sub-routes for Reports
   static const String reportDetailScreenRoute = 'detail';
+  static String reportDetailRoute(String typeSlug, {String? itemName}) {
+    final base = '$reportScreenRoute/$reportDetailScreenRoute/$typeSlug';
+    if (itemName == null || itemName.trim().isEmpty) return base;
+    return Uri(
+      path: base,
+      queryParameters: {'item': itemName.trim()},
+    ).toString();
+  }
+
   static const String reportFilterScreenRoute = 'filter';
   static const String reportPickerPageRoute = 'picker';
   static const String reportInfoScreenRoute = 'info';
@@ -324,6 +333,7 @@ class AppRouteName {
   static const String expenditureList = 'expenditure-list';
 
   static const String reportScreen = 'reports';
+  static const String reportDetail = 'report-detail';
 
   static const String settings = 'settings';
   static const String currencyExchange = 'currency-exchange';
@@ -428,6 +438,8 @@ class AppRouteName {
         return 'Cash Flow';
       case reportScreen:
         return 'Reports';
+      case reportDetail:
+        return 'Report Details';
 
       case businessOnboarding:
         return 'Business Onboarding';

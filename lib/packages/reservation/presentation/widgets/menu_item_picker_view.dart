@@ -165,14 +165,6 @@ class _MenuItemPickerViewState extends State<MenuItemPickerView> {
   }
 
   @override
-  void didUpdateWidget(covariant MenuItemPickerView oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.selectedItems != widget.selectedItems) {
-      setState(() {});
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<bool>(
       valueListenable: _isLoadingNotifier,
@@ -189,39 +181,40 @@ class _MenuItemPickerViewState extends State<MenuItemPickerView> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            TextField(
-              controller: _searchController,
-              onChanged: (val) {
-                _onSearch(val);
-                setState(() {});
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _searchController,
+              builder: (context, searchVal, _) {
+                return TextField(
+                  controller: _searchController,
+                  onChanged: _onSearch,
+                  decoration: InputDecoration(
+                    hintText:
+                        context.tr(
+                          shared.LocaleKeys.searchMenuItemHint,
+                          track: shared.TrackConstants.reservationPageTrack,
+                        ) ??
+                        'Search menu items...',
+                    prefixIcon: const Icon(Icons.search, size: 20),
+                    suffixIcon: searchVal.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear, size: 18),
+                            onPressed: () {
+                              _searchController.clear();
+                              _onSearch('');
+                            },
+                          )
+                        : null,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                );
               },
-              decoration: InputDecoration(
-                hintText:
-                    context.tr(
-                      shared.LocaleKeys.searchMenuItemHint,
-                      track: shared.TrackConstants.reservationPageTrack,
-                    ) ??
-                    'Search menu items...',
-                prefixIcon: const Icon(Icons.search, size: 20),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear, size: 18),
-                        onPressed: () {
-                          _searchController.clear();
-                          _onSearch('');
-                          setState(() {});
-                        },
-                      )
-                    : null,
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
             ),
             const SizedBox(height: 8),
             Container(

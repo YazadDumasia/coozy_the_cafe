@@ -27,7 +27,7 @@ class _AddTaxDialogState extends State<AddTaxDialog> {
   late final TextEditingController _rateController;
   late final FocusNode _nameFocusNode;
   late final FocusNode _rateFocusNode;
-  late bool _isDefaultAdd;
+  late final ValueNotifier<bool> _isDefaultAddNotifier;
 
   @override
   void initState() {
@@ -40,7 +40,9 @@ class _AddTaxDialogState extends State<AddTaxDialog> {
                 : widget.initialRate!.toString())
           : '',
     );
-    _isDefaultAdd = widget.initialIsDefaultAdd ?? false;
+    _isDefaultAddNotifier = ValueNotifier<bool>(
+      widget.initialIsDefaultAdd ?? false,
+    );
     _nameFocusNode = FocusNode();
     _rateFocusNode = FocusNode();
   }
@@ -51,6 +53,7 @@ class _AddTaxDialogState extends State<AddTaxDialog> {
     _rateController.dispose();
     _nameFocusNode.dispose();
     _rateFocusNode.dispose();
+    _isDefaultAddNotifier.dispose();
     super.dispose();
   }
 
@@ -62,7 +65,7 @@ class _AddTaxDialogState extends State<AddTaxDialog> {
         id: DateTime.now().millisecondsSinceEpoch.toString(),
         name: name,
         ratePercent: rate,
-        isDefaultAdd: _isDefaultAdd,
+        isDefaultAdd: _isDefaultAddNotifier.value,
       );
       widget.onTaxAdded(tax);
       Navigator.of(context).pop();
@@ -125,22 +128,25 @@ class _AddTaxDialogState extends State<AddTaxDialog> {
               onFieldSubmitted: (_) => _submit(),
             ),
             const SizedBox(height: 8),
-            CheckboxListTile(
-              title: Text(
-                context.tr(
-                      shared.LocaleKeys.checkoutDefaultAddToBill,
-                      track: shared.TrackConstants.checkoutPageTrack,
-                    ) ??
-                    'Default Add to Bill',
-              ),
-              value: _isDefaultAdd,
-              onChanged: (val) {
-                setState(() {
-                  _isDefaultAdd = val ?? false;
-                });
+            ValueListenableBuilder<bool>(
+              valueListenable: _isDefaultAddNotifier,
+              builder: (context, isDefaultAdd, _) {
+                return CheckboxListTile(
+                  title: Text(
+                    context.tr(
+                          shared.LocaleKeys.checkoutDefaultAddToBill,
+                          track: shared.TrackConstants.checkoutPageTrack,
+                        ) ??
+                        'Default Add to Bill',
+                  ),
+                  value: isDefaultAdd,
+                  onChanged: (val) {
+                    _isDefaultAddNotifier.value = val ?? false;
+                  },
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                );
               },
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
             ),
             const SizedBox(height: 16),
             Row(

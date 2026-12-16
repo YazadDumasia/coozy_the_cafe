@@ -92,422 +92,503 @@ class _CustomerLoyaltyModalState extends State<CustomerLoyaltyModal> {
     final textController = TextEditingController();
     final textFocusNode = FocusNode();
 
-    bool isCustom = !tierConfigs.any(
+    final initialIsCustom = !tierConfigs.any(
       (t) => t.name.toLowerCase() == currentTier.toLowerCase(),
     );
-    if (isCustom) {
+    if (initialIsCustom) {
       textController.text = currentTier;
     }
-    Color customColor = LoyaltyTierConfig.defaultCustomTierColor;
 
-    final selectedTier = await showDialog<String>(
-      context: ctx,
-      builder: (dialogCtx) {
-        final theme = Theme.of(dialogCtx);
-        final scheme = theme.colorScheme;
-        String tempSelected = currentTier;
+    final dialogStateNotifier =
+        ValueNotifier<
+          ({
+            bool isCustom,
+            String tempSelected,
+            String? customErrorText,
+            Color customColor,
+          })
+        >((
+          isCustom: initialIsCustom,
+          tempSelected: currentTier,
+          customErrorText: null,
+          customColor: LoyaltyTierConfig.defaultCustomTierColor,
+        ));
 
-        final formKey = GlobalKey<FormState>();
-        String? customErrorText;
+    final String? selectedTier;
+    final bool isCustom;
+    final Color customColor;
+    try {
+      selectedTier = await showDialog<String>(
+        context: ctx,
+        builder: (dialogCtx) {
+          final theme = Theme.of(dialogCtx);
+          final scheme = theme.colorScheme;
+          final formKey = GlobalKey<FormState>();
 
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            final isApplyEnabled = isCustom
-                ? textController.text.trim().isNotEmpty
-                : tempSelected.trim().isNotEmpty;
+          return ValueListenableBuilder<
+            ({
+              bool isCustom,
+              String tempSelected,
+              String? customErrorText,
+              Color customColor,
+            })
+          >(
+            valueListenable: dialogStateNotifier,
+            builder: (context, dialogState, _) {
+              final isCustom = dialogState.isCustom;
+              final tempSelected = dialogState.tempSelected;
+              final customErrorText = dialogState.customErrorText;
+              final customColor = dialogState.customColor;
 
-            return AlertDialog(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              title: Row(
-                children: [
-                  Icon(Icons.military_tech_rounded, color: scheme.primary),
-                  const SizedBox(width: 8),
-                  const Text('Set Customer Tier'),
-                ],
-              ),
-              content: SingleChildScrollView(
-                child: Form(
-                  key: formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Choose a configured tier or enter a custom tier name for ${widget.customer.name ?? "Customer"}:',
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                      const SizedBox(height: 16),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          ...tierConfigs.map((cfg) {
-                            final isSelected =
-                                !isCustom &&
-                                tempSelected.toLowerCase() ==
-                                    cfg.name.toLowerCase();
-                            final tierColor = cfg.color;
+              return AlertDialog(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                title: Row(
+                  children: [
+                    Icon(Icons.military_tech_rounded, color: scheme.primary),
+                    const SizedBox(width: 8),
+                    const Text('Set Customer Tier'),
+                  ],
+                ),
+                content: SingleChildScrollView(
+                  child: Form(
+                    key: formKey,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Choose a configured tier or enter a custom tier name for ${widget.customer.name ?? "Customer"}:',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: 16),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            ...tierConfigs.map((cfg) {
+                              final isSelected =
+                                  !isCustom &&
+                                  tempSelected.toLowerCase() ==
+                                      cfg.name.toLowerCase();
+                              final tierColor = cfg.color;
 
-                            return ChoiceChip(
-                              avatar: Container(
-                                width: 14,
-                                height: 14,
-                                decoration: BoxDecoration(
-                                  color: tierColor,
-                                  shape: BoxShape.circle,
+                              return ChoiceChip(
+                                avatar: Container(
+                                  width: 14,
+                                  height: 14,
+                                  decoration: BoxDecoration(
+                                    color: tierColor,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.star,
+                                    size: 9,
+                                    color: Colors.white,
+                                  ),
                                 ),
-                                child: const Icon(
-                                  Icons.star,
-                                  size: 9,
-                                  color: Colors.white,
+                                label: Text(
+                                  '${cfg.name} (${cfg.minPoints}+ pts)',
+                                  style: TextStyle(
+                                    color: isSelected
+                                        ? scheme.onPrimary
+                                        : tierColor,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                  ),
                                 ),
-                              ),
-                              label: Text(
-                                '${cfg.name} (${cfg.minPoints}+ pts)',
-                                style: TextStyle(
-                                  color: isSelected
-                                      ? scheme.onPrimary
-                                      : tierColor,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              selected: isSelected,
-                              selectedColor: tierColor,
-                              onSelected: (selected) {
-                                if (selected) {
-                                  setDialogState(() {
-                                    isCustom = false;
-                                    tempSelected = cfg.name;
-                                    customErrorText = null;
-                                  });
-                                }
-                              },
-                            );
-                          }),
-                          ChoiceChip(
-                            avatar: Icon(
-                              Icons.edit_note_rounded,
-                              size: 16,
-                              color: isCustom
-                                  ? scheme.onPrimary
-                                  : scheme.primary,
-                            ),
-                            label: Text(
-                              'Custom',
-                              style: TextStyle(
+                                selected: isSelected,
+                                selectedColor: tierColor,
+                                onSelected: (selected) {
+                                  if (selected) {
+                                    dialogStateNotifier.value = (
+                                      isCustom: false,
+                                      tempSelected: cfg.name,
+                                      customErrorText: null,
+                                      customColor: customColor,
+                                    );
+                                  }
+                                },
+                              );
+                            }),
+                            ChoiceChip(
+                              avatar: Icon(
+                                Icons.edit_note_rounded,
+                                size: 16,
                                 color: isCustom
                                     ? scheme.onPrimary
                                     : scheme.primary,
-                                fontWeight: FontWeight.bold,
                               ),
-                            ),
-                            selected: isCustom,
-                            selectedColor: scheme.primary,
-                            onSelected: (selected) {
-                              setDialogState(() {
-                                isCustom = true;
-                                customErrorText = null;
-                              });
-                              WidgetsBinding.instance.addPostFrameCallback((_) {
-                                if (textFocusNode.canRequestFocus) {
-                                  textFocusNode.requestFocus();
-                                }
-                              });
-                            },
-                          ),
-                        ],
-                      ),
-                      if (isCustom) ...[
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: textController,
-                          focusNode: textFocusNode,
-                          autofocus: true,
-                          decoration: InputDecoration(
-                            labelText: 'Custom Tier Name',
-                            hintText: 'e.g. Platinum, Club Member, Royal',
-                            errorText: customErrorText,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 12,
-                            ),
-                            prefixIcon: const Icon(Icons.star_outline_rounded),
-                            suffixIcon: textController.text.isNotEmpty
-                                ? IconButton(
-                                    icon: const Icon(
-                                      Icons.clear_rounded,
-                                      size: 20,
-                                    ),
-                                    onPressed: () {
-                                      setDialogState(() {
-                                        textController.clear();
-                                        customErrorText = null;
-                                      });
-                                    },
-                                  )
-                                : null,
-                          ),
-                          textCapitalization: TextCapitalization.words,
-                          onChanged: (val) {
-                            setDialogState(() {
-                              if (val.trim().isNotEmpty) {
-                                customErrorText = null;
-                              }
-                            });
-                          },
-                          validator: (val) {
-                            if (isCustom &&
-                                (val == null || val.trim().isEmpty)) {
-                              return 'Please enter a custom tier name';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 14),
-                        Row(
-                          children: [
-                            Text(
-                              'Badge Color: ',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Wrap(
-                              spacing: 6,
-                              children:
-                                  [
-                                    ...LoyaltyTierConfig.selectableColors.take(
-                                      5,
-                                    ),
-                                    LoyaltyTierConfig.defaultCustomTierColor,
-                                  ].map((c) {
-                                    final isSelected =
-                                        customColor.toARGB32() == c.toARGB32();
-                                    return InkWell(
-                                      onTap: () {
-                                        setDialogState(() => customColor = c);
-                                      },
-                                      borderRadius: BorderRadius.circular(12),
-                                      child: Container(
-                                        width: 24,
-                                        height: 24,
-                                        decoration: BoxDecoration(
-                                          color: c,
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                            color: isSelected
-                                                ? scheme.onSurface
-                                                : Colors.transparent,
-                                            width: 2,
-                                          ),
-                                        ),
-                                        child: isSelected
-                                            ? const Icon(
-                                                Icons.check,
-                                                size: 14,
-                                                color: Colors.white,
-                                              )
-                                            : null,
-                                      ),
-                                    );
-                                  }).toList(),
-                            ),
-                            const SizedBox(width: 6),
-                            Tooltip(
-                              message: 'Pick custom color',
-                              child: InkWell(
-                                onTap: () async {
-                                  Color tempC = customColor;
-                                  final hexCtrl = TextEditingController(
-                                    text: (customColor.toARGB32() & 0xFFFFFF)
-                                        .toRadixString(16)
-                                        .padLeft(6, '0')
-                                        .toUpperCase(),
-                                  );
-                                  final picked = await showDialog<Color>(
-                                    context: dialogCtx,
-                                    builder: (cCtx) => AlertDialog(
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(16),
-                                      ),
-                                      title: Row(
-                                        children: [
-                                          Icon(
-                                            Icons.palette_rounded,
-                                            color: scheme.primary,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          const Text('Select Badge Color'),
-                                        ],
-                                      ),
-                                      content: SizedBox(
-                                        width: 320,
-                                        child: SingleChildScrollView(
-                                          child: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              ColorPicker(
-                                                pickerColor: tempC,
-                                                onColorChanged: (newC) =>
-                                                    tempC = newC,
-                                                enableAlpha: false,
-                                                displayThumbColor: true,
-                                                pickerAreaHeightPercent: 0.65,
-                                                paletteType:
-                                                    PaletteType.hsvWithHue,
-                                                hexInputController: hexCtrl,
-                                                portraitOnly: true,
-                                                labelTypes:
-                                                    const <ColorLabelType>[],
-                                              ),
-                                              const SizedBox(height: 12),
-                                              Row(
-                                                children: [
-                                                  const Text(
-                                                    'HEX: #',
-                                                    style: TextStyle(
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(width: 6),
-                                                  Expanded(
-                                                    child: TextField(
-                                                      controller: hexCtrl,
-                                                      textCapitalization:
-                                                          TextCapitalization
-                                                              .characters,
-                                                      decoration: InputDecoration(
-                                                        hintText: 'RRGGBB',
-                                                        isDense: true,
-                                                        contentPadding:
-                                                            const EdgeInsets.symmetric(
-                                                              horizontal: 10,
-                                                              vertical: 8,
-                                                            ),
-                                                        border: OutlineInputBorder(
-                                                          borderRadius:
-                                                              BorderRadius.circular(
-                                                                8,
-                                                              ),
-                                                        ),
-                                                      ),
-                                                      onChanged: (hex) {
-                                                        final parsed =
-                                                            LoyaltyTierConfig.hexToColor(
-                                                              hex,
-                                                            );
-                                                        tempC = parsed;
-                                                      },
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () =>
-                                              Navigator.of(cCtx).pop(null),
-                                          child: const Text('Cancel'),
-                                        ),
-                                        ElevatedButton(
-                                          onPressed: () =>
-                                              Navigator.of(cCtx).pop(tempC),
-                                          child: const Text('Select Color'),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                  if (picked != null) {
-                                    setDialogState(() => customColor = picked);
-                                  }
-                                },
-                                borderRadius: BorderRadius.circular(12),
-                                child: Container(
-                                  width: 24,
-                                  height: 24,
-                                  decoration: BoxDecoration(
-                                    color: scheme.surfaceContainerHighest,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: scheme.outline.withValues(
-                                        alpha: 0.5,
-                                      ),
-                                      width: 2,
-                                    ),
-                                  ),
-                                  child: Icon(
-                                    Icons.colorize_rounded,
-                                    size: 13,
-                                    color: scheme.onSurfaceVariant,
-                                  ),
+                              label: Text(
+                                'Custom',
+                                style: TextStyle(
+                                  color: isCustom
+                                      ? scheme.onPrimary
+                                      : scheme.primary,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
+                              selected: isCustom,
+                              selectedColor: scheme.primary,
+                              onSelected: (selected) {
+                                dialogStateNotifier.value = (
+                                  isCustom: true,
+                                  tempSelected: tempSelected,
+                                  customErrorText: null,
+                                  customColor: customColor,
+                                );
+                                WidgetsBinding.instance.addPostFrameCallback((
+                                  _,
+                                ) {
+                                  if (textFocusNode.canRequestFocus) {
+                                    textFocusNode.requestFocus();
+                                  }
+                                });
+                              },
                             ),
                           ],
                         ),
+                        if (isCustom) ...[
+                          const SizedBox(height: 16),
+                          ValueListenableBuilder<TextEditingValue>(
+                            valueListenable: textController,
+                            builder: (context, textVal, _) {
+                              return TextFormField(
+                                controller: textController,
+                                focusNode: textFocusNode,
+                                autofocus: true,
+                                decoration: InputDecoration(
+                                  labelText: 'Custom Tier Name',
+                                  hintText: 'e.g. Platinum, Club Member, Royal',
+                                  errorText: customErrorText,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 12,
+                                  ),
+                                  prefixIcon: const Icon(
+                                    Icons.star_outline_rounded,
+                                  ),
+                                  suffixIcon: textVal.text.isNotEmpty
+                                      ? IconButton(
+                                          icon: const Icon(
+                                            Icons.clear_rounded,
+                                            size: 20,
+                                          ),
+                                          onPressed: () {
+                                            textController.clear();
+                                            dialogStateNotifier.value = (
+                                              isCustom: isCustom,
+                                              tempSelected: tempSelected,
+                                              customErrorText: null,
+                                              customColor: customColor,
+                                            );
+                                          },
+                                        )
+                                      : null,
+                                ),
+                                textCapitalization: TextCapitalization.words,
+                                onChanged: (val) {
+                                  if (val.trim().isNotEmpty &&
+                                      customErrorText != null) {
+                                    dialogStateNotifier.value = (
+                                      isCustom: isCustom,
+                                      tempSelected: tempSelected,
+                                      customErrorText: null,
+                                      customColor: customColor,
+                                    );
+                                  }
+                                },
+                                validator: (val) {
+                                  if (isCustom &&
+                                      (val == null || val.trim().isEmpty)) {
+                                    return 'Please enter a custom tier name';
+                                  }
+                                  return null;
+                                },
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              Text(
+                                'Badge Color: ',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Wrap(
+                                spacing: 6,
+                                children:
+                                    [
+                                      ...LoyaltyTierConfig.selectableColors
+                                          .take(5),
+                                      LoyaltyTierConfig.defaultCustomTierColor,
+                                    ].map((c) {
+                                      final isSelected =
+                                          customColor.toARGB32() ==
+                                          c.toARGB32();
+                                      return InkWell(
+                                        onTap: () {
+                                          dialogStateNotifier.value = (
+                                            isCustom: isCustom,
+                                            tempSelected: tempSelected,
+                                            customErrorText: customErrorText,
+                                            customColor: c,
+                                          );
+                                        },
+                                        borderRadius: BorderRadius.circular(12),
+                                        child: Container(
+                                          width: 24,
+                                          height: 24,
+                                          decoration: BoxDecoration(
+                                            color: c,
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: isSelected
+                                                  ? scheme.onSurface
+                                                  : Colors.transparent,
+                                              width: 2,
+                                            ),
+                                          ),
+                                          child: isSelected
+                                              ? const Icon(
+                                                  Icons.check,
+                                                  size: 14,
+                                                  color: Colors.white,
+                                                )
+                                              : null,
+                                        ),
+                                      );
+                                    }).toList(),
+                              ),
+                              const SizedBox(width: 6),
+                              Tooltip(
+                                message: 'Pick custom color',
+                                child: InkWell(
+                                  onTap: () async {
+                                    Color tempC = customColor;
+                                    final hexCtrl = TextEditingController(
+                                      text: (customColor.toARGB32() & 0xFFFFFF)
+                                          .toRadixString(16)
+                                          .padLeft(6, '0')
+                                          .toUpperCase(),
+                                    );
+                                    Color? picked;
+                                    try {
+                                      picked = await showDialog<Color>(
+                                        context: dialogCtx,
+                                        builder: (cCtx) => AlertDialog(
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              16,
+                                            ),
+                                          ),
+                                          title: Row(
+                                            children: [
+                                              Icon(
+                                                Icons.palette_rounded,
+                                                color: scheme.primary,
+                                              ),
+                                              const SizedBox(width: 8),
+                                              const Text('Select Badge Color'),
+                                            ],
+                                          ),
+                                          content: SizedBox(
+                                            width: 320,
+                                            child: SingleChildScrollView(
+                                              child: Column(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  ColorPicker(
+                                                    pickerColor: tempC,
+                                                    onColorChanged: (newC) =>
+                                                        tempC = newC,
+                                                    enableAlpha: false,
+                                                    displayThumbColor: true,
+                                                    pickerAreaHeightPercent:
+                                                        0.65,
+                                                    paletteType:
+                                                        PaletteType.hsvWithHue,
+                                                    hexInputController: hexCtrl,
+                                                    portraitOnly: true,
+                                                    labelTypes:
+                                                        const <
+                                                          ColorLabelType
+                                                        >[],
+                                                  ),
+                                                  const SizedBox(height: 12),
+                                                  Row(
+                                                    children: [
+                                                      const Text(
+                                                        'HEX: #',
+                                                        style: TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                        ),
+                                                      ),
+                                                      const SizedBox(width: 6),
+                                                      Expanded(
+                                                        child: TextField(
+                                                          controller: hexCtrl,
+                                                          textCapitalization:
+                                                              TextCapitalization
+                                                                  .characters,
+                                                          decoration: InputDecoration(
+                                                            hintText: 'RRGGBB',
+                                                            isDense: true,
+                                                            contentPadding:
+                                                                const EdgeInsets.symmetric(
+                                                                  horizontal:
+                                                                      10,
+                                                                  vertical: 8,
+                                                                ),
+                                                            border: OutlineInputBorder(
+                                                              borderRadius:
+                                                                  BorderRadius.circular(
+                                                                    8,
+                                                                  ),
+                                                            ),
+                                                          ),
+                                                          onChanged: (hex) {
+                                                            final parsed =
+                                                                LoyaltyTierConfig.hexToColor(
+                                                                  hex,
+                                                                );
+                                                            tempC = parsed;
+                                                          },
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                          actions: [
+                                            TextButton(
+                                              onPressed: () =>
+                                                  Navigator.of(cCtx).pop(null),
+                                              child: const Text('Cancel'),
+                                            ),
+                                            ElevatedButton(
+                                              onPressed: () =>
+                                                  Navigator.of(cCtx).pop(tempC),
+                                              child: const Text('Select Color'),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    } finally {
+                                      hexCtrl.dispose();
+                                    }
+                                    if (picked != null && dialogCtx.mounted) {
+                                      dialogStateNotifier.value = (
+                                        isCustom: isCustom,
+                                        tempSelected: tempSelected,
+                                        customErrorText: customErrorText,
+                                        customColor: picked,
+                                      );
+                                    }
+                                  },
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Container(
+                                    width: 24,
+                                    height: 24,
+                                    decoration: BoxDecoration(
+                                      color: scheme.surfaceContainerHighest,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: scheme.outline.withValues(
+                                          alpha: 0.5,
+                                        ),
+                                        width: 2,
+                                      ),
+                                    ),
+                                    child: Icon(
+                                      Icons.colorize_rounded,
+                                      size: 13,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogCtx).pop(null),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  onPressed: isApplyEnabled
-                      ? () {
-                          if (isCustom) {
-                            final customVal = textController.text.trim();
-                            if (customVal.isEmpty) {
-                              setDialogState(() {
-                                customErrorText =
-                                    'Please enter a custom tier name';
-                              });
-                              return;
-                            }
-                            Navigator.of(dialogCtx).pop(customVal);
-                          } else {
-                            if (tempSelected.trim().isNotEmpty) {
-                              Navigator.of(dialogCtx).pop(tempSelected.trim());
-                            }
-                          }
-                        }
-                      : null,
-                  child: const Text('Apply Tier'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogCtx).pop(null),
+                    child: const Text('Cancel'),
+                  ),
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: textController,
+                    builder: (context, textVal, _) {
+                      final isApplyEnabled = isCustom
+                          ? textVal.text.trim().isNotEmpty
+                          : tempSelected.trim().isNotEmpty;
+                      return ElevatedButton(
+                        onPressed: isApplyEnabled
+                            ? () {
+                                if (isCustom) {
+                                  final customVal = textController.text.trim();
+                                  if (customVal.isEmpty) {
+                                    dialogStateNotifier.value = (
+                                      isCustom: isCustom,
+                                      tempSelected: tempSelected,
+                                      customErrorText:
+                                          'Please enter a custom tier name',
+                                      customColor: customColor,
+                                    );
+                                    return;
+                                  }
+                                  Navigator.of(dialogCtx).pop(customVal);
+                                } else {
+                                  if (tempSelected.trim().isNotEmpty) {
+                                    Navigator.of(dialogCtx)
+                                        .pop(tempSelected.trim());
+                                  }
+                                }
+                              }
+                            : null,
+                        child: const Text('Apply Tier'),
+                      );
+                    },
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      );
+      isCustom = dialogStateNotifier.value.isCustom;
+      customColor = dialogStateNotifier.value.customColor;
+    } finally {
+      textController.dispose();
+      textFocusNode.dispose();
+      dialogStateNotifier.dispose();
+    }
 
-    textController.dispose();
-    textFocusNode.dispose();
-
-    if (selectedTier != null && selectedTier != currentTier && mounted) {
+    if (selectedTier case final chosenTier?
+        when chosenTier != currentTier && mounted) {
       try {
         if (isCustom) {
           // If custom tier name is configured, persist it with its custom color to tierConfigs
           final existing = List<LoyaltyTierConfig>.from(tierConfigs);
           final existingIdx = existing.indexWhere(
-            (t) => t.name.toLowerCase() == selectedTier.toLowerCase(),
+            (t) => t.name.toLowerCase() == chosenTier.toLowerCase(),
           );
           final newConfig = LoyaltyTierConfig(
-            name: selectedTier,
+            name: chosenTier,
             minPoints: loyalty.pointsBalance,
             colorHex: LoyaltyTierConfig.colorToHex(customColor),
           );
@@ -528,13 +609,13 @@ class _CustomerLoyaltyModalState extends State<CustomerLoyaltyModal> {
         final updateTierUseCase = GetIt.I<UpdateCustomerTierUseCase>();
         await updateTierUseCase(
           customerId: loyalty.customerId,
-          tier: selectedTier,
+          tier: chosenTier,
         );
         if (mounted) {
           _refreshData();
           messenger.showSnackBar(
             SnackBar(
-              content: Text('Tier updated to $selectedTier!'),
+              content: Text('Tier updated to $chosenTier!'),
               behavior: SnackBarBehavior.floating,
             ),
           );

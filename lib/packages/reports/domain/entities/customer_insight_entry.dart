@@ -1,4 +1,6 @@
-class CustomerInsightEntry {
+import 'package:equatable/equatable.dart';
+
+class CustomerInsightEntry extends Equatable {
   const CustomerInsightEntry({
     required this.customerId,
     required this.customerName,
@@ -31,4 +33,16 @@ class CustomerInsightEntry {
   final double avgOrderValue;
   final String loyaltyTier;
   final int pointsBalance;
+
+  @override
+  List<Object?> get props => [
+    customerId,
+    customerName,
+    phoneNumber,
+    orderCount,
+    totalSpent,
+    avgOrderValue,
+    loyaltyTier,
+    pointsBalance,
+  ];
 }

@@ -15,7 +15,9 @@ class _AddPaymentMethodDialogState extends State<AddPaymentMethodDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final FocusNode _nameFocusNode;
-  IconData _selectedIcon = Icons.payment;
+  final ValueNotifier<IconData> _selectedIconNotifier = ValueNotifier<IconData>(
+    Icons.payment,
+  );
 
   final List<IconData> _availableIcons = const [
     // Icons.payment,
@@ -39,6 +41,7 @@ class _AddPaymentMethodDialogState extends State<AddPaymentMethodDialog> {
   void dispose() {
     _nameController.dispose();
     _nameFocusNode.dispose();
+    _selectedIconNotifier.dispose();
     super.dispose();
   }
 
@@ -48,7 +51,7 @@ class _AddPaymentMethodDialogState extends State<AddPaymentMethodDialog> {
       final method = PaymentMethod(
         id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
         name: name,
-        icon: _selectedIcon,
+        icon: _selectedIconNotifier.value,
         isEnabled: true,
       );
       widget.onPaymentMethodAdded(method);
@@ -92,45 +95,47 @@ class _AddPaymentMethodDialogState extends State<AddPaymentMethodDialog> {
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: _availableIcons.map((icon) {
-                final isSelected = icon == _selectedIcon;
-                return InkWell(
-                  onTap: () {
-                    setState(() {
-                      _selectedIcon = icon;
-                    });
-                  },
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? Theme.of(context).colorScheme.primaryContainer
-                          : Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHighest
-                                .withValues(alpha: 0.3),
+            ValueListenableBuilder<IconData>(
+              valueListenable: _selectedIconNotifier,
+              builder: (context, selectedIcon, _) {
+                return Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: _availableIcons.map((icon) {
+                    final isSelected = icon == selectedIcon;
+                    return InkWell(
+                      onTap: () {
+                        _selectedIconNotifier.value = icon;
+                      },
                       borderRadius: BorderRadius.circular(8),
-
-                      border: Border.all(
-                        color: isSelected
-                            ? Theme.of(context).colorScheme.primary
-                            : Colors.transparent,
-                        width: 2,
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? Theme.of(context).colorScheme.primaryContainer
+                              : Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHighest
+                                    .withValues(alpha: 0.3),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: isSelected
+                                ? Theme.of(context).colorScheme.primary
+                                : Colors.transparent,
+                            width: 2,
+                          ),
+                        ),
+                        child: Icon(
+                          icon,
+                          color: isSelected
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
-                    child: Icon(
-                      icon,
-                      color: isSelected
-                          ? Theme.of(context).colorScheme.primary
-                          : Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+                    );
+                  }).toList(),
                 );
-              }).toList(),
+              },
             ),
             const SizedBox(height: 20),
             Row(

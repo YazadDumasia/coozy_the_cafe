@@ -29,8 +29,8 @@ class _AddOtherChargeDialogState extends State<AddOtherChargeDialog> {
   late final TextEditingController _valueController;
   late final FocusNode _nameFocusNode;
   late final FocusNode _valueFocusNode;
-  late bool _isPercentage;
-  late bool _isDefaultAdd;
+  late final ValueNotifier<bool> _isPercentageNotifier;
+  late final ValueNotifier<bool> _isDefaultAddNotifier;
 
   @override
   void initState() {
@@ -43,8 +43,12 @@ class _AddOtherChargeDialogState extends State<AddOtherChargeDialog> {
                 : widget.initialValue!.toString())
           : '',
     );
-    _isPercentage = widget.initialIsPercentage ?? false;
-    _isDefaultAdd = widget.initialIsDefaultAdd ?? false;
+    _isPercentageNotifier = ValueNotifier<bool>(
+      widget.initialIsPercentage ?? false,
+    );
+    _isDefaultAddNotifier = ValueNotifier<bool>(
+      widget.initialIsDefaultAdd ?? false,
+    );
     _nameFocusNode = FocusNode();
     _valueFocusNode = FocusNode();
   }
@@ -55,6 +59,8 @@ class _AddOtherChargeDialogState extends State<AddOtherChargeDialog> {
     _valueController.dispose();
     _nameFocusNode.dispose();
     _valueFocusNode.dispose();
+    _isPercentageNotifier.dispose();
+    _isDefaultAddNotifier.dispose();
     super.dispose();
   }
 
@@ -66,8 +72,8 @@ class _AddOtherChargeDialogState extends State<AddOtherChargeDialog> {
         id: DateTime.now().millisecondsSinceEpoch.toString(),
         name: name,
         value: value,
-        isPercentage: _isPercentage,
-        isDefaultAdd: _isDefaultAdd,
+        isPercentage: _isPercentageNotifier.value,
+        isDefaultAdd: _isDefaultAddNotifier.value,
       );
       widget.onChargeAdded(charge);
       Navigator.of(context).pop();
@@ -116,77 +122,90 @@ class _AddOtherChargeDialogState extends State<AddOtherChargeDialog> {
                   : null,
             ),
             const SizedBox(height: 12),
-            TextFormField(
-              controller: _valueController,
-              focusNode: _valueFocusNode,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: InputDecoration(
-                labelText: _isPercentage
-                    ? (context.tr(
-                            shared.LocaleKeys.checkoutOtherValuePercent,
-                            track: shared.TrackConstants.checkoutPageTrack,
-                          ) ??
-                          'Other Value in %')
-                    : (context.tr(
-                            shared.LocaleKeys.checkoutOtherValue,
-                            track: shared.TrackConstants.checkoutPageTrack,
-                          ) ??
-                          'Other Value'),
-                border: const OutlineInputBorder(),
-                suffixText: _isPercentage ? '%' : null,
-              ),
-              textInputAction: TextInputAction.done,
-              validator: (v) {
-                if (v == null || v.trim().isEmpty) {
-                  return context.tr(
-                        shared.LocaleKeys.checkoutEnterFeeValue,
-                        track: shared.TrackConstants.checkoutPageTrack,
-                      ) ??
-                      'Enter fee value';
-                }
-                if (double.tryParse(v.trim()) == null) {
-                  return 'Enter valid number';
-                }
-                return null;
+            ValueListenableBuilder<bool>(
+              valueListenable: _isPercentageNotifier,
+              builder: (context, isPercentage, _) {
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextFormField(
+                      controller: _valueController,
+                      focusNode: _valueFocusNode,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: isPercentage
+                            ? (context.tr(
+                                    shared.LocaleKeys.checkoutOtherValuePercent,
+                                    track:
+                                        shared.TrackConstants.checkoutPageTrack,
+                                  ) ??
+                                  'Other Value in %')
+                            : (context.tr(
+                                    shared.LocaleKeys.checkoutOtherValue,
+                                    track:
+                                        shared.TrackConstants.checkoutPageTrack,
+                                  ) ??
+                                  'Other Value'),
+                        border: const OutlineInputBorder(),
+                        suffixText: isPercentage ? '%' : null,
+                      ),
+                      textInputAction: TextInputAction.done,
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) {
+                          return context.tr(
+                                shared.LocaleKeys.checkoutEnterFeeValue,
+                                track: shared.TrackConstants.checkoutPageTrack,
+                              ) ??
+                              'Enter fee value';
+                        }
+                        if (double.tryParse(v.trim()) == null) {
+                          return 'Enter valid number';
+                        }
+                        return null;
+                      },
+                      onFieldSubmitted: (_) => _submit(),
+                    ),
+                    const SizedBox(height: 8),
+                    CheckboxListTile(
+                      title: Text(
+                        context.tr(
+                              shared.LocaleKeys.checkoutPercentageQuestion,
+                              track: shared.TrackConstants.checkoutPageTrack,
+                            ) ??
+                            'Percentage (%) ?',
+                      ),
+                      value: isPercentage,
+                      onChanged: (val) {
+                        _isPercentageNotifier.value = val ?? false;
+                      },
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                    ),
+                  ],
+                );
               },
-              onFieldSubmitted: (_) => _submit(),
             ),
-            const SizedBox(height: 8),
-            CheckboxListTile(
-              title: Text(
-                context.tr(
-                      shared.LocaleKeys.checkoutPercentageQuestion,
-                      track: shared.TrackConstants.checkoutPageTrack,
-                    ) ??
-                    'Percentage (%) ?',
-              ),
-              value: _isPercentage,
-              onChanged: (val) {
-                setState(() {
-                  _isPercentage = val ?? false;
-                });
+            ValueListenableBuilder<bool>(
+              valueListenable: _isDefaultAddNotifier,
+              builder: (context, isDefaultAdd, _) {
+                return CheckboxListTile(
+                  title: Text(
+                    context.tr(
+                          shared.LocaleKeys.checkoutDefaultAddToBill,
+                          track: shared.TrackConstants.checkoutPageTrack,
+                        ) ??
+                        'Default Add to Bill',
+                  ),
+                  value: isDefaultAdd,
+                  onChanged: (val) {
+                    _isDefaultAddNotifier.value = val ?? false;
+                  },
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                );
               },
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-            ),
-            CheckboxListTile(
-              title: Text(
-                context.tr(
-                      shared.LocaleKeys.checkoutDefaultAddToBill,
-                      track: shared.TrackConstants.checkoutPageTrack,
-                    ) ??
-                    'Default Add to Bill',
-              ),
-              value: _isDefaultAdd,
-              onChanged: (val) {
-                setState(() {
-                  _isDefaultAdd = val ?? false;
-                });
-              },
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
             ),
             const SizedBox(height: 16),
             Row(

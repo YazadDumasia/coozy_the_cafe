@@ -165,14 +165,12 @@ class _LeaveFormDialogState extends State<LeaveFormDialog> {
                             );
                           }).toList(),
                           onChanged: (val) {
-                            setState(() {
-                              _selectedEmployeeId = val;
-                              if (val != null) {
-                                _selectedEmployeeName = employees
-                                    .firstWhere((e) => e.id == val)
-                                    .name;
-                              }
-                            });
+                            _selectedEmployeeId = val;
+                            if (val != null) {
+                              _selectedEmployeeName = employees
+                                  .firstWhere((e) => e.id == val)
+                                  .name;
+                            }
                           },
                         );
                       },
@@ -232,7 +230,7 @@ class _LeaveFormDialogState extends State<LeaveFormDialog> {
                       ],
                       onChanged: (val) {
                         if (val != null) {
-                          setState(() => _leaveType = val);
+                          _leaveType = val;
                         }
                       },
                     ),
@@ -279,7 +277,7 @@ class _LeaveFormDialogState extends State<LeaveFormDialog> {
                       ],
                       onChanged: (val) {
                         if (val != null) {
-                          setState(() => _status = val);
+                          _status = val;
                         }
                       },
                     ),

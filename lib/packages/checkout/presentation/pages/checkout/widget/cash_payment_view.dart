@@ -29,7 +29,9 @@ class _CashPaymentViewState extends State<CashPaymentView> {
   late final FocusNode _cashReceivedFocusNode;
   late final TextEditingController _receiptNoteController;
   late final FocusNode _receiptNoteFocusNode;
-  bool _isNoteExpanded = false;
+  final ValueNotifier<bool> _isNoteExpandedNotifier = ValueNotifier<bool>(
+    false,
+  );
 
   final List<int> _quickAddValues = [
     1,
@@ -51,7 +53,6 @@ class _CashPaymentViewState extends State<CashPaymentView> {
     // Do not pre-fill text so grandTotal appears as a placeholder hint.
     _cashReceivedController = TextEditingController();
     _cashReceivedFocusNode = FocusNode();
-    _cashReceivedController.addListener(_onCashReceivedChanged);
 
     _receiptNoteController = TextEditingController();
     _receiptNoteFocusNode = FocusNode();
@@ -59,16 +60,12 @@ class _CashPaymentViewState extends State<CashPaymentView> {
 
   @override
   void dispose() {
-    _cashReceivedController.removeListener(_onCashReceivedChanged);
     _cashReceivedController.dispose();
     _cashReceivedFocusNode.dispose();
     _receiptNoteController.dispose();
     _receiptNoteFocusNode.dispose();
+    _isNoteExpandedNotifier.dispose();
     super.dispose();
-  }
-
-  void _onCashReceivedChanged() {
-    setState(() {});
   }
 
   bool get _hasEnteredCash => _cashReceivedController.text.trim().isNotEmpty;
@@ -268,46 +265,52 @@ class _CashPaymentViewState extends State<CashPaymentView> {
                     ),
 
                     // Change Section (Blue Tinted Container)
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 16.0),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primaryContainer.withValues(
-                          alpha: isDark ? 0.3 : 0.4,
-                        ),
-                        borderRadius: const BorderRadius.vertical(
-                          bottom: Radius.circular(12),
-                        ),
-                      ),
-                      child: Column(
-                        children: [
-                          Text(
-                            context.tr(
-                                  shared.LocaleKeys.checkoutChange,
-                                  track:
-                                      shared.TrackConstants.checkoutPageTrack,
-                                ) ??
-                                'Change',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                              fontSize: 15,
+                    ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _cashReceivedController,
+                      builder: (context, _, _) {
+                        final changeValue = _changeValue;
+                        return Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(vertical: 16.0),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primaryContainer
+                                .withValues(alpha: isDark ? 0.3 : 0.4),
+                            borderRadius: const BorderRadius.vertical(
+                              bottom: Radius.circular(12),
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            _formatAmount(_changeValue),
-                            style: theme.textTheme.headlineLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 30,
-                              color: _changeValue > 0
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.onSurface.withValues(
-                                      alpha: 0.6,
-                                    ),
-                            ),
+                          child: Column(
+                            children: [
+                              Text(
+                                context.tr(
+                                      shared.LocaleKeys.checkoutChange,
+                                      track: shared
+                                          .TrackConstants
+                                          .checkoutPageTrack,
+                                    ) ??
+                                    'Change',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                  fontSize: 15,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                _formatAmount(changeValue),
+                                style: theme.textTheme.headlineLarge?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 30,
+                                  color: changeValue > 0
+                                      ? theme.colorScheme.primary
+                                      : theme.colorScheme.onSurface.withValues(
+                                          alpha: 0.6,
+                                        ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -330,76 +333,80 @@ class _CashPaymentViewState extends State<CashPaymentView> {
                   ),
                 ),
                 color: theme.colorScheme.surface,
-                child: Column(
-                  children: [
-                    InkWell(
-                      onTap: () {
-                        setState(() {
-                          _isNoteExpanded = !_isNoteExpanded;
-                        });
-                      },
-                      borderRadius: BorderRadius.circular(12),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16.0,
-                          vertical: 14.0,
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              _isNoteExpanded
-                                  ? Icons.keyboard_arrow_up
-                                  : Icons.keyboard_arrow_down,
-                              color: theme.colorScheme.onSurfaceVariant,
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: _isNoteExpandedNotifier,
+                  builder: (context, isNoteExpanded, _) {
+                    return Column(
+                      children: [
+                        InkWell(
+                          onTap: () {
+                            _isNoteExpandedNotifier.value = !isNoteExpanded;
+                          },
+                          borderRadius: BorderRadius.circular(12),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16.0,
+                              vertical: 14.0,
                             ),
-                            const SizedBox(width: 8),
-                            Text(
-                              context.tr(
-                                    shared
-                                        .LocaleKeys
-                                        .checkoutReceiptNoteOptional,
-                                    track:
-                                        shared.TrackConstants.checkoutPageTrack,
-                                  ) ??
-                                  'Receipt Note (Optional)',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w500,
-                                fontSize: 16,
+                            child: Row(
+                              children: [
+                                Icon(
+                                  isNoteExpanded
+                                      ? Icons.keyboard_arrow_up
+                                      : Icons.keyboard_arrow_down,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  context.tr(
+                                        shared
+                                            .LocaleKeys
+                                            .checkoutReceiptNoteOptional,
+                                        track: shared
+                                            .TrackConstants
+                                            .checkoutPageTrack,
+                                      ) ??
+                                      'Receipt Note (Optional)',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        if (isNoteExpanded) ...[
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              16.0,
+                              0.0,
+                              16.0,
+                              16.0,
+                            ),
+                            child: Container(
+                              height: 70,
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.surfaceContainerHighest
+                                    .withValues(alpha: 0.5),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: TextField(
+                                controller: _receiptNoteController,
+                                focusNode: _receiptNoteFocusNode,
+                                maxLines: null,
+                                expands: true,
+                                decoration: const InputDecoration(
+                                  border: InputBorder.none,
+                                  contentPadding: EdgeInsets.all(12),
+                                ),
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (_isNoteExpanded) ...[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          16.0,
-                          0.0,
-                          16.0,
-                          16.0,
-                        ),
-                        child: Container(
-                          height: 70,
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surfaceContainerHighest
-                                .withValues(alpha: 0.5),
-                            borderRadius: BorderRadius.circular(6),
                           ),
-                          child: TextField(
-                            controller: _receiptNoteController,
-                            focusNode: _receiptNoteFocusNode,
-                            maxLines: null,
-                            expands: true,
-                            decoration: const InputDecoration(
-                              border: InputBorder.none,
-                              contentPadding: EdgeInsets.all(12),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
+                        ],
+                      ],
+                    );
+                  },
                 ),
               ),
             ),

@@ -32,11 +32,16 @@ class OfflineForecastingEngine {
 
     // Sort ascending by date
     final sorted = List<Map<String, dynamic>>.from(historicalSales)
-      ..sort((a, b) => (a['date'] as String).compareTo(b['date'] as String));
+      ..sort(
+        (a, b) =>
+            (a['date'] as String? ?? '').compareTo(b['date'] as String? ?? ''),
+      );
 
-    final series = sorted.map((e) => (e['sales'] as num).toDouble()).toList();
+    final series = sorted
+        .map((e) => (e['sales'] as num?)?.toDouble() ?? 0.0)
+        .toList();
     final orderSeries = sorted
-        .map((e) => (e['orders'] as num).toDouble())
+        .map((e) => (e['orders'] as num?)?.toDouble() ?? 0.0)
         .toList();
 
     // Holt's linear trend initial values
@@ -73,7 +78,7 @@ class OfflineForecastingEngine {
         : 0.0;
 
     // Generate forecast points
-    final lastDateStr = sorted.last['date'] as String;
+    final lastDateStr = sorted.last['date'] as String? ?? '';
     DateTime lastDate = DateTime.tryParse(lastDateStr) ?? DateTime.now();
 
     final results = <SalesForecastPoint>[];
@@ -225,8 +230,8 @@ class OfflineForecastingEngine {
       itemCount++;
 
       parsedItems.add({
-        'id': row['itemId'],
-        'name': row['itemName'],
+        'id': (row['itemId'] as num?)?.toInt() ?? 0,
+        'name': (row['itemName'] as String?) ?? 'Unknown Item',
         'qty': qty,
         'revenue': revenue,
         'unitMargin': unitMargin,

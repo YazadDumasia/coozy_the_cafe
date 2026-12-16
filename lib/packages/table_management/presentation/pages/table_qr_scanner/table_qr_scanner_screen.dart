@@ -65,9 +65,7 @@ class _TableQrScannerScreenState extends State<TableQrScannerScreen> {
       return;
     }
 
-    setState(() {
-      _isProcessing = true;
-    });
+    _isProcessing = true;
 
     await _scannerController.stop();
 
@@ -94,9 +92,7 @@ class _TableQrScannerScreenState extends State<TableQrScannerScreen> {
                 'Error',
             descriptions: failure.message,
           );
-          setState(() {
-            _isProcessing = false;
-          });
+          _isProcessing = false;
           _scannerController.start();
         },
         (activeOrders) async {
@@ -160,9 +156,7 @@ class _TableQrScannerScreenState extends State<TableQrScannerScreen> {
               'Error',
           descriptions: e.toString(),
         );
-        setState(() {
-          _isProcessing = false;
-        });
+        _isProcessing = false;
         _scannerController.start();
       }
     }

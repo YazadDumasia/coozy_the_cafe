@@ -79,11 +79,11 @@ Explore the app online here (compiled to WebAssembly / CanvasKit via [GitHub Act
 - **Hardware & Thermal Printing**: ESC/POS customer receipt and KOT printing support via Bluetooth, USB, and network thermal printers (`esc_pos_utils_plus`, `print_bluetooth_thermal`, `flutter_thermal_printer`), plus barcode generation.
 
 ### 📊 Analytics, Reliability & Developer Experience
-- **21 Analytics & BI Report Dimensions** (`reports`): Syncfusion charts and drill-down tables covering Sales Trends, Daily/Monthly Sales, Top Selling Items, Menu Item Sales, Payment Modes, Sales Dashboard, Profit & Loss (P&L), BCG Menu Engineering Matrix (*Stars, Plowhorses, Puzzles, Dogs*), Peak Hours, Category Sales, Order Channels, Customer & Loyalty Insights, Table Performance, Discounts & Tax, Staff & Attendance, Inventory/Purchases/Expenditure/Stock Adjustments, and AI Demand Insights — with **Excel (XLSX) and PDF export**.
-- **Data Safety & Portability**: Built-in full database JSON export, automatic backup, database restore utilities, and demo data seeders powered by Drift ORM & SQLite.
+- **21 BI Report Dimensions & Interactive Deep Drill-Downs** (`reports`): Syncfusion charts, Holt-Winters demand forecasting (`OfflineForecastingEngine`), BCG Menu Engineering Matrix (*Stars, Plowhorses, Puzzles, Dogs*), Business Pulse overview KPIs, P&L, Peak Hours, Customer & Loyalty Insights, Table Performance, Staff Attendance, and Inventory/Purchases/Expenditure/Stock Adjustments — with **interactive multi-level drill-down modals** (`ReportDrillDownCubit` across 9 SQLite ledger queries), **Excel (XLSX), UTF-8 BOM CSV (`compute` isolate), and PDF exports**, debounced search, memoized charts, and 25-row / 20-row paginated tables.
+- **Data Safety, Portability & High-Speed Seeders**: Built-in full database JSON export, automatic backup, snapshot restore, and transactional chunk-batched demo seeders (`FakeDataHelper`, `FakeReportDataSeeder`, `FakeFeatureDataSeeder`) populating 20 operational datasets (~9,700+ multi-horizon orders, direct POS & split-bill invoices, 35-day rolling staff shifts, waste/shelf logs, waitlist, and void logs) with single-query count aggregation and parameterized cleanup.
 - **Adaptive UI & Theming**: Dynamic particle animations, soft neumorphic elements, responsive layouts (mobile, tablet, desktop, web/WASM), and light/dark/high-contrast theme switching.
 - **Multi-Language Localization**: JSON-backed UI translation (`assets/locale/locale_en.json`, `LocaleKeys`, `TrackConstants`, and `LocaleCubit`).
-- **Companion Backend Specification**: Ships with [`BACKEND_API_SPECIFICATION.md`](BACKEND_API_SPECIFICATION.md) (`v2.2.0-PROD`), a full Go / PostgreSQL / Redis / WebSocket API contract aligned with all client modules.
+- **Companion Backend Specification**: Ships with [`BACKEND_API_SPECIFICATION.md`](BACKEND_API_SPECIFICATION.md) (`v2.3.0-PROD`), a full Go / PostgreSQL / Redis / WebSocket API contract aligned with all client modules including all 21 BI reports and 9 deep drill-down ledger endpoints.
 - **AI-Assisted Development**: Workspace rules (`.agents/AGENTS.md`), project & coding skills (`.agents/skills/` & `.config/dart_skills/skills_config.json`), and Marionette `1.0.0` MCP integration (`marionette_flutter`) for live UI inspection, hot reloads, and agentic pair programming.
 
 ---
@@ -149,7 +149,7 @@ lib/packages/
 │   └── synchronise/             # Offline mutation outbox queue, SyncDispatcher & Sync Dashboard
 │
 └── 📊 Reporting & Audit Intelligence (2)
-    ├── reports/                 # 21 Syncfusion BI reports, BCG matrix, demand insights & Excel/PDF export
+    ├── reports/                 # 21 BI reports, 9 interactive ledger drill-downs, BCG matrix, demand insights & Excel/CSV/PDF export
     └── void_refund_log/         # Immutable void, cancellation, refund & invoice-edit audit log
 ```
 
@@ -216,7 +216,7 @@ lib/packages/<feature_name>/
   - **40 tables** and **18 DAOs** in `CoozyDatabase` with reactive SQL queries, indexed lookups, and pagination (`LIMIT` / `OFFSET`).
   - Multi-platform support: native SQLite on Mobile/Desktop, and OPFS / Web Workers (`sqlite3.wasm` + `drift_worker.js`) on WebAssembly.
   - Synchronized web database assets via `dart run scripts/sync_drift_web_assets.dart`.
-  - Built-in full database JSON export, snapshot restore, and deterministic feature/report seeders.
+  - Built-in full database JSON export, snapshot restore, and transactional chunk-batched seeders (`FakeDataHelper`, `FakeReportDataSeeder`, `FakeFeatureDataSeeder`) with single-query dataset counts and parameterized cleanup.
 - **Theme, Typography & Formatting Tokens**:
   - Full Light, Dark, and High-Contrast mode compliance without hardcoded color literals or fixed font sizes.
   - Powered by Material 3 `Theme.of(context).colorScheme`, `textTheme`, `AppThemeExtension`, and `.withValues(alpha: ...)`.
@@ -334,7 +334,7 @@ To update the AI agent's behavior for this project:
 
 ## 🔌 Backend API Specification
 
-For teams building or connecting a cloud/edge server backend, [`BACKEND_API_SPECIFICATION.md`](BACKEND_API_SPECIFICATION.md) (`v2.2.0-PROD`) documents the complete REST & WebSocket contract (Go / PostgreSQL / Redis stack), including request/response envelopes, idempotency headers, KDS WebSockets, checkout & split-bill calculation endpoints, and batch/delta sync endpoints matching the Flutter client's `synchronise` module.
+For teams building or connecting a cloud/edge server backend, [`BACKEND_API_SPECIFICATION.md`](BACKEND_API_SPECIFICATION.md) (`v2.3.0-PROD`) documents the complete REST & WebSocket contract (Go / PostgreSQL / Redis stack), including request/response envelopes, idempotency headers, KDS WebSockets, checkout & split-bill calculation endpoints, 21 BI report endpoints + 9 bounded drill-down ledgers, and batch/delta sync endpoints matching the Flutter client's `synchronise` module.
 
 ---
 

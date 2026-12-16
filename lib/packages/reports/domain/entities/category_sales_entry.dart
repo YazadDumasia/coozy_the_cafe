@@ -1,4 +1,6 @@
-class CategorySalesEntry {
+import 'package:equatable/equatable.dart';
+
+class CategorySalesEntry extends Equatable {
   const CategorySalesEntry({
     required this.categoryName,
     required this.quantitySold,
@@ -24,4 +26,13 @@ class CategorySalesEntry {
   final double totalAmount;
   final double totalCost;
   final double profit;
+
+  @override
+  List<Object?> get props => [
+    categoryName,
+    quantitySold,
+    totalAmount,
+    totalCost,
+    profit,
+  ];
 }

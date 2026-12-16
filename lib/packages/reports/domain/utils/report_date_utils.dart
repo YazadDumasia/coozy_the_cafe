@@ -6,6 +6,28 @@ import '../entities/sales_trend_entry.dart';
 class ReportDateUtils {
   ReportDateUtils._();
 
+  static final RegExp _isoWeekRegex = RegExp(r'^(\d{4})-W(\d{1,2})$');
+  static final RegExp _dayMonthYearRegex = RegExp(
+    r'^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$',
+  );
+  static final RegExp _monthYearRegex = RegExp(r'^([A-Za-z]+)\s+(\d{4})$');
+  static final RegExp _weekRangeRegex = RegExp(
+    r'^(\d{1,2})\s+([A-Za-z]+)(?:\s+(\d{4}))?\s*-\s*(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})',
+  );
+  static final RegExp _weekTagRegex = RegExp(
+    r'^(\d{1,2})\s+([A-Za-z]+)\s*-\s*(\d{1,2})\s+([A-Za-z]+)(?:\s*\(W(\d{1,2})\))?',
+  );
+  static final RegExp _slashDashRegex = RegExp(
+    r'^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$',
+  );
+  static final RegExp _yearOnlyRegex = RegExp(r'^\d{4}$');
+
+  static final Map<String, DateFormat> _formatCache = {};
+  static DateFormat _df(String pattern) {
+    final key = '${Intl.defaultLocale ?? Intl.systemLocale}|$pattern';
+    return _formatCache.putIfAbsent(key, () => DateFormat(pattern));
+  }
+
   /// Resolves the (start, end) DateTime tuple for a weekly period.
   /// Uses [startDate] and [endDate] if available, or computes it from [period] (e.g. '2026-W38')
   /// following standard SQLite/ISO Monday-Sunday week boundaries.
@@ -29,7 +51,7 @@ class ReportDateUtils {
 
   /// Calculates (start, end) dates for SQLite '%Y-W%W' week strings (Monday-Sunday).
   static (DateTime, DateTime)? parseWeekPeriod(String periodStr) {
-    final match = RegExp(r'^(\d{4})-W(\d{1,2})$').firstMatch(periodStr.trim());
+    final match = _isoWeekRegex.firstMatch(periodStr.trim());
     if (match == null) return null;
     final year = int.tryParse(match.group(1)!) ?? 0;
     final weekNum = int.tryParse(match.group(2)!) ?? 0;
@@ -68,7 +90,7 @@ class ReportDateUtils {
       case SalesPeriodFormat.daily:
         try {
           final dt = DateTime.parse(period);
-          return DateFormat('dd MMM yyyy').format(dt);
+          return _df('dd MMM yyyy').format(dt);
         } catch (_) {
           return period;
         }
@@ -85,9 +107,9 @@ class ReportDateUtils {
               ? ' (W${period.split('-W').last})'
               : '';
           if (s.year != e.year) {
-            return '${DateFormat('d MMM yyyy').format(s)} - ${DateFormat('d MMM yyyy').format(e)}$weekSuffix';
+            return '${_df('d MMM yyyy').format(s)} - ${_df('d MMM yyyy').format(e)}$weekSuffix';
           }
-          return '${DateFormat('d MMM').format(s)} - ${DateFormat('d MMM yyyy').format(e)}$weekSuffix';
+          return '${_df('d MMM').format(s)} - ${_df('d MMM yyyy').format(e)}$weekSuffix';
         }
         return period;
       case SalesPeriodFormat.monthly:
@@ -95,7 +117,7 @@ class ReportDateUtils {
           final parts = period.split('-');
           if (parts.length >= 2) {
             final dt = DateTime(int.parse(parts[0]), int.parse(parts[1]));
-            return DateFormat('MMMM yyyy').format(dt);
+            return _df('MMMM yyyy').format(dt);
           }
         } catch (_) {}
         return period;
@@ -117,7 +139,7 @@ class ReportDateUtils {
       case SalesPeriodFormat.daily:
         try {
           final dt = DateTime.parse(period);
-          return DateFormat('d/MM').format(dt);
+          return _df('d/MM').format(dt);
         } catch (_) {
           if (period.length >= 10) {
             final parts = period.substring(0, 10).split('-');
@@ -135,9 +157,9 @@ class ReportDateUtils {
           final s = range.$1;
           final e = range.$2;
           if (s.month == e.month) {
-            return '${DateFormat('d').format(s)}-${DateFormat('d MMM').format(e)}';
+            return '${_df('d').format(s)}-${_df('d MMM').format(e)}';
           }
-          return '${DateFormat('d MMM').format(s)}-${DateFormat('d MMM').format(e)}';
+          return '${_df('d MMM').format(s)}-${_df('d MMM').format(e)}';
         }
         if (period.contains('-W')) {
           final parts = period.split('-W');
@@ -149,7 +171,7 @@ class ReportDateUtils {
           final parts = period.split('-');
           if (parts.length >= 2) {
             final dt = DateTime(int.parse(parts[0]), int.parse(parts[1]));
-            return DateFormat('MMM yy').format(dt);
+            return _df('MMM yy').format(dt);
           }
         } catch (_) {}
         return period;
@@ -202,8 +224,7 @@ class ReportDateUtils {
     if (direct != null) return direct;
 
     // 2. 'dd MMM yyyy' or 'd MMM yyyy' (e.g. '02 Sep 2026', '2 Sep 2026')
-    final dayMonthYearMatch = RegExp(r'^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$')
-        .firstMatch(str);
+    final dayMonthYearMatch = _dayMonthYearRegex.firstMatch(str);
     if (dayMonthYearMatch != null) {
       final day = int.tryParse(dayMonthYearMatch.group(1)!);
       final mKey = dayMonthYearMatch.group(2)!.toLowerCase();
@@ -215,7 +236,7 @@ class ReportDateUtils {
     }
 
     // 3. 'MMMM yyyy' or 'MMM yyyy' (e.g. 'September 2026', 'Sep 2026')
-    final monthYearMatch = RegExp(r'^([A-Za-z]+)\s+(\d{4})$').firstMatch(str);
+    final monthYearMatch = _monthYearRegex.firstMatch(str);
     if (monthYearMatch != null) {
       final mKey = monthYearMatch.group(1)!.toLowerCase();
       final year = int.tryParse(monthYearMatch.group(2)!);
@@ -227,9 +248,7 @@ class ReportDateUtils {
 
     // 4. Weekly format with dates:
     // e.g. '21 Sep 2026 - 27 Sep 2026 (W38)', '21 Sep - 27 Sep 2026 (W38)', '28 Dec 2026 - 03 Jan 2027 (W52)'
-    final weekMatch = RegExp(
-      r'^(\d{1,2})\s+([A-Za-z]+)(?:\s+(\d{4}))?\s*-\s*(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})',
-    ).firstMatch(str);
+    final weekMatch = _weekRangeRegex.firstMatch(str);
     if (weekMatch != null) {
       final day = int.tryParse(weekMatch.group(1)!);
       final mKey = weekMatch.group(2)!.toLowerCase();
@@ -241,9 +260,7 @@ class ReportDateUtils {
     }
 
     // 5. Weekly format without year in first part: '21 Sep - 27 Sep (W38)'
-    final weekTagMatch = RegExp(
-      r'^(\d{1,2})\s+([A-Za-z]+)\s*-\s*(\d{1,2})\s+([A-Za-z]+)(?:\s*\(W(\d{1,2})\))?',
-    ).firstMatch(str);
+    final weekTagMatch = _weekTagRegex.firstMatch(str);
     if (weekTagMatch != null) {
       final day = int.tryParse(weekTagMatch.group(1)!);
       final mKey = weekTagMatch.group(2)!.toLowerCase();
@@ -254,15 +271,14 @@ class ReportDateUtils {
     }
 
     // 6. SQLite week: '2026-W38'
-    final isoWeekMatch = RegExp(r'^(\d{4})-W(\d{1,2})$').firstMatch(str);
+    final isoWeekMatch = _isoWeekRegex.firstMatch(str);
     if (isoWeekMatch != null) {
       final parsed = parseWeekPeriod(str);
       if (parsed != null) return parsed.$1;
     }
 
     // 7. Slash/dash date: 'dd/MM/yyyy' or 'dd-MM-yyyy'
-    final slashMatch = RegExp(r'^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$')
-        .firstMatch(str);
+    final slashMatch = _slashDashRegex.firstMatch(str);
     if (slashMatch != null) {
       final p1 = int.tryParse(slashMatch.group(1)!);
       final p2 = int.tryParse(slashMatch.group(2)!);
@@ -279,7 +295,7 @@ class ReportDateUtils {
     }
 
     // 8. 4-digit Year only: '2026'
-    final yearMatch = RegExp(r'^\d{4}$').firstMatch(str);
+    final yearMatch = _yearOnlyRegex.firstMatch(str);
     if (yearMatch != null) {
       final y = int.tryParse(str);
       if (y != null) return DateTime(y, 1, 1);

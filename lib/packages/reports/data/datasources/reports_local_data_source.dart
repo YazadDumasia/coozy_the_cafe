@@ -89,6 +89,59 @@ abstract class ReportsLocalDataSource {
     String startIso,
     String endIso,
   );
+  Future<List<Map<String, dynamic>>> getCategoryItemsDrillDown(
+    String categoryName,
+    String startIso,
+    String endIso,
+  );
+  Future<Map<String, dynamic>> getMenuItemDrillDown(
+    String itemName,
+    String startIso,
+    String endIso,
+  );
+  Future<Map<String, dynamic>> getPeriodSalesDrillDown({
+    required String startIso,
+    required String endIso,
+    String? period,
+    String format = 'daily',
+    String? paymentMethod,
+    int? hour,
+  });
+  Future<Map<String, dynamic>> getOrderChannelDrillDown(
+    String orderType,
+    String startIso,
+    String endIso,
+  );
+  Future<Map<String, dynamic>> getCustomerDrillDown({
+    required int customerId,
+    required String customerName,
+    required String startIso,
+    required String endIso,
+  });
+  Future<Map<String, dynamic>> getTableDrillDown(
+    String tableName,
+    String startIso,
+    String endIso,
+  );
+  Future<Map<String, dynamic>> getStaffShiftDrillDown(
+    int employeeId,
+    String startIso,
+    String endIso,
+  );
+  Future<Map<String, dynamic>> getInventoryLedgerDrillDown({
+    int? inventoryId,
+    required String itemName,
+    required String startIso,
+    required String endIso,
+  });
+  Future<List<Map<String, dynamic>>> getExpenditureDrillDown({
+    required String categoryName,
+    String? type,
+    String? period,
+    String format = 'daily',
+    required String startIso,
+    required String endIso,
+  });
 }
 
 class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
@@ -258,4 +311,104 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
     String startIso,
     String endIso,
   ) => database.reportsDao.getStaffAttendanceReport(startIso, endIso);
+
+  @override
+  Future<List<Map<String, dynamic>>> getCategoryItemsDrillDown(
+    String categoryName,
+    String startIso,
+    String endIso,
+  ) => database.reportsDao.getCategoryItemsDrillDown(
+    categoryName,
+    startIso,
+    endIso,
+  );
+
+  @override
+  Future<Map<String, dynamic>> getMenuItemDrillDown(
+    String itemName,
+    String startIso,
+    String endIso,
+  ) => database.reportsDao.getMenuItemDrillDown(itemName, startIso, endIso);
+
+  @override
+  Future<Map<String, dynamic>> getPeriodSalesDrillDown({
+    required String startIso,
+    required String endIso,
+    String? period,
+    String format = 'daily',
+    String? paymentMethod,
+    int? hour,
+  }) => database.reportsDao.getPeriodSalesDrillDown(
+    startIso: startIso,
+    endIso: endIso,
+    period: period,
+    format: format,
+    paymentMethod: paymentMethod,
+    hour: hour,
+  );
+
+  @override
+  Future<Map<String, dynamic>> getOrderChannelDrillDown(
+    String orderType,
+    String startIso,
+    String endIso,
+  ) =>
+      database.reportsDao.getOrderChannelDrillDown(orderType, startIso, endIso);
+
+  @override
+  Future<Map<String, dynamic>> getCustomerDrillDown({
+    required int customerId,
+    required String customerName,
+    required String startIso,
+    required String endIso,
+  }) => database.reportsDao.getCustomerDrillDown(
+    customerId: customerId,
+    customerName: customerName,
+    startIso: startIso,
+    endIso: endIso,
+  );
+
+  @override
+  Future<Map<String, dynamic>> getTableDrillDown(
+    String tableName,
+    String startIso,
+    String endIso,
+  ) => database.reportsDao.getTableDrillDown(tableName, startIso, endIso);
+
+  @override
+  Future<Map<String, dynamic>> getStaffShiftDrillDown(
+    int employeeId,
+    String startIso,
+    String endIso,
+  ) => database.reportsDao.getStaffShiftDrillDown(employeeId, startIso, endIso);
+
+  @override
+  Future<Map<String, dynamic>> getInventoryLedgerDrillDown({
+    int? inventoryId,
+    required String itemName,
+    required String startIso,
+    required String endIso,
+  }) => database.reportsDao.getInventoryLedgerDrillDown(
+    inventoryId: inventoryId,
+    itemName: itemName,
+    startIso: startIso,
+    endIso: endIso,
+  );
+
+  @override
+  Future<List<Map<String, dynamic>>> getExpenditureDrillDown({
+    required String categoryName,
+    String? type,
+    String? period,
+    String format = 'daily',
+    required String startIso,
+    required String endIso,
+  }) => database.reportsDao.getExpenditureDrillDown(
+    categoryName: categoryName,
+    type: type,
+    period: period,
+    format: format,
+    startIso: startIso,
+    endIso: endIso,
+  );
 }

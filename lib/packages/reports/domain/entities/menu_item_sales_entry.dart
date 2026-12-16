@@ -1,7 +1,9 @@
+import 'package:equatable/equatable.dart';
+
 import '../utils/report_date_utils.dart';
 import 'sales_trend_entry.dart';
 
-class MenuItemSalesEntry {
+class MenuItemSalesEntry extends Equatable {
   const MenuItemSalesEntry({
     required this.itemName,
     String? saleDate,
@@ -64,4 +66,18 @@ class MenuItemSalesEntry {
         startDate: startDate,
         endDate: endDate,
       );
+
+  @override
+  List<Object?> get props => [
+    itemName,
+    saleDate,
+    period,
+    startDate,
+    endDate,
+    quantitySold,
+    totalAmount,
+    totalCost,
+    totalProfit,
+    profitPercentage,
+  ];
 }

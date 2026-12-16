@@ -52,12 +52,13 @@ class ThermalKitchenSlipWidget extends StatelessWidget {
   });
 
   static void showPreviewDialog(BuildContext context) {
-    showDialog(
+    final isWidth58mmNotifier = ValueNotifier<bool>(false);
+    showDialog<void>(
       context: context,
       builder: (context) {
-        bool isWidth58mm = false;
-        return StatefulBuilder(
-          builder: (context, setState) {
+        return ValueListenableBuilder<bool>(
+          valueListenable: isWidth58mmNotifier,
+          builder: (context, isWidth58mm, _) {
             return AlertDialog(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -102,7 +103,7 @@ class ThermalKitchenSlipWidget extends StatelessWidget {
                           ),
                           selected: !isWidth58mm,
                           onSelected: (val) {
-                            if (val) setState(() => isWidth58mm = false);
+                            if (val) isWidth58mmNotifier.value = false;
                           },
                         ),
                         const SizedBox(width: 10),
@@ -116,7 +117,7 @@ class ThermalKitchenSlipWidget extends StatelessWidget {
                           ),
                           selected: isWidth58mm,
                           onSelected: (val) {
-                            if (val) setState(() => isWidth58mm = true);
+                            if (val) isWidth58mmNotifier.value = true;
                           },
                         ),
                       ],
@@ -137,6 +138,7 @@ class ThermalKitchenSlipWidget extends StatelessWidget {
                         'Print KOT Slip',
                   ),
                   onPressed: () async {
+                    final use58mm = isWidth58mmNotifier.value;
                     Navigator.of(context).pop();
                     try {
                       final kitchenConfig = await settings
@@ -184,7 +186,7 @@ class ThermalKitchenSlipWidget extends StatelessWidget {
                           await settings
                               .EscPosTicketBuilder.buildKitchenTicketBytes(
                             order: demoOrder,
-                            paperSize: isWidth58mm
+                            paperSize: use58mm
                                 ? settings.ThermalPaperSize.mm58
                                 : settings.ThermalPaperSize.mm80,
                             serverName: 'Waiter Alex',
@@ -232,7 +234,7 @@ class ThermalKitchenSlipWidget extends StatelessWidget {
           },
         );
       },
-    );
+    ).whenComplete(isWidth58mmNotifier.dispose);
   }
 
   @override

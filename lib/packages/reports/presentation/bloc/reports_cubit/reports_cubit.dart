@@ -1,5 +1,8 @@
+import 'package:dartz/dartz.dart';
+import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
 
 import '../../../domain/entities/daily_sales_entry.dart';
 import '../../../domain/entities/monthly_sales_entry.dart';
@@ -25,8 +28,6 @@ import '../../../domain/entities/discount_tax_entry.dart';
 import '../../../domain/entities/staff_attendance_entry.dart';
 import '../../../domain/entities/report_category.dart';
 import '../../../domain/usecases/reports_usecases.dart';
-
-import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
 
 part 'reports_state.dart';
 
@@ -54,7 +55,7 @@ class ReportsCubit extends Cubit<ReportsState> {
     required this.getTablePerformanceReportUseCase,
     required this.getDiscountAndTaxReportUseCase,
     required this.getStaffAttendanceReportUseCase,
-  }) : super(ReportsInitial());
+  }) : super(const ReportsInitial());
 
   final GetSalesTrendsReportUseCase getSalesTrendsReportUseCase;
   final GetDailySalesSummaryUseCase getDailySalesSummaryUseCase;
@@ -88,11 +89,16 @@ class ReportsCubit extends Cubit<ReportsState> {
   String? _currentItemNameFilter;
   SalesPeriodFormat _currentPeriodFormat = SalesPeriodFormat.daily;
   ReportType _currentReportType = ReportType.salesTrends;
+  int _requestToken = 0;
 
+  DateTimeRange get currentRange => _currentRange;
+  String? get currentItemNameFilter => _currentItemNameFilter;
   SalesPeriodFormat get currentPeriodFormat => _currentPeriodFormat;
   ReportType get currentReportType => _currentReportType;
+  String get startIso => _startIso();
+  String get endIso => _endIso();
 
-  void loadReport(
+  Future<void> loadReport(
     ReportType type,
     DateTimeRange dateRange, {
     String? itemName,
@@ -104,312 +110,192 @@ class ReportsCubit extends Cubit<ReportsState> {
     if (periodFormat != null) {
       _currentPeriodFormat = periodFormat;
     }
+
     switch (type) {
       case ReportType.salesTrends:
-        _loadSalesTrends();
+        return _execute<List<SalesTrendEntry>>(
+          () => getSalesTrendsReportUseCase(
+            _startIso(),
+            _endIso(),
+            format: _currentPeriodFormat,
+          ),
+          (entries) => ReportsSalesTrendsLoaded(entries, _currentPeriodFormat),
+        );
       case ReportType.dailySales:
         _currentPeriodFormat = SalesPeriodFormat.daily;
-        _loadSalesTrends();
+        return _execute<List<SalesTrendEntry>>(
+          () => getSalesTrendsReportUseCase(
+            _startIso(),
+            _endIso(),
+            format: _currentPeriodFormat,
+          ),
+          (entries) => ReportsSalesTrendsLoaded(entries, _currentPeriodFormat),
+        );
       case ReportType.monthlySales:
         _currentPeriodFormat = SalesPeriodFormat.monthly;
-        _loadSalesTrends();
+        return _execute<List<SalesTrendEntry>>(
+          () => getSalesTrendsReportUseCase(
+            _startIso(),
+            _endIso(),
+            format: _currentPeriodFormat,
+          ),
+          (entries) => ReportsSalesTrendsLoaded(entries, _currentPeriodFormat),
+        );
       case ReportType.topSellingItems:
-        _loadTopItems();
+        return _execute<List<TopItemEntry>>(
+          () => getTopSellingItemsUseCase(_startIso(), _endIso(), limit: 15),
+          (items) => ReportsTopItemsLoaded(items, _currentPeriodFormat),
+        );
       case ReportType.paymentModes:
-        _loadPaymentModes();
+        return _execute<List<PaymentModeEntry>>(
+          () => getPaymentModeReportUseCase(_startIso(), _endIso()),
+          (entries) => ReportsPaymentModesLoaded(entries, _currentPeriodFormat),
+        );
       case ReportType.salesDashboard:
-        _loadDashboard();
+        return _execute<SalesDashboard>(
+          () => getSalesDashboardUseCase(_startIso(), _endIso()),
+          (dashboard) =>
+              ReportsDashboardLoaded(dashboard, _currentPeriodFormat),
+        );
       case ReportType.inventoryStock:
-        _loadInventoryStock();
+        return _execute<List<InventoryStockEntry>>(
+          () => getInventoryStockReportUseCase(),
+          ReportsInventoryStockLoaded.new,
+        );
       case ReportType.purchases:
-        _loadPurchases();
+        return _execute<List<PurchaseSummaryEntry>>(
+          () => getPurchaseSummaryReportUseCase(
+            _startIso(),
+            _endIso(),
+            format: _currentPeriodFormat,
+          ),
+          (entries) => ReportsPurchasesLoaded(entries, _currentPeriodFormat),
+        );
       case ReportType.expenditure:
-        _loadExpenditure();
+        return _execute<List<ExpenditureSummaryEntry>>(
+          () => getExpenditureSummaryReportUseCase(
+            _startIso(),
+            _endIso(),
+            format: _currentPeriodFormat,
+          ),
+          (entries) => ReportsExpenditureLoaded(entries, _currentPeriodFormat),
+        );
       case ReportType.menuItemSales:
-        _loadMenuItemSales();
+        return _execute<List<MenuItemSalesEntry>>(
+          () => getMenuItemSalesReportUseCase(
+            _startIso(),
+            _endIso(),
+            itemName: _currentItemNameFilter,
+            format: _currentPeriodFormat,
+          ),
+          (entries) =>
+              ReportsMenuItemSalesLoaded(entries, _currentPeriodFormat),
+        );
       case ReportType.stockAdjustments:
-        _loadStockAdjustments();
+        return _execute<List<StockAdjustmentEntry>>(
+          () => getStockAdjustmentsReportUseCase(
+            _startIso(),
+            _endIso(),
+            format: _currentPeriodFormat,
+          ),
+          (entries) =>
+              ReportsStockAdjustmentsLoaded(entries, _currentPeriodFormat),
+        );
       case ReportType.aiDemandInsights:
-        _loadAiDemandInsights();
+        return _execute<AiDemandInsights>(
+          () => getAiDemandInsightsUseCase(_startIso(), _endIso()),
+          (insights) => ReportsAiInsightsLoaded(insights, _currentPeriodFormat),
+        );
       case ReportType.profitAndLoss:
-        _loadProfitLoss();
+        return _execute<ProfitLossSummary>(
+          () => getProfitLossSummaryUseCase(_startIso(), _endIso()),
+          ReportsProfitLossLoaded.new,
+        );
       case ReportType.menuEngineering:
-        _loadMenuEngineering();
+        return _execute<List<MenuEngineeringEntry>>(
+          () => getMenuEngineeringReportUseCase(_startIso(), _endIso()),
+          ReportsMenuEngineeringLoaded.new,
+        );
       case ReportType.peakHours:
-        _loadPeakHours();
+        return _execute<List<PeakHourEntry>>(
+          () => getPeakHoursReportUseCase(_startIso(), _endIso()),
+          ReportsPeakHoursLoaded.new,
+        );
       case ReportType.categorySales:
-        _loadCategorySales();
+        return _execute<List<CategorySalesEntry>>(
+          () => getCategorySalesReportUseCase(_startIso(), _endIso()),
+          ReportsCategorySalesLoaded.new,
+        );
       case ReportType.orderTypes:
-        _loadOrderTypes();
+        return _execute<List<OrderTypeEntry>>(
+          () => getOrderTypeReportUseCase(_startIso(), _endIso()),
+          ReportsOrderTypesLoaded.new,
+        );
       case ReportType.customerInsights:
-        _loadCustomerInsights();
+        return _execute<List<CustomerInsightEntry>>(
+          () => getCustomerInsightsReportUseCase(_startIso(), _endIso()),
+          ReportsCustomerInsightsLoaded.new,
+        );
       case ReportType.tablePerformance:
-        _loadTablePerformance();
+        return _execute<List<TablePerformanceEntry>>(
+          () => getTablePerformanceReportUseCase(_startIso(), _endIso()),
+          ReportsTablePerformanceLoaded.new,
+        );
       case ReportType.discountAndTax:
-        _loadDiscountAndTax();
+        return _execute<List<DiscountTaxEntry>>(
+          () => getDiscountAndTaxReportUseCase(_startIso(), _endIso()),
+          ReportsDiscountTaxLoaded.new,
+        );
       case ReportType.staffSummary:
-        _loadStaffAttendance();
+        return _execute<List<StaffAttendanceEntry>>(
+          () => getStaffAttendanceReportUseCase(_startIso(), _endIso()),
+          ReportsStaffAttendanceLoaded.new,
+        );
     }
   }
 
-  void changeSalesPeriodFormat(SalesPeriodFormat format) {
+  Future<void> changeSalesPeriodFormat(SalesPeriodFormat format) {
     _currentPeriodFormat = format;
-    refresh(_currentReportType);
+    return refresh(_currentReportType);
   }
 
-  void refresh(ReportType type) =>
+  Future<void> refresh(ReportType type) =>
       loadReport(type, _currentRange, itemName: _currentItemNameFilter);
 
-  String _startIso() =>
-      DateUtil.startOfDay(_currentRange.start).toIso8601String();
-  String _endIso() => DateUtil.endOfDay(_currentRange.end).toIso8601String();
-
-  Future<void> _loadSalesTrends() async {
-    emit(ReportsLoading());
-    try {
-      final entries = await getSalesTrendsReportUseCase(
-        _startIso(),
-        _endIso(),
-        format: _currentPeriodFormat,
-      );
-      emit(ReportsSalesTrendsLoaded(entries, _currentPeriodFormat));
-    } catch (e) {
-      emit(ReportsError(e.toString()));
-    }
-  }
-
-  Future<void> _loadTopItems() async {
-    emit(ReportsLoading());
-    try {
-      final items = await getTopSellingItemsUseCase(
-        _startIso(),
-        _endIso(),
-        limit: 15,
-      );
-      emit(ReportsTopItemsLoaded(items, _currentPeriodFormat));
-    } catch (e) {
-      emit(ReportsError(e.toString()));
-    }
-  }
-
-  Future<void> _loadPaymentModes() async {
-    emit(ReportsLoading());
-    try {
-      final entries = await getPaymentModeReportUseCase(_startIso(), _endIso());
-      emit(ReportsPaymentModesLoaded(entries, _currentPeriodFormat));
-    } catch (e) {
-      emit(ReportsError(e.toString()));
-    }
-  }
-
-  Future<void> _loadDashboard() async {
-    emit(ReportsLoading());
-    try {
-      final dashboard = await getSalesDashboardUseCase(_startIso(), _endIso());
-      emit(ReportsDashboardLoaded(dashboard, _currentPeriodFormat));
-    } catch (e) {
-      emit(ReportsError(e.toString()));
-    }
-  }
-
-  Future<void> _loadInventoryStock() async {
-    emit(ReportsLoading());
-    try {
-      final entries = await getInventoryStockReportUseCase();
-      emit(ReportsInventoryStockLoaded(entries));
-    } catch (e) {
-      emit(ReportsError(e.toString()));
-    }
-  }
-
-  Future<void> _loadPurchases() async {
-    emit(ReportsLoading());
-    try {
-      final entries = await getPurchaseSummaryReportUseCase(
-        _startIso(),
-        _endIso(),
-        format: _currentPeriodFormat,
-      );
-      emit(ReportsPurchasesLoaded(entries, _currentPeriodFormat));
-    } catch (e) {
-      emit(ReportsError(e.toString()));
-    }
-  }
-
-  Future<void> _loadExpenditure() async {
-    emit(ReportsLoading());
-    try {
-      final entries = await getExpenditureSummaryReportUseCase(
-        _startIso(),
-        _endIso(),
-        format: _currentPeriodFormat,
-      );
-      emit(ReportsExpenditureLoaded(entries, _currentPeriodFormat));
-    } catch (e) {
-      emit(ReportsError(e.toString()));
-    }
-  }
-
-  Future<void> _loadMenuItemSales() async {
-    emit(ReportsLoading());
-    try {
-      final entries = await getMenuItemSalesReportUseCase(
-        _startIso(),
-        _endIso(),
-        itemName: _currentItemNameFilter,
-        format: _currentPeriodFormat,
-      );
-      emit(ReportsMenuItemSalesLoaded(entries, _currentPeriodFormat));
-    } catch (e) {
-      emit(ReportsError(e.toString()));
-    }
-  }
-
-  Future<void> _loadStockAdjustments() async {
-    emit(ReportsLoading());
-    try {
-      final entries = await getStockAdjustmentsReportUseCase(
-        _startIso(),
-        _endIso(),
-        format: _currentPeriodFormat,
-      );
-      emit(ReportsStockAdjustmentsLoaded(entries, _currentPeriodFormat));
-    } catch (e) {
-      emit(ReportsError(e.toString()));
-    }
-  }
-
-  Future<void> _loadAiDemandInsights() async {
-    emit(ReportsLoading());
-    try {
-      final insights = await getAiDemandInsightsUseCase(_startIso(), _endIso());
-      emit(ReportsAiInsightsLoaded(insights, _currentPeriodFormat));
-    } catch (e) {
-      emit(ReportsError(e.toString()));
-    }
-  }
-
-  Future<void> loadBusinessOverview() async {
-    emit(ReportsLoading());
-    try {
-      final now = DateTime.now();
-      final yesterday = now.subtract(const Duration(days: 1));
-      final overview = await getBusinessOverviewUseCase(
+  Future<void> loadBusinessOverview() {
+    final now = DateTime.now();
+    final yesterday = now.subtract(const Duration(days: 1));
+    return _execute<BusinessOverview>(
+      () => getBusinessOverviewUseCase(
         todayStartIso: DateUtil.startOfDay(now).toIso8601String(),
         todayEndIso: DateUtil.endOfDay(now).toIso8601String(),
         yesterdayStartIso: DateUtil.startOfDay(yesterday).toIso8601String(),
         yesterdayEndIso: DateUtil.endOfDay(yesterday).toIso8601String(),
+      ),
+      ReportsBusinessOverviewLoaded.new,
+    );
+  }
+
+  String _startIso() =>
+      DateUtil.startOfDay(_currentRange.start).toIso8601String();
+
+  String _endIso() => DateUtil.endOfDay(_currentRange.end).toIso8601String();
+
+  Future<void> _execute<T>(
+    Future<Either<Failure, T>> Function() call,
+    ReportsState Function(T data) onSuccess,
+  ) async {
+    final token = ++_requestToken;
+    if (!isClosed) emit(const ReportsLoading());
+    try {
+      final result = await call();
+      if (isClosed || token != _requestToken) return;
+      result.fold(
+        (failure) => emit(ReportsError(failure.message)),
+        (data) => emit(onSuccess(data)),
       );
-      emit(ReportsBusinessOverviewLoaded(overview));
     } catch (e) {
-      emit(ReportsError(e.toString()));
-    }
-  }
-
-  Future<void> _loadProfitLoss() async {
-    emit(ReportsLoading());
-    try {
-      final summary = await getProfitLossSummaryUseCase(_startIso(), _endIso());
-      emit(ReportsProfitLossLoaded(summary));
-    } catch (e) {
-      emit(ReportsError(e.toString()));
-    }
-  }
-
-  Future<void> _loadMenuEngineering() async {
-    emit(ReportsLoading());
-    try {
-      final entries = await getMenuEngineeringReportUseCase(
-        _startIso(),
-        _endIso(),
-      );
-      emit(ReportsMenuEngineeringLoaded(entries));
-    } catch (e) {
-      emit(ReportsError(e.toString()));
-    }
-  }
-
-  Future<void> _loadPeakHours() async {
-    emit(ReportsLoading());
-    try {
-      final entries = await getPeakHoursReportUseCase(_startIso(), _endIso());
-      emit(ReportsPeakHoursLoaded(entries));
-    } catch (e) {
-      emit(ReportsError(e.toString()));
-    }
-  }
-
-  Future<void> _loadCategorySales() async {
-    emit(ReportsLoading());
-    try {
-      final entries = await getCategorySalesReportUseCase(
-        _startIso(),
-        _endIso(),
-      );
-      emit(ReportsCategorySalesLoaded(entries));
-    } catch (e) {
-      emit(ReportsError(e.toString()));
-    }
-  }
-
-  Future<void> _loadOrderTypes() async {
-    emit(ReportsLoading());
-    try {
-      final entries = await getOrderTypeReportUseCase(_startIso(), _endIso());
-      emit(ReportsOrderTypesLoaded(entries));
-    } catch (e) {
-      emit(ReportsError(e.toString()));
-    }
-  }
-
-  Future<void> _loadCustomerInsights() async {
-    emit(ReportsLoading());
-    try {
-      final entries = await getCustomerInsightsReportUseCase(
-        _startIso(),
-        _endIso(),
-      );
-      emit(ReportsCustomerInsightsLoaded(entries));
-    } catch (e) {
-      emit(ReportsError(e.toString()));
-    }
-  }
-
-  Future<void> _loadTablePerformance() async {
-    emit(ReportsLoading());
-    try {
-      final entries = await getTablePerformanceReportUseCase(
-        _startIso(),
-        _endIso(),
-      );
-      emit(ReportsTablePerformanceLoaded(entries));
-    } catch (e) {
-      emit(ReportsError(e.toString()));
-    }
-  }
-
-  Future<void> _loadDiscountAndTax() async {
-    emit(ReportsLoading());
-    try {
-      final entries = await getDiscountAndTaxReportUseCase(
-        _startIso(),
-        _endIso(),
-      );
-      emit(ReportsDiscountTaxLoaded(entries));
-    } catch (e) {
-      emit(ReportsError(e.toString()));
-    }
-  }
-
-  Future<void> _loadStaffAttendance() async {
-    emit(ReportsLoading());
-    try {
-      final entries = await getStaffAttendanceReportUseCase(
-        _startIso(),
-        _endIso(),
-      );
-      emit(ReportsStaffAttendanceLoaded(entries));
-    } catch (e) {
+      if (isClosed || token != _requestToken) return;
       emit(ReportsError(e.toString()));
     }
   }

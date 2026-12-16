@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 
 import '../../../../shared/coozy_shared.dart' as shared;
+import 'home_tab.dart';
 
 class HomeScreenActions {
   static Future<bool> handleBackPress(
@@ -20,9 +21,9 @@ class HomeScreenActions {
       return false;
     }
 
-    // If not on the first tab, go to first tab
-    if (tabController.index != 1) {
-      tabController.animateTo(1);
+    // If not on the default Waiter tab, go to Waiter tab
+    if (tabController.index != HomeTab.waiter.index) {
+      tabController.animateTo(HomeTab.waiter.index);
       return false;
     } else {
       if (kIsWeb) {

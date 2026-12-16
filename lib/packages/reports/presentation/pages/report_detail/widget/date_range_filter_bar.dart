@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
@@ -17,10 +18,12 @@ class DateRangeFilterBar extends StatefulWidget {
     super.key,
     required this.onRangeChanged,
     this.initialPreset = DateRangePreset.last30Days,
+    this.initialRange,
   });
 
   final ValueChanged<DateTimeRange> onRangeChanged;
   final DateRangePreset initialPreset;
+  final DateTimeRange? initialRange;
 
   @override
   State<DateRangeFilterBar> createState() => _DateRangeFilterBarState();
@@ -28,19 +31,56 @@ class DateRangeFilterBar extends StatefulWidget {
 
 class _DateRangeFilterBarState extends State<DateRangeFilterBar> {
   late final ValueNotifier<DateRangePreset> _selectedNotifier;
+  late final ValueNotifier<DateTimeRange> _activeRangeNotifier;
+  late final ScrollController _scrollController;
+  final Map<DateRangePreset, GlobalKey> _chipKeys = {
+    for (final preset in DateRangePreset.values) preset: GlobalKey(),
+  };
 
   @override
   void initState() {
     super.initState();
-    _selectedNotifier = ValueNotifier<DateRangePreset>(widget.initialPreset);
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => widget.onRangeChanged(_rangeFor(_selectedNotifier.value)),
-    );
+    _scrollController = ScrollController();
+    final startPreset = _resolveInitialPreset();
+    _selectedNotifier = ValueNotifier<DateRangePreset>(startPreset);
+    final initialRange = widget.initialRange ?? _rangeFor(startPreset);
+    _activeRangeNotifier = ValueNotifier<DateTimeRange>(initialRange);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      widget.onRangeChanged(_activeRangeNotifier.value);
+      _ensureChipVisible(startPreset);
+    });
   }
+
+  DateRangePreset _resolveInitialPreset() {
+    final provided = widget.initialRange;
+    if (provided == null) return widget.initialPreset;
+    final today = _rangeFor(DateRangePreset.today);
+    if (_isSameDayRange(provided, today)) {
+      return DateRangePreset.today;
+    }
+    for (final preset in DateRangePreset.values) {
+      if (preset == DateRangePreset.custom) continue;
+      if (_isSameDayRange(provided, _rangeFor(preset))) {
+        return preset;
+      }
+    }
+    return DateRangePreset.custom;
+  }
+
+  static bool _isSameDayRange(DateTimeRange a, DateTimeRange b) =>
+      a.start.year == b.start.year &&
+      a.start.month == b.start.month &&
+      a.start.day == b.start.day &&
+      a.end.year == b.end.year &&
+      a.end.month == b.end.month &&
+      a.end.day == b.end.day;
 
   @override
   void dispose() {
+    _scrollController.dispose();
     _selectedNotifier.dispose();
+    _activeRangeNotifier.dispose();
     super.dispose();
   }
 
@@ -56,7 +96,7 @@ class _DateRangeFilterBarState extends State<DateRangeFilterBar> {
         end: DateUtil.endOfDay(now),
       ),
       DateRangePreset.thisMonth => DateTimeRange(
-        start: DateTime.utc(now.year, now.month, 1),
+        start: DateUtil.startOfDay(DateTime(now.year, now.month, 1)),
         end: DateUtil.endOfDay(now),
       ),
       DateRangePreset.last30Days => DateTimeRange(
@@ -64,24 +104,38 @@ class _DateRangeFilterBarState extends State<DateRangeFilterBar> {
         end: DateUtil.endOfDay(now),
       ),
       DateRangePreset.last6Months => DateTimeRange(
-        start: DateTime.utc(now.year, now.month - 5, 1),
+        start: DateUtil.startOfDay(DateTime(now.year, now.month - 5, 1)),
         end: DateUtil.endOfDay(now),
       ),
       DateRangePreset.thisYear => DateTimeRange(
-        start: DateTime.utc(now.year, 1, 1),
+        start: DateUtil.startOfDay(DateTime(now.year, 1, 1)),
         end: DateUtil.endOfDay(now),
       ),
-      DateRangePreset.custom => DateTimeRange(
-        start: DateUtil.startOfDay(now.subtract(const Duration(days: 29))),
-        end: DateUtil.endOfDay(now),
-      ),
+      DateRangePreset.custom => _activeRangeNotifier.value,
     };
   }
 
+  void _ensureChipVisible(DateRangePreset preset) {
+    final ctx = _chipKeys[preset]?.currentContext;
+    if (ctx != null) {
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+        alignment: 0.5,
+      );
+    }
+  }
+
   Future<void> _pickCustomRange() async {
-    final currentRange = _rangeFor(_selectedNotifier.value);
-    final result = await shared.DateRangeFilterDialog.showBottomSheet(
+    FocusManager.instance.primaryFocus?.unfocus();
+    final currentRange = _activeRangeNotifier.value;
+    final isMobile = shared.ResponsiveLayout.isMobile(context);
+
+    final result = await shared.DateRangeFilterDialog.show(
       context: context,
+      asBottomSheet: isMobile,
+      asPopupDialog: !isMobile,
       initialFromDate: currentRange.start,
       initialToDate: currentRange.end,
       title:
@@ -91,133 +145,193 @@ class _DateRangeFilterBarState extends State<DateRangeFilterBar> {
           ) ??
           'FILTER BY DATE',
     );
-    if (result != null) {
-      widget.onRangeChanged(
-        DateTimeRange(start: result.fromDate, end: result.toDate),
+
+    if (result != null && mounted) {
+      final normalized = DateTimeRange(
+        start: DateUtil.startOfDay(result.fromDate),
+        end: DateUtil.endOfDay(result.toDate),
       );
+      _selectedNotifier.value = DateRangePreset.custom;
+      _activeRangeNotifier.value = normalized;
+      widget.onRangeChanged(normalized);
+      _ensureChipVisible(DateRangePreset.custom);
     }
   }
 
   void _select(DateRangePreset preset) {
-    _selectedNotifier.value = preset;
+    HapticFeedback.selectionClick();
     if (preset == DateRangePreset.custom) {
       _pickCustomRange();
-    } else {
-      widget.onRangeChanged(_rangeFor(preset));
+      return;
     }
+    final nextRange = _rangeFor(preset);
+    _selectedNotifier.value = preset;
+    _activeRangeNotifier.value = nextRange;
+    widget.onRangeChanged(nextRange);
+    _ensureChipVisible(preset);
+  }
+
+  String _formatActiveRange(BuildContext context, DateTimeRange range) {
+    final startStr =
+        DateUtil.localFormatDateTime(range.start, DateUtil.dateFormat10) ??
+        DateUtil.formatDateLabel(range.start);
+    final endStr =
+        DateUtil.localFormatDateTime(range.end, DateUtil.dateFormat10) ??
+        DateUtil.formatDateLabel(range.end);
+    return context.tr(
+          shared.LocaleKeys.reportPageDateRangeTo,
+          track: shared.TrackConstants.reportPageTrack,
+          params: {'start': startStr, 'end': endStr},
+        ) ??
+        '$startStr to $endStr';
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
-    final todayLabel =
+    final presets = <(DateRangePreset, String)>[
+      (
+        DateRangePreset.today,
         context.tr(
-          shared.LocaleKeys.reportPagePresetToday,
-          track: shared.TrackConstants.reportPageTrack,
-        ) ??
-        'Today';
-    final thisWeekLabel =
+              shared.LocaleKeys.reportPagePresetToday,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Today',
+      ),
+      (
+        DateRangePreset.thisWeek,
         context.tr(
-          shared.LocaleKeys.reportPagePresetThisWeek,
-          track: shared.TrackConstants.reportPageTrack,
-        ) ??
-        'This Week';
-    final thisMonthLabel =
+              shared.LocaleKeys.reportPagePresetThisWeek,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'This Week',
+      ),
+      (
+        DateRangePreset.thisMonth,
         context.tr(
-          shared.LocaleKeys.reportPagePresetThisMonth,
-          track: shared.TrackConstants.reportPageTrack,
-        ) ??
-        'This Month';
-    final last30DaysLabel =
+              shared.LocaleKeys.reportPagePresetThisMonth,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'This Month',
+      ),
+      (
+        DateRangePreset.last30Days,
         context.tr(
-          shared.LocaleKeys.reportPagePresetLast30Days,
-          track: shared.TrackConstants.reportPageTrack,
-        ) ??
-        'Last 30 Days';
-    final last6MonthsLabel =
+              shared.LocaleKeys.reportPagePresetLast30Days,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Last 30 Days',
+      ),
+      (
+        DateRangePreset.last6Months,
         context.tr(
-          shared.LocaleKeys.reportPagePresetLast6Months,
-          track: shared.TrackConstants.reportPageTrack,
-        ) ??
-        'Last 6 Months';
-    final thisYearLabel =
+              shared.LocaleKeys.reportPagePresetLast6Months,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Last 6 Months',
+      ),
+      (
+        DateRangePreset.thisYear,
         context.tr(
-          shared.LocaleKeys.reportPagePresetThisYear,
-          track: shared.TrackConstants.reportPageTrack,
-        ) ??
-        'This Year';
-    final customLabel =
+              shared.LocaleKeys.reportPagePresetThisYear,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'This Year',
+      ),
+      (
+        DateRangePreset.custom,
         context.tr(
-          shared.LocaleKeys.reportPagePresetCustom,
-          track: shared.TrackConstants.reportPageTrack,
-        ) ??
-        'Custom';
+              shared.LocaleKeys.reportPagePresetCustom,
+              track: shared.TrackConstants.reportPageTrack,
+            ) ??
+            'Custom',
+      ),
+    ];
 
-    return ValueListenableBuilder<DateRangePreset>(
-      valueListenable: _selectedNotifier,
-      builder: (context, selectedPreset, _) {
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            children: [
-              _buildChip(
-                todayLabel,
-                DateRangePreset.today,
-                selectedPreset,
-                scheme,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ValueListenableBuilder<DateRangePreset>(
+          valueListenable: _selectedNotifier,
+          builder: (context, selectedPreset, _) {
+            return SizedBox(
+              height: 48,
+              child: ListView.separated(
+                controller: _scrollController,
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 6,
+                ),
+                itemCount: presets.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  final (preset, label) = presets[index];
+                  return KeyedSubtree(
+                    key: _chipKeys[preset],
+                    child: _buildChip(
+                      theme,
+                      label,
+                      preset,
+                      selectedPreset,
+                      scheme,
+                    ),
+                  );
+                },
               ),
-              const SizedBox(width: 8),
-              _buildChip(
-                thisWeekLabel,
-                DateRangePreset.thisWeek,
-                selectedPreset,
-                scheme,
+            );
+          },
+        ),
+        ValueListenableBuilder<DateTimeRange>(
+          valueListenable: _activeRangeNotifier,
+          builder: (context, range, _) {
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+              child: InkWell(
+                onTap: _pickCustomRange,
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.date_range_rounded,
+                        size: 14,
+                        color: scheme.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          _formatActiveRange(context, range),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w500,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              const SizedBox(width: 8),
-              _buildChip(
-                thisMonthLabel,
-                DateRangePreset.thisMonth,
-                selectedPreset,
-                scheme,
-              ),
-              const SizedBox(width: 8),
-              _buildChip(
-                last30DaysLabel,
-                DateRangePreset.last30Days,
-                selectedPreset,
-                scheme,
-              ),
-              const SizedBox(width: 8),
-              _buildChip(
-                last6MonthsLabel,
-                DateRangePreset.last6Months,
-                selectedPreset,
-                scheme,
-              ),
-              const SizedBox(width: 8),
-              _buildChip(
-                thisYearLabel,
-                DateRangePreset.thisYear,
-                selectedPreset,
-                scheme,
-              ),
-              const SizedBox(width: 8),
-              _buildChip(
-                customLabel,
-                DateRangePreset.custom,
-                selectedPreset,
-                scheme,
-              ),
-            ],
-          ),
-        );
-      },
+            );
+          },
+        ),
+      ],
     );
   }
 
   Widget _buildChip(
+    ThemeData theme,
     String label,
     DateRangePreset preset,
     DateRangePreset selectedPreset,
@@ -230,7 +344,7 @@ class _DateRangeFilterBarState extends State<DateRangeFilterBar> {
       onSelected: (_) => _select(preset),
       selectedColor: scheme.primary.withValues(alpha: 0.18),
       checkmarkColor: scheme.primary,
-      labelStyle: TextStyle(
+      labelStyle: theme.textTheme.labelMedium?.copyWith(
         color: isSelected ? scheme.primary : scheme.onSurface,
         fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
       ),

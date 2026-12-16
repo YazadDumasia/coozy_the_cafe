@@ -46,7 +46,7 @@ class OtpVerificationPageState extends State<OtpVerificationPage>
   AnimationController? _countdownController;
 
   String currentText = '';
-  String? _currentOtpNumber;
+  late final ValueNotifier<String?> _currentOtpNumberNotifier;
 
   final List<String> images = <String>[
     asts.Assets.images.signUp.path,
@@ -61,7 +61,7 @@ class OtpVerificationPageState extends State<OtpVerificationPage>
     _formKey = GlobalKey<FormState>();
     _pinEditingController = TextEditingController();
     _pinFocusNode = FocusNode();
-    _currentOtpNumber = widget.otpNumber;
+    _currentOtpNumberNotifier = ValueNotifier<String?>(widget.otpNumber);
 
     _countdownController = AnimationController(
       vsync: this,
@@ -85,6 +85,7 @@ class OtpVerificationPageState extends State<OtpVerificationPage>
     _countdownController?.dispose();
     _pinEditingController.dispose();
     _pinFocusNode.dispose();
+    _currentOtpNumberNotifier.dispose();
     if (core.PlatformUtils.isMobileApp() == true) {
       try {
         SmsAutoFill().unregisterListener();
@@ -130,15 +131,15 @@ class OtpVerificationPageState extends State<OtpVerificationPage>
 
   Future<void> callApiForSendOtp() async {
     _countdownController?.forward(from: 0.0);
-    _currentOtpNumber = OtpVerificationPageActions.generateNewOtp();
+    final nextOtp = OtpVerificationPageActions.generateNewOtp();
+    _currentOtpNumberNotifier.value = nextOtp;
 
     if (mounted) {
-      setState(() {});
       await OtpVerificationPageActions.sendOtpMessage(
         context: context,
         phoneNumber: widget.phoneNumber,
         appSignature: widget.appSignature,
-        newOtpNumber: _currentOtpNumber!,
+        newOtpNumber: nextOtp,
       );
     }
     await listenOtp();
@@ -148,7 +149,7 @@ class OtpVerificationPageState extends State<OtpVerificationPage>
     await OtpVerificationPageActions.handleVerify(
       context: context,
       currentText: currentText,
-      expectedOtpNumber: _currentOtpNumber,
+      expectedOtpNumber: _currentOtpNumberNotifier.value,
       pinController: _pinEditingController,
       isForgetPassword: widget.isForgetPassword,
       email: widget.email,
@@ -156,9 +157,10 @@ class OtpVerificationPageState extends State<OtpVerificationPage>
   }
 
   void onAutoFillDemo() {
-    if (_currentOtpNumber != null && _currentOtpNumber!.isNotEmpty) {
-      _pinEditingController.text = _currentOtpNumber!;
-      currentText = _currentOtpNumber!;
+    final currentOtp = _currentOtpNumberNotifier.value;
+    if (currentOtp != null && currentOtp.isNotEmpty) {
+      _pinEditingController.text = currentOtp;
+      currentText = currentOtp;
     }
   }
 
@@ -235,21 +237,26 @@ class OtpVerificationPageState extends State<OtpVerificationPage>
   }
 
   Widget _buildCard() {
-    return OtpVerificationCardWidget(
-      formKey: _formKey,
-      pinController: _pinEditingController,
-      pinFocusNode: _pinFocusNode,
-      phoneNumber: widget.phoneNumber,
-      currentOtpNumber: _currentOtpNumber,
-      countdownAnimation: StepTween(
-        begin: kStartValue,
-        end: 0,
-      ).animate(_countdownController!),
-      onChanged: (value) => currentText = value,
-      onVerify: onClickVerify,
-      onResend: callApiForSendOtp,
-      onAutoFillDemo: onAutoFillDemo,
-      onBack: onBackPress,
+    return ValueListenableBuilder<String?>(
+      valueListenable: _currentOtpNumberNotifier,
+      builder: (context, currentOtpNumber, _) {
+        return OtpVerificationCardWidget(
+          formKey: _formKey,
+          pinController: _pinEditingController,
+          pinFocusNode: _pinFocusNode,
+          phoneNumber: widget.phoneNumber,
+          currentOtpNumber: currentOtpNumber,
+          countdownAnimation: StepTween(
+            begin: kStartValue,
+            end: 0,
+          ).animate(_countdownController!),
+          onChanged: (value) => currentText = value,
+          onVerify: onClickVerify,
+          onResend: callApiForSendOtp,
+          onAutoFillDemo: onAutoFillDemo,
+          onBack: onBackPress,
+        );
+      },
     );
   }
 

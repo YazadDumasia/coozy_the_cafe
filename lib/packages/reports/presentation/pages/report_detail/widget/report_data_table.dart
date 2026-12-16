@@ -1,62 +1,173 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
-import 'report_empty_view.dart';
 import '../../../../domain/utils/report_date_utils.dart';
+import '../../../services/report_export_service.dart';
+import 'report_empty_view.dart';
 
 class ReportDataTable extends StatefulWidget {
-  const ReportDataTable({super.key, required this.headers, required this.rows});
+  const ReportDataTable({
+    super.key,
+    required this.headers,
+    required this.rows,
+    this.columnFormats,
+    this.onRowTap,
+  });
 
   final List<String> headers;
   final List<List<dynamic>> rows;
+  final List<ReportColumnFormat>? columnFormats;
+  final ValueChanged<int>? onRowTap;
 
   @override
   State<ReportDataTable> createState() => _ReportDataTableState();
 }
 
 class _ReportDataTableState extends State<ReportDataTable> {
+  static const int _rowsPerPage = 25;
+  static const int _numericSampleSize = 20;
+  static final RegExp _nonNumericCharRegExp = RegExp(r'[^0-9.-]');
+  static final RegExp _commaPercentRegExp = RegExp(r'[%,]');
+
   late final TextEditingController _searchController;
   late final FocusNode _searchFocusNode;
+  late final ScrollController _verticalScrollController;
+  late final ScrollController _horizontalScrollController;
   late final ValueNotifier<String> _queryNotifier;
   late final ValueNotifier<int?> _sortColumnIndexNotifier;
   late final ValueNotifier<bool> _sortAscendingNotifier;
+  late final ValueNotifier<int> _pageIndexNotifier;
+  Timer? _searchDebounceTimer;
+
+  late List<bool> _numericColumnsCache;
+  late Map<List<dynamic>, int> _rowIndexMap;
+  late List<String> _searchableStringsCache;
+
+  String? _cachedQuery;
+  int? _cachedSortCol;
+  bool? _cachedSortAsc;
+  List<List<dynamic>>? _cachedProcessedRows;
 
   @override
   void initState() {
     super.initState();
     _searchController = TextEditingController();
     _searchFocusNode = FocusNode();
+    _verticalScrollController = ScrollController();
+    _horizontalScrollController = ScrollController();
     _queryNotifier = ValueNotifier<String>('');
     _sortColumnIndexNotifier = ValueNotifier<int?>(null);
     _sortAscendingNotifier = ValueNotifier<bool>(true);
+    _pageIndexNotifier = ValueNotifier<int>(0);
+    _rebuildDataCaches();
   }
 
   @override
-  void dispose() {
-    _searchController.dispose();
-    _searchFocusNode.dispose();
-    _queryNotifier.dispose();
-    _sortColumnIndexNotifier.dispose();
-    _sortAscendingNotifier.dispose();
-    super.dispose();
+  void didUpdateWidget(covariant ReportDataTable oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.rows, widget.rows) ||
+        !identical(oldWidget.headers, widget.headers) ||
+        !identical(oldWidget.columnFormats, widget.columnFormats)) {
+      _pageIndexNotifier.value = 0;
+      _rebuildDataCaches();
+    }
   }
 
-  bool _isColumnNumeric(int colIndex) {
+  void _rebuildDataCaches() {
+    final rowCount = widget.rows.length;
+    final colCount = widget.headers.length;
+
+    _rowIndexMap = Map<List<dynamic>, int>.identity();
+    _searchableStringsCache = List<String>.filled(
+      rowCount,
+      '',
+      growable: false,
+    );
+    for (int r = 0; r < rowCount; r++) {
+      final row = widget.rows[r];
+      _rowIndexMap[row] = r;
+      final buffer = StringBuffer();
+      for (int c = 0; c < row.length; c++) {
+        final cell = row[c];
+        if (cell == null) continue;
+        if (c > 0) buffer.write('\u0000');
+        final fmt = _formatForColumn(c);
+        buffer.write(
+          ReportExportService.formatCellValue(cell, format: fmt).toLowerCase(),
+        );
+        buffer.write('\u0000');
+        buffer.write(cell.toString().toLowerCase());
+      }
+      _searchableStringsCache[r] = buffer.toString();
+    }
+
+    _numericColumnsCache = List<bool>.generate(
+      colCount,
+      _computeIsColumnNumeric,
+      growable: false,
+    );
+    _cachedProcessedRows = null;
+  }
+
+  bool _computeIsColumnNumeric(int colIndex) {
+    final fmt = _formatForColumn(colIndex);
+    if (fmt == ReportColumnFormat.currency ||
+        fmt == ReportColumnFormat.count ||
+        fmt == ReportColumnFormat.decimal ||
+        fmt == ReportColumnFormat.percent) {
+      return true;
+    }
     if (widget.rows.isEmpty) return false;
-    for (final row in widget.rows) {
+    final sampleCount = math.min(widget.rows.length, _numericSampleSize);
+    for (int i = 0; i < sampleCount; i++) {
+      final row = widget.rows[i];
       if (colIndex < row.length) {
         final val = row[colIndex];
         if (val == null) continue;
         if (val is num) return true;
-        // Do not treat date or period strings as numeric columns
         if (ReportDateUtils.parsePeriodDate(val) != null) return false;
         final cleanStr = val
             .toString()
-            .replaceAll('%', '')
-            .replaceAll(',', '')
+            .replaceAll(_commaPercentRegExp, '')
             .trim();
         if (double.tryParse(cleanStr) != null) return true;
       }
+    }
+    return false;
+  }
+
+  @override
+  void dispose() {
+    _searchDebounceTimer?.cancel();
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    _verticalScrollController.dispose();
+    _horizontalScrollController.dispose();
+    _queryNotifier.dispose();
+    _sortColumnIndexNotifier.dispose();
+    _sortAscendingNotifier.dispose();
+    _pageIndexNotifier.dispose();
+    _cachedProcessedRows = null;
+    _searchableStringsCache = const [];
+    _rowIndexMap.clear();
+    super.dispose();
+  }
+
+  ReportColumnFormat _formatForColumn(int colIndex) {
+    final formats = widget.columnFormats;
+    if (formats != null && colIndex >= 0 && colIndex < formats.length) {
+      return formats[colIndex];
+    }
+    return ReportColumnFormat.text;
+  }
+
+  bool _isColumnNumeric(int colIndex) {
+    if (colIndex >= 0 && colIndex < _numericColumnsCache.length) {
+      return _numericColumnsCache[colIndex];
     }
     return false;
   }
@@ -66,77 +177,69 @@ class _ReportDataTableState extends State<ReportDataTable> {
     int? sortIndex,
     bool ascending,
   ) {
-    List<List<dynamic>> result = widget.rows;
-    if (query.trim().isNotEmpty) {
-      final q = query.trim().toLowerCase();
-      result = result.where((row) {
-        return row.any(
-          (cell) => cell?.toString().toLowerCase().contains(q) ?? false,
-        );
-      }).toList();
+    final normalizedQuery = query.trim().toLowerCase();
+    if (_cachedProcessedRows != null &&
+        _cachedQuery == normalizedQuery &&
+        _cachedSortCol == sortIndex &&
+        _cachedSortAsc == ascending) {
+      return _cachedProcessedRows!;
+    }
+
+    List<List<dynamic>> result;
+    if (normalizedQuery.isNotEmpty) {
+      result = [];
+      for (int i = 0; i < widget.rows.length; i++) {
+        if (_searchableStringsCache[i].contains(normalizedQuery)) {
+          result.add(widget.rows[i]);
+        }
+      }
     } else {
-      result = List.from(result);
+      result = List<List<dynamic>>.of(widget.rows);
     }
 
     if (sortIndex != null &&
         sortIndex >= 0 &&
-        sortIndex < widget.headers.length) {
+        sortIndex < widget.headers.length &&
+        result.length > 1) {
+      final sortKeys = Map<List<dynamic>, _SortKey>.identity();
+      for (final row in result) {
+        final raw = sortIndex < row.length ? row[sortIndex] : null;
+        sortKeys[row] = _buildSortKey(raw, row);
+      }
       result.sort((a, b) {
-        final valA = sortIndex < a.length ? a[sortIndex] : null;
-        final valB = sortIndex < b.length ? b[sortIndex] : null;
-
-        if (valA == null && valB == null) return 0;
-        if (valA == null) return ascending ? -1 : 1;
-        if (valB == null) return ascending ? 1 : -1;
-
-        if (valA is num && valB is num) {
-          final cmp = valA.compareTo(valB);
-          return ascending ? cmp : -cmp;
-        }
-
-        final strA = valA.toString().trim();
-        final strB = valB.toString().trim();
-
-        if (strA == '—' && strB != '—') return ascending ? -1 : 1;
-        if (strB == '—' && strA != '—') return ascending ? 1 : -1;
-
-        // 1. Chronological date/period parsing (Daily, Weekly, Monthly, Yearly, ISO)
-        final dateA = ReportDateUtils.parsePeriodDate(valA);
-        final dateB = ReportDateUtils.parsePeriodDate(valB);
-        if (dateA != null && dateB != null) {
-          final cmp = dateA.compareTo(dateB);
-          if (cmp != 0) {
-            return ascending ? cmp : -cmp;
-          }
-          // Tie-breaker for identical dates: compare full row content
-          return a.join('|').compareTo(b.join('|'));
-        }
-
-        // 2. Direct numeric comparison if both are num
-        if (valA is num && valB is num) {
-          final cmp = valA.compareTo(valB);
-          return ascending ? cmp : -cmp;
-        }
-
-        // 3. String numeric parsing (percentages, currencies, formatted numbers)
-        final cleanA = strA.replaceAll('%', '').replaceAll(',', '').trim();
-        final cleanB = strB.replaceAll('%', '').replaceAll(',', '').trim();
-
-        final numA = num.tryParse(cleanA);
-        final numB = num.tryParse(cleanB);
-
-        if (numA != null && numB != null) {
-          final cmp = numA.compareTo(numB);
-          return ascending ? cmp : -cmp;
-        }
-
-        // 4. Default case-insensitive alphabetical comparison
-        final cmp = strA.toLowerCase().compareTo(strB.toLowerCase());
+        final cmp = sortKeys[a]!.compareTo(sortKeys[b]!);
         return ascending ? cmp : -cmp;
       });
     }
 
+    _cachedQuery = normalizedQuery;
+    _cachedSortCol = sortIndex;
+    _cachedSortAsc = ascending;
+    _cachedProcessedRows = result;
     return result;
+  }
+
+  _SortKey _buildSortKey(dynamic val, List<dynamic> row) {
+    if (val == null) return const _SortKey.nullValue();
+    if (val is num) return _SortKey.number(val.toDouble());
+
+    final str = val.toString().trim();
+    if (str.isEmpty || str == '—') return const _SortKey.nullValue();
+
+    final parsedDate = ReportDateUtils.parsePeriodDate(str);
+    if (parsedDate != null) {
+      return _SortKey.date(parsedDate.millisecondsSinceEpoch, row.join('|'));
+    }
+
+    final clean = str.replaceAll(_nonNumericCharRegExp, '');
+    if (clean.isNotEmpty) {
+      final parsedNum = double.tryParse(clean);
+      if (parsedNum != null) {
+        return _SortKey.number(parsedNum);
+      }
+    }
+
+    return _SortKey.text(str.toLowerCase());
   }
 
   Widget _buildFilterAndSortBar(
@@ -146,6 +249,7 @@ class _ReportDataTableState extends State<ReportDataTable> {
     int totalCount,
     int filteredCount,
   ) {
+    final countFormatter = NumberFormat.decimalPattern();
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth > 550;
@@ -153,7 +257,6 @@ class _ReportDataTableState extends State<ReportDataTable> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Row(
             children: [
-              // Search Input with Search Icon
               isWide
                   ? SizedBox(
                       width: 280,
@@ -161,7 +264,6 @@ class _ReportDataTableState extends State<ReportDataTable> {
                     )
                   : Expanded(child: _buildSearchBox(context, theme, scheme)),
               if (isWide) const Spacer() else const SizedBox(width: 8),
-              // Active Sort Chip (shown only when a column is sorted)
               ValueListenableBuilder<int?>(
                 valueListenable: _sortColumnIndexNotifier,
                 builder: (context, sortIndex, _) {
@@ -193,6 +295,7 @@ class _ReportDataTableState extends State<ReportDataTable> {
                                 borderRadius: BorderRadius.circular(6),
                                 onTap: () {
                                   _sortAscendingNotifier.value = !ascending;
+                                  _pageIndexNotifier.value = 0;
                                 },
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
@@ -238,6 +341,7 @@ class _ReportDataTableState extends State<ReportDataTable> {
                                   onTap: () {
                                     _sortColumnIndexNotifier.value = null;
                                     _sortAscendingNotifier.value = true;
+                                    _pageIndexNotifier.value = 0;
                                   },
                                   child: Padding(
                                     padding: const EdgeInsets.all(4),
@@ -259,7 +363,6 @@ class _ReportDataTableState extends State<ReportDataTable> {
                   );
                 },
               ),
-              // Row Count Badge
               Container(
                 height: 40,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -285,23 +388,28 @@ class _ReportDataTableState extends State<ReportDataTable> {
                           ? (context.tr(
                                   shared.LocaleKeys.reportPageTableRowsCount,
                                   track: shared.TrackConstants.reportPageTrack,
-                                  params: {'count': '$totalCount'},
+                                  params: {
+                                    'count': countFormatter.format(totalCount),
+                                  },
                                 ) ??
-                                '$totalCount rows')
+                                '${countFormatter.format(totalCount)} rows')
                           : (context.tr(
                                   shared
                                       .LocaleKeys
                                       .reportPageTableRowsFilteredCount,
                                   track: shared.TrackConstants.reportPageTrack,
                                   params: {
-                                    'filtered': '$filteredCount',
-                                    'total': '$totalCount',
+                                    'filtered': countFormatter.format(
+                                      filteredCount,
+                                    ),
+                                    'total': countFormatter.format(totalCount),
                                   },
                                 ) ??
-                                '$filteredCount / $totalCount rows'),
+                                '${countFormatter.format(filteredCount)} / ${countFormatter.format(totalCount)} rows'),
                       style: theme.textTheme.bodySmall?.copyWith(
                         fontWeight: FontWeight.w600,
                         color: scheme.onSurfaceVariant,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -329,6 +437,9 @@ class _ReportDataTableState extends State<ReportDataTable> {
       child: TextField(
         controller: _searchController,
         focusNode: _searchFocusNode,
+        autocorrect: false,
+        textInputAction: TextInputAction.search,
+        onSubmitted: (_) => FocusManager.instance.primaryFocus?.unfocus(),
         style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurface),
         decoration: InputDecoration(
           isDense: true,
@@ -358,10 +469,7 @@ class _ReportDataTableState extends State<ReportDataTable> {
                       track: shared.TrackConstants.reportPageTrack,
                     ) ??
                     'Clear search',
-                onPressed: () {
-                  _searchController.clear();
-                  _queryNotifier.value = '';
-                },
+                onPressed: _clearSearch,
               );
             },
           ),
@@ -371,15 +479,31 @@ class _ReportDataTableState extends State<ReportDataTable> {
             vertical: 10,
           ),
         ),
-        onChanged: (val) => _queryNotifier.value = val,
+        onChanged: (val) {
+          _searchDebounceTimer?.cancel();
+          _searchDebounceTimer = Timer(const Duration(milliseconds: 200), () {
+            if (!mounted) return;
+            _queryNotifier.value = val;
+            _pageIndexNotifier.value = 0;
+          });
+        },
       ),
     );
+  }
+
+  void _clearSearch() {
+    _searchDebounceTimer?.cancel();
+    _searchController.clear();
+    _queryNotifier.value = '';
+    _pageIndexNotifier.value = 0;
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+    final bottomPad = bottomInset > 16 ? bottomInset : 16.0;
 
     if (widget.rows.isEmpty) {
       return const ReportEmptyView();
@@ -407,197 +531,307 @@ class _ReportDataTableState extends State<ReportDataTable> {
                     ),
                     Expanded(
                       child: processedRows.isEmpty
-                          ? Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.search_off_rounded,
-                                    size: 48,
-                                    color: scheme.onSurface.withValues(
-                                      alpha: 0.4,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    context.tr(
-                                          shared
-                                              .LocaleKeys
-                                              .commonNoSearchResultFoundMsg,
-                                          track:
-                                              shared.TrackConstants.commonTrack,
-                                        ) ??
-                                        'No records matching "$query"',
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: scheme.onSurface.withValues(
-                                        alpha: 0.6,
-                                      ),
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  TextButton.icon(
-                                    icon: const Icon(
-                                      Icons.clear_rounded,
-                                      size: 16,
-                                    ),
-                                    label: Text(
-                                      context.tr(
-                                            shared.LocaleKeys.commonClear,
-                                            track: shared
-                                                .TrackConstants
-                                                .commonTrack,
-                                          ) ??
-                                          'Clear Search',
-                                    ),
-                                    onPressed: () {
-                                      _searchController.clear();
-                                      _queryNotifier.value = '';
-                                    },
-                                  ),
-                                ],
-                              ),
+                          ? ReportEmptyView(
+                              icon: Icons.search_off_rounded,
+                              title:
+                                  context.tr(
+                                    shared.LocaleKeys.reportPageTableNoMatches,
+                                    track:
+                                        shared.TrackConstants.reportPageTrack,
+                                    params: {'query': query.trim()},
+                                  ) ??
+                                  'No records matching "${query.trim()}"',
+                              subtitle:
+                                  context.tr(
+                                    shared
+                                        .LocaleKeys
+                                        .reportPageSearchEmptySubtitle,
+                                    track:
+                                        shared.TrackConstants.reportPageTrack,
+                                  ) ??
+                                  'Try a different keyword or clear the search filter.',
+                              actionLabel:
+                                  context.tr(
+                                    shared.LocaleKeys.commonClear,
+                                    track: shared.TrackConstants.commonTrack,
+                                  ) ??
+                                  'Clear',
+                              onAction: _clearSearch,
                             )
-                          : LayoutBuilder(
-                              builder: (context, constraints) {
-                                return SingleChildScrollView(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    4,
-                                    16,
-                                    16,
-                                  ),
-                                  scrollDirection: Axis.vertical,
-                                  child: SingleChildScrollView(
-                                    scrollDirection: Axis.horizontal,
-                                    child: ConstrainedBox(
-                                      constraints: BoxConstraints(
-                                        minWidth: constraints.maxWidth - 32,
-                                      ),
-                                      child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(12),
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            border: Border.all(
-                                              color: scheme.outlineVariant
-                                                  .withValues(alpha: 0.5),
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              12,
-                                            ),
-                                          ),
-                                          child: DataTable(
-                                            sortColumnIndex: sortIndex,
-                                            sortAscending: ascending,
-                                            headingRowColor:
-                                                WidgetStateProperty.all(
-                                                  scheme.surfaceContainerHighest
-                                                      .withValues(alpha: 0.6),
-                                                ),
-                                            headingTextStyle: theme
-                                                .textTheme
-                                                .titleSmall
-                                                ?.copyWith(
-                                                  fontWeight: FontWeight.bold,
-                                                  color: scheme.onSurface,
-                                                ),
-                                            dataTextStyle: theme
-                                                .textTheme
-                                                .bodyMedium
-                                                ?.copyWith(
-                                                  color: scheme.onSurface,
-                                                ),
-                                            horizontalMargin: 16,
-                                            columnSpacing: 24,
-                                            columns: widget.headers
-                                                .asMap()
-                                                .entries
-                                                .map((entry) {
-                                                  final index = entry.key;
-                                                  final header = entry.value;
-                                                  final isSorted =
-                                                      sortIndex == index;
-                                                  final isNumeric =
-                                                      _isColumnNumeric(index);
+                          : ValueListenableBuilder<int>(
+                              valueListenable: _pageIndexNotifier,
+                              builder: (context, rawPageIndex, _) {
+                                final totalPages =
+                                    (processedRows.length / _rowsPerPage)
+                                        .ceil()
+                                        .clamp(1, 999999);
+                                final currentPage = rawPageIndex.clamp(
+                                  0,
+                                  totalPages - 1,
+                                );
+                                final startIdx = currentPage * _rowsPerPage;
+                                final endIdx = math.min(
+                                  startIdx + _rowsPerPage,
+                                  processedRows.length,
+                                );
+                                final pageRows = processedRows.sublist(
+                                  startIdx,
+                                  endIdx,
+                                );
 
-                                                  return DataColumn(
-                                                    numeric: isNumeric,
-                                                    tooltip:
-                                                        context.tr(
-                                                          shared
-                                                              .LocaleKeys
-                                                              .reportPageTableSortBy,
-                                                          track: shared
-                                                              .TrackConstants
-                                                              .reportPageTrack,
-                                                          params: {
-                                                            'header': header,
-                                                          },
-                                                        ) ??
-                                                        'Sort by $header',
-                                                    label: Row(
-                                                      mainAxisSize:
-                                                          MainAxisSize.min,
-                                                      children: [
-                                                        Text(
-                                                          header,
-                                                          style:
-                                                              const TextStyle(
+                                return Column(
+                                  children: [
+                                    Expanded(
+                                      child: LayoutBuilder(
+                                        builder: (context, constraints) {
+                                          return Scrollbar(
+                                            controller:
+                                                _verticalScrollController,
+                                            child: SingleChildScrollView(
+                                              controller:
+                                                  _verticalScrollController,
+                                              keyboardDismissBehavior:
+                                                  ScrollViewKeyboardDismissBehavior
+                                                      .onDrag,
+                                              padding: EdgeInsets.fromLTRB(
+                                                16,
+                                                4,
+                                                16,
+                                                totalPages > 1 ? 8 : bottomPad,
+                                              ),
+                                              scrollDirection: Axis.vertical,
+                                              child: Scrollbar(
+                                                controller:
+                                                    _horizontalScrollController,
+                                                child: SingleChildScrollView(
+                                                  controller:
+                                                      _horizontalScrollController,
+                                                  scrollDirection:
+                                                      Axis.horizontal,
+                                                  child: ConstrainedBox(
+                                                    constraints: BoxConstraints(
+                                                      minWidth: math.max(
+                                                        0,
+                                                        constraints.maxWidth -
+                                                            32,
+                                                      ),
+                                                    ),
+                                                    child: ClipRRect(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            12,
+                                                          ),
+                                                      child: Container(
+                                                        decoration: BoxDecoration(
+                                                          border: Border.all(
+                                                            color: scheme
+                                                                .outlineVariant
+                                                                .withValues(
+                                                                  alpha: 0.5,
+                                                                ),
+                                                          ),
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                12,
+                                                              ),
+                                                        ),
+                                                        child: DataTable(
+                                                          showCheckboxColumn:
+                                                              false,
+                                                          sortColumnIndex:
+                                                              sortIndex,
+                                                          sortAscending:
+                                                              ascending,
+                                                          headingRowColor:
+                                                              WidgetStateProperty.all(
+                                                                scheme
+                                                                    .surfaceContainerHighest
+                                                                    .withValues(
+                                                                      alpha:
+                                                                          0.6,
+                                                                    ),
+                                                              ),
+                                                          headingTextStyle: theme
+                                                              .textTheme
+                                                              .titleSmall
+                                                              ?.copyWith(
                                                                 fontWeight:
                                                                     FontWeight
                                                                         .bold,
+                                                                color: scheme
+                                                                    .onSurface,
                                                               ),
-                                                        ),
-                                                        const SizedBox(
-                                                          width: 4,
-                                                        ),
-                                                        if (!isSorted)
-                                                          Icon(
-                                                            Icons
-                                                                .unfold_more_rounded,
-                                                            size: 16,
-                                                            color: scheme
-                                                                .onSurface
-                                                                .withValues(
-                                                                  alpha: 0.35,
-                                                                ),
-                                                          ),
-                                                      ],
-                                                    ),
-                                                    onSort: (columnIndex, asc) {
-                                                      _sortColumnIndexNotifier
-                                                              .value =
-                                                          columnIndex;
-                                                      _sortAscendingNotifier
-                                                              .value =
-                                                          asc;
-                                                    },
-                                                  );
-                                                })
-                                                .toList(),
-                                            rows: processedRows.map((row) {
-                                              return DataRow(
-                                                cells: row
-                                                    .map(
-                                                      (cell) => DataCell(
-                                                        Text(
-                                                          cell is double
-                                                              ? cell.toStringAsFixed(
-                                                                  2,
-                                                                )
-                                                              : (cell?.toString() ??
-                                                                    '—'),
+                                                          dataTextStyle: theme
+                                                              .textTheme
+                                                              .bodyMedium
+                                                              ?.copyWith(
+                                                                color: scheme
+                                                                    .onSurface,
+                                                              ),
+                                                          horizontalMargin: 16,
+                                                          columnSpacing: 24,
+                                                          columns: widget.headers.asMap().entries.map((
+                                                            entry,
+                                                          ) {
+                                                            final index =
+                                                                entry.key;
+                                                            final header =
+                                                                entry.value;
+                                                            final isSorted =
+                                                                sortIndex ==
+                                                                index;
+                                                            final isNumeric =
+                                                                _isColumnNumeric(
+                                                                  index,
+                                                                );
+
+                                                            return DataColumn(
+                                                              numeric:
+                                                                  isNumeric,
+                                                              tooltip:
+                                                                  context.tr(
+                                                                    shared
+                                                                        .LocaleKeys
+                                                                        .reportPageTableSortBy,
+                                                                    track: shared
+                                                                        .TrackConstants
+                                                                        .reportPageTrack,
+                                                                    params: {
+                                                                      'header':
+                                                                          header,
+                                                                    },
+                                                                  ) ??
+                                                                  'Sort by $header',
+                                                              label: Row(
+                                                                mainAxisSize:
+                                                                    MainAxisSize
+                                                                        .min,
+                                                                children: [
+                                                                  Text(
+                                                                    header,
+                                                                    style: theme
+                                                                        .textTheme
+                                                                        .titleSmall
+                                                                        ?.copyWith(
+                                                                          fontWeight:
+                                                                              FontWeight.bold,
+                                                                        ),
+                                                                  ),
+                                                                  const SizedBox(
+                                                                    width: 4,
+                                                                  ),
+                                                                  if (!isSorted)
+                                                                    Icon(
+                                                                      Icons
+                                                                          .unfold_more_rounded,
+                                                                      size: 16,
+                                                                      color: scheme
+                                                                          .onSurface
+                                                                          .withValues(
+                                                                            alpha:
+                                                                                0.35,
+                                                                          ),
+                                                                    ),
+                                                                ],
+                                                              ),
+                                                              onSort: (columnIndex, asc) {
+                                                                _sortColumnIndexNotifier
+                                                                        .value =
+                                                                    columnIndex;
+                                                                _sortAscendingNotifier
+                                                                        .value =
+                                                                    asc;
+                                                                _pageIndexNotifier
+                                                                        .value =
+                                                                    0;
+                                                              },
+                                                            );
+                                                          }).toList(),
+                                                          rows: pageRows.map((
+                                                            row,
+                                                          ) {
+                                                            final originalIndex =
+                                                                _rowIndexMap[row] ??
+                                                                -1;
+                                                            final canTap =
+                                                                widget.onRowTap !=
+                                                                    null &&
+                                                                originalIndex >=
+                                                                    0;
+                                                            return DataRow(
+                                                              onSelectChanged:
+                                                                  canTap
+                                                                  ? (
+                                                                      _,
+                                                                    ) => widget.onRowTap!(
+                                                                      originalIndex,
+                                                                    )
+                                                                  : null,
+                                                              cells: row.asMap().entries.map((
+                                                                entry,
+                                                              ) {
+                                                                final c =
+                                                                    entry.key;
+                                                                final cell =
+                                                                    entry.value;
+                                                                final fmt =
+                                                                    _formatForColumn(
+                                                                      c,
+                                                                    );
+                                                                final isNumeric =
+                                                                    _isColumnNumeric(
+                                                                      c,
+                                                                    );
+                                                                final formatted =
+                                                                    ReportExportService.formatCellValue(
+                                                                      cell,
+                                                                      format:
+                                                                          fmt,
+                                                                    );
+                                                                return DataCell(
+                                                                  Text(
+                                                                    formatted,
+                                                                    style:
+                                                                        isNumeric
+                                                                        ? theme.textTheme.bodyMedium?.copyWith(
+                                                                            fontFeatures: const [
+                                                                              FontFeature.tabularFigures(),
+                                                                            ],
+                                                                          )
+                                                                        : null,
+                                                                  ),
+                                                                );
+                                                              }).toList(),
+                                                            );
+                                                          }).toList(),
                                                         ),
                                                       ),
-                                                    )
-                                                    .toList(),
-                                              );
-                                            }).toList(),
-                                          ),
-                                        ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        },
                                       ),
                                     ),
-                                  ),
+                                    if (totalPages > 1)
+                                      _PaginationBar(
+                                        start: startIdx + 1,
+                                        end: endIdx,
+                                        total: processedRows.length,
+                                        currentPage: currentPage,
+                                        totalPages: totalPages,
+                                        bottomPadding: bottomPad,
+                                        onPageChanged: (nextPage) {
+                                          _pageIndexNotifier.value = nextPage;
+                                          if (_verticalScrollController
+                                              .hasClients) {
+                                            _verticalScrollController.jumpTo(0);
+                                          }
+                                        },
+                                      ),
+                                  ],
                                 );
                               },
                             ),
@@ -610,5 +844,149 @@ class _ReportDataTableState extends State<ReportDataTable> {
         );
       },
     );
+  }
+}
+
+class _PaginationBar extends StatelessWidget {
+  const _PaginationBar({
+    required this.start,
+    required this.end,
+    required this.total,
+    required this.currentPage,
+    required this.totalPages,
+    required this.bottomPadding,
+    required this.onPageChanged,
+  });
+
+  final int start;
+  final int end;
+  final int total;
+  final int currentPage;
+  final int totalPages;
+  final double bottomPadding;
+  final ValueChanged<int> onPageChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final numFmt = NumberFormat.decimalPattern();
+
+    return Container(
+      padding: EdgeInsets.fromLTRB(16, 6, 16, bottomPadding),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        border: Border(
+          top: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.4)),
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Flexible(
+            child: Text(
+              context.tr(
+                    shared.LocaleKeys.reportPageTableShowingRange,
+                    track: shared.TrackConstants.reportPageTrack,
+                    params: {
+                      'start': numFmt.format(start),
+                      'end': numFmt.format(end),
+                      'total': numFmt.format(total),
+                    },
+                  ) ??
+                  'Showing ${numFmt.format(start)}-${numFmt.format(end)} of ${numFmt.format(total)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip:
+                    context.tr(
+                      shared.LocaleKeys.reportPageTablePrevPage,
+                      track: shared.TrackConstants.reportPageTrack,
+                    ) ??
+                    'Previous page',
+                icon: const Icon(Icons.chevron_left_rounded),
+                onPressed: currentPage > 0
+                    ? () => onPageChanged(currentPage - 1)
+                    : null,
+              ),
+              Text(
+                '${currentPage + 1} / $totalPages',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              IconButton(
+                tooltip:
+                    context.tr(
+                      shared.LocaleKeys.reportPageTableNextPage,
+                      track: shared.TrackConstants.reportPageTrack,
+                    ) ??
+                    'Next page',
+                icon: const Icon(Icons.chevron_right_rounded),
+                onPressed: currentPage < totalPages - 1
+                    ? () => onPageChanged(currentPage + 1)
+                    : null,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+enum _SortKind { nullValue, number, date, text }
+
+class _SortKey implements Comparable<_SortKey> {
+  const _SortKey.nullValue()
+    : kind = _SortKind.nullValue,
+      numVal = 0.0,
+      dateMs = 0,
+      textVal = '';
+
+  const _SortKey.number(this.numVal)
+    : kind = _SortKind.number,
+      dateMs = 0,
+      textVal = '';
+
+  const _SortKey.date(this.dateMs, this.textVal)
+    : kind = _SortKind.date,
+      numVal = 0.0;
+
+  const _SortKey.text(this.textVal)
+    : kind = _SortKind.text,
+      numVal = 0.0,
+      dateMs = 0;
+
+  final _SortKind kind;
+  final double numVal;
+  final int dateMs;
+  final String textVal;
+
+  @override
+  int compareTo(_SortKey other) {
+    if (kind == _SortKind.nullValue && other.kind == _SortKind.nullValue) {
+      return 0;
+    }
+    if (kind == _SortKind.nullValue) return -1;
+    if (other.kind == _SortKind.nullValue) return 1;
+    if (kind == _SortKind.number && other.kind == _SortKind.number) {
+      return numVal.compareTo(other.numVal);
+    }
+    if (kind == _SortKind.date && other.kind == _SortKind.date) {
+      final cmp = dateMs.compareTo(other.dateMs);
+      return cmp != 0 ? cmp : textVal.compareTo(other.textVal);
+    }
+    return textVal.compareTo(other.textVal);
   }
 }

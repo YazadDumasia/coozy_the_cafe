@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
 import '../../../../domain/entities/report_category.dart';
+import '../../../utils/report_category_catalog.dart';
 
 class ReportCategoryCard extends StatelessWidget {
   const ReportCategoryCard({
@@ -16,10 +18,14 @@ class ReportCategoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final accentColor = _accentFor(category.type);
+    final accentColor = ReportCategoryCatalog.accentForType(
+      context,
+      category.type,
+    );
+    final iconData = ReportCategoryCatalog.iconForType(category.type);
 
     return Material(
-      color: Colors.transparent,
+      type: MaterialType.transparency,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
@@ -48,6 +54,7 @@ class ReportCategoryCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -58,7 +65,7 @@ class ReportCategoryCard extends StatelessWidget {
                       color: accentColor.withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Icon(category.icon, color: accentColor, size: 26),
+                    child: Icon(iconData, color: accentColor, size: 24),
                   ),
                   Container(
                     padding: const EdgeInsets.all(4),
@@ -70,13 +77,13 @@ class ReportCategoryCard extends StatelessWidget {
                     ),
                     child: Icon(
                       Icons.arrow_forward_ios_rounded,
-                      color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                      color: scheme.onSurfaceVariant.withValues(alpha: 0.65),
                       size: 12,
                     ),
                   ),
                 ],
               ),
-              const Spacer(),
+              const SizedBox(height: 14),
               Text(
                 category.title,
                 style: theme.textTheme.titleMedium?.copyWith(
@@ -85,12 +92,12 @@ class ReportCategoryCard extends StatelessWidget {
                 ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-              ),
+              ).inExpandedRow(),
               const SizedBox(height: 4),
               Text(
                 category.subtitle,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.85),
                 ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -101,28 +108,4 @@ class ReportCategoryCard extends StatelessWidget {
       ),
     );
   }
-
-  Color _accentFor(ReportType type) => switch (type) {
-    ReportType.salesTrends => const Color(0xFF6C63FF),
-    ReportType.dailySales => const Color(0xFF6C63FF),
-    ReportType.monthlySales => const Color(0xFF00BFA5),
-    ReportType.topSellingItems => const Color(0xFFFF6B35),
-    ReportType.paymentModes => const Color(0xFF2979FF),
-    ReportType.salesDashboard => const Color(0xFFAB47BC),
-    ReportType.inventoryStock => const Color(0xFF0288D1),
-    ReportType.purchases => const Color(0xFFE64A19),
-    ReportType.expenditure => const Color(0xFF43A047),
-    ReportType.menuItemSales => const Color(0xFF8E24AA),
-    ReportType.stockAdjustments => const Color(0xFF00897B),
-    ReportType.aiDemandInsights => const Color(0xFF7C4DFF),
-    ReportType.profitAndLoss => const Color(0xFF2E7D32),
-    ReportType.menuEngineering => const Color(0xFFD81B60),
-    ReportType.peakHours => const Color(0xFF00838F),
-    ReportType.categorySales => const Color(0xFF5E35B1),
-    ReportType.orderTypes => const Color(0xFF1E88E5),
-    ReportType.customerInsights => const Color(0xFF8E24AA),
-    ReportType.tablePerformance => const Color(0xFF00897B),
-    ReportType.discountAndTax => const Color(0xFFF4511E),
-    ReportType.staffSummary => const Color(0xFF3949AB),
-  };
 }

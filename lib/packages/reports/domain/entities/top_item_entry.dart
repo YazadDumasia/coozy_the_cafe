@@ -1,4 +1,6 @@
-class TopItemEntry {
+import 'package:equatable/equatable.dart';
+
+class TopItemEntry extends Equatable {
   const TopItemEntry({
     required this.itemName,
     this.totalQuantity = 0,
@@ -21,4 +23,7 @@ class TopItemEntry {
   final double totalCost;
 
   double get profit => totalRevenue - totalCost;
+
+  @override
+  List<Object?> get props => [itemName, totalQuantity, totalRevenue, totalCost];
 }

@@ -40,7 +40,8 @@ class ComboStepPricingReview extends StatefulWidget {
 }
 
 class _ComboStepPricingReviewState extends State<ComboStepPricingReview> {
-  ComboPricingMode _pricingMode = ComboPricingMode.fixedPrice;
+  final ValueNotifier<ComboPricingMode> _pricingModeNotifier =
+      ValueNotifier<ComboPricingMode>(ComboPricingMode.fixedPrice);
   bool _isSyncing = false;
 
   double _calculateOriginalTotal(List<ComboItem> items) {
@@ -96,7 +97,9 @@ class _ComboStepPricingReviewState extends State<ComboStepPricingReview> {
 
   void _onDiscountPercentChanged() {
     if (_isSyncing) return;
-    if (_pricingMode != ComboPricingMode.percentageDiscount) return;
+    if (_pricingModeNotifier.value != ComboPricingMode.percentageDiscount) {
+      return;
+    }
     final origTotal = _calculateOriginalTotal(
       widget.selectedItemsNotifier.value,
     );
@@ -116,6 +119,7 @@ class _ComboStepPricingReviewState extends State<ComboStepPricingReview> {
   void dispose() {
     widget.sellingPriceController.removeListener(_onSellingPriceChanged);
     widget.discountPercentController.removeListener(_onDiscountPercentChanged);
+    _pricingModeNotifier.dispose();
     super.dispose();
   }
 
@@ -199,221 +203,261 @@ class _ComboStepPricingReviewState extends State<ComboStepPricingReview> {
                         const SizedBox(height: 18),
 
                         // Toggle Segmented Control: Fixed Price vs. Percentage Discount
-                        Row(
-                          children: [
-                            Expanded(
-                              child: SegmentedButton<ComboPricingMode>(
-                                segments: [
-                                  ButtonSegment<ComboPricingMode>(
-                                    value: ComboPricingMode.fixedPrice,
-                                    label: Text(
-                                      context.tr(
-                                            shared
-                                                .LocaleKeys
-                                                .comboFormDialogDiscountModeAmount,
-                                            track: shared
-                                                .TrackConstants
-                                                .comboPageTrack,
-                                          ) ??
-                                          'Fixed Price',
+                        ValueListenableBuilder<ComboPricingMode>(
+                          valueListenable: _pricingModeNotifier,
+                          builder: (context, pricingMode, _) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: SegmentedButton<ComboPricingMode>(
+                                        segments: [
+                                          ButtonSegment<ComboPricingMode>(
+                                            value: ComboPricingMode.fixedPrice,
+                                            label: Text(
+                                              context.tr(
+                                                    shared
+                                                        .LocaleKeys
+                                                        .comboFormDialogDiscountModeAmount,
+                                                    track: shared
+                                                        .TrackConstants
+                                                        .comboPageTrack,
+                                                  ) ??
+                                                  'Fixed Price',
+                                            ),
+                                            icon: const Icon(
+                                              Icons.currency_rupee,
+                                              size: 16,
+                                            ),
+                                          ),
+                                          ButtonSegment<ComboPricingMode>(
+                                            value: ComboPricingMode
+                                                .percentageDiscount,
+                                            label: Text(
+                                              context.tr(
+                                                    shared
+                                                        .LocaleKeys
+                                                        .comboFormDialogDiscountModePercentage,
+                                                    track: shared
+                                                        .TrackConstants
+                                                        .comboPageTrack,
+                                                  ) ??
+                                                  'Discount %',
+                                            ),
+                                            icon: const Icon(
+                                              Icons.percent_rounded,
+                                              size: 16,
+                                            ),
+                                          ),
+                                        ],
+                                        selected: {pricingMode},
+                                        onSelectionChanged:
+                                            (
+                                              Set<ComboPricingMode>
+                                              newSelection,
+                                            ) {
+                                              final nextMode =
+                                                  newSelection.first;
+                                              _pricingModeNotifier.value =
+                                                  nextMode;
+                                              if (nextMode ==
+                                                  ComboPricingMode
+                                                      .percentageDiscount) {
+                                                widget.discountPercentFocusNode
+                                                    .requestFocus();
+                                              } else {
+                                                widget.sellingPriceFocusNode
+                                                    .requestFocus();
+                                              }
+                                            },
+                                      ),
                                     ),
-                                    icon: const Icon(
-                                      Icons.currency_rupee,
-                                      size: 16,
+                                  ],
+                                ),
+                                const SizedBox(height: 16),
+
+                                // Dual Inputs: Either Fixed Selling Price or Discount Percentage
+                                if (pricingMode ==
+                                    ComboPricingMode.fixedPrice) ...[
+                                  Text(
+                                    context.tr(
+                                          shared
+                                              .LocaleKeys
+                                              .comboFormDialogSellingPriceLabel,
+                                          track: shared
+                                              .TrackConstants
+                                              .comboPageTrack,
+                                        ) ??
+                                        'Custom Combo Selling Price *',
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      fontWeight: FontWeight.bold,
                                     ),
                                   ),
-                                  ButtonSegment<ComboPricingMode>(
-                                    value: ComboPricingMode.percentageDiscount,
-                                    label: Text(
-                                      context.tr(
+                                  const SizedBox(height: 8),
+                                  TextFormField(
+                                    controller: widget.sellingPriceController,
+                                    focusNode: widget.sellingPriceFocusNode,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    decoration: InputDecoration(
+                                      hintText:
+                                          context.tr(
                                             shared
                                                 .LocaleKeys
-                                                .comboFormDialogDiscountModePercentage,
+                                                .comboFormDialogSellingPriceHint,
                                             track: shared
                                                 .TrackConstants
                                                 .comboPageTrack,
                                           ) ??
-                                          'Discount %',
+                                          '0.00',
+                                      prefixText:
+                                          '${CurrencyFormatter.primarySymbol} ',
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
                                     ),
-                                    icon: const Icon(
-                                      Icons.percent_rounded,
-                                      size: 16,
+                                    validator: (v) {
+                                      if (v == null || v.trim().isEmpty) {
+                                        return context.tr(
+                                              shared
+                                                  .LocaleKeys
+                                                  .comboFormDialogSellingPriceRequired,
+                                              track: shared
+                                                  .TrackConstants
+                                                  .comboPageTrack,
+                                            ) ??
+                                            'Selling price is required';
+                                      }
+                                      final parsed = double.tryParse(v.trim());
+                                      if (parsed == null || parsed < 0) {
+                                        return context.tr(
+                                              shared
+                                                  .LocaleKeys
+                                                  .comboFormDialogSellingPriceInvalid,
+                                              track: shared
+                                                  .TrackConstants
+                                                  .comboPageTrack,
+                                            ) ??
+                                            'Please enter a valid positive price';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                ] else ...[
+                                  Text(
+                                    context.tr(
+                                          shared
+                                              .LocaleKeys
+                                              .comboFormDialogDiscountPercentLabel,
+                                          track: shared
+                                              .TrackConstants
+                                              .comboPageTrack,
+                                        ) ??
+                                        'Discount Percentage (%) *',
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      fontWeight: FontWeight.bold,
                                     ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  TextFormField(
+                                    controller:
+                                        widget.discountPercentController,
+                                    focusNode: widget.discountPercentFocusNode,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    decoration: InputDecoration(
+                                      hintText:
+                                          context.tr(
+                                            shared
+                                                .LocaleKeys
+                                                .comboFormDialogDiscountPercentHint,
+                                            track: shared
+                                                .TrackConstants
+                                                .comboPageTrack,
+                                          ) ??
+                                          '0 - 100',
+                                      suffixText: '%',
+                                      prefixIcon: const Icon(
+                                        Icons.percent_rounded,
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                    validator: (v) {
+                                      if (v == null || v.trim().isEmpty) {
+                                        return context.tr(
+                                              shared
+                                                  .LocaleKeys
+                                                  .comboFormDialogDiscountPercentRequired,
+                                              track: shared
+                                                  .TrackConstants
+                                                  .comboPageTrack,
+                                            ) ??
+                                            'Discount percentage is required';
+                                      }
+                                      final parsed = double.tryParse(v.trim());
+                                      if (parsed == null ||
+                                          parsed < 0 ||
+                                          parsed > 100) {
+                                        return context.tr(
+                                              shared
+                                                  .LocaleKeys
+                                                  .comboFormDialogDiscountPercentInvalid,
+                                              track: shared
+                                                  .TrackConstants
+                                                  .comboPageTrack,
+                                            ) ??
+                                            'Enter discount % between 0 and 100';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                  const SizedBox(height: 10),
+                                  // Display computed final selling price in percentage mode
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        context.tr(
+                                              shared
+                                                  .LocaleKeys
+                                                  .comboFormDialogEffectiveSellingPrice,
+                                              track: shared
+                                                  .TrackConstants
+                                                  .comboPageTrack,
+                                            ) ??
+                                            'Effective Combo Selling Price:',
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                              color: colorScheme.onSurface
+                                                  .withValues(alpha: 0.75),
+                                            ),
+                                      ),
+                                      Text(
+                                        CurrencyFormatter.format(
+                                          value: sellPrice,
+                                        ),
+                                        style: theme.textTheme.titleMedium
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.bold,
+                                              color: colorScheme.primary,
+                                            ),
+                                      ),
+                                    ],
                                   ),
                                 ],
-                                selected: {_pricingMode},
-                                onSelectionChanged:
-                                    (Set<ComboPricingMode> newSelection) {
-                                      setState(() {
-                                        _pricingMode = newSelection.first;
-                                      });
-                                      if (_pricingMode ==
-                                          ComboPricingMode.percentageDiscount) {
-                                        widget.discountPercentFocusNode
-                                            .requestFocus();
-                                      } else {
-                                        widget.sellingPriceFocusNode
-                                            .requestFocus();
-                                      }
-                                    },
-                              ),
-                            ),
-                          ],
+                              ],
+                            );
+                          },
                         ),
-                        const SizedBox(height: 16),
-
-                        // Dual Inputs: Either Fixed Selling Price or Discount Percentage
-                        if (_pricingMode == ComboPricingMode.fixedPrice) ...[
-                          Text(
-                            context.tr(
-                                  shared
-                                      .LocaleKeys
-                                      .comboFormDialogSellingPriceLabel,
-                                  track: shared.TrackConstants.comboPageTrack,
-                                ) ??
-                                'Custom Combo Selling Price *',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          TextFormField(
-                            controller: widget.sellingPriceController,
-                            focusNode: widget.sellingPriceFocusNode,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            decoration: InputDecoration(
-                              hintText:
-                                  context.tr(
-                                    shared
-                                        .LocaleKeys
-                                        .comboFormDialogSellingPriceHint,
-                                    track: shared.TrackConstants.comboPageTrack,
-                                  ) ??
-                                  '0.00',
-                              prefixText: '${CurrencyFormatter.primarySymbol} ',
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            validator: (v) {
-                              if (v == null || v.trim().isEmpty) {
-                                return context.tr(
-                                      shared
-                                          .LocaleKeys
-                                          .comboFormDialogSellingPriceRequired,
-                                      track:
-                                          shared.TrackConstants.comboPageTrack,
-                                    ) ??
-                                    'Selling price is required';
-                              }
-                              final parsed = double.tryParse(v.trim());
-                              if (parsed == null || parsed < 0) {
-                                return context.tr(
-                                      shared
-                                          .LocaleKeys
-                                          .comboFormDialogSellingPriceInvalid,
-                                      track:
-                                          shared.TrackConstants.comboPageTrack,
-                                    ) ??
-                                    'Please enter a valid positive price';
-                              }
-                              return null;
-                            },
-                          ),
-                        ] else ...[
-                          Text(
-                            context.tr(
-                                  shared
-                                      .LocaleKeys
-                                      .comboFormDialogDiscountPercentLabel,
-                                  track: shared.TrackConstants.comboPageTrack,
-                                ) ??
-                                'Discount Percentage (%) *',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          TextFormField(
-                            controller: widget.discountPercentController,
-                            focusNode: widget.discountPercentFocusNode,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            decoration: InputDecoration(
-                              hintText:
-                                  context.tr(
-                                    shared
-                                        .LocaleKeys
-                                        .comboFormDialogDiscountPercentHint,
-                                    track: shared.TrackConstants.comboPageTrack,
-                                  ) ??
-                                  '0 - 100',
-                              suffixText: '%',
-                              prefixIcon: const Icon(Icons.percent_rounded),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            validator: (v) {
-                              if (v == null || v.trim().isEmpty) {
-                                return context.tr(
-                                      shared
-                                          .LocaleKeys
-                                          .comboFormDialogDiscountPercentRequired,
-                                      track:
-                                          shared.TrackConstants.comboPageTrack,
-                                    ) ??
-                                    'Discount percentage is required';
-                              }
-                              final parsed = double.tryParse(v.trim());
-                              if (parsed == null ||
-                                  parsed < 0 ||
-                                  parsed > 100) {
-                                return context.tr(
-                                      shared
-                                          .LocaleKeys
-                                          .comboFormDialogDiscountPercentInvalid,
-                                      track:
-                                          shared.TrackConstants.comboPageTrack,
-                                    ) ??
-                                    'Enter discount % between 0 and 100';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 10),
-                          // Display computed final selling price in percentage mode
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                context.tr(
-                                      shared
-                                          .LocaleKeys
-                                          .comboFormDialogEffectiveSellingPrice,
-                                      track:
-                                          shared.TrackConstants.comboPageTrack,
-                                    ) ??
-                                    'Effective Combo Selling Price:',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: colorScheme.onSurface.withValues(
-                                    alpha: 0.75,
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                CurrencyFormatter.format(value: sellPrice),
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: colorScheme.primary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
 
                         // Customer Savings Banner
                         if (discountAmt > 0) ...[

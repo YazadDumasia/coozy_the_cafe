@@ -1,4 +1,6 @@
-class PeakHourEntry {
+import 'package:equatable/equatable.dart';
+
+class PeakHourEntry extends Equatable {
   const PeakHourEntry({
     required this.hour,
     required this.orderCount,
@@ -10,4 +12,12 @@ class PeakHourEntry {
   final int orderCount;
   final double totalRevenue;
   final double averageOrderValue;
+
+  @override
+  List<Object?> get props => [
+    hour,
+    orderCount,
+    totalRevenue,
+    averageOrderValue,
+  ];
 }

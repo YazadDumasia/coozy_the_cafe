@@ -1,4 +1,6 @@
-class ProfitLossSummary {
+import 'package:equatable/equatable.dart';
+
+class ProfitLossSummary extends Equatable {
   const ProfitLossSummary({
     this.totalInvoices = 0,
     this.grossSales = 0,
@@ -30,4 +32,21 @@ class ProfitLossSummary {
   final double? netMarginPct;
 
   static ProfitLossSummary empty() => const ProfitLossSummary();
+
+  @override
+  List<Object?> get props => [
+    totalInvoices,
+    grossSales,
+    totalDiscount,
+    totalTax,
+    netRevenue,
+    totalCogs,
+    grossProfit,
+    grossMarginPct,
+    otherIncome,
+    totalPurchases,
+    totalExpenditure,
+    netProfit,
+    netMarginPct,
+  ];
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
 class HomeScreenBottomNavBar extends StatelessWidget {
@@ -16,7 +17,10 @@ class HomeScreenBottomNavBar extends StatelessWidget {
     return BottomNavigationBar(
       currentIndex: currentTabIndex,
       onTap: (index) {
-        tabController.animateTo(index);
+        if (index != currentTabIndex) {
+          HapticFeedback.selectionClick();
+          tabController.animateTo(index);
+        }
       },
       items: [
         BottomNavigationBarItem(
@@ -45,6 +49,16 @@ class HomeScreenBottomNavBar extends StatelessWidget {
                 track: shared.TrackConstants.commonTrack,
               ) ??
               'Kitchen',
+        ),
+        BottomNavigationBarItem(
+          icon: const Icon(Icons.groups_outlined),
+          activeIcon: const Icon(Icons.groups),
+          label:
+              context.tr(
+                shared.LocaleKeys.homeTabWaitlist,
+                track: shared.TrackConstants.homePageTrack,
+              ) ??
+              'Waitlist',
         ),
         BottomNavigationBarItem(
           icon: const Icon(Icons.more_horiz),

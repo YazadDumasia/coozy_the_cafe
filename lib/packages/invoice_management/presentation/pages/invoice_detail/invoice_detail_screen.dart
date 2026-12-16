@@ -83,10 +83,8 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
         is58mm: false,
       );
       if (mounted) {
-        setState(() {
-          _prebuiltThermalBytes = thermalBytes;
-          _prebuiltInvoiceId = details.invoice.id;
-        });
+        _prebuiltThermalBytes = thermalBytes;
+        _prebuiltInvoiceId = details.invoice.id;
       }
 
       final a4Bytes = await InvoicePdfGenerator.generatePdf(
@@ -95,9 +93,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
         is58mm: false,
       );
       if (mounted) {
-        setState(() {
-          _prebuiltA4Bytes = a4Bytes;
-        });
+        _prebuiltA4Bytes = a4Bytes;
       }
     } catch (e) {
       core.PlatformUtils.debugLog(
@@ -130,9 +126,6 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    final thermal = prebuiltThermalBytes ?? _prebuiltThermalBytes;
-    final a4 = prebuiltA4Bytes ?? _prebuiltA4Bytes;
-
     if (isMobile) {
       return [
         IconButton(
@@ -158,8 +151,9 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
               case 'preview':
                 InvoiceDetailScreenActions.onPreviewPdf(
                   context,
-                  prebuiltThermalBytes: thermal,
-                  prebuiltA4Bytes: a4,
+                  prebuiltThermalBytes:
+                      prebuiltThermalBytes ?? _prebuiltThermalBytes,
+                  prebuiltA4Bytes: prebuiltA4Bytes ?? _prebuiltA4Bytes,
                 );
                 break;
               case 'print':
@@ -294,8 +288,8 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             'Preview PDF',
         onPressed: () => InvoiceDetailScreenActions.onPreviewPdf(
           context,
-          prebuiltThermalBytes: thermal,
-          prebuiltA4Bytes: a4,
+          prebuiltThermalBytes: prebuiltThermalBytes ?? _prebuiltThermalBytes,
+          prebuiltA4Bytes: prebuiltA4Bytes ?? _prebuiltA4Bytes,
         ),
       ),
       IconButton(

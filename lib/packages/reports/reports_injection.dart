@@ -5,6 +5,7 @@ import 'data/datasources/reports_local_data_source.dart';
 import 'data/repositories/reports_repository_impl.dart';
 import 'domain/repositories/reports_repository.dart';
 import 'domain/usecases/reports_usecases.dart';
+import 'presentation/bloc/report_drill_down_cubit/report_drill_down_cubit.dart';
 import 'presentation/bloc/reports_cubit/reports_cubit.dart';
 
 void registerReportsDependencies(GetIt sl) {
@@ -41,6 +42,7 @@ void registerReportsDependencies(GetIt sl) {
   sl.registerLazySingleton(() => GetTablePerformanceReportUseCase(sl()));
   sl.registerLazySingleton(() => GetDiscountAndTaxReportUseCase(sl()));
   sl.registerLazySingleton(() => GetStaffAttendanceReportUseCase(sl()));
+  sl.registerLazySingleton(() => GetReportDrillDownUseCase(sl()));
 
   // Cubit
   sl.registerFactory(
@@ -68,5 +70,8 @@ void registerReportsDependencies(GetIt sl) {
       getDiscountAndTaxReportUseCase: sl(),
       getStaffAttendanceReportUseCase: sl(),
     ),
+  );
+  sl.registerFactory(
+    () => ReportDrillDownCubit(getReportDrillDownUseCase: sl()),
   );
 }

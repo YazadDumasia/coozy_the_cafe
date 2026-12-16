@@ -768,13 +768,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     ];
 
-    showDialog(
+    final enabledStatesNotifier = ValueNotifier<List<bool>>(
+      tables.map((t) => t.enabled).toList(),
+    );
+
+    showDialog<void>(
       context: context,
       builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            final allSelected = tables.every((t) => t.enabled);
-            final selectedCount = tables.where((t) => t.enabled).length;
+        return ValueListenableBuilder<List<bool>>(
+          valueListenable: enabledStatesNotifier,
+          builder: (context, enabledStates, _) {
+            final allSelected = enabledStates.every((enabled) => enabled);
+            final selectedCount = enabledStates
+                .where((enabled) => enabled)
+                .length;
 
             return AlertDialog(
               shape: RoundedRectangleBorder(
@@ -843,12 +850,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           TextButton.icon(
                             onPressed: () {
-                              setDialogState(() {
-                                final newValue = !allSelected;
-                                for (final t in tables) {
-                                  t.enabled = newValue;
-                                }
-                              });
+                              final newValue = !allSelected;
+                              enabledStatesNotifier.value = List<bool>.filled(
+                                tables.length,
+                                newValue,
+                              );
                             },
                             icon: Icon(
                               allSelected
@@ -876,6 +882,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               const Divider(height: 1, indent: 48),
                           itemBuilder: (context, index) {
                             final item = tables[index];
+                            final isEnabled = enabledStates[index];
                             final isCurrentlyPopulated =
                                 _completedStageKeysNotifier.value.contains(
                                   item.key,
@@ -883,7 +890,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             final colorScheme = Theme.of(context).colorScheme;
 
                             return SwitchListTile.adaptive(
-                              value: item.enabled,
+                              value: isEnabled,
                               activeThumbColor: Colors.amber.shade800,
                               dense: true,
                               contentPadding: const EdgeInsets.symmetric(
@@ -892,7 +899,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                               secondary: Icon(
                                 item.icon,
-                                color: item.enabled
+                                color: isEnabled
                                     ? Colors.amber.shade900
                                     : Colors.grey,
                                 size: 22,
@@ -905,7 +912,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       style: TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w600,
-                                        color: item.enabled
+                                        color: isEnabled
                                             ? colorScheme.onSurface
                                             : colorScheme.onSurface.withValues(
                                                 alpha: 0.5,
@@ -942,7 +949,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 item.subtitle,
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: item.enabled
+                                  color: isEnabled
                                       ? colorScheme.onSurfaceVariant
                                       : colorScheme.onSurfaceVariant.withValues(
                                           alpha: 0.6,
@@ -950,9 +957,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ),
                               ),
                               onChanged: (val) {
-                                setDialogState(() {
-                                  item.enabled = val;
-                                });
+                                final updated = List<bool>.from(enabledStates);
+                                updated[index] = val;
+                                enabledStatesNotifier.value = updated;
                               },
                             );
                           },
@@ -983,10 +990,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ? null
                       : () {
                           Navigator.of(dialogContext).pop();
-                          final selectedKeys = tables
-                              .where((t) => t.enabled)
-                              .map((t) => t.key)
-                              .toList();
+                          final selectedKeys = <String>[
+                            for (int i = 0; i < tables.length; i++)
+                              if (enabledStates[i]) tables[i].key,
+                          ];
                           _generateSelectedDatasetData(selectedKeys);
                         },
                   icon: const Icon(Icons.play_arrow_rounded, size: 18),
@@ -1000,7 +1007,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           },
         );
       },
-    );
+    ).whenComplete(enabledStatesNotifier.dispose);
   }
 
   Future<void> _onToggleDataset(

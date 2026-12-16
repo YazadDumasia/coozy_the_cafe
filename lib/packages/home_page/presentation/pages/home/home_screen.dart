@@ -7,7 +7,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/coozy_core.dart';
 import '../../../../kitchen_management/kitchen_management.dart';
 import '../../../../shared/coozy_shared.dart' as shared;
+import '../../../../walk_in_waitlist/coozy_walk_in_waitlist.dart';
 import 'home_screen_drawer.dart';
+import 'home_tab.dart';
 import '../../widgets/home_screen_bottom_nav_bar.dart';
 import '../../widgets/home_screen_mobile_body.dart';
 import 'home_screen_actions.dart';
@@ -23,7 +25,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   ScrollController? _scrollController;
   bool _isAppBarVisible = true;
   late TabController _tabController;
-  final ValueNotifier<int> currentTabIndex = ValueNotifier<int>(1);
+  final ValueNotifier<int> currentTabIndex = ValueNotifier<int>(
+    HomeTab.waiter.index,
+  );
 
   DateTime? currentBackPressTime;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
@@ -32,7 +36,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     _scrollController = ScrollController();
-    _tabController = TabController(length: 4, vsync: this, initialIndex: 1);
+    _tabController = TabController(
+      length: HomeTab.values.length,
+      vsync: this,
+      initialIndex: HomeTab.waiter.index,
+    );
 
     _tabController.addListener(() {
       currentTabIndex.value = _tabController.index;
@@ -56,8 +64,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<KitchenBloc>(
-      create: (_) => sl<KitchenBloc>()..add(const LoadKitchenOrdersEvent()),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<KitchenBloc>(
+          create: (_) => sl<KitchenBloc>()..add(const LoadKitchenOrdersEvent()),
+        ),
+        BlocProvider<WalkInWaitlistCubit>(
+          create: (_) => sl<WalkInWaitlistCubit>()..startWatching(),
+        ),
+      ],
       child: SafeArea(
         bottom: false,
         child: PopScope(

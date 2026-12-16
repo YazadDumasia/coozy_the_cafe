@@ -11,12 +11,17 @@ abstract class LocaleKeys {
       'fake_data_active_in_database_msg';
   static String fakeDataRemovedFromDatabaseMsg =
       'fake_data_removed_from_database_msg';
+  static const String fakeDataSampleTitle = 'fake_data_sample_title';
+  static const String fakeDataSampleActiveDesc = 'fake_data_sample_active_desc';
+  static const String fakeDataSampleInactiveDesc =
+      'fake_data_sample_inactive_desc';
   // common
   static String commonLogout = 'common_logout';
   static String stayConnected = 'stay_connected';
   static String homeTabToday = 'home_tab_today';
   static String homeTabWaiter = 'home_tab_waiter';
   static String homeTabKitchen = 'home_tab_kitchen';
+  static String homeTabWaitlist = 'home_tab_waitlist';
   static String kitchenDisplaySystem = 'kitchen_display_system';
   static String kitchenRefreshOrders = 'kitchen_refresh_orders';
   static String kitchenViewTickets = 'kitchen_view_tickets';
@@ -2645,6 +2650,205 @@ abstract class LocaleKeys {
   static const String reportPageTableRowsFilteredCount =
       'report_page_table_rows_filtered_count';
   static const String reportPageTableSortBy = 'report_page_table_sort_by';
+  static const String reportPageColumnBurnRatePerDay =
+      'report_page_column_burn_rate_per_day';
+  static const String reportPageColumnEstDaysLeft =
+      'report_page_column_est_days_left';
+  static const String reportPageColumnIsPeak = 'report_page_column_is_peak';
+  static const String reportPageColumnUnitMargin =
+      'report_page_column_unit_margin';
+  static const String reportPageColumnUrgentReorder =
+      'report_page_column_urgent_reorder';
+  static const String reportPageExportDateRangePrefix =
+      'report_page_export_date_range_prefix';
+  static const String reportPageExportGeneratedAt =
+      'report_page_export_generated_at';
+  static const String reportPageExportPeriodPrefix =
+      'report_page_export_period_prefix';
+  static const String reportPageExportSectionForecasts =
+      'report_page_export_section_forecasts';
+  static const String reportPageExportSectionMenuMatrix =
+      'report_page_export_section_menu_matrix';
+  static const String reportPageExportSectionPeakHours =
+      'report_page_export_section_peak_hours';
+  static const String reportPageExportSectionStockBurn =
+      'report_page_export_section_stock_burn';
+  static const String reportPageItemSalesActionDesc =
+      'report_page_item_sales_action_desc';
+  static const String reportPageItemSalesSubtitle =
+      'report_page_item_sales_subtitle';
+  static const String reportPageItemSalesTitle = 'report_page_item_sales_title';
+  static const String reportPageNo = 'report_page_no';
+  static const String reportPagePulseLoadFailed =
+      'report_page_pulse_load_failed';
+  static const String reportPageSearchEmptySubtitle =
+      'report_page_search_empty_subtitle';
+  static const String reportPageSearchHint = 'report_page_search_hint';
+  static const String reportPageSectionForecastingInsights =
+      'report_page_section_forecasting_insights';
+  static const String reportPageSectionInventoryOps =
+      'report_page_section_inventory_ops';
+  static const String reportPageSectionMenuCustomers =
+      'report_page_section_menu_customers';
+  static const String reportPageSectionProfitFinancial =
+      'report_page_section_profit_financial';
+  static const String reportPageSectionSalesRevenue =
+      'report_page_section_sales_revenue';
+  static const String reportPageTableNextPage = 'report_page_table_next_page';
+  static const String reportPageTableNoMatches = 'report_page_table_no_matches';
+  static const String reportPageTablePrevPage = 'report_page_table_prev_page';
+  static const String reportPageTableShowingRange =
+      'report_page_table_showing_range';
+  static const String reportPageYes = 'report_page_yes';
+  static const String reportPageAbsentStatus = 'report_page_absent_status';
+  static const String reportPageDrillDownAbsentStatus =
+      'report_page_drill_down_absent_status';
+  static const String reportPageDrillDownAllTimeSpend =
+      'report_page_drill_down_all_time_spend';
+  static const String reportPageDrillDownAllTimeVisits =
+      'report_page_drill_down_all_time_visits';
+  static const String reportPageDrillDownAttendanceLogs =
+      'report_page_drill_down_attendance_logs';
+  static const String reportPageDrillDownAvgUnitCost =
+      'report_page_drill_down_avg_unit_cost';
+  static const String reportPageDrillDownAvgUnitPrice =
+      'report_page_drill_down_avg_unit_price';
+  static const String reportPageDrillDownBack = 'report_page_drill_down_back';
+  static const String reportPageDrillDownBillsCount =
+      'report_page_drill_down_bills_count';
+  static const String reportPageDrillDownCategoryTag =
+      'report_page_drill_down_category_tag';
+  static const String reportPageDrillDownCheckInOut =
+      'report_page_drill_down_check_in_out';
+  static const String reportPageDrillDownColBillHash =
+      'report_page_drill_down_col_bill_hash';
+  static const String reportPageDrillDownColCheckIn =
+      'report_page_drill_down_col_check_in';
+  static const String reportPageDrillDownColCheckOut =
+      'report_page_drill_down_col_check_out';
+  static const String reportPageDrillDownColDuration =
+      'report_page_drill_down_col_duration';
+  static const String reportPageDrillDownColNewStock =
+      'report_page_drill_down_col_new_stock';
+  static const String reportPageDrillDownColOrderHash =
+      'report_page_drill_down_col_order_hash';
+  static const String reportPageDrillDownColParty =
+      'report_page_drill_down_col_party';
+  static const String reportPageDrillDownColPayment =
+      'report_page_drill_down_col_payment';
+  static const String reportPageDrillDownColPoints =
+      'report_page_drill_down_col_points';
+  static const String reportPageDrillDownColPrevStock =
+      'report_page_drill_down_col_prev_stock';
+  static const String reportPageDrillDownColStatus =
+      'report_page_drill_down_col_status';
+  static const String reportPageDrillDownColTenderAmt =
+      'report_page_drill_down_col_tender_amt';
+  static const String reportPageDrillDownColUnitCost =
+      'report_page_drill_down_col_unit_cost';
+  static const String reportPageDrillDownColUnitPrice =
+      'report_page_drill_down_col_unit_price';
+  static const String reportPageDrillDownDistinctItems =
+      'report_page_drill_down_distinct_items';
+  static const String reportPageDrillDownExportTooltip =
+      'report_page_drill_down_export_tooltip';
+  static const String reportPageDrillDownFavoriteItems =
+      'report_page_drill_down_favorite_items';
+  static const String reportPageDrillDownHalfDay =
+      'report_page_drill_down_half_day';
+  static const String reportPageDrillDownInvoicesTitle =
+      'report_page_drill_down_invoices_title';
+  static const String reportPageDrillDownItemLinesTitle =
+      'report_page_drill_down_item_lines_title';
+  static const String reportPageDrillDownItemsInCategory =
+      'report_page_drill_down_items_in_category';
+  static const String reportPageDrillDownJoiningDate =
+      'report_page_drill_down_joining_date';
+  static const String reportPageDrillDownLastVisit =
+      'report_page_drill_down_last_visit';
+  static const String reportPageDrillDownLeavesTitle =
+      'report_page_drill_down_leaves_title';
+  static const String reportPageDrillDownLifetimeEarned =
+      'report_page_drill_down_lifetime_earned';
+  static const String reportPageDrillDownLifetimeRedeemed =
+      'report_page_drill_down_lifetime_redeemed';
+  static const String reportPageDrillDownLoyaltyHistory =
+      'report_page_drill_down_loyalty_history';
+  static const String reportPageDrillDownMinThreshold =
+      'report_page_drill_down_min_threshold';
+  static const String reportPageDrillDownNoAdjustments =
+      'report_page_drill_down_no_adjustments';
+  static const String reportPageDrillDownNoAttendanceLogs =
+      'report_page_drill_down_no_attendance_logs';
+  static const String reportPageDrillDownNoInvoices =
+      'report_page_drill_down_no_invoices';
+  static const String reportPageDrillDownNoItems =
+      'report_page_drill_down_no_items';
+  static const String reportPageDrillDownNoLeaves =
+      'report_page_drill_down_no_leaves';
+  static const String reportPageDrillDownNoLoyalty =
+      'report_page_drill_down_no_loyalty';
+  static const String reportPageDrillDownNoOrders =
+      'report_page_drill_down_no_orders';
+  static const String reportPageDrillDownNoPurchases =
+      'report_page_drill_down_no_purchases';
+  static const String reportPageDrillDownNoVouchers =
+      'report_page_drill_down_no_vouchers';
+  static const String reportPageDrillDownOpenFullHistory =
+      'report_page_drill_down_open_full_history';
+  static const String reportPageDrillDownOrdersTitle =
+      'report_page_drill_down_orders_title';
+  static const String reportPageDrillDownPaymentSplits =
+      'report_page_drill_down_payment_splits';
+  static const String reportPageDrillDownPointsBalance =
+      'report_page_drill_down_points_balance';
+  static const String reportPageDrillDownPreferredSupplier =
+      'report_page_drill_down_preferred_supplier';
+  static const String reportPageDrillDownPresentStatus =
+      'report_page_drill_down_present_status';
+  static const String reportPageDrillDownPurchasesHistory =
+      'report_page_drill_down_purchases_history';
+  static const String reportPageDrillDownQtyUnitAtPrice =
+      'report_page_drill_down_qty_unit_at_price';
+  static const String reportPageDrillDownReorderQty =
+      'report_page_drill_down_reorder_qty';
+  static const String reportPageDrillDownSeatsCount =
+      'report_page_drill_down_seats_count';
+  static const String reportPageDrillDownShowingRecent =
+      'report_page_drill_down_showing_recent';
+  static const String reportPageDrillDownStockAdjustments =
+      'report_page_drill_down_stock_adjustments';
+  static const String reportPageDrillDownStockChange =
+      'report_page_drill_down_stock_change';
+  static const String reportPageDrillDownStockIn =
+      'report_page_drill_down_stock_in';
+  static const String reportPageDrillDownStockLow =
+      'report_page_drill_down_stock_low';
+  static const String reportPageDrillDownStockOut =
+      'report_page_drill_down_stock_out';
+  static const String reportPageDrillDownStockRemoved =
+      'report_page_drill_down_stock_removed';
+  static const String reportPageDrillDownStockRestocked =
+      'report_page_drill_down_stock_restocked';
+  static const String reportPageDrillDownTapHint =
+      'report_page_drill_down_tap_hint';
+  static const String reportPageDrillDownTapRowHint =
+      'report_page_drill_down_tap_row_hint';
+  static const String reportPageDrillDownTopItems =
+      'report_page_drill_down_top_items';
+  static const String reportPageDrillDownTotalPurchased =
+      'report_page_drill_down_total_purchased';
+  static const String reportPageDrillDownViewAllFilter =
+      'report_page_drill_down_view_all_filter';
+  static const String reportPageDrillDownVouchersTitle =
+      'report_page_drill_down_vouchers_title';
+  static const String reportPageDrillDownWorkingHours =
+      'report_page_drill_down_working_hours';
+  static const String reportPageLeaveApproved = 'report_page_leave_approved';
+  static const String reportPageLeavePending = 'report_page_leave_pending';
+  static const String reportPageLeaveRejected = 'report_page_leave_rejected';
+  static const String reportPageOrderStatusCanceled =
+      'report_page_order_status_canceled';
 
   // forgot_password_page
   static const String forgotPasswordBackToLogin =

@@ -1,35 +1,47 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
+import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
-import 'report_empty_view.dart';
 import '../../../../domain/entities/daily_sales_entry.dart';
+import '../../../../domain/entities/sales_trend_entry.dart';
+import '../../../../domain/utils/report_date_utils.dart';
+import '../../../utils/report_theme_colors.dart';
+import 'report_empty_view.dart';
 
 class SalesLineChart extends StatelessWidget {
-  const SalesLineChart({super.key, required this.entries});
+  const SalesLineChart({super.key, required this.entries, this.onEntryTap});
   final List<DailySalesEntry> entries;
+  final ValueChanged<DailySalesEntry>? onEntryTap;
 
   @override
   Widget build(BuildContext context) {
     if (entries.isEmpty) {
       return const ReportEmptyView();
     }
-    final scheme = Theme.of(context).colorScheme;
-    // Reverse so oldest date appears on the left
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final positiveColor = ReportThemeColors.positive(context);
+    final axisLabelStyle = theme.textTheme.labelSmall?.copyWith(
+      color: scheme.onSurface,
+    );
     final ordered = entries.reversed.toList();
+
     return SfCartesianChart(
       plotAreaBorderWidth: 0,
       legend: const Legend(isVisible: true, position: LegendPosition.bottom),
       primaryXAxis: CategoryAxis(
-        labelStyle: TextStyle(color: scheme.onSurface, fontSize: 10),
+        labelStyle: axisLabelStyle,
         majorGridLines: const MajorGridLines(width: 0),
         maximumLabelWidth: 120,
       ),
       primaryYAxis: NumericAxis(
         minimum: 0,
-        labelStyle: TextStyle(color: scheme.onSurface, fontSize: 10),
-        numberFormat: NumberFormat.compactCurrency(symbol: ''),
+        labelStyle: axisLabelStyle,
+        numberFormat: NumberFormat.compactCurrency(
+          symbol: core.CurrencyFormatter.activeSymbol,
+        ),
       ),
       tooltipBehavior: TooltipBehavior(enable: true),
       zoomPanBehavior: ZoomPanBehavior(
@@ -49,13 +61,25 @@ class SalesLineChart extends StatelessWidget {
               ) ??
               'Net Sales',
           dataSource: ordered,
-          xValueMapper: (DailySalesEntry e, _) => _shortDate(e.saleDate),
+          xValueMapper: (DailySalesEntry e, _) =>
+              ReportDateUtils.formatChartLabel(
+                period: e.saleDate,
+                format: SalesPeriodFormat.daily,
+              ),
           yValueMapper: (DailySalesEntry e, _) => e.netTotal,
+          onPointTap: onEntryTap == null
+              ? null
+              : (details) {
+                  final idx = details.pointIndex;
+                  if (idx != null && idx >= 0 && idx < ordered.length) {
+                    onEntryTap!(ordered[idx]);
+                  }
+                },
           color: scheme.primary.withValues(alpha: 0.3),
           borderColor: scheme.primary,
           borderWidth: 2,
           markerSettings: MarkerSettings(
-            isVisible: true,
+            isVisible: ordered.length <= 45,
             color: scheme.primary,
             borderColor: scheme.primary,
           ),
@@ -68,24 +92,29 @@ class SalesLineChart extends StatelessWidget {
               ) ??
               'Profit',
           dataSource: ordered,
-          xValueMapper: (DailySalesEntry e, _) => _shortDate(e.saleDate),
+          xValueMapper: (DailySalesEntry e, _) =>
+              ReportDateUtils.formatChartLabel(
+                period: e.saleDate,
+                format: SalesPeriodFormat.daily,
+              ),
           yValueMapper: (DailySalesEntry e, _) => e.dailyProfit,
-          color: Colors.green,
+          onPointTap: onEntryTap == null
+              ? null
+              : (details) {
+                  final idx = details.pointIndex;
+                  if (idx != null && idx >= 0 && idx < ordered.length) {
+                    onEntryTap!(ordered[idx]);
+                  }
+                },
+          color: positiveColor,
           width: 2,
-          markerSettings: const MarkerSettings(
-            isVisible: true,
-            color: Colors.green,
-            borderColor: Colors.green,
+          markerSettings: MarkerSettings(
+            isVisible: ordered.length <= 45,
+            color: positiveColor,
+            borderColor: positiveColor,
           ),
         ),
       ],
     );
-  }
-
-  String _shortDate(String iso) {
-    if (iso.length < 10) return iso;
-    final parts = iso.substring(0, 10).split('-');
-    if (parts.length < 3) return iso;
-    return '${parts[2]}/${parts[1]}';
   }
 }

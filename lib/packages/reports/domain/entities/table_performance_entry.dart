@@ -1,4 +1,6 @@
-class TablePerformanceEntry {
+import 'package:equatable/equatable.dart';
+
+class TablePerformanceEntry extends Equatable {
   const TablePerformanceEntry({
     required this.tableName,
     required this.seatCount,
@@ -22,4 +24,13 @@ class TablePerformanceEntry {
   final int orderCount;
   final double totalRevenue;
   final double avgOrderValue;
+
+  @override
+  List<Object?> get props => [
+    tableName,
+    seatCount,
+    orderCount,
+    totalRevenue,
+    avgOrderValue,
+  ];
 }

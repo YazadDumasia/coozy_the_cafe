@@ -1,6 +1,8 @@
+import 'package:equatable/equatable.dart';
+
 enum MenuQuadrant { star, plowhorse, puzzle, dog }
 
-class MenuEngineeringEntry {
+class MenuEngineeringEntry extends Equatable {
   const MenuEngineeringEntry({
     required this.itemName,
     required this.quantitySold,
@@ -18,4 +20,15 @@ class MenuEngineeringEntry {
   final double profit;
   final double profitMarginPct;
   final MenuQuadrant quadrant;
+
+  @override
+  List<Object?> get props => [
+    itemName,
+    quantitySold,
+    revenue,
+    cost,
+    profit,
+    profitMarginPct,
+    quadrant,
+  ];
 }

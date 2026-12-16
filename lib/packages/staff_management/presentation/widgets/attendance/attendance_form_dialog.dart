@@ -330,10 +330,8 @@ class _AttendanceFormDialogState extends State<AttendanceFormDialog> {
                           return DropdownButtonFormField<EmployeeEntity>(
                             initialValue: _selectedEmployee,
                             onChanged: (newValue) {
-                              setState(() {
-                                _selectedEmployee = newValue;
-                                _employeeNotifier.value = newValue;
-                              });
+                              _selectedEmployee = newValue;
+                              _employeeNotifier.value = newValue;
                             },
                             selectedItemBuilder: (BuildContext context) {
                               return employees.map<Widget>((
@@ -405,73 +403,79 @@ class _AttendanceFormDialogState extends State<AttendanceFormDialog> {
                       const SizedBox(height: 10),
                     ],
 
-                    TextFormField(
-                      controller: _checkInController,
-                      focusNode: _checkInFocusNode,
-                      readOnly: true,
-                      onTap: () => _pickTime(isCheckIn: true),
-                      decoration: InputDecoration(
-                        labelText:
-                            context.tr(
-                              shared.LocaleKeys.startingShiftTimeLabel,
-                              track: shared
-                                  .TrackConstants
-                                  .staffManagementPageTrack,
-                            ) ??
-                            'Starting Shift Time',
-                        suffixIcon: _checkInController.text.isNotEmpty
-                            ? GestureDetector(
-                                onTap: () {
-                                  setState(() {
-                                    _checkInTime = null;
-                                    _checkInController.clear();
-                                  });
-                                },
-                                child: const Icon(Icons.clear),
-                              )
-                            : null,
-                      ),
-                      autovalidateMode: AutovalidateMode.onUserInteraction,
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return context.tr(
-                                shared.LocaleKeys.startingShiftTimeError,
-                                track: shared
-                                    .TrackConstants
-                                    .staffManagementPageTrack,
-                              ) ??
-                              'Please enter start working time.';
-                        }
-                        return null;
+                    ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _checkInController,
+                      builder: (context, checkInVal, _) {
+                        return TextFormField(
+                          controller: _checkInController,
+                          focusNode: _checkInFocusNode,
+                          readOnly: true,
+                          onTap: () => _pickTime(isCheckIn: true),
+                          decoration: InputDecoration(
+                            labelText:
+                                context.tr(
+                                  shared.LocaleKeys.startingShiftTimeLabel,
+                                  track: shared
+                                      .TrackConstants
+                                      .staffManagementPageTrack,
+                                ) ??
+                                'Starting Shift Time',
+                            suffixIcon: checkInVal.text.isNotEmpty
+                                ? GestureDetector(
+                                    onTap: () {
+                                      _checkInTime = null;
+                                      _checkInController.clear();
+                                    },
+                                    child: const Icon(Icons.clear),
+                                  )
+                                : null,
+                          ),
+                          autovalidateMode: AutovalidateMode.onUserInteraction,
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return context.tr(
+                                    shared.LocaleKeys.startingShiftTimeError,
+                                    track: shared
+                                        .TrackConstants
+                                        .staffManagementPageTrack,
+                                  ) ??
+                                  'Please enter start working time.';
+                            }
+                            return null;
+                          },
+                        );
                       },
                     ),
                     const SizedBox(height: 10),
-                    TextFormField(
-                      controller: _checkOutController,
-                      focusNode: _checkOutFocusNode,
-                      readOnly: true,
-                      onTap: () => _pickTime(isCheckIn: false),
-                      decoration: InputDecoration(
-                        labelText:
-                            context.tr(
-                              shared.LocaleKeys.endingShiftTimeLabel,
-                              track: shared
-                                  .TrackConstants
-                                  .staffManagementPageTrack,
-                            ) ??
-                            'Ending Shift Time',
-                        suffixIcon: _checkOutController.text.isNotEmpty
-                            ? GestureDetector(
-                                onTap: () {
-                                  setState(() {
-                                    _checkOutTime = null;
-                                    _checkOutController.clear();
-                                  });
-                                },
-                                child: const Icon(Icons.clear),
-                              )
-                            : null,
-                      ),
+                    ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _checkOutController,
+                      builder: (context, checkOutVal, _) {
+                        return TextFormField(
+                          controller: _checkOutController,
+                          focusNode: _checkOutFocusNode,
+                          readOnly: true,
+                          onTap: () => _pickTime(isCheckIn: false),
+                          decoration: InputDecoration(
+                            labelText:
+                                context.tr(
+                                  shared.LocaleKeys.endingShiftTimeLabel,
+                                  track: shared
+                                      .TrackConstants
+                                      .staffManagementPageTrack,
+                                ) ??
+                                'Ending Shift Time',
+                            suffixIcon: checkOutVal.text.isNotEmpty
+                                ? GestureDetector(
+                                    onTap: () {
+                                      _checkOutTime = null;
+                                      _checkOutController.clear();
+                                    },
+                                    child: const Icon(Icons.clear),
+                                  )
+                                : null,
+                          ),
+                        );
+                      },
                     ),
                     const SizedBox(height: 10),
                     ValueListenableBuilder<String>(

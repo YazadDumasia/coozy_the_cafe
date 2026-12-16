@@ -12,7 +12,7 @@ class WalkInWaitlistRoutes {
       name: AppRouteName.walkInWaitlist,
       builder: (context, state) => BlocProvider<WalkInWaitlistCubit>(
         create: (_) => sl<WalkInWaitlistCubit>()..startWatching(),
-        child: const WalkInWaitlistPage(),
+        child: const WalkInWaitlistPage(showAppBar: true),
       ),
     ),
   ];

@@ -1,21 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
+import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
-import 'report_empty_view.dart';
 import '../../../../domain/entities/sales_trend_entry.dart';
 import '../../../../domain/utils/report_date_utils.dart';
+import '../../../utils/report_theme_colors.dart';
+import 'report_empty_view.dart';
 
 class SalesTrendsChart extends StatefulWidget {
   const SalesTrendsChart({
     super.key,
     required this.entries,
     required this.format,
+    this.onEntryTap,
   });
 
   final List<SalesTrendEntry> entries;
   final SalesPeriodFormat format;
+  final ValueChanged<SalesTrendEntry>? onEntryTap;
 
   @override
   State<SalesTrendsChart> createState() => _SalesTrendsChartState();
@@ -27,7 +31,6 @@ class _SalesTrendsChartState extends State<SalesTrendsChart> {
   @override
   void initState() {
     super.initState();
-    // Default to Bar chart for weekly, monthly, yearly; Line chart for daily
     _isBarChartNotifier = ValueNotifier<bool>(
       widget.format != SalesPeriodFormat.daily,
     );
@@ -58,17 +61,29 @@ class _SalesTrendsChartState extends State<SalesTrendsChart> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     if (widget.entries.isEmpty) {
       return const ReportEmptyView();
     }
 
-    // Oldest period first on X axis
+    final positiveColor = ReportThemeColors.positive(context);
+    final labelColor = ReportThemeColors.chartDataLabel(context);
+    final axisLabelStyle = theme.textTheme.labelSmall?.copyWith(
+      color: scheme.onSurface,
+    );
+    final dataLabelStyle = theme.textTheme.labelSmall?.copyWith(
+      color: labelColor,
+      fontWeight: FontWeight.bold,
+    );
+    final currencyCompact = NumberFormat.compactCurrency(
+      symbol: core.CurrencyFormatter.activeSymbol,
+    );
+
     final ordered = widget.entries.reversed.toList();
 
     return Column(
       children: [
-        // Mode toggle (Bar vs Line)
         Align(
           alignment: Alignment.centerRight,
           child: Padding(
@@ -110,15 +125,15 @@ class _SalesTrendsChartState extends State<SalesTrendsChart> {
                   position: LegendPosition.bottom,
                 ),
                 primaryXAxis: CategoryAxis(
-                  labelStyle: TextStyle(color: scheme.onSurface, fontSize: 10),
+                  labelStyle: axisLabelStyle,
                   majorGridLines: const MajorGridLines(width: 0),
                   labelRotation: ordered.length > 8 ? -45 : 0,
                   maximumLabelWidth: 120,
                 ),
                 primaryYAxis: NumericAxis(
                   minimum: 0,
-                  labelStyle: TextStyle(color: scheme.onSurface, fontSize: 10),
-                  numberFormat: NumberFormat.compactCurrency(symbol: ''),
+                  labelStyle: axisLabelStyle,
+                  numberFormat: currencyCompact,
                 ),
                 tooltipBehavior: TooltipBehavior(enable: true),
                 zoomPanBehavior: ZoomPanBehavior(
@@ -142,6 +157,18 @@ class _SalesTrendsChartState extends State<SalesTrendsChart> {
                           xValueMapper: (SalesTrendEntry e, _) =>
                               _formatLabel(e, widget.format),
                           yValueMapper: (SalesTrendEntry e, _) => e.netTotal,
+                          onPointTap: widget.onEntryTap == null
+                              ? null
+                              : (details) {
+                                  final idx = details.pointIndex;
+                                  if (idx != null &&
+                                      idx >= 0 &&
+                                      idx < ordered.length) {
+                                    widget.onEntryTap!(ordered[idx]);
+                                  }
+                                },
+                          dataLabelMapper: (SalesTrendEntry e, _) =>
+                              currencyCompact.format(e.netTotal),
                           color: scheme.primary,
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(5),
@@ -150,11 +177,7 @@ class _SalesTrendsChartState extends State<SalesTrendsChart> {
                             isVisible: ordered.length <= 12,
                             labelAlignment: ChartDataLabelAlignment.top,
                             overflowMode: OverflowMode.none,
-                            textStyle: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            textStyle: dataLabelStyle,
                           ),
                         ),
                         ColumnSeries<SalesTrendEntry, String>(
@@ -168,7 +191,19 @@ class _SalesTrendsChartState extends State<SalesTrendsChart> {
                           xValueMapper: (SalesTrendEntry e, _) =>
                               _formatLabel(e, widget.format),
                           yValueMapper: (SalesTrendEntry e, _) => e.totalProfit,
-                          color: Colors.green.withValues(alpha: 0.85),
+                          onPointTap: widget.onEntryTap == null
+                              ? null
+                              : (details) {
+                                  final idx = details.pointIndex;
+                                  if (idx != null &&
+                                      idx >= 0 &&
+                                      idx < ordered.length) {
+                                    widget.onEntryTap!(ordered[idx]);
+                                  }
+                                },
+                          dataLabelMapper: (SalesTrendEntry e, _) =>
+                              currencyCompact.format(e.totalProfit),
+                          color: positiveColor.withValues(alpha: 0.85),
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(5),
                           ),
@@ -176,11 +211,7 @@ class _SalesTrendsChartState extends State<SalesTrendsChart> {
                             isVisible: ordered.length <= 12,
                             labelAlignment: ChartDataLabelAlignment.top,
                             overflowMode: OverflowMode.none,
-                            textStyle: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            textStyle: dataLabelStyle,
                           ),
                         ),
                       ]
@@ -196,11 +227,21 @@ class _SalesTrendsChartState extends State<SalesTrendsChart> {
                           xValueMapper: (SalesTrendEntry e, _) =>
                               _formatLabel(e, widget.format),
                           yValueMapper: (SalesTrendEntry e, _) => e.netTotal,
+                          onPointTap: widget.onEntryTap == null
+                              ? null
+                              : (details) {
+                                  final idx = details.pointIndex;
+                                  if (idx != null &&
+                                      idx >= 0 &&
+                                      idx < ordered.length) {
+                                    widget.onEntryTap!(ordered[idx]);
+                                  }
+                                },
                           color: scheme.primary.withValues(alpha: 0.25),
                           borderColor: scheme.primary,
                           borderWidth: 2,
                           markerSettings: MarkerSettings(
-                            isVisible: true,
+                            isVisible: ordered.length <= 45,
                             color: scheme.primary,
                             borderColor: scheme.primary,
                             width: 6,
@@ -218,12 +259,22 @@ class _SalesTrendsChartState extends State<SalesTrendsChart> {
                           xValueMapper: (SalesTrendEntry e, _) =>
                               _formatLabel(e, widget.format),
                           yValueMapper: (SalesTrendEntry e, _) => e.totalProfit,
-                          color: Colors.green,
+                          onPointTap: widget.onEntryTap == null
+                              ? null
+                              : (details) {
+                                  final idx = details.pointIndex;
+                                  if (idx != null &&
+                                      idx >= 0 &&
+                                      idx < ordered.length) {
+                                    widget.onEntryTap!(ordered[idx]);
+                                  }
+                                },
+                          color: positiveColor,
                           width: 2,
-                          markerSettings: const MarkerSettings(
-                            isVisible: true,
-                            color: Colors.green,
-                            borderColor: Colors.green,
+                          markerSettings: MarkerSettings(
+                            isVisible: ordered.length <= 45,
+                            color: positiveColor,
+                            borderColor: positiveColor,
                             width: 6,
                             height: 6,
                           ),

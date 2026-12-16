@@ -1,7 +1,9 @@
+import 'package:equatable/equatable.dart';
+
 import '../utils/report_date_utils.dart';
 import 'sales_trend_entry.dart';
 
-class StockAdjustmentEntry {
+class StockAdjustmentEntry extends Equatable {
   const StockAdjustmentEntry({
     required this.id,
     this.hashId = '',
@@ -75,4 +77,21 @@ class StockAdjustmentEntry {
         startDate: startDate,
         endDate: endDate,
       );
+
+  @override
+  List<Object?> get props => [
+    id,
+    hashId,
+    inventoryId,
+    inventoryName,
+    adjustmentType,
+    adjustedQty,
+    previousStock,
+    newStock,
+    reason,
+    createdDate,
+    period,
+    startDate,
+    endDate,
+  ];
 }

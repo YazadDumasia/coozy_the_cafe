@@ -2,7 +2,7 @@
 
 > **Document Type**: Comprehensive API Specification, Screen-to-Click Mapping, and Production Roadmap  
 > **Target Framework**: Go (Golang 1.22+), Chi / Gin / Fiber, PostgreSQL 15+ (pgx / sqlc / GORM), Redis (Pub/Sub & Cache), WebSocket / SSE  
-> **Version**: 2.2.0-PROD  
+> **Version**: 2.3.0-PROD  
 > **Authors**: Senior API Architect & Backend Engineering Lead
 
 ---
@@ -45,10 +45,11 @@
    - Compute auto-reorder suggestions when stocks dip below `min_threshold` (`stock_thresholds` / `stock_alerts`).
    - Link menu item dishes to raw materials via recipes for accurate COGS (Cost of Goods Sold) calculations.
 
-7. **Staff Attendance, Cash Flow & Expanded Business Intelligence (BI)**:
+7. **Staff Attendance, Cash Flow & Expanded Business Intelligence (BI) + Deep Drill-Downs**:
    - Record employee kiosk clock-in/out and leave tracking.
    - Maintain daily cash flow: operating expenses (OPEX, electricity, vendor purchases) vs income.
-   - Run aggregated BI analytics across 21 report dimensions: Business Overview KPIs, Profit & Loss (P&L), BCG Menu Engineering (`star`, `plowhorse`, `puzzle`, `dog`), Peak Hours, Category Sales, Order Types, Customer & Loyalty Insights, Table Performance, Discount & Tax Summaries, Staff Attendance Summaries, and AI Demand Insights.
+   - Run aggregated BI analytics across all 21 report dimensions: Sales Trends, Daily/Monthly Sales, Top Selling Items, Menu Item Sales, Payment Modes, Sales Dashboard, Business Overview KPIs, Profit & Loss (P&L), BCG Menu Engineering (`star`, `plowhorse`, `puzzle`, `dog`), Peak Hours, Category Sales, Order Types, Customer & Loyalty Insights, Table Performance, Discount & Tax Summaries, Staff Attendance Summaries, Inventory Stock, Purchases, Expenditures, Stock Adjustments, and AI Demand Insights (Holt-Winters seasonal forecasting & burn-rate projections).
+   - Serve 9 bounded, ledger-backed interactive drill-down endpoints (`/api/v1/reports/drill-down/*`) resolving exact invoice lines, multi-tender payment splits, direct POS checkout items (`order_item_id IS NULL` fallback to `menu_items`/`menu_item_variations` cost & category), staff shift/leave ledgers, stock movement ledgers, and expenditure vouchers.
 
 8. **Offline/Online Edge Synchronization**:
    - Handle full hydration snapshots (`GET /sync/snapshot`), offline mutation batches (`POST /sync/batch-mutations`), chunked high-volume order/invoice uploads (`POST /sync/orders/batch`, `POST /sync/invoices/batch`), and incremental delta syncs (`GET /sync/pull?since=...`, `POST /sync/push`) across all 31 synced entity types.
@@ -140,8 +141,12 @@ The following matrix provides a complete reference for every endpoint in the sys
 | **`recipes`** | `POST /api/v1/recipes` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `menu_item_id`, `variation_id`, `instructions`, `prep_time_minutes`, `ingredients` array (`inventory_id`, `quantity_required`, `unit`) | `201 Created` $\rightarrow$ saved recipe record |
 | **`combo_engine`** | `PUT /api/v1/combos/reorder` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `orders`: `[{ "id": int, "sort_order_index": int }]` | `200 OK` $\rightarrow$ `message: Combos reordered` |
 | **`reports`** | `GET /api/v1/reports/sales-trends` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&format=daily\|weekly\|monthly\|yearly` | `200 OK` $\rightarrow$ period sales, tax, discounts, net total, costs, profit margins |
+| **`reports`** | `GET /api/v1/reports/daily-sales` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ daily invoice count, revenue, COGS, profit, profit margin % |
+| **`reports`** | `GET /api/v1/reports/monthly-sales` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ monthly invoice count, revenue, COGS, profit, growth summary |
 | **`reports`** | `GET /api/v1/reports/top-selling-items` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&limit=10` | `200 OK` $\rightarrow$ top dish sales and volume |
+| **`reports`** | `GET /api/v1/reports/menu-item-sales` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&format=daily\|weekly\|monthly\|yearly&item_name=` | `200 OK` $\rightarrow$ item-level quantity, revenue, cost & profit breakdown by period |
 | **`reports`** | `GET /api/v1/reports/payment-modes` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ cash vs UPI vs card distribution |
+| **`reports`** | `GET /api/v1/reports/sales-dashboard` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ consolidated sales KPIs, averages, taxes, discounts & net margin |
 | **`reports`** | `GET /api/v1/reports/business-overview` | `X-Transaction-ID`, `Authorization` | Query: `?today_start=&today_end=&yesterday_start=&yesterday_end=` | `200 OK` $\rightarrow$ today vs yesterday revenue, orders, AOV, net profit, low/out-of-stock KPIs |
 | **`reports`** | `GET /api/v1/reports/profit-loss` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ P&L statement (`gross_sales`, `net_revenue`, `total_cogs`, `gross_profit`, `other_income`, `total_purchases`, `total_expenditure`, `net_profit`, margin %) |
 | **`reports`** | `GET /api/v1/reports/menu-engineering` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ BCG quadrant classification (`star`, `plowhorse`, `puzzle`, `dog`), margin & volume |
@@ -152,6 +157,20 @@ The following matrix provides a complete reference for every endpoint in the sys
 | **`reports`** | `GET /api/v1/reports/table-performance` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ revenue, order count, and AOV per table (`seat_count`) |
 | **`reports`** | `GET /api/v1/reports/discount-tax` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ daily `gross_sales`, `total_discount`, `taxable_amount`, `total_tax`, `net_total`, `discount_rate_pct` |
 | **`reports`** | `GET /api/v1/reports/staff-attendance` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ per-employee `present_days`, `half_days`, `absent_days`, `attendance_rate_pct` |
+| **`reports`** | `GET /api/v1/reports/inventory-stock` | `X-Transaction-ID`, `Authorization` | Query: `?status=all\|low\|out` | `200 OK` $\rightarrow$ ingredient balances, min/reorder thresholds & active alert severities |
+| **`reports`** | `GET /api/v1/reports/purchases` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&format=daily\|weekly\|monthly\|yearly` | `200 OK` $\rightarrow$ vendor purchase quantity & procurement spend per item/period |
+| **`reports`** | `GET /api/v1/reports/expenditures` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&format=daily\|weekly\|monthly\|yearly` | `200 OK` $\rightarrow$ operating expense vs income cash-flow summary by category |
+| **`reports`** | `GET /api/v1/reports/stock-adjustments` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ stock additions, waste/spoilage/shelf-count deductions & audit reasons |
+| **`reports`** | `GET /api/v1/reports/demand-insights` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&forecast_days=7` | `200 OK` $\rightarrow$ Holt-Winters 7-day sales forecast, hourly demand curve, stock depletion burn-rate & BCG stars/dogs |
+| **`reports`** | `GET /api/v1/reports/drill-down/period-sales` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&kind=period\|paymentMode\|peakHour&period=&format=&payment_method=&hour=` | `200 OK` $\rightarrow$ bounded (`LIMIT 100`) receipt list, top items (`LIMIT 15`), and tender split breakdown |
+| **`reports`** | `GET /api/v1/reports/drill-down/category-items` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&category_name=` | `200 OK` $\rightarrow$ category KPI totals & item-level revenue/COGS breakdown (`LIMIT 100`) |
+| **`reports`** | `GET /api/v1/reports/drill-down/menu-item` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&item_name=` | `200 OK` $\rightarrow$ dish summary + recent invoice line transactions (`LIMIT 100`) |
+| **`reports`** | `GET /api/v1/reports/drill-down/order-channel` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&order_type=` | `200 OK` $\rightarrow$ channel completed/canceled metrics, recent orders (`LIMIT 100`) & top items |
+| **`reports`** | `GET /api/v1/reports/drill-down/customer` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&customer_id=` | `200 OK` $\rightarrow$ loyalty profile, recent invoices (`LIMIT 100`), favorite dishes (`LIMIT 15`) & loyalty ledger (`LIMIT 50`) |
+| **`reports`** | `GET /api/v1/reports/drill-down/table` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&table_name=` | `200 OK` $\rightarrow$ table seat profile, period orders (`LIMIT 100`) & top ordered items |
+| **`reports`** | `GET /api/v1/reports/drill-down/staff-shift` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&employee_id=` | `200 OK` $\rightarrow$ full-period attendance summary, bounded shift logs (`LIMIT 200`) & leave history (`LIMIT 200`) |
+| **`reports`** | `GET /api/v1/reports/drill-down/inventory-ledger` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&inventory_id=&item_name=` | `200 OK` $\rightarrow$ current stock, thresholds, active alerts, recent purchases (`LIMIT 100`) & adjustments (`LIMIT 100`) |
+| **`reports`** | `GET /api/v1/reports/drill-down/expenditure` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&category_name=&type=&period=&format=` | `200 OK` $\rightarrow$ filtered expense/income vouchers (`LIMIT 100`) for tapped category or period |
 | **`settings`** | `GET /api/v1/settings/profile` | `X-Transaction-ID`, `Authorization` | Extracted from JWT token context | `200 OK` $\rightarrow$ `user`, `profile`, and `preferences` (including checkout feature toggles) |
 | **`settings`** | `PUT /api/v1/settings/profile` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `first_name`, `last_name`, `preferred_language`, `theme_mode`, `primary_currency`, `auto_print_kitchen_slip`, `enable_checkout_tip`, `enable_multi_tender_payment`, `enable_split_bill`, etc. | `200 OK` $\rightarrow$ updated profile and preferences |
 | **`business_profile`** | `GET /api/v1/settings/business-profile` | `X-Transaction-ID`, `Authorization` | None | `200 OK` $\rightarrow$ cafe name, address, GST, FSSAI |
@@ -2187,10 +2206,11 @@ CREATE INDEX idx_sync_queue_created_at ON sync_queue(created_at);
 
 ### Module 4.9: Business Intelligence & BI Analytics Reports
 
-#### Screen 4.9.1: `ReportsMain` / `ReportDetail` (Sales Trends)
+#### Screen 4.9.1: `ReportsMain` / `ReportDetail` (Sales Trends & Multi-Source Cost CTE)
 - **User Action**: Owner selects date range (From: `2026-10-01` To: `2026-10-18`) and format `daily`.
 - **Backend Flow**:
-  - Runs aggregated SQL with CTE computing exact material costs (`invoice_items` $\times$ `order_items.cost_price`) and profit margins.
+  - Runs aggregated SQL with a multi-source CTE resolving material COGS (`COALESCE(oi.cost_price, mv.cost_price, mi_oi.cost_price, mi_direct.cost_price, 0)`) and category metadata even for direct-checkout `invoice_items` where `order_item_id IS NULL`.
+  - Queries execute under `SET LOCAL statement_timeout = '5s'` with Redis response caching (60s–300s TTL by range mutability).
 - **Request**: `GET /api/v1/reports/sales-trends?from=2026-10-01T00:00:00Z&to=2026-10-18T23:59:59Z&format=daily`
   - **Headers**: `X-Transaction-ID: 01020304-0506-0708-090a-0b0c0d0e0f10`
 - **Success Response (`200 OK`)**:
@@ -2221,6 +2241,10 @@ In addition to `sales-trends`, `daily-sales`, `monthly-sales`, `top-selling-item
 
 | Endpoint | Key Response Fields |
 | :--- | :--- |
+| `GET /api/v1/reports/daily-sales` | Array of `{ sale_date, total_invoices, daily_sales, daily_cost, daily_profit, profit_margin_pct }` |
+| `GET /api/v1/reports/monthly-sales` | Array of `{ sale_month, total_invoices, monthly_sales, monthly_cost, monthly_profit, profit_margin_pct }` |
+| `GET /api/v1/reports/menu-item-sales` | Array of `{ item_name, period, quantity_sold, total_amount, total_cost, total_profit, profit_percentage }` |
+| `GET /api/v1/reports/sales-dashboard` | `{ total_revenue, net_profit, total_cost, total_invoices, average_order_value, total_tax, total_discount }` |
 | `GET /api/v1/reports/business-overview` | `today_revenue`, `yesterday_revenue`, `revenue_change_pct`, `today_orders`, `today_aov`, `today_other_income`, `today_expenses`, `today_net_profit`, `today_net_margin_pct`, `low_stock_count`, `out_of_stock_count` |
 | `GET /api/v1/reports/profit-loss` | `total_invoices`, `gross_sales`, `total_discount`, `total_tax`, `net_revenue`, `total_cogs`, `gross_profit`, `gross_margin_pct`, `other_income`, `total_purchases`, `total_expenditure`, `net_profit`, `net_margin_pct` |
 | `GET /api/v1/reports/menu-engineering` | Array of `{ item_name, quantity_sold, revenue, cost, profit, profit_margin_pct, quadrant }` (`star` \| `plowhorse` \| `puzzle` \| `dog`) |
@@ -2231,6 +2255,29 @@ In addition to `sales-trends`, `daily-sales`, `monthly-sales`, `top-selling-item
 | `GET /api/v1/reports/table-performance` | Array of `{ table_name, seat_count, order_count, total_revenue, avg_order_value }` |
 | `GET /api/v1/reports/discount-tax` | Array of `{ period, invoice_count, gross_sales, total_discount, taxable_amount, total_tax, net_total, discount_rate_pct }` |
 | `GET /api/v1/reports/staff-attendance` | Array of `{ employee_id, employee_name, position, monthly_salary, present_days, half_days, absent_days, total_records, attendance_rate_pct }` |
+| `GET /api/v1/reports/inventory-stock` | Array of `{ inventory_id, item_name, purchase_unit, current_stock, min_threshold, reorder_quantity, alert_severity }` |
+| `GET /api/v1/reports/purchases` | Array of `{ item_name, purchase_unit, total_qty, total_cost, period }` |
+| `GET /api/v1/reports/expenditures` | Array of `{ category_name, type, total_amount, entry_count, period }` (`EXPENSE` \| `INCOME`) |
+| `GET /api/v1/reports/stock-adjustments` | Array of `{ id, inventory_id, inventory_name, is_addition, adjusted_qty, previous_stock, new_stock, reason, created_date }` |
+| `GET /api/v1/reports/demand-insights` | `{ sales_forecast: [{ date, projected_revenue, lower_bound, upper_bound }], hourly_demand, depletion_forecasts, bcg_highlights }` |
+
+#### Screen 4.9.3: Interactive Deep Drill-Downs (`ReportDrillDownModal` / Multi-Level Navigation)
+- **User Action**: Manager taps any Business Pulse KPI tile, chart bar/point/slice, BCG item row, P&L metric, or `ReportDataTable` row to inspect underlying SQLite/PostgreSQL ledger records and cross-navigate deeper (e.g., `Category` $\rightarrow$ `Menu Item` or `Period` $\rightarrow$ `Customer` / `Receipt` / `Item`) with CSV/XLSX/PDF export support.
+- **Backend Guardrails**:
+  - Every detail ledger query must enforce hard bounds (`LIMIT 100` for invoices/orders/purchases/adjustments/vouchers, `LIMIT 50` for loyalty transactions, `LIMIT 15` for top/favorite items, `LIMIT 200` for attendance & leave logs).
+  - For `/reports/drill-down/staff-shift`, execute an aggregate `attendance_summary` CTE across the full `[from, to]` window so `present_days`, `half_days`, `absent_days`, and `total_records` stay exact even when log rows are capped at `200`.
+
+| Drill-Down Endpoint | Query Parameters | Bounded Ledger Response Data |
+| :--- | :--- | :--- |
+| `GET /api/v1/reports/drill-down/period-sales` | `from`, `to`, `kind` (`period` \| `paymentMode` \| `peakHour`), `period`, `format`, `payment_method`, `hour` | `total_invoices`, `gross_sales`, `total_discount`, `taxable_amount`, `total_tax`, `net_total`, `total_cost`, `invoices` (max 100), `top_items` (max 15), `payment_splits` |
+| `GET /api/v1/reports/drill-down/category-items` | `from`, `to`, `category_name` | `category_name`, `total_quantity`, `total_revenue`, `total_cost`, `items` breakdown (max 100) |
+| `GET /api/v1/reports/drill-down/menu-item` | `from`, `to`, `item_name` | `item_name`, `category_name`, `total_quantity`, `total_revenue`, `total_cost`, `invoice_count`, `recent_lines` (max 100 incl. direct checkout lines) |
+| `GET /api/v1/reports/drill-down/order-channel` | `from`, `to`, `order_type` (`Dine-In` \| `Takeaway` \| `Delivery`) | `order_type`, `completed_orders`, `canceled_orders`, `total_revenue`, `canceled_amount`, `orders` (max 100), `top_items` (max 15) |
+| `GET /api/v1/reports/drill-down/customer` | `from`, `to`, `customer_id` | `loyalty_tier`, `points_balance`, `lifetime_earned`, `lifetime_redeemed`, `all_time_spent`, `all_time_visits`, `period_orders`, `period_spent`, `invoices` (max 100), `favorite_items` (max 15), `loyalty_history` (max 50) |
+| `GET /api/v1/reports/drill-down/table` | `from`, `to`, `table_name` | `table_name`, `seat_count`, `order_count`, `total_revenue`, `orders` (max 100), `top_items` (max 15) |
+| `GET /api/v1/reports/drill-down/staff-shift` | `from`, `to`, `employee_id` | `employee_name`, `position`, `monthly_salary`, `joining_date`, `working_hours`, full-period `present_days`/`half_days`/`absent_days`/`total_records`, `attendance_logs` (max 200), `leaves` (max 200) |
+| `GET /api/v1/reports/drill-down/inventory-ledger` | `from`, `to`, `inventory_id`, `item_name` | `current_stock`, `min_threshold`, `reorder_quantity`, `preferred_supplier`, `active_alerts_count`, `purchases` (max 100), `adjustments` (max 100) |
+| `GET /api/v1/reports/drill-down/expenditure` | `from`, `to`, `category_name`, `type` (`EXPENSE` \| `INCOME`), `period`, `format` | `category_name`, `type_filter`, `period_label`, `vouchers` list (max 100) with `party_name`, `payment_method`, `reference_type`, `notes` |
 
 ---
 
@@ -2752,8 +2799,9 @@ graph TD
 - [ ] Implement clock-in/out attendance tracking and leave management workflows.
 - [ ] Implement expense and petty cash recording.
 
-### Phase 7: Expanded BI Analytics, Offline Sync & Production Deployment
-- [ ] Implement optimized analytical SQL queries covering all 21 `ReportType` dimensions (P&L, BCG Menu Engineering, Peak Hours, Customer Loyalty Insights, Table Performance, etc.).
+### Phase 7: Expanded BI Analytics, Deep Drill-Downs, Offline Sync & Production Deployment
+- [ ] Implement optimized analytical SQL queries (with multi-source COGS/category CTE resolution supporting direct Checkout `order_item_id IS NULL` lines) covering all 21 `ReportType` dimensions (P&L, BCG Menu Engineering, Peak Hours, Customer Loyalty Insights, Table Performance, AI Demand Insights, etc.).
+- [ ] Implement all 9 bounded ledger drill-down endpoints (`/api/v1/reports/drill-down/*`) with strict row caps (`LIMIT 100`/`200`) and full-period summary CTEs.
 - [ ] Implement full snapshot hydration (`GET /sync/snapshot`), offline mutation batching (`POST /sync/batch-mutations`), and chunked order/invoice sync (`POST /sync/orders/batch`, `POST /sync/invoices/batch`) for all 31 `SyncEntityType` keys.
 - [ ] Write integration test suites using `testcontainers-go` and real PostgreSQL.
 - [ ] Dockerize the service with multi-stage build (`scratch` / `distroless` image ~20MB).
@@ -3511,7 +3559,7 @@ curl -X GET "${BASE_URL}/reports/peak-hours?from=2026-10-01T00:00:00Z&to=2026-10
   -H "X-Transaction-ID: $(uuidgen)"
 ```
 
-#### 6.15.6 Category, Order Type, Customer Loyalty, Table, Tax & Staff Reports
+#### 6.15.6 Category, Order Type, Customer Loyalty, Table, Tax, Staff & Operations Reports
 ```bash
 curl -X GET "${BASE_URL}/reports/category-sales?from=2026-10-01T00:00:00Z&to=2026-10-18T23:59:59Z" \
   -H "Authorization: Bearer ${TOKEN}" \
@@ -3522,6 +3570,38 @@ curl -X GET "${BASE_URL}/reports/customer-insights?from=2026-10-01T00:00:00Z&to=
   -H "X-Transaction-ID: $(uuidgen)"
 
 curl -X GET "${BASE_URL}/reports/staff-attendance?from=2026-10-01T00:00:00Z&to=2026-10-18T23:59:59Z" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+
+curl -X GET "${BASE_URL}/reports/demand-insights?from=2026-10-01T00:00:00Z&to=2026-10-18T23:59:59Z&forecast_days=7" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+#### 6.15.7 Interactive Report Drill-Down Ledgers
+```bash
+# Period / Payment Mode / Peak Hour Sales Drill-Down
+curl -X GET "${BASE_URL}/reports/drill-down/period-sales?from=2026-10-01T00:00:00Z&to=2026-10-18T23:59:59Z&kind=period&period=2026-10-18&format=daily" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+
+# Menu Item Invoice Line Ledger
+curl -X GET "${BASE_URL}/reports/drill-down/menu-item?from=2026-10-01T00:00:00Z&to=2026-10-18T23:59:59Z&item_name=Cappuccino" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+
+# Customer Loyalty & Purchase History Drill-Down
+curl -X GET "${BASE_URL}/reports/drill-down/customer?from=2026-10-01T00:00:00Z&to=2026-10-18T23:59:59Z&customer_id=12" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+
+# Staff Shift & Leave Ledger Drill-Down
+curl -X GET "${BASE_URL}/reports/drill-down/staff-shift?from=2026-10-01T00:00:00Z&to=2026-10-18T23:59:59Z&employee_id=5" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+
+# Inventory Stock, Purchase & Adjustment Ledger Drill-Down
+curl -X GET "${BASE_URL}/reports/drill-down/inventory-ledger?from=2026-10-01T00:00:00Z&to=2026-10-18T23:59:59Z&item_name=Espresso%20Beans" \
   -H "Authorization: Bearer ${TOKEN}" \
   -H "X-Transaction-ID: $(uuidgen)"
 ```

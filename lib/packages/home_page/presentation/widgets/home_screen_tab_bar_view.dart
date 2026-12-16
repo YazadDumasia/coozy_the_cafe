@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:coozy_the_cafe/packages/waiter_order_placement/waiter_order_placement.dart';
 import 'package:coozy_the_cafe/packages/kitchen_management/kitchen_management.dart';
+import 'package:coozy_the_cafe/packages/walk_in_waitlist/coozy_walk_in_waitlist.dart';
+
+import '../pages/home/home_tab.dart';
 
 class HomeScreenTabBarView extends StatelessWidget {
   final TabController tabController;
@@ -37,15 +40,19 @@ class HomeScreenTabBarView extends StatelessWidget {
                   'Today',
             ),
           ),
-          currentIndex: 0,
+          currentIndex: HomeTab.today.index,
         ),
         buildPageTransitionSwitcher(
           screen: const WaiterOrderPlacementScreen(),
-          currentIndex: 1,
+          currentIndex: HomeTab.waiter.index,
         ),
         buildPageTransitionSwitcher(
           screen: const KitchenPage(),
-          currentIndex: 2,
+          currentIndex: HomeTab.kitchen.index,
+        ),
+        buildPageTransitionSwitcher(
+          screen: const WalkInWaitlistPage(),
+          currentIndex: HomeTab.waitlist.index,
         ),
         buildPageTransitionSwitcher(
           screen: Center(
@@ -57,7 +64,7 @@ class HomeScreenTabBarView extends StatelessWidget {
                   'More',
             ),
           ),
-          currentIndex: 3,
+          currentIndex: HomeTab.more.index,
         ),
       ],
     );

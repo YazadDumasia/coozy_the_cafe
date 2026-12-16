@@ -1,4 +1,6 @@
-class DiscountTaxEntry {
+import 'package:equatable/equatable.dart';
+
+class DiscountTaxEntry extends Equatable {
   const DiscountTaxEntry({
     required this.period,
     required this.invoiceCount,
@@ -31,4 +33,15 @@ class DiscountTaxEntry {
 
   double get discountRatePct =>
       grossSales > 0 ? (totalDiscount / grossSales) * 100 : 0.0;
+
+  @override
+  List<Object?> get props => [
+    period,
+    invoiceCount,
+    grossSales,
+    totalDiscount,
+    taxableAmount,
+    totalTax,
+    netTotal,
+  ];
 }

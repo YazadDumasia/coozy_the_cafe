@@ -80,7 +80,9 @@ class SalesPeriodFormatSelector extends StatelessWidget {
                     curve: Curves.easeInOut,
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(
-                      color: isSelected ? scheme.primary : Colors.transparent,
+                      color: isSelected
+                          ? scheme.primary
+                          : scheme.surface.withValues(alpha: 0),
                       borderRadius: BorderRadius.circular(9),
                       boxShadow: isSelected
                           ? [

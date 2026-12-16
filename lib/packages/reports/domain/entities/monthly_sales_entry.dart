@@ -1,4 +1,6 @@
-class MonthlySalesEntry {
+import 'package:equatable/equatable.dart';
+
+class MonthlySalesEntry extends Equatable {
   const MonthlySalesEntry({
     required this.saleMonth,
     this.totalInvoices = 0,
@@ -34,4 +36,17 @@ class MonthlySalesEntry {
   final double monthlyCost;
   final double monthlyProfit;
   final double? profitPercentage;
+
+  @override
+  List<Object?> get props => [
+    saleMonth,
+    totalInvoices,
+    totalSales,
+    totalTax,
+    totalDiscount,
+    netTotal,
+    monthlyCost,
+    monthlyProfit,
+    profitPercentage,
+  ];
 }

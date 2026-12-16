@@ -27,25 +27,23 @@ class _CheckoutBarcodeScannerDialogState
   final TextEditingController _manualInputController = TextEditingController();
   final FocusNode _manualInputFocusNode = FocusNode();
 
-  bool _isProcessing = false;
-  String? _errorMessage;
+  final ValueNotifier<({bool isProcessing, String? errorMessage})>
+  _scanStateNotifier = ValueNotifier((isProcessing: false, errorMessage: null));
 
   @override
   void dispose() {
     _scannerController.dispose();
     _manualInputController.dispose();
     _manualInputFocusNode.dispose();
+    _scanStateNotifier.dispose();
     super.dispose();
   }
 
   Future<void> _processBarcode(String rawCode) async {
     final code = rawCode.trim();
-    if (code.isEmpty || _isProcessing) return;
+    if (code.isEmpty || _scanStateNotifier.value.isProcessing) return;
 
-    setState(() {
-      _isProcessing = true;
-      _errorMessage = null;
-    });
+    _scanStateNotifier.value = (isProcessing: true, errorMessage: null);
 
     try {
       final db = sl<CoozyDatabase>();
@@ -85,10 +83,12 @@ class _CheckoutBarcodeScannerDialogState
       }
 
       if (matchedItem == null) {
-        setState(() {
-          _isProcessing = false;
-          _errorMessage = 'No item found for barcode "$code"';
-        });
+        if (mounted) {
+          _scanStateNotifier.value = (
+            isProcessing: false,
+            errorMessage: 'No item found for barcode "$code"',
+          );
+        }
         return;
       }
 
@@ -124,10 +124,12 @@ class _CheckoutBarcodeScannerDialogState
         );
       }
     } catch (e) {
-      setState(() {
-        _isProcessing = false;
-        _errorMessage = 'Error processing barcode: $e';
-      });
+      if (mounted) {
+        _scanStateNotifier.value = (
+          isProcessing: false,
+          errorMessage: 'Error processing barcode: $e',
+        );
+      }
     }
   }
 
@@ -228,29 +230,48 @@ class _CheckoutBarcodeScannerDialogState
                         ],
                       ),
                     ),
-                    if (_isProcessing)
-                      Container(
-                        color: Colors.black54,
-                        child: const Center(
-                          child: CircularProgressIndicator(color: Colors.white),
-                        ),
-                      ),
+                    ValueListenableBuilder<
+                      ({bool isProcessing, String? errorMessage})
+                    >(
+                      valueListenable: _scanStateNotifier,
+                      builder: (context, scanState, _) {
+                        if (!scanState.isProcessing) {
+                          return const SizedBox.shrink();
+                        }
+                        return Container(
+                          color: Colors.black54,
+                          child: const Center(
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                   ],
                 ),
               ),
             ),
 
-            if (_errorMessage != null) ...[
-              const SizedBox(height: 10),
-              Text(
-                _errorMessage!,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.error,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
+            ValueListenableBuilder<({bool isProcessing, String? errorMessage})>(
+              valueListenable: _scanStateNotifier,
+              builder: (context, scanState, _) {
+                if (scanState.errorMessage == null) {
+                  return const SizedBox.shrink();
+                }
+                return Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(
+                    scanState.errorMessage!,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.error,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                );
+              },
+            ),
 
             const SizedBox(height: 16),
             Text(
@@ -283,12 +304,19 @@ class _CheckoutBarcodeScannerDialogState
                   ),
                 ),
                 const SizedBox(width: 8),
-                ElevatedButton.icon(
-                  onPressed: _isProcessing
-                      ? null
-                      : () => _processBarcode(_manualInputController.text),
-                  icon: const Icon(Icons.check_rounded, size: 18),
-                  label: const Text('Add'),
+                ValueListenableBuilder<
+                  ({bool isProcessing, String? errorMessage})
+                >(
+                  valueListenable: _scanStateNotifier,
+                  builder: (context, scanState, _) {
+                    return ElevatedButton.icon(
+                      onPressed: scanState.isProcessing
+                          ? null
+                          : () => _processBarcode(_manualInputController.text),
+                      icon: const Icon(Icons.check_rounded, size: 18),
+                      label: const Text('Add'),
+                    );
+                  },
                 ),
               ],
             ),

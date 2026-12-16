@@ -1,149 +1,233 @@
 part of 'reports_cubit.dart';
 
-sealed class ReportsState {}
+sealed class ReportsState extends Equatable {
+  const ReportsState();
 
-final class ReportsInitial extends ReportsState {}
+  @override
+  List<Object?> get props => const [];
+}
 
-final class ReportsLoading extends ReportsState {}
+final class ReportsInitial extends ReportsState {
+  const ReportsInitial();
+}
+
+final class ReportsLoading extends ReportsState {
+  const ReportsLoading();
+}
 
 final class ReportsSalesTrendsLoaded extends ReportsState {
-  ReportsSalesTrendsLoaded(this.entries, this.format);
+  const ReportsSalesTrendsLoaded(this.entries, this.format);
   final List<SalesTrendEntry> entries;
   final SalesPeriodFormat format;
+
+  @override
+  List<Object?> get props => [entries, format];
 }
 
 final class ReportsDailySalesLoaded extends ReportsState {
-  ReportsDailySalesLoaded(this.entries);
+  const ReportsDailySalesLoaded(this.entries);
   final List<DailySalesEntry> entries;
+
+  @override
+  List<Object?> get props => [entries];
 }
 
 final class ReportsMonthlySalesLoaded extends ReportsState {
-  ReportsMonthlySalesLoaded(this.entries);
+  const ReportsMonthlySalesLoaded(this.entries);
   final List<MonthlySalesEntry> entries;
+
+  @override
+  List<Object?> get props => [entries];
 }
 
 final class ReportsTopItemsLoaded extends ReportsState {
-  ReportsTopItemsLoaded(this.items, [this.format = SalesPeriodFormat.daily]);
+  const ReportsTopItemsLoaded(
+    this.items, [
+    this.format = SalesPeriodFormat.daily,
+  ]);
   final List<TopItemEntry> items;
   final SalesPeriodFormat format;
+
+  @override
+  List<Object?> get props => [items, format];
 }
 
 final class ReportsPaymentModesLoaded extends ReportsState {
-  ReportsPaymentModesLoaded(
+  const ReportsPaymentModesLoaded(
     this.entries, [
     this.format = SalesPeriodFormat.daily,
   ]);
   final List<PaymentModeEntry> entries;
   final SalesPeriodFormat format;
+
+  @override
+  List<Object?> get props => [entries, format];
 }
 
 final class ReportsDashboardLoaded extends ReportsState {
-  ReportsDashboardLoaded(
+  const ReportsDashboardLoaded(
     this.dashboard, [
     this.format = SalesPeriodFormat.daily,
   ]);
   final SalesDashboard dashboard;
   final SalesPeriodFormat format;
+
+  @override
+  List<Object?> get props => [dashboard, format];
 }
 
 final class ReportsInventoryStockLoaded extends ReportsState {
-  ReportsInventoryStockLoaded(this.entries);
+  const ReportsInventoryStockLoaded(this.entries);
   final List<InventoryStockEntry> entries;
+
+  @override
+  List<Object?> get props => [entries];
 }
 
 final class ReportsPurchasesLoaded extends ReportsState {
-  ReportsPurchasesLoaded(this.entries, [this.format = SalesPeriodFormat.daily]);
+  const ReportsPurchasesLoaded(
+    this.entries, [
+    this.format = SalesPeriodFormat.daily,
+  ]);
   final List<PurchaseSummaryEntry> entries;
   final SalesPeriodFormat format;
+
+  @override
+  List<Object?> get props => [entries, format];
 }
 
 final class ReportsExpenditureLoaded extends ReportsState {
-  ReportsExpenditureLoaded(
+  const ReportsExpenditureLoaded(
     this.entries, [
     this.format = SalesPeriodFormat.daily,
   ]);
   final List<ExpenditureSummaryEntry> entries;
   final SalesPeriodFormat format;
+
+  @override
+  List<Object?> get props => [entries, format];
 }
 
 final class ReportsMenuItemSalesLoaded extends ReportsState {
-  ReportsMenuItemSalesLoaded(
+  const ReportsMenuItemSalesLoaded(
     this.entries, [
     this.format = SalesPeriodFormat.daily,
   ]);
   final List<MenuItemSalesEntry> entries;
   final SalesPeriodFormat format;
+
+  @override
+  List<Object?> get props => [entries, format];
 }
 
 final class ReportsStockAdjustmentsLoaded extends ReportsState {
-  ReportsStockAdjustmentsLoaded(
+  const ReportsStockAdjustmentsLoaded(
     this.entries, [
     this.format = SalesPeriodFormat.daily,
   ]);
   final List<StockAdjustmentEntry> entries;
   final SalesPeriodFormat format;
+
+  @override
+  List<Object?> get props => [entries, format];
 }
 
 final class ReportsAiInsightsLoaded extends ReportsState {
-  ReportsAiInsightsLoaded(
+  const ReportsAiInsightsLoaded(
     this.insights, [
     this.format = SalesPeriodFormat.daily,
   ]);
   final AiDemandInsights insights;
   final SalesPeriodFormat format;
+
+  @override
+  List<Object?> get props => [insights, format];
 }
 
 final class ReportsBusinessOverviewLoaded extends ReportsState {
-  ReportsBusinessOverviewLoaded(this.overview);
+  const ReportsBusinessOverviewLoaded(this.overview);
   final BusinessOverview overview;
+
+  @override
+  List<Object?> get props => [overview];
 }
 
 final class ReportsProfitLossLoaded extends ReportsState {
-  ReportsProfitLossLoaded(this.summary);
+  const ReportsProfitLossLoaded(this.summary);
   final ProfitLossSummary summary;
+
+  @override
+  List<Object?> get props => [summary];
 }
 
 final class ReportsMenuEngineeringLoaded extends ReportsState {
-  ReportsMenuEngineeringLoaded(this.entries);
+  const ReportsMenuEngineeringLoaded(this.entries);
   final List<MenuEngineeringEntry> entries;
+
+  @override
+  List<Object?> get props => [entries];
 }
 
 final class ReportsPeakHoursLoaded extends ReportsState {
-  ReportsPeakHoursLoaded(this.entries);
+  const ReportsPeakHoursLoaded(this.entries);
   final List<PeakHourEntry> entries;
+
+  @override
+  List<Object?> get props => [entries];
 }
 
 final class ReportsCategorySalesLoaded extends ReportsState {
-  ReportsCategorySalesLoaded(this.entries);
+  const ReportsCategorySalesLoaded(this.entries);
   final List<CategorySalesEntry> entries;
+
+  @override
+  List<Object?> get props => [entries];
 }
 
 final class ReportsOrderTypesLoaded extends ReportsState {
-  ReportsOrderTypesLoaded(this.entries);
+  const ReportsOrderTypesLoaded(this.entries);
   final List<OrderTypeEntry> entries;
+
+  @override
+  List<Object?> get props => [entries];
 }
 
 final class ReportsCustomerInsightsLoaded extends ReportsState {
-  ReportsCustomerInsightsLoaded(this.entries);
+  const ReportsCustomerInsightsLoaded(this.entries);
   final List<CustomerInsightEntry> entries;
+
+  @override
+  List<Object?> get props => [entries];
 }
 
 final class ReportsTablePerformanceLoaded extends ReportsState {
-  ReportsTablePerformanceLoaded(this.entries);
+  const ReportsTablePerformanceLoaded(this.entries);
   final List<TablePerformanceEntry> entries;
+
+  @override
+  List<Object?> get props => [entries];
 }
 
 final class ReportsDiscountTaxLoaded extends ReportsState {
-  ReportsDiscountTaxLoaded(this.entries);
+  const ReportsDiscountTaxLoaded(this.entries);
   final List<DiscountTaxEntry> entries;
+
+  @override
+  List<Object?> get props => [entries];
 }
 
 final class ReportsStaffAttendanceLoaded extends ReportsState {
-  ReportsStaffAttendanceLoaded(this.entries);
+  const ReportsStaffAttendanceLoaded(this.entries);
   final List<StaffAttendanceEntry> entries;
+
+  @override
+  List<Object?> get props => [entries];
 }
 
 final class ReportsError extends ReportsState {
-  ReportsError(this.message);
+  const ReportsError(this.message);
   final String message;
+
+  @override
+  List<Object?> get props => [message];
 }

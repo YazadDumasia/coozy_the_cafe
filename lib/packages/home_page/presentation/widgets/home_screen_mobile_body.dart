@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:coozy_the_cafe/packages/kitchen_management/kitchen_management.dart';
+import 'package:coozy_the_cafe/packages/walk_in_waitlist/coozy_walk_in_waitlist.dart';
 
+import '../pages/home/home_tab.dart';
 import 'home_screen_popup_menu.dart';
 import 'home_screen_tab_bar_view.dart';
 
@@ -42,7 +45,7 @@ class HomeScreenMobileBody extends StatelessWidget {
               ValueListenableBuilder<int>(
                 valueListenable: currentTabIndex!,
                 builder: (context, activeIndex, _) {
-                  if (activeIndex == 2) {
+                  if (activeIndex == HomeTab.kitchen.index) {
                     return Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -73,7 +76,10 @@ class HomeScreenMobileBody extends StatelessWidget {
                       ],
                     );
                   }
-                  if (activeIndex == 1) {
+                  if (activeIndex == HomeTab.waitlist.index) {
+                    return const WalkInWaitlistAppBarActions();
+                  }
+                  if (activeIndex == HomeTab.waiter.index) {
                     return Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -87,9 +93,10 @@ class HomeScreenMobileBody extends StatelessWidget {
                                     .walkInWaitlistPageTrack,
                               ) ??
                               'Walk-In Waitlist',
-                          onPressed: () => context.push(
-                            core.AppRoutePath.walkInWaitlistScreenRoute,
-                          ),
+                          onPressed: () {
+                            HapticFeedback.selectionClick();
+                            tabController.animateTo(HomeTab.waitlist.index);
+                          },
                         ),
                         const HomeScreenPopupMenu(),
                       ],

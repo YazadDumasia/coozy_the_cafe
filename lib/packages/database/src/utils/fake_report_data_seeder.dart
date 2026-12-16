@@ -13,8 +13,10 @@ import '../database.dart';
 class FakeReportDataSeeder {
   const FakeReportDataSeeder._();
 
+  static const Uuid _uuid = Uuid();
+
   static String seedId(String token) {
-    final rest = const Uuid().v4().substring(8);
+    final rest = _uuid.v4().substring(8);
     return '$token$rest';
   }
 
@@ -258,6 +260,7 @@ class FakeReportDataSeeder {
     };
 
     final alertsToInsert = <StockAlertsTableCompanion>[];
+    final alertsToUpdate = <({int id, StockAlertsTableCompanion companion})>[];
     final createdIso = createdAt.toIso8601String();
 
     for (final item in invRows) {
@@ -277,15 +280,14 @@ class FakeReportDataSeeder {
 
       final existing = existingByInvId[item.id];
       if (existing != null) {
-        await (db.update(
-          db.stockAlertsTable,
-        )..where((a) => a.id.equals(existing.id))).write(
-          StockAlertsTableCompanion(
+        alertsToUpdate.add((
+          id: existing.id,
+          companion: StockAlertsTableCompanion(
             currentStock: Value(currentStock),
             minThreshold: Value(minThreshold),
             severity: Value(severity),
           ),
-        );
+        ));
       } else {
         alertsToInsert.add(
           StockAlertsTableCompanion.insert(
@@ -306,6 +308,18 @@ class FakeReportDataSeeder {
           ),
         );
       }
+    }
+
+    if (alertsToUpdate.isNotEmpty) {
+      await db.batch((b) {
+        for (final upd in alertsToUpdate) {
+          b.update(
+            db.stockAlertsTable,
+            upd.companion,
+            where: (a) => a.id.equals(upd.id),
+          );
+        }
+      });
     }
 
     if (alertsToInsert.isNotEmpty) {
@@ -673,73 +687,88 @@ class FakeReportDataSeeder {
 
     final activeItemStatuses = ['preparing', 'pending', 'ready', 'served'];
 
-    // 1. Live active Dine-In Orders
+    // 1. Live active Dine-In Orders (batched in one transaction)
     final activeTablesCount = min(3, tables.length);
-    for (int tIndex = 0; tIndex < activeTablesCount; tIndex++) {
-      final cust = customers[random.nextInt(customers.length)];
-      final table = tables[tIndex];
-      final nowIso = DateTime.now().toIso8601String();
+    if (activeTablesCount > 0) {
+      final activeOrderCompanions = <OrdersTableCompanion>[];
+      final activeHashIds = <String>[];
+      final activeMetaByHash =
+          <String, ({String nowIso, List<MenuItem> chosenItems})>{};
+      final activeNowIso = DateTime.now().toIso8601String();
 
-      final itemBatchCount = 2 + random.nextInt(3);
-      final chosenItems = (List.of(
-        menuItems,
-      )..shuffle(random)).take(itemBatchCount).toList();
+      for (int tIndex = 0; tIndex < activeTablesCount; tIndex++) {
+        final cust = customers[random.nextInt(customers.length)];
+        final table = tables[tIndex];
+        final itemBatchCount = 2 + random.nextInt(3);
+        final chosenItems = (List.of(
+          menuItems,
+        )..shuffle(random)).take(itemBatchCount).toList();
 
-      double activeSubtotal = 0.0;
-      for (final item in chosenItems) {
-        activeSubtotal += item.sellingPrice ?? 120.0;
+        double activeSubtotal = 0.0;
+        for (final item in chosenItems) {
+          activeSubtotal += item.sellingPrice ?? 120.0;
+        }
+        activeSubtotal = double.parse(activeSubtotal.toStringAsFixed(2));
+        final activeTax = double.parse(
+          (activeSubtotal * 0.05).toStringAsFixed(2),
+        );
+        final activeGrandTotal = double.parse(
+          (activeSubtotal + activeTax).toStringAsFixed(2),
+        );
+
+        final orderHash = seedId(token);
+        activeHashIds.add(orderHash);
+        activeMetaByHash[orderHash] = (
+          nowIso: activeNowIso,
+          chosenItems: chosenItems,
+        );
+        activeOrderCompanions.add(
+          OrdersTableCompanion.insert(
+            hashId: Value(orderHash),
+            tableInfoId: Value(table.id),
+            tableNameText: Value(table.tableLabel ?? 'Table ${table.tableNo}'),
+            creationDate: Value(activeNowIso),
+            isCanceled: const Value(false),
+            isDeleted: const Value(false),
+            status: const Value('inProgress'),
+            orderType: const Value('Dine-In'),
+            paymentMethodName: const Value('Cash'),
+            customerId: Value(cust.id),
+            customerName: Value(cust.name ?? 'Customer'),
+            phoneNumber: Value(cust.phoneNumber ?? '+91 0000000000'),
+            isoCode: const Value('IN'),
+            subtotalAmount: Value(activeSubtotal),
+            discountAmount: const Value(0.0),
+            taxAmount: Value(activeTax),
+            grandTotal: Value(activeGrandTotal),
+            placedAt: Value(activeNowIso),
+          ),
+        );
       }
-      activeSubtotal = double.parse(activeSubtotal.toStringAsFixed(2));
-      final activeTax = double.parse(
-        (activeSubtotal * 0.05).toStringAsFixed(2),
-      );
-      final activeGrandTotal = double.parse(
-        (activeSubtotal + activeTax).toStringAsFixed(2),
-      );
 
-      final orderId = await db
-          .into(db.ordersTable)
-          .insert(
-            OrdersTableCompanion.insert(
-              hashId: Value(seedId(token)),
-              tableInfoId: Value(table.id),
-              tableNameText: Value(
-                table.tableLabel ?? 'Table ${table.tableNo}',
-              ),
-              creationDate: Value(nowIso),
-              isCanceled: const Value(false),
-              isDeleted: const Value(false),
-              status: const Value('inProgress'),
-              orderType: const Value('Dine-In'),
-              paymentMethodName: const Value('Cash'),
-              customerId: Value(cust.id),
-              customerName: Value(cust.name ?? 'Customer'),
-              phoneNumber: Value(cust.phoneNumber ?? '+91 0000000000'),
-              isoCode: const Value('IN'),
-              subtotalAmount: Value(activeSubtotal),
-              discountAmount: const Value(0.0),
-              taxAmount: Value(activeTax),
-              grandTotal: Value(activeGrandTotal),
-              placedAt: Value(nowIso),
-            ),
-          );
-      inserted++;
-
-      for (final item in chosenItems) {
-        final qty = 1 + random.nextInt(2);
-        final sPrice = item.sellingPrice ?? 120.0;
-        final cPrice = item.costPrice ?? (sPrice * 0.52);
-        final itemStatus =
-            activeItemStatuses[random.nextInt(activeItemStatuses.length)];
-        final remark = random.nextBool()
-            ? activeRemarks[random.nextInt(activeRemarks.length)]
-            : null;
-
-        await db
-            .into(db.orderItemsTable)
-            .insert(
+      await db.transaction(() async {
+        await db.batch((b) {
+          b.insertAll(db.ordersTable, activeOrderCompanions);
+        });
+        final insertedActiveOrders = await (db.select(
+          db.ordersTable,
+        )..where((t) => t.hashId.isIn(activeHashIds))).get();
+        final activeOrderItems = <OrderItemsTableCompanion>[];
+        for (final ord in insertedActiveOrders) {
+          final meta = activeMetaByHash[ord.hashId];
+          if (meta == null) continue;
+          for (final item in meta.chosenItems) {
+            final qty = 1 + random.nextInt(2);
+            final sPrice = item.sellingPrice ?? 120.0;
+            final cPrice = item.costPrice ?? (sPrice * 0.52);
+            final itemStatus =
+                activeItemStatuses[random.nextInt(activeItemStatuses.length)];
+            final remark = random.nextBool()
+                ? activeRemarks[random.nextInt(activeRemarks.length)]
+                : null;
+            activeOrderItems.add(
               OrderItemsTableCompanion.insert(
-                orderId: Value(orderId),
+                orderId: Value(ord.id),
                 itemId: Value(item.id),
                 menuItemId: Value(item.id),
                 quantity: Value(qty),
@@ -748,12 +777,17 @@ class FakeReportDataSeeder {
                 status: Value(itemStatus),
                 isMenuItem: const Value(true),
                 remarks: Value(remark),
-                creationDate: Value(nowIso),
-                placedAt: Value(nowIso),
+                creationDate: Value(meta.nowIso),
+                placedAt: Value(meta.nowIso),
               ),
             );
-        inserted++;
-      }
+          }
+        }
+        await db.batch((b) {
+          b.insertAll(db.orderItemsTable, activeOrderItems);
+        });
+        inserted += insertedActiveOrders.length + activeOrderItems.length;
+      });
     }
 
     // 2. High-Volume Multi-Horizon Historical Orders (~9,700+ orders)
@@ -1221,49 +1255,54 @@ class FakeReportDataSeeder {
         );
       }
 
-      await db.batch((b) {
-        b.insertAll(db.ordersTable, orderChunk);
-      });
-      inserted += orderChunk.length;
+      await db.transaction(() async {
+        await db.batch((b) {
+          b.insertAll(db.ordersTable, orderChunk);
+        });
+        inserted += orderChunk.length;
 
-      final insertedOrders = await (db.select(
-        db.ordersTable,
-      )..where((t) => t.hashId.isIn(chunkHashIds))).get();
+        final insertedOrders = await (db.select(
+          db.ordersTable,
+        )..where((t) => t.hashId.isIn(chunkHashIds))).get();
 
-      final orderItemChunk = <OrderItemsTableCompanion>[];
-      for (final ord in insertedOrders) {
-        final meta = pendingItemsByHash[ord.hashId];
-        if (meta == null) continue;
-        for (final rec in meta.items) {
-          orderItemChunk.add(
-            OrderItemsTableCompanion.insert(
-              orderId: Value(ord.id),
-              itemId: Value(rec.itemId),
-              menuItemId: Value(rec.itemId),
-              quantity: Value(rec.qty),
-              sellingPrice: Value(rec.sPrice),
-              costPrice: Value(rec.cPrice),
-              status: Value(meta.isCanceled ? 'cancelled' : 'served'),
-              isMenuItem: const Value(true),
-              creationDate: Value(meta.oIso),
-              placedAt: Value(meta.oIso),
-              readyAt: meta.isCanceled
-                  ? const Value.absent()
-                  : Value(
-                      meta.oDate
-                          .add(const Duration(minutes: 18))
-                          .toIso8601String(),
-                    ),
-              servedAt: meta.isCanceled
-                  ? const Value.absent()
-                  : Value(meta.servedIso),
-            ),
-          );
+        final orderItemChunk = <OrderItemsTableCompanion>[];
+        for (final ord in insertedOrders) {
+          final meta = pendingItemsByHash[ord.hashId];
+          if (meta == null) continue;
+          for (final rec in meta.items) {
+            orderItemChunk.add(
+              OrderItemsTableCompanion.insert(
+                orderId: Value(ord.id),
+                itemId: Value(rec.itemId),
+                menuItemId: Value(rec.itemId),
+                quantity: Value(rec.qty),
+                sellingPrice: Value(rec.sPrice),
+                costPrice: Value(rec.cPrice),
+                status: Value(meta.isCanceled ? 'cancelled' : 'served'),
+                isMenuItem: const Value(true),
+                creationDate: Value(meta.oIso),
+                placedAt: Value(meta.oIso),
+                readyAt: meta.isCanceled
+                    ? const Value.absent()
+                    : Value(
+                        meta.oDate
+                            .add(const Duration(minutes: 18))
+                            .toIso8601String(),
+                      ),
+                servedAt: meta.isCanceled
+                    ? const Value.absent()
+                    : Value(meta.servedIso),
+              ),
+            );
+          }
         }
-      }
 
-      await batchInsertInChunks(db, db.orderItemsTable, orderItemChunk);
-      inserted += orderItemChunk.length;
+        await db.batch((b) {
+          b.insertAll(db.orderItemsTable, orderItemChunk);
+        });
+        inserted += orderItemChunk.length;
+      });
+      await Future.delayed(Duration.zero);
     }
     return inserted;
   }
@@ -1468,102 +1507,225 @@ class FakeReportDataSeeder {
         }
       }
 
-      await db.batch((b) {
-        b.insertAll(db.invoicesTable, invoiceChunk);
-      });
-      inserted += invoiceChunk.length;
+      await db.transaction(() async {
+        await db.batch((b) {
+          b.insertAll(db.invoicesTable, invoiceChunk);
+        });
+        inserted += invoiceChunk.length;
 
-      final insertedInvoices = await (db.select(
-        db.invoicesTable,
-      )..where((t) => t.hashId.isIn(chunkHashIds))).get();
+        final insertedInvoices = await (db.select(
+          db.invoicesTable,
+        )..where((t) => t.hashId.isIn(chunkHashIds))).get();
 
-      final invoiceItemsChunk = <InvoiceItemsTableCompanion>[];
-      final paymentTxChunk = <PaymentTransactionsTableCompanion>[];
+        final invoiceItemsChunk = <InvoiceItemsTableCompanion>[];
+        final paymentTxChunk = <PaymentTransactionsTableCompanion>[];
 
-      for (final inv in insertedInvoices) {
-        final meta = pendingByInvoiceHash[inv.hashId];
-        if (meta == null) continue;
-        for (final itemComp in meta.items) {
-          invoiceItemsChunk.add(itemComp.copyWith(invoiceId: Value(inv.id)));
-        }
+        for (final inv in insertedInvoices) {
+          final meta = pendingByInvoiceHash[inv.hashId];
+          if (meta == null) continue;
+          for (final itemComp in meta.items) {
+            invoiceItemsChunk.add(itemComp.copyWith(invoiceId: Value(inv.id)));
+          }
 
-        if (inv.customerId != null && inv.orderId != null) {
-          final list = (customerRecentInvoices[inv.customerId!] ??= []);
-          if (list.length < 4) {
-            list.add((
-              orderId: inv.orderId!,
-              invoiceId: inv.id,
-              total: inv.netPaymentAmount,
-              dateStr: meta.orderDateStr,
-            ));
+          if (inv.customerId != null && inv.orderId != null) {
+            final list = (customerRecentInvoices[inv.customerId!] ??= []);
+            if (list.length < 4) {
+              list.add((
+                orderId: inv.orderId!,
+                invoiceId: inv.id,
+                total: inv.netPaymentAmount,
+                dateStr: meta.orderDateStr,
+              ));
+            }
+          }
+
+          bool insertedSplits = false;
+          if (meta.paymentMethodDetails != null &&
+              meta.paymentMethodDetails!.isNotEmpty) {
+            try {
+              final decoded = jsonDecode(
+                meta.paymentMethodDetails!,
+              ) as Map<String, dynamic>;
+              final rawSplits = decoded['paymentSplits'];
+              if (rawSplits is List && rawSplits.isNotEmpty) {
+                for (final s in rawSplits) {
+                  if (s is! Map) continue;
+                  final mName = s['methodName']?.toString() ?? 'Cash';
+                  final amt = (s['appliedAmount'] as num?)?.toDouble() ?? 0.0;
+                  if (amt <= 0) continue;
+                  final cRec = (s['cashReceived'] as num?)?.toDouble() ?? 0.0;
+                  final cChg = (s['changeAmount'] as num?)?.toDouble() ?? 0.0;
+                  final note = s['note']?.toString();
+                  final refText =
+                      (mName.toLowerCase().contains('cash') && cRec > 0)
+                      ? '${note != null && note.isNotEmpty ? '$note | ' : ''}Tendered: $cRec, Change: $cChg'
+                      : (note != null && note.isNotEmpty
+                            ? note
+                            : 'TXN${_uuid.v4().substring(0, 8).toUpperCase()}');
+
+                  paymentTxChunk.add(
+                    PaymentTransactionsTableCompanion.insert(
+                      invoiceId: Value(inv.id),
+                      paymentModeId: Value(paymentModeMap[mName.toLowerCase()]),
+                      amount: Value(amt),
+                      paymentMethodName: Value(mName),
+                      transactionReference: Value(refText),
+                      paymentStatus: const Value('completed'),
+                      createdDate: Value(meta.orderDateStr),
+                    ),
+                  );
+                  insertedSplits = true;
+                }
+              }
+            } catch (_) {}
+          }
+
+          if (!insertedSplits) {
+            paymentTxChunk.add(
+              PaymentTransactionsTableCompanion.insert(
+                invoiceId: Value(inv.id),
+                paymentModeId: Value(meta.paymentModeId),
+                amount: Value(meta.total),
+                paymentMethodName: Value(meta.payMethod),
+                transactionReference: Value(
+                  'TXN${_uuid.v4().substring(0, 8).toUpperCase()}',
+                ),
+                paymentStatus: const Value('completed'),
+                createdDate: Value(meta.orderDateStr),
+              ),
+            );
           }
         }
 
-        bool insertedSplits = false;
-        if (meta.paymentMethodDetails != null &&
-            meta.paymentMethodDetails!.isNotEmpty) {
-          try {
-            final decoded =
-                jsonDecode(meta.paymentMethodDetails!) as Map<String, dynamic>;
-            final rawSplits = decoded['paymentSplits'];
-            if (rawSplits is List && rawSplits.isNotEmpty) {
-              for (final s in rawSplits) {
-                if (s is! Map) continue;
-                final mName = s['methodName']?.toString() ?? 'Cash';
-                final amt = (s['appliedAmount'] as num?)?.toDouble() ?? 0.0;
-                if (amt <= 0) continue;
-                final cRec = (s['cashReceived'] as num?)?.toDouble() ?? 0.0;
-                final cChg = (s['changeAmount'] as num?)?.toDouble() ?? 0.0;
-                final note = s['note']?.toString();
-                final refText =
-                    (mName.toLowerCase().contains('cash') && cRec > 0)
-                    ? '${note != null && note.isNotEmpty ? '$note | ' : ''}Tendered: $cRec, Change: $cChg'
-                    : (note != null && note.isNotEmpty
-                          ? note
-                          : 'TXN${const Uuid().v4().substring(0, 8).toUpperCase()}');
+        await db.batch((b) {
+          b.insertAll(db.invoiceItemsTable, invoiceItemsChunk);
+        });
+        inserted += invoiceItemsChunk.length;
+        await db.batch((b) {
+          b.insertAll(db.paymentTransactionsTable, paymentTxChunk);
+        });
+        inserted += paymentTxChunk.length;
+      });
+      await Future.delayed(Duration.zero);
+    }
 
-                paymentTxChunk.add(
-                  PaymentTransactionsTableCompanion.insert(
-                    invoiceId: Value(inv.id),
-                    paymentModeId: Value(paymentModeMap[mName.toLowerCase()]),
-                    amount: Value(amt),
-                    paymentMethodName: Value(mName),
-                    transactionReference: Value(refText),
-                    paymentStatus: const Value('completed'),
-                    createdDate: Value(meta.orderDateStr),
-                  ),
-                );
-                insertedSplits = true;
-              }
-            }
-          } catch (_) {}
-        }
+    // Seed 10 direct express-counter checkout invoices (orderItemId == null)
+    // across the last 7 days so ReportsDao's menu-item fallback cost/category
+    // resolution path is covered alongside order-backed invoices.
+    if (allMenuItems.isNotEmpty) {
+      final directInvoices = <InvoicesTableCompanion>[];
+      final directHashes = <String>[];
+      final directMeta =
+          <
+            String,
+            ({
+              MenuItem item,
+              int qty,
+              double subtotal,
+              double tax,
+              double total,
+              String payMethod,
+              int? paymentModeId,
+              String iso,
+            })
+          >{};
+      final today = DateTime(now.year, now.month, now.day);
 
-        if (!insertedSplits) {
-          paymentTxChunk.add(
+      for (int d = 0; d < 10; d++) {
+        final item = allMenuItems[d % allMenuItems.length];
+        final qty = 1 + (d % 2);
+        final unitPrice = item.sellingPrice ?? 120.0;
+        final sub = double.parse((unitPrice * qty).toStringAsFixed(2));
+        final tax = double.parse((sub * 0.05).toStringAsFixed(2));
+        final total = double.parse((sub + tax).toStringAsFixed(2));
+        final payMethod = paymentMethods[d % paymentMethods.length];
+        final paymentModeId = paymentModeMap[payMethod.toLowerCase()];
+        final iso = today
+            .subtract(Duration(days: d % 7))
+            .add(Duration(hours: 10 + (d % 8), minutes: 15))
+            .toIso8601String();
+        final h = seedId(token);
+        directHashes.add(h);
+        directMeta[h] = (
+          item: item,
+          qty: qty,
+          subtotal: sub,
+          tax: tax,
+          total: total,
+          payMethod: payMethod,
+          paymentModeId: paymentModeId,
+          iso: iso,
+        );
+        directInvoices.add(
+          InvoicesTableCompanion.insert(
+            orderId: const Value.absent(),
+            hashId: Value(h),
+            taxPercentage: const Value(5.0),
+            discountAmount: const Value(0.0),
+            discountType: const Value(0),
+            totalCost: Value(sub),
+            taxCost: Value(tax),
+            taxableAmount: Value(sub),
+            netPaymentAmount: Value(total),
+            recordAmountPaid: Value(total),
+            cashReceived: Value(total),
+            changeAmount: const Value(0.0),
+            paymentModeId: Value(paymentModeId),
+            createdDate: Value(iso),
+            customerName: const Value('Walk-in Customer'),
+            paymentMethodName: Value(payMethod),
+            isDeleted: const Value(false),
+          ),
+        );
+      }
+
+      await db.transaction(() async {
+        await db.batch((b) {
+          b.insertAll(db.invoicesTable, directInvoices);
+        });
+        final insertedDirect = await (db.select(
+          db.invoicesTable,
+        )..where((t) => t.hashId.isIn(directHashes))).get();
+        final directItems = <InvoiceItemsTableCompanion>[];
+        final directTx = <PaymentTransactionsTableCompanion>[];
+        for (final inv in insertedDirect) {
+          final m = directMeta[inv.hashId];
+          if (m == null) continue;
+          directItems.add(
+            InvoiceItemsTableCompanion.insert(
+              invoiceId: Value(inv.id),
+              orderItemId: const Value.absent(),
+              itemId: Value(m.item.id),
+              itemName: Value(m.item.name),
+              quantity: Value(m.qty),
+              sellingPrice: Value(m.item.sellingPrice ?? 120.0),
+              totalPrice: Value(m.subtotal),
+              taxPercentage: const Value(5.0),
+              taxAmount: Value(m.tax),
+              createdDate: Value(m.iso),
+            ),
+          );
+          directTx.add(
             PaymentTransactionsTableCompanion.insert(
               invoiceId: Value(inv.id),
-              paymentModeId: Value(meta.paymentModeId),
-              amount: Value(meta.total),
-              paymentMethodName: Value(meta.payMethod),
+              paymentModeId: Value(m.paymentModeId),
+              amount: Value(m.total),
+              paymentMethodName: Value(m.payMethod),
               transactionReference: Value(
-                'TXN${const Uuid().v4().substring(0, 8).toUpperCase()}',
+                'POS${_uuid.v4().substring(0, 8).toUpperCase()}',
               ),
               paymentStatus: const Value('completed'),
-              createdDate: Value(meta.orderDateStr),
+              createdDate: Value(m.iso),
             ),
           );
         }
-      }
-
-      await batchInsertInChunks(db, db.invoiceItemsTable, invoiceItemsChunk);
-      inserted += invoiceItemsChunk.length;
-      await batchInsertInChunks(
-        db,
-        db.paymentTransactionsTable,
-        paymentTxChunk,
-      );
-      inserted += paymentTxChunk.length;
+        await db.batch((b) {
+          b.insertAll(db.invoiceItemsTable, directItems);
+          b.insertAll(db.paymentTransactionsTable, directTx);
+        });
+        inserted +=
+            insertedDirect.length + directItems.length + directTx.length;
+      });
     }
 
     final existingLoyaltySet = (await db.select(db.customerLoyaltyTable).get())
