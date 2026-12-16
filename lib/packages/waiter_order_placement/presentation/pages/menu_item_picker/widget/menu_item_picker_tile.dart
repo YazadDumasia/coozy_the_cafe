@@ -28,7 +28,6 @@ class MenuItemPickerTile extends StatelessWidget {
       vertical: 12.0,
     );
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     final item = itemWithVariations.item;
     final variations = itemWithVariations.variations;

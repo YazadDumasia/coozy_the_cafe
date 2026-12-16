@@ -313,7 +313,6 @@ class SeatGuestTableDialog extends StatelessWidget {
                 ),
               ),
             ),
-            ),
           ],
         ),
       ),
