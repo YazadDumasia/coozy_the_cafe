@@ -14,48 +14,87 @@ class NotificationApi {
   static final BehaviorSubject<String?> onNotification =
       BehaviorSubject<String?>();
 
+  static bool _initialized = false;
   static bool _timezoneInitialized = false;
 
-  static Future<void> init({bool initScheduled = false}) async {
-    if (PlatformUtils.isWeb()) {
-      return;
+  static WebFlutterLocalNotificationsPlugin? _resolveWebPlugin() {
+    if (!WebFlutterLocalNotificationsPlugin.isSupported) {
+      return null;
     }
+    return _notifications
+        .resolvePlatformSpecificImplementation<
+          WebFlutterLocalNotificationsPlugin
+        >();
+  }
 
-    const DarwinInitializationSettings iosSettings =
-        DarwinInitializationSettings(
-          requestAlertPermission: true,
-          requestBadgePermission: true,
-          requestCriticalPermission: true,
-          requestSoundPermission: true,
-          defaultPresentAlert: true,
-          defaultPresentBadge: true,
-          defaultPresentSound: true,
+  static Future<void> init({bool initScheduled = false}) async {
+    if (!_initialized) {
+      if (PlatformUtils.isWeb()) {
+        if (WebFlutterLocalNotificationsPlugin.isSupported) {
+          try {
+            final initialized = await _notifications.initialize(
+              settings: const InitializationSettings(
+                web: WebInitializationSettings(),
+              ),
+              onDidReceiveNotificationResponse: (details) async {
+                onNotification.add(details.payload);
+              },
+            );
+            if (initialized == false) {
+              PlatformUtils.debugLog(
+                NotificationApi,
+                'Web notifications initialization returned false.',
+              );
+            }
+          } catch (e, st) {
+            PlatformUtils.debugLog(
+              NotificationApi,
+              'Web notifications init error: $e\n$st',
+            );
+          }
+        }
+        _initialized = true;
+      } else {
+        const DarwinInitializationSettings darwinSettings =
+            DarwinInitializationSettings(
+              requestAlertPermission: true,
+              requestBadgePermission: true,
+              requestCriticalPermission: true,
+              requestSoundPermission: true,
+              defaultPresentAlert: true,
+              defaultPresentBadge: true,
+              defaultPresentSound: true,
+            );
+
+        const AndroidInitializationSettings androidSettings =
+            AndroidInitializationSettings('@mipmap/ic_launcher');
+
+        const InitializationSettings settings = InitializationSettings(
+          android: androidSettings,
+          iOS: darwinSettings,
+          macOS: darwinSettings,
         );
 
-    const AndroidInitializationSettings androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
-
-    const InitializationSettings settings = InitializationSettings(
-      android: androidSettings,
-      iOS: iosSettings,
-    );
-
-    try {
-      await _notifications.initialize(
-        settings: settings,
-        onDidReceiveNotificationResponse: (details) async {
-          onNotification.add(details.payload);
-        },
-        onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
-      );
-    } catch (e, st) {
-      PlatformUtils.debugLog(
-        NotificationApi,
-        'Notifications init error: $e\n$st',
-      );
+        try {
+          await _notifications.initialize(
+            settings: settings,
+            onDidReceiveNotificationResponse: (details) async {
+              onNotification.add(details.payload);
+            },
+            onDidReceiveBackgroundNotificationResponse:
+                notificationTapBackground,
+          );
+          _initialized = true;
+        } catch (e, st) {
+          PlatformUtils.debugLog(
+            NotificationApi,
+            'Notifications init error: $e\n$st',
+          );
+        }
+      }
     }
 
-    if (!initScheduled || _timezoneInitialized) {
+    if (PlatformUtils.isWeb() || !initScheduled || _timezoneInitialized) {
       return;
     }
 
@@ -105,6 +144,9 @@ class NotificationApi {
             >();
         final permissions = await macosPlugin?.checkPermissions();
         return permissions?.isEnabled ?? false;
+      } else if (PlatformUtils.isWeb()) {
+        final webPlugin = _resolveWebPlugin();
+        return webPlugin?.permissionStatus == WebNotificationPermission.granted;
       }
       final status = await Permission.notification.status;
       return status.isGranted;
@@ -152,6 +194,20 @@ class NotificationApi {
           sound: true,
           critical: true,
         );
+        _permissionRequested = granted ?? false;
+        return _permissionRequested;
+      } else if (PlatformUtils.isWeb()) {
+        final webPlugin = _resolveWebPlugin();
+        if (webPlugin == null ||
+            webPlugin.permissionStatus == WebNotificationPermission.denied) {
+          _permissionRequested = false;
+          return false;
+        }
+        if (webPlugin.permissionStatus == WebNotificationPermission.granted) {
+          _permissionRequested = true;
+          return true;
+        }
+        final granted = await webPlugin.requestNotificationsPermission();
         _permissionRequested = granted ?? false;
         return _permissionRequested;
       }
@@ -214,6 +270,8 @@ class NotificationApi {
             >();
         await macosPlugin?.openAppNotificationSettings();
         return true;
+      } else if (PlatformUtils.isWeb()) {
+        return false;
       }
       return await openAppSettings();
     } catch (e, st) {
@@ -283,6 +341,7 @@ class NotificationApi {
             progress: progress,
             onlyAlertOnce: true,
           ),
+          web: const WebNotificationDetails(isSilent: true),
         ),
         payload: payload,
       );
@@ -341,16 +400,26 @@ class NotificationApi {
     String? body,
     String? payload,
   }) async {
-    await _notifications.zonedSchedule(
-      id: id,
-      title: title,
-      body: body,
-      scheduledDate: tz.TZDateTime.from(scheduledDate, tz.local),
-      notificationDetails: await _notificationDetails(),
-      payload: payload,
-      androidScheduleMode: AndroidScheduleMode.exact,
-      matchDateTimeComponents: DateTimeComponents.dateAndTime,
-    );
+    if (PlatformUtils.isWeb()) {
+      return;
+    }
+    try {
+      await _notifications.zonedSchedule(
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: tz.TZDateTime.from(scheduledDate, tz.local),
+        notificationDetails: await _notificationDetails(),
+        payload: payload,
+        androidScheduleMode: AndroidScheduleMode.exact,
+        matchDateTimeComponents: DateTimeComponents.dateAndTime,
+      );
+    } catch (e, st) {
+      PlatformUtils.debugLog(
+        NotificationApi,
+        'showScheduledNotification error: $e\n$st',
+      );
+    }
   }
 
   static Future<void> showDailyNotification({
@@ -360,16 +429,26 @@ class NotificationApi {
     String? body,
     String? payload,
   }) async {
-    await _notifications.zonedSchedule(
-      id: id,
-      title: title,
-      body: body,
-      scheduledDate: _scheduledDaily(time),
-      notificationDetails: await _notificationDetails(),
-      payload: payload,
-      androidScheduleMode: AndroidScheduleMode.exact,
-      matchDateTimeComponents: DateTimeComponents.time,
-    );
+    if (PlatformUtils.isWeb()) {
+      return;
+    }
+    try {
+      await _notifications.zonedSchedule(
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: _scheduledDaily(time),
+        notificationDetails: await _notificationDetails(),
+        payload: payload,
+        androidScheduleMode: AndroidScheduleMode.exact,
+        matchDateTimeComponents: DateTimeComponents.time,
+      );
+    } catch (e, st) {
+      PlatformUtils.debugLog(
+        NotificationApi,
+        'showDailyNotification error: $e\n$st',
+      );
+    }
   }
 
   static tz.TZDateTime _scheduledDaily(DateTime time) {
@@ -405,6 +484,7 @@ class NotificationApi {
         category: AndroidNotificationCategory.service,
         importance: Importance.max,
       ),
+      web: WebNotificationDetails(),
     );
   }
 
@@ -424,10 +504,12 @@ class NotificationApi {
         payload: 'order_kot_$orderId',
       );
     } catch (e, st) {
-      PlatformUtils.debugLog(
-        NotificationApi,
-        'showOrderPlacedNotification error: $e\n$st',
-      );
+      if (!e.toString().contains('permissions first')) {
+        PlatformUtils.debugLog(
+          NotificationApi,
+          'showOrderPlacedNotification error: $e\n$st',
+        );
+      }
     }
   }
 

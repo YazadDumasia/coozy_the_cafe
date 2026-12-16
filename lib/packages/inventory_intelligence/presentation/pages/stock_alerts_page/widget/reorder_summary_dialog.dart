@@ -103,9 +103,7 @@ class ReorderSummaryDialog extends StatelessWidget {
                   final item = suggestions[index];
                   final rawUnit = item.purchaseUnit?.trim();
                   final unitText =
-                      rawUnit != null &&
-                          rawUnit.isNotEmpty &&
-                          rawUnit != 'null'
+                      rawUnit != null && rawUnit.isNotEmpty && rawUnit != 'null'
                       ? rawUnit
                       : '';
                   return Padding(

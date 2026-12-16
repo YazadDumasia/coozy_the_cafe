@@ -358,75 +358,77 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
                     slivers: [
-                  SliverToBoxAdapter(child: headerControls),
-                  if (filteredItems.isEmpty)
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: WasteShelfCountEmptyView(
-                        icon: Icons.search_off_rounded,
-                        title:
-                            context.tr(
-                              shared.LocaleKeys.inventoryShelfEmptyTitle,
-                              track: shared.TrackConstants.inventoryPageTrack,
-                            ) ??
-                            'No Matching Ingredients',
-                        subtitle:
-                            context.tr(
-                              shared.LocaleKeys.inventoryShelfEmptySubtitle,
-                              track: shared.TrackConstants.inventoryPageTrack,
-                            ) ??
-                            'No active inventory items match your search or filter.',
-                      ),
-                    )
-                  else
-                    SliverPadding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isMobile ? 12 : 16,
-                        vertical: 4,
-                      ),
-                      sliver: SliverList.builder(
-                        addAutomaticKeepAlives: false,
-                        addRepaintBoundaries: true,
-                        itemCount: isDesktop
-                            ? desktopRowCount
-                            : filteredItems.length,
-                        itemBuilder: (context, index) {
-                          if (!isDesktop) {
-                            return _buildItemCountCard(
-                              context,
-                              filteredItems[index],
-                              state,
-                            );
-                          }
-                          final firstIdx = index * 2;
-                          final secondIdx = firstIdx + 1;
-                          return Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: _buildItemCountCard(
+                      SliverToBoxAdapter(child: headerControls),
+                      if (filteredItems.isEmpty)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: WasteShelfCountEmptyView(
+                            icon: Icons.search_off_rounded,
+                            title:
+                                context.tr(
+                                  shared.LocaleKeys.inventoryShelfEmptyTitle,
+                                  track:
+                                      shared.TrackConstants.inventoryPageTrack,
+                                ) ??
+                                'No Matching Ingredients',
+                            subtitle:
+                                context.tr(
+                                  shared.LocaleKeys.inventoryShelfEmptySubtitle,
+                                  track:
+                                      shared.TrackConstants.inventoryPageTrack,
+                                ) ??
+                                'No active inventory items match your search or filter.',
+                          ),
+                        )
+                      else
+                        SliverPadding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isMobile ? 12 : 16,
+                            vertical: 4,
+                          ),
+                          sliver: SliverList.builder(
+                            addAutomaticKeepAlives: false,
+                            addRepaintBoundaries: true,
+                            itemCount: isDesktop
+                                ? desktopRowCount
+                                : filteredItems.length,
+                            itemBuilder: (context, index) {
+                              if (!isDesktop) {
+                                return _buildItemCountCard(
                                   context,
-                                  filteredItems[firstIdx],
+                                  filteredItems[index],
                                   state,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: secondIdx < filteredItems.length
-                                    ? _buildItemCountCard(
-                                        context,
-                                        filteredItems[secondIdx],
-                                        state,
-                                      )
-                                    : const SizedBox.shrink(),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
-                ],
-              ),
+                                );
+                              }
+                              final firstIdx = index * 2;
+                              final secondIdx = firstIdx + 1;
+                              return Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: _buildItemCountCard(
+                                      context,
+                                      filteredItems[firstIdx],
+                                      state,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: secondIdx < filteredItems.length
+                                        ? _buildItemCountCard(
+                                            context,
+                                            filteredItems[secondIdx],
+                                            state,
+                                          )
+                                        : const SizedBox.shrink(),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -475,7 +477,10 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
         fontFeatures: const [FontFeature.tabularFigures()],
       ),
       decoration: InputDecoration(
-        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 12,
+        ),
         labelText:
             context.tr(
               shared.LocaleKeys.inventoryShelfCountedInputLabel,
@@ -483,7 +488,7 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
             ) ??
             'Counted',
         suffixText: unit,
-        border: const OutlineInputBorder(),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
       ),
       onChanged: (raw) {
         final trimmed = raw.trim();
@@ -503,7 +508,7 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
       children: [
         isMobile
             ? Expanded(child: qtyField)
-            : SizedBox(width: 120, child: qtyField),
+            : SizedBox(width: 140, child: qtyField),
         const SizedBox(width: 8),
         OutlinedButton(
           onPressed: state.isSubmitting
@@ -704,7 +709,10 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
       textInputAction: TextInputAction.done,
       onSubmitted: (_) => _sessionNoteFocusNode.unfocus(),
       decoration: InputDecoration(
-        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 12,
+        ),
         labelText:
             context.tr(
               shared.LocaleKeys.inventoryShelfSessionNoteLabel,
@@ -717,7 +725,7 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
               track: shared.TrackConstants.inventoryPageTrack,
             ) ??
             'e.g., Closing shift check',
-        border: const OutlineInputBorder(),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
       ),
     );
 

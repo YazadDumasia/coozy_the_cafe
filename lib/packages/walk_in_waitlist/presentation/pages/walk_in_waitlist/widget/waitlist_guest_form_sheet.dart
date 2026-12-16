@@ -267,7 +267,9 @@ class _WaitlistGuestFormSheetState extends State<WaitlistGuestFormSheet> {
                         Flexible(
                           child: Text(
                             context.tr(
-                                  shared.LocaleKeys.walkInWaitlistPartySizeLabel,
+                                  shared
+                                      .LocaleKeys
+                                      .walkInWaitlistPartySizeLabel,
                                   track: shared
                                       .TrackConstants
                                       .walkInWaitlistPageTrack,

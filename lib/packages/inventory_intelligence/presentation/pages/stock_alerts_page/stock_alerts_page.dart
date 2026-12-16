@@ -94,7 +94,10 @@ class _StockAlertsPageState extends State<StockAlertsPage> {
           if (state is StockAlertsLoaded && state.feedback != null) {
             _showFeedback(context, state);
           } else if (state is StockAlertsError) {
-            shared.SnackBarUtils.showError(context, message: state.errorMessage);
+            shared.SnackBarUtils.showError(
+              context,
+              message: state.errorMessage,
+            );
           }
         },
         builder: (context, state) {
@@ -453,11 +456,8 @@ class _StockAlertsPageState extends State<StockAlertsPage> {
   Widget _buildAlertCard(BuildContext context, StockAlert alert) {
     return StockAlertCard(
       alert: alert,
-      onDismiss: () => StockAlertsPageActions.dismissAlert(
-        context,
-        _cubit,
-        alert,
-      ),
+      onDismiss: () =>
+          StockAlertsPageActions.dismissAlert(context, _cubit, alert),
       onReorder: () {
         _cubit.reorderBatch([
           AutoReorderSuggestion(

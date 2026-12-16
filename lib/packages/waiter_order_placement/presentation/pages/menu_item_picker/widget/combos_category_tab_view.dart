@@ -59,67 +59,62 @@ class CombosCategoryTabView extends StatelessWidget {
         Expanded(
           child: filteredCombos.isEmpty
               ? CombosTabEmptyView(onReviewOrder: onReviewOrder)
-              : Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 960),
-                    child: Scrollbar(
-                      interactive: true,
-                      child: ListView.builder(
-                        primary: true,
-                        keyboardDismissBehavior:
-                            ScrollViewKeyboardDismissBehavior.onDrag,
-                        padding: contentPadding,
-                        itemCount: filteredCombos.length,
-                        addAutomaticKeepAlives: false,
-                        addRepaintBoundaries: true,
-                        itemBuilder: (context, index) {
-                          final combo = filteredCombos[index];
-                          final comboId = combo.id ?? -(index + 1);
+              : Scrollbar(
+                  interactive: true,
+                  child: ListView.builder(
+                    primary: true,
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: contentPadding,
+                    itemCount: filteredCombos.length,
+                    addAutomaticKeepAlives: false,
+                    addRepaintBoundaries: true,
+                    itemBuilder: (context, index) {
+                      final combo = filteredCombos[index];
+                      final comboId = combo.id ?? -(index + 1);
 
-                          // Check quantity in cart
-                          int qtyInCart = 0;
-                          OrderCartItem? existingCartItem;
-                          if (loadedState != null) {
-                            for (final ci in loadedState.cartItems) {
-                              if (ci.menuItemId == comboId ||
-                                  ci.name == '[Combo] ${combo.name}') {
-                                qtyInCart = ci.quantity;
-                                existingCartItem = ci;
-                                break;
-                              }
-                            }
+                      // Check quantity in cart
+                      int qtyInCart = 0;
+                      OrderCartItem? existingCartItem;
+                      if (loadedState != null) {
+                        for (final ci in loadedState.cartItems) {
+                          if (ci.menuItemId == comboId ||
+                              ci.name == '[Combo] ${combo.name}') {
+                            qtyInCart = ci.quantity;
+                            existingCartItem = ci;
+                            break;
                           }
+                        }
+                      }
 
-                          return ComboPickerTile(
-                            combo: combo,
-                            quantityInCart: qtyInCart,
-                            onAdd: () {
-                              context.read<MenuItemPickerBloc>().add(
-                                AddCustomCartItemEvent(
-                                  OrderCartItem(
-                                    menuItemId: comboId,
-                                    name: '[Combo] ${combo.name}',
-                                    price: combo.sellingPrice,
-                                    quantity: 1,
-                                    remarks: combo.description,
-                                  ),
-                                ),
-                              );
-                            },
-                            onRemove: () {
-                              if (existingCartItem != null) {
-                                context.read<MenuItemPickerBloc>().add(
-                                  UpdateCartItemQuantityEvent(
-                                    cartItem: existingCartItem,
-                                    newQuantity: qtyInCart - 1,
-                                  ),
-                                );
-                              }
-                            },
+                      return ComboPickerTile(
+                        combo: combo,
+                        quantityInCart: qtyInCart,
+                        onAdd: () {
+                          context.read<MenuItemPickerBloc>().add(
+                            AddCustomCartItemEvent(
+                              OrderCartItem(
+                                menuItemId: comboId,
+                                name: '[Combo] ${combo.name}',
+                                price: combo.sellingPrice,
+                                quantity: 1,
+                                remarks: combo.description,
+                              ),
+                            ),
                           );
                         },
-                      ),
-                    ),
+                        onRemove: () {
+                          if (existingCartItem != null) {
+                            context.read<MenuItemPickerBloc>().add(
+                              UpdateCartItemQuantityEvent(
+                                cartItem: existingCartItem,
+                                newQuantity: qtyInCart - 1,
+                              ),
+                            );
+                          }
+                        },
+                      );
+                    },
                   ),
                 ),
         ),

@@ -251,18 +251,18 @@ class WaitlistEntryCard extends StatelessWidget {
                               color: badgeBg,
                               borderRadius: BorderRadius.circular(6),
                             ),
-                              child: Text(
-                                isWaiting
-                                    ? _formatWaitDuration(context, waitDuration)
-                                    : _statusLabel(context, entry.status),
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: badgeFg,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
+                            child: Text(
+                              isWaiting
+                                  ? _formatWaitDuration(context, waitDuration)
+                                  : _statusLabel(context, entry.status),
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: badgeFg,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
+                            ),
                           ),
                           if (entry.seatingPreference != SeatingPreference.any)
                             Container(

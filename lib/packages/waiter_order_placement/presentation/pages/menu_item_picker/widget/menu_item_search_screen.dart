@@ -258,88 +258,78 @@ class _MenuItemSearchScreenState extends State<MenuItemSearchScreen> {
                   );
                 }
 
-                return Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 960),
-                    child: Scrollbar(
-                      interactive: true,
-                      child: ListView.builder(
-                        primary: true,
-                        keyboardDismissBehavior:
-                            ScrollViewKeyboardDismissBehavior.onDrag,
-                        addAutomaticKeepAlives: false,
-                        addRepaintBoundaries: true,
-                        padding: EdgeInsets.fromLTRB(10, 8, 10, bottomPadding),
-                        itemCount: searchResults.length,
-                        itemBuilder: (context, index) {
-                          final result = searchResults[index];
-                          final itemWithVar = result.itemWithVariations;
-                          final qty = state.getItemQuantityInCart(
-                            itemWithVar.item.id,
-                            null,
-                          );
+                return Scrollbar(
+                  interactive: true,
+                  child: ListView.builder(
+                    primary: true,
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    addAutomaticKeepAlives: false,
+                    addRepaintBoundaries: true,
+                    padding: EdgeInsets.fromLTRB(10, 8, 10, bottomPadding),
+                    itemCount: searchResults.length,
+                    itemBuilder: (context, index) {
+                      final result = searchResults[index];
+                      final itemWithVar = result.itemWithVariations;
+                      final qty = state.getItemQuantityInCart(
+                        itemWithVar.item.id,
+                        null,
+                      );
 
-                          final rawSub = result.subcategoryName;
-                          final hasSub =
-                              rawSub != null &&
-                              rawSub.trim().isNotEmpty &&
-                              rawSub.trim() != 'null';
-                          final subtitleText = hasSub
-                              ? '${result.categoryName} • $rawSub'
-                              : result.categoryName;
+                      final rawSub = result.subcategoryName;
+                      final hasSub =
+                          rawSub != null &&
+                          rawSub.trim().isNotEmpty &&
+                          rawSub.trim() != 'null';
+                      final subtitleText = hasSub
+                          ? '${result.categoryName} • $rawSub'
+                          : result.categoryName;
 
-                          final prev = index > 0
-                              ? searchResults[index - 1]
-                              : null;
-                          final showGroupHeader =
-                              prev == null ||
-                              prev.categoryName != result.categoryName ||
-                              prev.subcategoryName != result.subcategoryName;
+                      final prev = index > 0 ? searchResults[index - 1] : null;
+                      final showGroupHeader =
+                          prev == null ||
+                          prev.categoryName != result.categoryName ||
+                          prev.subcategoryName != result.subcategoryName;
 
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (showGroupHeader) ...[
-                                Padding(
-                                  padding: const EdgeInsets.only(
-                                    left: 6,
-                                    top: 12,
-                                    bottom: 4,
-                                  ),
-                                  child: Text(
-                                    subtitleText.toUpperCase(),
-                                    style: theme.textTheme.labelMedium
-                                        ?.copyWith(
-                                          fontWeight: FontWeight.bold,
-                                          color: isDark
-                                              ? theme.colorScheme.primary
-                                              : theme.colorScheme.secondary,
-                                          letterSpacing: 0.8,
-                                        ),
-                                  ),
-                                ),
-                              ],
-                              MenuItemPickerTile(
-                                itemWithVariations: itemWithVar,
-                                quantityInCart: qty,
-                                onAdd: () {
-                                  context.read<MenuItemPickerBloc>().add(
-                                    AddItemToCartEvent(
-                                      item: itemWithVar.item,
-                                      categoryId: result.categoryId,
-                                    ),
-                                  );
-                                },
-                                onRemove: () => handleCatalogTileRemoval(
-                                  context,
-                                  itemWithVar,
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (showGroupHeader) ...[
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                left: 6,
+                                top: 12,
+                                bottom: 4,
+                              ),
+                              child: Text(
+                                subtitleText.toUpperCase(),
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: isDark
+                                      ? theme.colorScheme.primary
+                                      : theme.colorScheme.secondary,
+                                  letterSpacing: 0.8,
                                 ),
                               ),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
+                            ),
+                          ],
+                          MenuItemPickerTile(
+                            itemWithVariations: itemWithVar,
+                            quantityInCart: qty,
+                            onAdd: () {
+                              context.read<MenuItemPickerBloc>().add(
+                                AddItemToCartEvent(
+                                  item: itemWithVar.item,
+                                  categoryId: result.categoryId,
+                                ),
+                              );
+                            },
+                            onRemove: () =>
+                                handleCatalogTileRemoval(context, itemWithVar),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 );
               },

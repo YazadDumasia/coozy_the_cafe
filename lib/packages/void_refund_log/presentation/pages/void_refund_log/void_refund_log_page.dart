@@ -134,8 +134,9 @@ class _VoidRefundLogPageState extends State<VoidRefundLogPage> {
                           tooltip:
                               context.tr(
                                 shared.LocaleKeys.voidRefundLogClearDate,
-                                track:
-                                    shared.TrackConstants.voidRefundLogPageTrack,
+                                track: shared
+                                    .TrackConstants
+                                    .voidRefundLogPageTrack,
                               ) ??
                               'Clear Date',
                           icon: const Icon(Icons.event_busy_outlined),
@@ -156,242 +157,248 @@ class _VoidRefundLogPageState extends State<VoidRefundLogPage> {
                       ),
                     ],
                   );
-              },
-            ),
-          ],
-        ),
-        body: BlocBuilder<VoidRefundLogCubit, VoidRefundLogState>(
-          builder: (context, state) {
-            if (state is VoidRefundLogInitial ||
-                state is VoidRefundLogLoading) {
-              return const shared.LoadingPage();
-            }
+                },
+              ),
+            ],
+          ),
+          body: BlocBuilder<VoidRefundLogCubit, VoidRefundLogState>(
+            builder: (context, state) {
+              if (state is VoidRefundLogInitial ||
+                  state is VoidRefundLogLoading) {
+                return const shared.LoadingPage();
+              }
 
-            if (state is VoidRefundLogError) {
-              return shared.ErrorPage(
-                errorMsg: state.message,
-                onPressedRetryButton: () =>
-                    context.read<VoidRefundLogCubit>().startWatching(),
-              );
-            }
+              if (state is VoidRefundLogError) {
+                return shared.ErrorPage(
+                  errorMsg: state.message,
+                  onPressedRetryButton: () =>
+                      context.read<VoidRefundLogCubit>().startWatching(),
+                );
+              }
 
-            if (state is! VoidRefundLogLoaded) {
-              return const SizedBox.shrink();
-            }
+              if (state is! VoidRefundLogLoaded) {
+                return const SizedBox.shrink();
+              }
 
-            final filtered = state.filteredLogs;
-            final hasActiveFilters =
-                state.selectedType != VoidRefundEventType.all ||
-                state.searchQuery.trim().isNotEmpty ||
-                state.dateRange != null;
+              final filtered = state.filteredLogs;
+              final hasActiveFilters =
+                  state.selectedType != VoidRefundEventType.all ||
+                  state.searchQuery.trim().isNotEmpty ||
+                  state.dateRange != null;
 
-            return Column(
-              children: [
-                Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isMobile ? 12 : 20,
-                    vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colorScheme.surfaceContainerLow,
-                    border: Border(
-                      bottom: BorderSide(
-                        color: colorScheme.outlineVariant.withValues(
-                          alpha: 0.6,
+              return Column(
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: isMobile ? 12 : 20,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainerLow,
+                      border: Border(
+                        bottom: BorderSide(
+                          color: colorScheme.outlineVariant.withValues(
+                            alpha: 0.6,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1400),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          VoidRefundSummaryBar(summary: state.summary),
-                          const SizedBox(height: 12),
-                          if (state.dateRange != null) ...[
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Chip(
-                                avatar: const Icon(
-                                  Icons.calendar_today,
-                                  size: 16,
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1400),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            VoidRefundSummaryBar(summary: state.summary),
+                            const SizedBox(height: 12),
+                            if (state.dateRange != null) ...[
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Chip(
+                                  avatar: const Icon(
+                                    Icons.calendar_today,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    '${core.DateUtil.formatReadable(state.dateRange!.start)} - ${core.DateUtil.formatReadable(state.dateRange!.end)}',
+                                  ),
+                                  onDeleted: () => context
+                                      .read<VoidRefundLogCubit>()
+                                      .setDateRange(null),
                                 ),
-                                label: Text(
-                                  '${core.DateUtil.formatReadable(state.dateRange!.start)} - ${core.DateUtil.formatReadable(state.dateRange!.end)}',
+                              ),
+                            ],
+                            TextField(
+                              controller: _searchController,
+                              focusNode: _searchFocusNode,
+                              autocorrect: false,
+                              onSubmitted: (_) => _searchFocusNode.unfocus(),
+                              onChanged: (val) => context
+                                  .read<VoidRefundLogCubit>()
+                                  .setSearchQuery(val),
+                              textInputAction: TextInputAction.search,
+                              decoration: InputDecoration(
+                                isDense: true,
+                                prefixIcon: const Icon(Icons.search, size: 20),
+                                suffixIcon:
+                                    ValueListenableBuilder<TextEditingValue>(
+                                      valueListenable: _searchController,
+                                      builder: (context, val, _) {
+                                        if (val.text.isEmpty) {
+                                          return const SizedBox.shrink();
+                                        }
+                                        return IconButton(
+                                          icon: const Icon(
+                                            Icons.close,
+                                            size: 18,
+                                          ),
+                                          onPressed: () {
+                                            _searchController.clear();
+                                            context
+                                                .read<VoidRefundLogCubit>()
+                                                .setSearchQuery('');
+                                          },
+                                        );
+                                      },
+                                    ),
+                                hintText:
+                                    context.tr(
+                                      shared.LocaleKeys.voidRefundLogSearchHint,
+                                      track: shared
+                                          .TrackConstants
+                                          .voidRefundLogPageTrack,
+                                    ) ??
+                                    'Search reason, dish, table, or notes...',
+                                filled: true,
+                                fillColor: colorScheme.surface,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: BorderSide(
+                                    color: colorScheme.outlineVariant,
+                                  ),
                                 ),
-                                onDeleted: () => context
-                                    .read<VoidRefundLogCubit>()
-                                    .setDateRange(null),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: BorderSide(
+                                    color: colorScheme.outlineVariant,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: VoidRefundEventType.values.map((
+                                  type,
+                                ) {
+                                  final count = NumberFormat.decimalPattern()
+                                      .format(state.countForType(type));
+                                  return Padding(
+                                    padding: const EdgeInsets.only(right: 8),
+                                    child: Builder(
+                                      builder: (chipCtx) => FilterChip(
+                                        label: Text(
+                                          '${_filterLabel(context, type)} ($count)',
+                                          style: const TextStyle(
+                                            fontFeatures: [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                        ),
+                                        selected: state.selectedType == type,
+                                        onSelected: (_) {
+                                          Scrollable.ensureVisible(
+                                            chipCtx,
+                                            alignment: 0.5,
+                                            duration: const Duration(
+                                              milliseconds: 250,
+                                            ),
+                                          );
+                                          context
+                                              .read<VoidRefundLogCubit>()
+                                              .setEventTypeFilter(type);
+                                        },
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
                               ),
                             ),
                           ],
-                          TextField(
-                            controller: _searchController,
-                            focusNode: _searchFocusNode,
-                            autocorrect: false,
-                            onSubmitted: (_) => _searchFocusNode.unfocus(),
-                            onChanged: (val) => context
-                                .read<VoidRefundLogCubit>()
-                                .setSearchQuery(val),
-                            textInputAction: TextInputAction.search,
-                            decoration: InputDecoration(
-                              isDense: true,
-                              prefixIcon: const Icon(Icons.search, size: 20),
-                              suffixIcon:
-                                  ValueListenableBuilder<TextEditingValue>(
-                                    valueListenable: _searchController,
-                                    builder: (context, val, _) {
-                                      if (val.text.isEmpty) {
-                                        return const SizedBox.shrink();
-                                      }
-                                      return IconButton(
-                                        icon: const Icon(Icons.close, size: 18),
-                                        onPressed: () {
-                                          _searchController.clear();
-                                          context
-                                              .read<VoidRefundLogCubit>()
-                                              .setSearchQuery('');
-                                        },
-                                      );
-                                    },
-                                  ),
-                              hintText:
-                                  context.tr(
-                                    shared.LocaleKeys.voidRefundLogSearchHint,
-                                    track: shared
-                                        .TrackConstants
-                                        .voidRefundLogPageTrack,
-                                  ) ??
-                                  'Search reason, dish, table, or notes...',
-                              filled: true,
-                              fillColor: colorScheme.surface,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: BorderSide(
-                                  color: colorScheme.outlineVariant,
-                                ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: BorderSide(
-                                  color: colorScheme.outlineVariant,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: VoidRefundEventType.values.map((type) {
-                                final count = NumberFormat.decimalPattern()
-                                    .format(state.countForType(type));
-                                return Padding(
-                                  padding: const EdgeInsets.only(right: 8),
-                                  child: Builder(
-                                    builder: (chipCtx) => FilterChip(
-                                      label: Text(
-                                        '${_filterLabel(context, type)} ($count)',
-                                        style: const TextStyle(
-                                          fontFeatures: [
-                                            FontFeature.tabularFigures(),
-                                          ],
-                                        ),
-                                      ),
-                                      selected: state.selectedType == type,
-                                      onSelected: (_) {
-                                        Scrollable.ensureVisible(
-                                          chipCtx,
-                                          alignment: 0.5,
-                                          duration: const Duration(
-                                            milliseconds: 250,
-                                          ),
-                                        );
-                                        context
-                                            .read<VoidRefundLogCubit>()
-                                            .setEventTypeFilter(type);
-                                      },
-                                      visualDensity: VisualDensity.compact,
-                                    ),
-                                  ),
-                                );
-                              }).toList(),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
 
-                Expanded(
-                  child: filtered.isEmpty
-                      ? VoidRefundEmptyView(
-                          hasActiveFilters: hasActiveFilters,
-                          onClearFilters: () {
-                            _searchController.clear();
-                            context.read<VoidRefundLogCubit>().clearFilters();
-                          },
-                        )
-                      : LayoutBuilder(
-                          builder: (context, constraints) {
-                            int crossAxisCount = 1;
-                            if (constraints.maxWidth >= 1200) {
-                              crossAxisCount = 3;
-                            } else if (constraints.maxWidth >= 550) {
-                              crossAxisCount = 2;
-                            }
-                            final bottomPadding =
-                                14.0 + MediaQuery.viewPaddingOf(context).bottom;
-                            return Align(
-                              alignment: Alignment.topCenter,
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxWidth: 1400,
-                                ),
-                                child: Scrollbar(
-                                  controller: _scrollController,
-                                  interactive: true,
-                                  child: MasonryGridView.builder(
+                  Expanded(
+                    child: filtered.isEmpty
+                        ? VoidRefundEmptyView(
+                            hasActiveFilters: hasActiveFilters,
+                            onClearFilters: () {
+                              _searchController.clear();
+                              context.read<VoidRefundLogCubit>().clearFilters();
+                            },
+                          )
+                        : LayoutBuilder(
+                            builder: (context, constraints) {
+                              int crossAxisCount = 1;
+                              if (constraints.maxWidth >= 1200) {
+                                crossAxisCount = 3;
+                              } else if (constraints.maxWidth >= 550) {
+                                crossAxisCount = 2;
+                              }
+                              final bottomPadding =
+                                  14.0 +
+                                  MediaQuery.viewPaddingOf(context).bottom;
+                              return Align(
+                                alignment: Alignment.topCenter,
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 1400,
+                                  ),
+                                  child: Scrollbar(
                                     controller: _scrollController,
-                                    keyboardDismissBehavior:
-                                        ScrollViewKeyboardDismissBehavior
-                                            .onDrag,
-                                    padding: EdgeInsets.fromLTRB(
-                                      14,
-                                      14,
-                                      14,
-                                      bottomPadding,
+                                    interactive: true,
+                                    child: MasonryGridView.builder(
+                                      controller: _scrollController,
+                                      keyboardDismissBehavior:
+                                          ScrollViewKeyboardDismissBehavior
+                                              .onDrag,
+                                      padding: EdgeInsets.fromLTRB(
+                                        14,
+                                        14,
+                                        14,
+                                        bottomPadding,
+                                      ),
+                                      gridDelegate:
+                                          SliverSimpleGridDelegateWithFixedCrossAxisCount(
+                                            crossAxisCount: crossAxisCount,
+                                          ),
+                                      mainAxisSpacing: 10,
+                                      crossAxisSpacing: 10,
+                                      addAutomaticKeepAlives: false,
+                                      addRepaintBoundaries: true,
+                                      itemCount: filtered.length,
+                                      itemBuilder: (context, index) =>
+                                          VoidRefundLogCard(
+                                            entry: filtered[index],
+                                          ),
                                     ),
-                                    gridDelegate:
-                                        SliverSimpleGridDelegateWithFixedCrossAxisCount(
-                                          crossAxisCount: crossAxisCount,
-                                        ),
-                                    mainAxisSpacing: 10,
-                                    crossAxisSpacing: 10,
-                                    addAutomaticKeepAlives: false,
-                                    addRepaintBoundaries: true,
-                                    itemCount: filtered.length,
-                                    itemBuilder: (context, index) =>
-                                        VoidRefundLogCard(
-                                          entry: filtered[index],
-                                        ),
                                   ),
                                 ),
-                              ),
-                            );
-                          },
-                        ),
-                ),
-              ],
-            );
-          },
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
-    ),
     );
   }
 }

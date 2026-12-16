@@ -94,60 +94,53 @@ class CategoryMenuItemsTabView extends StatelessWidget {
                     ),
                   ),
                 )
-              : Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 960),
-                    child: Scrollbar(
-                      interactive: true,
-                      child: CustomScrollView(
-                        keyboardDismissBehavior:
-                            ScrollViewKeyboardDismissBehavior.onDrag,
-                        slivers: [
-                          const SliverPadding(
-                            padding: EdgeInsets.only(top: 8.0),
-                          ),
-                          if (filteredUncategorized.isNotEmpty)
-                            _buildItemsSliverList(
-                              context: context,
-                              items: filteredUncategorized,
-                              loadedState: loadedState,
-                              contentPadding: contentPadding,
+              : Scrollbar(
+                  interactive: true,
+                  child: CustomScrollView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    slivers: [
+                      const SliverPadding(padding: EdgeInsets.only(top: 8.0)),
+                      if (filteredUncategorized.isNotEmpty)
+                        _buildItemsSliverList(
+                          context: context,
+                          items: filteredUncategorized,
+                          loadedState: loadedState,
+                          contentPadding: contentPadding,
+                        ),
+                      for (final subcat in subcategories) ...[
+                        if ((subcatMap[subcat.id] ?? [])
+                            .where(matchesSearch)
+                            .isNotEmpty) ...[
+                          SliverPadding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10.0,
                             ),
-                          for (final subcat in subcategories) ...[
-                            if ((subcatMap[subcat.id] ?? [])
+                            sliver: SliverToBoxAdapter(
+                              child: SubcategoryHeaderWidget(
+                                title:
+                                    (subcat.name != null &&
+                                        subcat.name!.trim().isNotEmpty &&
+                                        subcat.name!.trim() != 'null')
+                                    ? subcat.name!
+                                    : fallbackSubcategory,
+                              ),
+                            ),
+                          ),
+                          _buildItemsSliverList(
+                            context: context,
+                            items: (subcatMap[subcat.id] ?? [])
                                 .where(matchesSearch)
-                                .isNotEmpty) ...[
-                              SliverPadding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10.0,
-                                ),
-                                sliver: SliverToBoxAdapter(
-                                  child: SubcategoryHeaderWidget(
-                                    title:
-                                        (subcat.name != null &&
-                                            subcat.name!.trim().isNotEmpty &&
-                                            subcat.name!.trim() != 'null')
-                                        ? subcat.name!
-                                        : fallbackSubcategory,
-                                  ),
-                                ),
-                              ),
-                              _buildItemsSliverList(
-                                context: context,
-                                items: (subcatMap[subcat.id] ?? [])
-                                    .where(matchesSearch)
-                                    .toList(),
-                                loadedState: loadedState,
-                                contentPadding: contentPadding,
-                              ),
-                            ],
-                          ],
-                          const SliverPadding(
-                            padding: EdgeInsets.only(bottom: 8.0),
+                                .toList(),
+                            loadedState: loadedState,
+                            contentPadding: contentPadding,
                           ),
                         ],
+                      ],
+                      const SliverPadding(
+                        padding: EdgeInsets.only(bottom: 8.0),
                       ),
-                    ),
+                    ],
                   ),
                 ),
         ),

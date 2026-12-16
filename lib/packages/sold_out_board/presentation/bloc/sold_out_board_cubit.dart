@@ -110,9 +110,7 @@ class SoldOutBoardCubit extends Cubit<SoldOutBoardState> {
         final latest = state is SoldOutBoardLoaded
             ? state as SoldOutBoardLoaded
             : current;
-        emit(
-          latest.copyWith(isUpdating: false, errorMessage: failure.message),
-        );
+        emit(latest.copyWith(isUpdating: false, errorMessage: failure.message));
       },
       (_) async {
         final refreshed = await getCatalogUseCase();
@@ -156,9 +154,7 @@ class SoldOutBoardCubit extends Cubit<SoldOutBoardState> {
         final latest = state is SoldOutBoardLoaded
             ? state as SoldOutBoardLoaded
             : current;
-        emit(
-          latest.copyWith(isUpdating: false, errorMessage: failure.message),
-        );
+        emit(latest.copyWith(isUpdating: false, errorMessage: failure.message));
       },
       (_) async {
         final refreshed = await getCatalogUseCase();
@@ -195,9 +191,7 @@ class SoldOutBoardCubit extends Cubit<SoldOutBoardState> {
         final latest = state is SoldOutBoardLoaded
             ? state as SoldOutBoardLoaded
             : current;
-        emit(
-          latest.copyWith(isUpdating: false, errorMessage: failure.message),
-        );
+        emit(latest.copyWith(isUpdating: false, errorMessage: failure.message));
       },
       (_) async {
         final refreshed = await getCatalogUseCase();

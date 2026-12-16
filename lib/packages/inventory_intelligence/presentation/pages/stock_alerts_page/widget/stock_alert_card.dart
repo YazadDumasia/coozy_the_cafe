@@ -271,15 +271,18 @@ class StockAlertCard extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
-                  context.tr(
-                        shared.LocaleKeys.stockAlertsDeficitLabel,
-                        track: shared.TrackConstants.stockAlertsPageTrack,
-                        params: {
-                          'qty': qtyFmt.format(alert.deficit),
-                          'unit': unitText,
-                        },
-                      )?.trim() ??
-                      'Deficit: ${qtyFmt.format(alert.deficit)} $unitText'.trim(),
+                  context
+                          .tr(
+                            shared.LocaleKeys.stockAlertsDeficitLabel,
+                            track: shared.TrackConstants.stockAlertsPageTrack,
+                            params: {
+                              'qty': qtyFmt.format(alert.deficit),
+                              'unit': unitText,
+                            },
+                          )
+                          ?.trim() ??
+                      'Deficit: ${qtyFmt.format(alert.deficit)} $unitText'
+                          .trim(),
                   style: theme.textTheme.labelMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                     color: colorScheme.onSurface,

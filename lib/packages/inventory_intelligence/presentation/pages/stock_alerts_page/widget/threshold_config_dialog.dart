@@ -81,7 +81,12 @@ class _ThresholdConfigDialogState extends State<ThresholdConfigDialog> {
     final bottomPadding = 20.0 + MediaQuery.viewPaddingOf(context).bottom;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(24, showCompactHeader ? 8 : 20, 24, bottomPadding),
+      padding: EdgeInsets.fromLTRB(
+        24,
+        showCompactHeader ? 8 : 20,
+        24,
+        bottomPadding,
+      ),
       child: Form(
         key: _formKey,
         child: Column(
