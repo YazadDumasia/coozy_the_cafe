@@ -20,6 +20,8 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Coozy The Cafe">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdnjs.cloudflare.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self';">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -41,6 +43,12 @@
     rel="stylesheet">
 
   <meta name="theme-color" content="#1c110c">
+
+  <!-- Pin PDF.js version/CDN for package:printing 6.0.0 on Flutter Web -->
+  <script>
+    var dartPdfJsVersion = "6.2.108";
+    var dartPdfJsBaseUrl = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/6.2.108/";
+  </script>
 
   <style>
     /* CSS Variables: Coozy The Cafe warm palette */
@@ -283,7 +291,7 @@
   <div id="app-loading-indicator">
     <div class="loading-glow"></div>
     <div class="logo-container">
-      <img src="app_logo_clear_bg.png" alt="Coozy The Cafe" onerror="this.src='favicon_circle.png'" />
+      <img id="app-loader-logo" src="app_logo_clear_bg.png" alt="Coozy The Cafe" />
     </div>
     <div class="loading-title">Coozy The Cafe</div>
     <div class="loading-tagline">Sip.Savor.Relax</div>
@@ -293,10 +301,11 @@
     </div>
   </div>
 
-  <!-- PDF.js library required for syncfusion_flutter_pdfviewer on Flutter Web -->
-  <script type="module" async>
-    import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
-    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
+  <!-- PDF.js 6.2.108 required for syncfusion_flutter_pdfviewer and printing 6.0.0 on Flutter Web -->
+  <script type="module">
+    import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/6.2.108/pdf.min.mjs';
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/6.2.108/pdf.worker.min.mjs";
+    window.pdfjsLib = pdfjsLib;
   </script>
 
   <script>
@@ -305,6 +314,12 @@
   </script>
   <script>
     (function () {
+      const loaderLogo = document.getElementById('app-loader-logo');
+      if (loaderLogo) {
+        loaderLogo.addEventListener('error', function () {
+          loaderLogo.src = 'favicon_circle.png';
+        }, { once: true });
+      }
       const loader = document.getElementById('app-loading-indicator');
       let loaderRemoved = false;
       const removeLoader = function () {
@@ -321,7 +336,7 @@
       };
 
       const startApp = function () {
-        const swVersion = {{flutter_service_worker_version}};
+        const serviceWorkerVersion = null;
         const loadOptions = {
           config: {
             suppressMultithreadingWarning: true
@@ -337,9 +352,9 @@
             }
           }
         };
-        if (swVersion) {
+        if (serviceWorkerVersion) {
           loadOptions.serviceWorkerSettings = {
-            serviceWorkerVersion: swVersion
+            serviceWorkerVersion: serviceWorkerVersion
           };
         }
 

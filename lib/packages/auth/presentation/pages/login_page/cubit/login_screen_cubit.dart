@@ -25,8 +25,6 @@ class LoginScreenCubit extends Cubit<LoginScreenState> {
     required this.authLocalDataSource,
   }) : super(LoginScreenInitialState()) {
     fetchInitialInfo();
-    updateUserName('admin@coozy.com');
-    updatePassword('Admin@123456');
   }
 
   Future<void> fetchInitialInfo() async {
@@ -45,7 +43,7 @@ class LoginScreenCubit extends Cubit<LoginScreenState> {
 
         PlatformUtils.debugLog(
           LoginScreenCubit,
-          'Platform: $_platform, Build Mode: $_buildMode, IP: $_ipAddress, Info: $_ipInfo',
+          'Platform: $_platform, Build Mode: $_buildMode',
         );
       } catch (e) {
         PlatformUtils.debugLog(
@@ -152,25 +150,7 @@ class LoginScreenCubit extends Cubit<LoginScreenState> {
   }) async {
     updateButtonLoading(true);
     try {
-      if (email.trim() == 'admin@coozy.com' &&
-          password.trim() == 'Admin@123456') {
-        await authLocalDataSource.saveLoginState(true);
-        await authLocalDataSource.saveUserRole('superUser');
-        await authLocalDataSource.saveSuperUserFlag(true);
-
-        // Trigger post-login full synchronization in background
-        if (sl.isRegistered<SyncBloc>()) {
-          sl<SyncBloc>().add(const TriggerFullSyncEvent());
-        }
-
-        if (isClosed) return;
-        updateButtonLoading(false);
-        emit(LoginScreenSuccessState(email: email, role: 'superUser'));
-        onSuccess?.call();
-        return;
-      }
-
-      // Authenticate credentials
+      // Authenticate against stored credentials via domain use case.
       final user = await loginUseCase(email: email, password: password);
       if (isClosed) return;
       if (user == null) {
@@ -180,30 +160,27 @@ class LoginScreenCubit extends Cubit<LoginScreenState> {
         return;
       }
 
-      // Record environment and client details for audit logging
-      PlatformUtils.debugLog(LoginScreenCubit, '=== POST-LOGIN INFO ===');
+      // Record environment and client details for audit logging without PII/IPs
       PlatformUtils.debugLog(
         LoginScreenCubit,
-        'User: ${user.email}, Role: ${user.role.name}',
-      );
-      PlatformUtils.debugLog(LoginScreenCubit, 'IP Address: $_ipAddress');
-      PlatformUtils.debugLog(LoginScreenCubit, 'IP Info: $_ipInfo');
-      PlatformUtils.debugLog(
-        LoginScreenCubit,
-        'Platform: $_platform, Build Mode: $_buildMode',
+        'Post-login role: ${user.role.name}, Platform: $_platform, Build Mode: $_buildMode',
       );
 
-      // Persist superuser record in local database
-      final firstName = email.split('@').first;
-      await registerSuperUserUseCase(
-        email: email,
-        firstName: firstName,
-        lastName: 'SuperUser',
-      );
-      PlatformUtils.debugLog(
-        LoginScreenCubit,
-        'Superuser registered successfully for: $email',
-      );
+      // Persist privileged account record only when authenticated user holds privileged role
+      if (user.role == UserRole.superUser ||
+          user.role == UserRole.owner ||
+          user.role == UserRole.admin) {
+        final firstName = email.split('@').first;
+        await registerSuperUserUseCase(
+          email: email,
+          firstName: firstName,
+          lastName: 'SuperUser',
+        );
+        PlatformUtils.debugLog(
+          LoginScreenCubit,
+          'Privileged role synchronized in local database.',
+        );
+      }
 
       await authLocalDataSource.saveLoginState(true);
       await authLocalDataSource.saveUserRole(user.role.name);

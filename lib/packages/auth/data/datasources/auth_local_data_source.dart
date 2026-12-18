@@ -12,9 +12,25 @@ abstract class AuthLocalDataSource {
   bool getSuperUserFlag();
   Future<void> clear();
 
+  Future<bool> hasCredentials();
+  Future<void> saveCredentials({
+    required String email,
+    required String password,
+    String role = 'owner',
+  });
+  String hashPassword(String plainPassword);
   Future<bool> verifyPassword(String candidatePassword);
   Future<void> savePassword(String newPassword);
-  Future<String> getStoredEmail();
+  Future<String?> getStoredEmail();
+  Future<String?> getStoredAccountRole();
+  Future<void> savePasswordResetChallenge({
+    required String email,
+    required String token,
+  });
+  Future<bool> verifyAndConsumePasswordResetChallenge({
+    required String email,
+    required String token,
+  });
 }
 
 class AuthLocalDataSourceImpl implements AuthLocalDataSource {
@@ -25,6 +41,24 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
           securityStorageService ?? SecurityStorageService();
 
   @override
+  Future<bool> hasCredentials() => _securityStorageService.hasCredentials();
+
+  @override
+  Future<void> saveCredentials({
+    required String email,
+    required String password,
+    String role = 'owner',
+  }) => _securityStorageService.saveCredentials(
+    email: email,
+    password: password,
+    role: role,
+  );
+
+  @override
+  String hashPassword(String plainPassword) =>
+      _securityStorageService.hashPassword(plainPassword);
+
+  @override
   Future<bool> verifyPassword(String candidatePassword) =>
       _securityStorageService.verifyPassword(candidatePassword);
 
@@ -33,7 +67,30 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
       _securityStorageService.savePassword(newPassword);
 
   @override
-  Future<String> getStoredEmail() => _securityStorageService.getStoredEmail();
+  Future<String?> getStoredEmail() => _securityStorageService.getStoredEmail();
+
+  @override
+  Future<String?> getStoredAccountRole() =>
+      _securityStorageService.getStoredRole();
+
+  @override
+  Future<void> savePasswordResetChallenge({
+    required String email,
+    required String token,
+  }) => _securityStorageService.savePasswordResetChallenge(
+    email: email,
+    token: token,
+  );
+
+  @override
+  Future<bool> verifyAndConsumePasswordResetChallenge({
+    required String email,
+    required String token,
+  }) => _securityStorageService.verifyAndConsumePasswordResetChallenge(
+    email: email,
+    token: token,
+  );
+
   @override
   Future<void> saveLoginState(bool isLoggedIn) async {
     await shared.LocalManager.instance.setBoolValue(

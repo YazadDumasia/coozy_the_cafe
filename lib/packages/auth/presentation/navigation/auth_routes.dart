@@ -70,8 +70,14 @@ class AuthRoutes {
       name: AppRouteName.successfully,
       builder: (context, state) {
         final extra = state.extra as Map<String, dynamic>? ?? {};
+        final rawRedirect = extra['redirectPath'] as String?;
         final redirectPath =
-            extra['redirectPath'] as String? ?? AppRoutePath.homeRoute;
+            (rawRedirect != null &&
+                rawRedirect.startsWith('/') &&
+                !rawRedirect.startsWith('//') &&
+                !rawRedirect.contains('://'))
+            ? rawRedirect
+            : AppRoutePath.homeRoute;
         return SuccessfullyScreen(redirectPath: redirectPath);
       },
     ),
@@ -92,10 +98,7 @@ class AuthRoutes {
             state.uri.queryParameters['email'] ??
             extra?['email'] as String? ??
             '';
-        final token =
-            state.uri.queryParameters['token'] ??
-            extra?['token'] as String? ??
-            '';
+        final token = extra?['token'] as String? ?? '';
         return BlocProvider<ResetPasswordCubit>(
           create: (context) => GetIt.instance<ResetPasswordCubit>(),
           child: ResetPasswordPage(email: email, token: token),

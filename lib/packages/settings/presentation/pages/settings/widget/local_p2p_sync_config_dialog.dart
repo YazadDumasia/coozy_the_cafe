@@ -610,7 +610,9 @@ class _LocalP2pSyncConfigDialogState extends State<LocalP2pSyncConfigDialog> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    final hubConnectPayload = 'COOZY_CONNECT:$localIp:${config.hubPort}';
+    final hubConnectPayload = config.pairingSecret.isNotEmpty
+        ? 'COOZY_CONNECT:$localIp:${config.hubPort}:${config.pairingSecret}'
+        : 'COOZY_CONNECT:$localIp:${config.hubPort}';
 
     return Card(
       elevation: 0,

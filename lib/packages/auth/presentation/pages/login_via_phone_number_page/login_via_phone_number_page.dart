@@ -653,7 +653,6 @@ class _LoginViaPhoneNumberPageState extends State<LoginViaPhoneNumberPage> {
                                             ],
                                             // textStyle: const TextStyle(color: Colors.black),
                                             beforeTextPaste: (text) {
-                                              print("Allowing to paste $text");
                                               return true;
                                             },
                                           ),
@@ -881,13 +880,14 @@ class _LoginViaPhoneNumberPageState extends State<LoginViaPhoneNumberPage> {
         'appSignatureId:$appSignatureId',
       );
 
-      final String otpCode = (math.Random().nextInt(9000) + 1000).toString();
+      final String otpCode = (math.Random.secure().nextInt(9000) + 1000)
+          .toString();
 
       final String smsMessage = '<#> Your code is $otpCode\n$appSignatureId';
 
       core.PlatformUtils.debugLog(
         LoginViaPhoneNumberPage,
-        'isMobileOS:$smsMessage',
+        'OTP generated for mobile dispatch.',
       );
 
       await sendOtp(
@@ -897,9 +897,13 @@ class _LoginViaPhoneNumberPageState extends State<LoginViaPhoneNumberPage> {
         otpCode: otpCode,
       );
     } else {
-      final String otpCode = (math.Random().nextInt(9000) + 1000).toString();
+      final String otpCode = (math.Random.secure().nextInt(9000) + 1000)
+          .toString();
       final String smsMessage = 'Your code is $otpCode.';
-      core.PlatformUtils.debugLog(LoginViaPhoneNumberPage, smsMessage);
+      core.PlatformUtils.debugLog(
+        LoginViaPhoneNumberPage,
+        'OTP generated for web/desktop dispatch.',
+      );
 
       await sendOtp(
         phoneNumber: phoneNumber,

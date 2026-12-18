@@ -13,6 +13,27 @@ import '../../domain/entities/thermal_printer_config.dart';
 class EscPosTicketBuilder {
   EscPosTicketBuilder._();
 
+  static final RegExp _controlCharsRegex = RegExp(r'[\x00-\x1F\x7F-\x9F]');
+
+  /// Strips ESC/GS/DLE C0/C1 control sequences and bounds length before
+  /// encoding text for raw thermal printers.
+  static String sanitizeEscPosText(String? input, {int maxLength = 256}) {
+    if (input == null || input.isEmpty) return '';
+    final normalized = input
+        .replaceAll('\r', ' ')
+        .replaceAll('\n', ' ')
+        .replaceAll('\t', ' ')
+        .replaceAll(_controlCharsRegex, '')
+        .trim();
+    if (normalized.length <= maxLength) return normalized;
+    return normalized.substring(0, maxLength);
+  }
+
+  static double _finiteAmount(num? value) {
+    if (value == null || !value.isFinite) return 0.0;
+    return value.toDouble();
+  }
+
   /// Builds ESC/POS bytes for a Customer Receipt Invoice
   static Future<List<int>> buildCustomerReceiptBytes({
     required InvoiceDetailsEntity details,
@@ -22,11 +43,18 @@ class EscPosTicketBuilder {
     String? cafePhone,
     String? footerMessage,
   }) async {
-    final finalCafeName = cafeName ?? 'Coozy The Cafe';
-    final finalCafeAddress =
-        cafeAddress ??
-        'G-24, Marvella business hub, Adajan pal, Pal RTO BRTS Rd, Surat, Gujarat 394510';
-    final finalCafePhone = cafePhone ?? '+91 9974776639';
+    final finalCafeName = sanitizeEscPosText(
+      cafeName ?? 'Coozy The Cafe',
+      maxLength: 80,
+    );
+    final finalCafeAddress = sanitizeEscPosText(
+      cafeAddress ?? 'G-24, Marvella business hub, Adajan pal, Pal RTO BRTS Rd, Surat, Gujarat 394510',
+      maxLength: 200,
+    );
+    final finalCafePhone = sanitizeEscPosText(
+      cafePhone ?? '+91 9974776639',
+      maxLength: 40,
+    );
     final paper = paperSize == ThermalPaperSize.mm58
         ? PaperSize.mm58
         : PaperSize.mm80;
@@ -38,7 +66,7 @@ class EscPosTicketBuilder {
 
     // 1. Header
     bytes += generator.text(
-      finalCafeName,
+      finalCafeName.isEmpty ? 'Coozy The Cafe' : finalCafeName,
       styles: const PosStyles(
         align: PosAlign.center,
         height: PosTextSize.size2,
@@ -67,13 +95,20 @@ class EscPosTicketBuilder {
 
     // 2. Metadata (Invoice No, Date, Table, Customer)
     final invoice = details.invoice;
-    final String invoiceNumber = invoice.hashId.isNotEmpty
-        ? invoice.hashId
-        : '#INV-${invoice.id}';
+    final String invoiceNumber = sanitizeEscPosText(
+      invoice.hashId.isNotEmpty ? invoice.hashId : '#INV-${invoice.id}',
+      maxLength: 64,
+    );
     final String dateStr =
         invoice.createdDate != null && invoice.createdDate!.isNotEmpty
-        ? (core.DateUtil.localFormat(invoice.createdDate, 'dd/MM/yyyy HH:mm') ??
-              invoice.createdDate!)
+        ? sanitizeEscPosText(
+            core.DateUtil.localFormat(
+                  invoice.createdDate,
+                  'dd/MM/yyyy HH:mm',
+                ) ??
+                invoice.createdDate!,
+            maxLength: 64,
+          )
         : '';
 
     bytes += generator.row([
@@ -86,24 +121,32 @@ class EscPosTicketBuilder {
         PosColumn(text: dateStr, width: 8),
       ]);
     }
-    if (details.tableName != null && details.tableName!.isNotEmpty) {
+    final sanitizedTableName = sanitizeEscPosText(
+      details.tableName,
+      maxLength: 64,
+    );
+    if (sanitizedTableName.isNotEmpty) {
       bytes += generator.row([
         PosColumn(
           text: 'Table:',
           width: 4,
           styles: const PosStyles(bold: true),
         ),
-        PosColumn(text: details.tableName!, width: 8),
+        PosColumn(text: sanitizedTableName, width: 8),
       ]);
     }
-    if (invoice.customerName != null && invoice.customerName!.isNotEmpty) {
+    final sanitizedCustomerName = sanitizeEscPosText(
+      invoice.customerName,
+      maxLength: 80,
+    );
+    if (sanitizedCustomerName.isNotEmpty) {
       bytes += generator.row([
         PosColumn(
           text: 'Customer:',
           width: 4,
           styles: const PosStyles(bold: true),
         ),
-        PosColumn(text: invoice.customerName!, width: 8),
+        PosColumn(text: sanitizedCustomerName, width: 8),
       ]);
     }
 
@@ -128,14 +171,17 @@ class EscPosTicketBuilder {
     // 4. Line Items
     for (final item in details.items) {
       bytes += generator.row([
-        PosColumn(text: item.itemName, width: 6),
+        PosColumn(
+          text: sanitizeEscPosText(item.itemName, maxLength: 80),
+          width: 6,
+        ),
         PosColumn(
           text: '${item.quantity}',
           width: 2,
           styles: const PosStyles(align: PosAlign.right),
         ),
         PosColumn(
-          text: item.totalPrice.toStringAsFixed(2),
+          text: _finiteAmount(item.totalPrice).toStringAsFixed(2),
           width: 4,
           styles: const PosStyles(align: PosAlign.right),
         ),
@@ -148,13 +194,13 @@ class EscPosTicketBuilder {
     bytes += generator.row([
       PosColumn(text: 'Subtotal:', width: 6),
       PosColumn(
-        text: invoice.totalCost.toStringAsFixed(2),
+        text: _finiteAmount(invoice.totalCost).toStringAsFixed(2),
         width: 6,
         styles: const PosStyles(align: PosAlign.right),
       ),
     ]);
 
-    if (invoice.discountAmount > 0) {
+    if (invoice.discountAmount > 0 && invoice.discountAmount.isFinite) {
       bytes += generator.row([
         PosColumn(text: 'Discount:', width: 6),
         PosColumn(
@@ -165,9 +211,10 @@ class EscPosTicketBuilder {
       ]);
     }
 
-    if (invoice.taxCost > 0) {
+    if (invoice.taxCost > 0 && invoice.taxCost.isFinite) {
+      final taxPct = _finiteAmount(invoice.taxPercentage);
       bytes += generator.row([
-        PosColumn(text: 'Tax (${invoice.taxPercentage}%):', width: 6),
+        PosColumn(text: 'Tax ($taxPct%):', width: 6),
         PosColumn(
           text: invoice.taxCost.toStringAsFixed(2),
           width: 6,
@@ -181,8 +228,8 @@ class EscPosTicketBuilder {
         invoice.paymentMethodDetails!.isNotEmpty) {
       try {
         final decoded = jsonDecode(invoice.paymentMethodDetails!);
-        if (decoded is Map && decoded['tipAmount'] != null) {
-          tipAmount = (decoded['tipAmount'] as num).toDouble();
+        if (decoded is Map && decoded['tipAmount'] is num) {
+          tipAmount = _finiteAmount(decoded['tipAmount'] as num);
         }
       } catch (_) {}
     }
@@ -206,7 +253,7 @@ class EscPosTicketBuilder {
         styles: const PosStyles(bold: true, height: PosTextSize.size1),
       ),
       PosColumn(
-        text: invoice.netPaymentAmount.toStringAsFixed(2),
+        text: _finiteAmount(invoice.netPaymentAmount).toStringAsFixed(2),
         width: 6,
         styles: const PosStyles(
           align: PosAlign.right,
@@ -216,12 +263,15 @@ class EscPosTicketBuilder {
       ),
     ]);
 
-    if (invoice.paymentMethodName != null &&
-        invoice.paymentMethodName!.isNotEmpty) {
+    final sanitizedPaymentMethod = sanitizeEscPosText(
+      invoice.paymentMethodName,
+      maxLength: 64,
+    );
+    if (sanitizedPaymentMethod.isNotEmpty) {
       bytes += generator.row([
         PosColumn(text: 'Paid via:', width: 6),
         PosColumn(
-          text: invoice.paymentMethodName!,
+          text: sanitizedPaymentMethod,
           width: 6,
           styles: const PosStyles(align: PosAlign.right),
         ),
@@ -230,8 +280,11 @@ class EscPosTicketBuilder {
 
     if (details.paymentTransactions.length > 1) {
       for (final tx in details.paymentTransactions) {
-        final label = tx.paymentMethodName ?? 'Payment';
-        final amt = (tx.amount ?? 0.0).toStringAsFixed(2);
+        final label = sanitizeEscPosText(
+          tx.paymentMethodName ?? 'Payment',
+          maxLength: 48,
+        );
+        final amt = _finiteAmount(tx.amount).toStringAsFixed(2);
         bytes += generator.row([
           PosColumn(text: '  $label:', width: 6),
           PosColumn(
@@ -245,9 +298,10 @@ class EscPosTicketBuilder {
 
     bytes += generator.hr();
     bytes += generator.feed(1);
-    if (footerMessage != null && footerMessage.trim().isNotEmpty) {
+    final sanitizedFooter = sanitizeEscPosText(footerMessage, maxLength: 200);
+    if (sanitizedFooter.isNotEmpty) {
       bytes += generator.text(
-        footerMessage.trim(),
+        sanitizedFooter,
         styles: const PosStyles(align: PosAlign.center, bold: true),
       );
     } else {
@@ -290,13 +344,15 @@ class EscPosTicketBuilder {
     bytes += generator.feed(1);
 
     // 2. Big Table / Order Identification
-    final String tableName =
-        order.tableNameText != null && order.tableNameText!.isNotEmpty
-        ? order.tableNameText!
-        : (order.orderType?.toUpperCase() ?? 'TAKEAWAY');
+    final String tableName = sanitizeEscPosText(
+      order.tableNameText != null && order.tableNameText!.isNotEmpty
+          ? order.tableNameText!
+          : (order.orderType?.toUpperCase() ?? 'TAKEAWAY'),
+      maxLength: 64,
+    );
 
     bytes += generator.text(
-      tableName,
+      tableName.isEmpty ? 'TAKEAWAY' : tableName,
       styles: const PosStyles(
         align: PosAlign.center,
         height: PosTextSize.size2,
@@ -319,8 +375,11 @@ class EscPosTicketBuilder {
 
     final String dateStr =
         order.creationDate != null && order.creationDate!.isNotEmpty
-        ? (core.DateUtil.localFormat(order.creationDate, 'dd/MM/yyyy HH:mm') ??
-              order.creationDate!)
+        ? sanitizeEscPosText(
+            core.DateUtil.localFormat(order.creationDate, 'dd/MM/yyyy HH:mm') ??
+                order.creationDate!,
+            maxLength: 64,
+          )
         : '';
     if (dateStr.isNotEmpty) {
       bytes += generator.row([
@@ -328,20 +387,25 @@ class EscPosTicketBuilder {
         PosColumn(text: dateStr, width: 8),
       ]);
     }
-    if (order.orderType != null && order.orderType!.isNotEmpty) {
+    final sanitizedOrderType = sanitizeEscPosText(
+      order.orderType?.toUpperCase(),
+      maxLength: 32,
+    );
+    if (sanitizedOrderType.isNotEmpty) {
       bytes += generator.row([
         PosColumn(text: 'Type:', width: 4, styles: const PosStyles(bold: true)),
-        PosColumn(text: order.orderType!.toUpperCase(), width: 8),
+        PosColumn(text: sanitizedOrderType, width: 8),
       ]);
     }
-    if (serverName != null && serverName.isNotEmpty) {
+    final sanitizedServerName = sanitizeEscPosText(serverName, maxLength: 64);
+    if (sanitizedServerName.isNotEmpty) {
       bytes += generator.row([
         PosColumn(
           text: 'Server:',
           width: 4,
           styles: const PosStyles(bold: true),
         ),
-        PosColumn(text: serverName, width: 8),
+        PosColumn(text: sanitizedServerName, width: 8),
       ]);
     }
 
@@ -371,7 +435,7 @@ class EscPosTicketBuilder {
           ),
         ),
         PosColumn(
-          text: item.itemName,
+          text: sanitizeEscPosText(item.itemName, maxLength: 80),
           width: 9,
           styles: const PosStyles(
             bold: true,
@@ -382,24 +446,25 @@ class EscPosTicketBuilder {
       ]);
 
       // Modifiers / Variations
-      if (item.variationQuantity != null &&
-          item.variationQuantity!.isNotEmpty) {
+      final varQty = sanitizeEscPosText(item.variationQuantity, maxLength: 32);
+      final varUnit = sanitizeEscPosText(item.variationUnit, maxLength: 32);
+      if (varQty.isNotEmpty) {
         bytes += generator.row([
           PosColumn(text: '', width: 3),
-          PosColumn(
-            text: ' > ${item.variationQuantity} ${item.variationUnit ?? ''}'
-                .trim(),
-            width: 9,
-          ),
+          PosColumn(text: '> $varQty $varUnit'.trim(), width: 9),
         ]);
       }
 
       // Remarks / Instructions
-      if (item.remarks != null && item.remarks!.isNotEmpty) {
+      final sanitizedItemRemarks = sanitizeEscPosText(
+        item.remarks,
+        maxLength: 200,
+      );
+      if (sanitizedItemRemarks.isNotEmpty) {
         bytes += generator.row([
           PosColumn(text: '', width: 3),
           PosColumn(
-            text: ' * NOTE: ${item.remarks}',
+            text: '* NOTE: $sanitizedItemRemarks',
             width: 9,
             styles: const PosStyles(bold: true),
           ),
@@ -408,10 +473,11 @@ class EscPosTicketBuilder {
     }
 
     // 6. Global Remarks
-    if (remarks != null && remarks.isNotEmpty) {
+    final sanitizedOrderRemarks = sanitizeEscPosText(remarks, maxLength: 256);
+    if (sanitizedOrderRemarks.isNotEmpty) {
       bytes += generator.hr(ch: '-');
       bytes += generator.text(
-        'ORDER NOTE: $remarks',
+        'ORDER NOTE: $sanitizedOrderRemarks',
         styles: const PosStyles(bold: true),
       );
     }

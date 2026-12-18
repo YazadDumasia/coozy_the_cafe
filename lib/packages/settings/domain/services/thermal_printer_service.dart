@@ -165,6 +165,38 @@ class ThermalPrinterService {
     return _usbDriver.printOverUsb(config: config, bytes: bytes);
   }
 
+  static final RegExp _hostnameRegex = RegExp(
+    r'^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$',
+  );
+  static final RegExp _macAddressRegex = RegExp(
+    r'^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$',
+  );
+
+  /// Validates that [host] is a local/private/loopback IPv4 or clean local
+  /// printer hostname (with `.local`/RFC1918 preferred) and [port] is 1..65535.
+  static bool isValidPrinterTarget({required String host, required int port}) {
+    if (port < 1 || port > 65535) return false;
+    final trimmed = host.trim();
+    if (trimmed.isEmpty || trimmed.length > 253) return false;
+    final addr = InternetAddress.tryParse(trimmed);
+    if (addr != null) {
+      if (addr.type != InternetAddressType.IPv4) return false;
+      final o = addr.rawAddress;
+      if (o.length != 4) return false;
+      return o[0] == 10 ||
+          (o[0] == 172 && o[1] >= 16 && o[1] <= 31) ||
+          (o[0] == 192 && o[1] == 168) ||
+          o[0] == 127 ||
+          (o[0] == 169 && o[1] == 254);
+    }
+    return _hostnameRegex.hasMatch(trimmed);
+  }
+
+  /// Validates standard colon-separated Bluetooth MAC addresses.
+  static bool isValidBluetoothMac(String macAddress) {
+    return _macAddressRegex.hasMatch(macAddress.trim());
+  }
+
   /// Sends bytes over raw TCP socket (port 9100 standard raw port)
   Future<bool> _printOverNetwork({
     required String ip,
@@ -178,10 +210,17 @@ class ThermalPrinterService {
       );
       return false;
     }
+    if (!isValidPrinterTarget(host: ip, port: port)) {
+      core.PlatformUtils.debugLog(
+        ThermalPrinterService,
+        'Rejected invalid network printer target.',
+      );
+      return false;
+    }
     Socket? socket;
     try {
       socket = await Socket.connect(
-        ip,
+        ip.trim(),
         port,
         timeout: const Duration(seconds: 5),
       );
@@ -218,8 +257,15 @@ class ThermalPrinterService {
     try {
       final bool isConnected = await PrintBluetoothThermal.connectionStatus;
       if (!isConnected && macAddress.isNotEmpty) {
+        if (!isValidBluetoothMac(macAddress)) {
+          core.PlatformUtils.debugLog(
+            ThermalPrinterService,
+            'Rejected malformed Bluetooth printer MAC address.',
+          );
+          return false;
+        }
         final bool connected = await PrintBluetoothThermal.connect(
-          macPrinterAddress: macAddress,
+          macPrinterAddress: macAddress.trim(),
         );
         if (!connected) {
           core.PlatformUtils.debugLog(

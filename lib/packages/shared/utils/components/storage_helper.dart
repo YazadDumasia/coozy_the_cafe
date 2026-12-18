@@ -12,10 +12,14 @@ class StorageHelper {
     return directory.path;
   }
 
-  // Get a reference to a local file
+  // Get a reference to a local file safely contained inside app documents dir
   Future<File> _getLocalFile(String fileName) async {
     final String localPath = await _localPath;
-    return File('$localPath${Platform.pathSeparator}$fileName');
+    final resolved = core.PathSecurityHelper.resolveContainedPath(
+      baseDirectory: localPath,
+      relativeFileName: fileName,
+    );
+    return File(resolved);
   }
 
   // Write text to a file (entire content at once)

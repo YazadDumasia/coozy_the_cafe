@@ -1,33 +1,41 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:coozy_the_cafe/packages/shared/gen/assets.gen.dart'
     as assets_gen;
 
 class DeveloperActions {
   static Future<void> openUrl(BuildContext context, String url) async {
-    final uri = Uri.tryParse(url);
-    if (uri != null) {
-      try {
-        final canLaunch = await canLaunchUrl(uri);
-        if (canLaunch) {
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
-        } else {
-          if (context.mounted) {
-            shared.SnackBarUtils.showWarning(
-              context,
-              message: 'Could not open URL: $url',
-            );
-          }
-        }
-      } catch (e) {
+    final uri = core.UrlLaunchValidator.parseSafeExternalHttpUri(url);
+    if (uri == null) {
+      if (context.mounted) {
+        shared.SnackBarUtils.showWarning(
+          context,
+          message: 'Unsupported or invalid URL.',
+        );
+      }
+      return;
+    }
+    try {
+      final canLaunch = await canLaunchUrl(uri);
+      if (canLaunch) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } else {
         if (context.mounted) {
-          shared.SnackBarUtils.showError(
+          shared.SnackBarUtils.showWarning(
             context,
-            message: 'Error opening webpage: $e',
+            message: 'Could not open URL.',
           );
         }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        shared.SnackBarUtils.showError(
+          context,
+          message: 'Error opening webpage.',
+        );
       }
     }
   }

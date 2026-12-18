@@ -676,17 +676,16 @@ class _RecipesInfoScreenState extends State<RecipesInfoScreen> {
                                       Expanded(
                                         child: TextButton(
                                           onPressed: () async {
-                                            final String? url =
-                                                recipe.recipeReferenceUrl;
-                                            if (url != null && url.isNotEmpty) {
-                                              if (!await launchUrl(
-                                                Uri.parse(url),
-                                              )) {
-                                                throw Exception(
-                                                  'Could not launch $url',
+                                            final safeUri =
+                                                core.UrlLaunchValidator.parseSafeExternalHttpUri(
+                                                  recipe.recipeReferenceUrl,
                                                 );
-                                              }
-                                            }
+                                            if (safeUri == null) return;
+                                            await launchUrl(
+                                              safeUri,
+                                              mode: LaunchMode
+                                                  .externalApplication,
+                                            );
                                           },
                                           style: TextButton.styleFrom(
                                             padding: EdgeInsets.zero,

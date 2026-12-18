@@ -51,8 +51,8 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   void initState() {
-    emailTextEditingController = TextEditingController(text: 'admin@coozy.com');
-    passwordTextEditingController = TextEditingController(text: 'Admin@123456');
+    emailTextEditingController = TextEditingController();
+    passwordTextEditingController = TextEditingController();
     emailFocusNode = FocusNode();
     passwordFocusNode = FocusNode();
     super.initState();

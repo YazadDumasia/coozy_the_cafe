@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rxdart/rxdart.dart';
 
+import 'package:coozy_the_cafe/packages/auth/domain/repositories/auth_repository.dart';
 import 'package:coozy_the_cafe/packages/auth/domain/services/sign_up_validation_service.dart';
 import 'package:coozy_the_cafe/packages/auth/domain/usecases/get_country_code_usecase.dart';
 
@@ -16,11 +17,13 @@ class SignUpCubit extends Cubit<SignUpState> {
   final GetCountryCodeUseCase getCountryCodeUseCase;
   final SignUpValidationService validationService;
   final core.NetworkInfo networkInfo;
+  final AuthRepository? authRepository;
 
   SignUpCubit({
     required this.getCountryCodeUseCase,
     required this.validationService,
     required this.networkInfo,
+    this.authRepository,
   }) : super(SignUpInitial()) {
     fetchInitialInfo();
   }
@@ -340,13 +343,32 @@ class SignUpCubit extends Cubit<SignUpState> {
   }) async {
     updateButtonLoading(true);
     try {
-      // Mock network roundtrip delay
-      await Future.delayed(const Duration(seconds: 2));
+      final email = (body['email_address'] as String? ?? '').trim();
+      final password = body['password'] as String? ?? '';
+      if (authRepository != null) {
+        if (email.isEmpty || password.isEmpty) {
+          updateButtonLoading(false);
+          onError?.call('Email and password are required.');
+          return;
+        }
+        final created = await authRepository!.registerAccount(
+          email: email,
+          password: password,
+          firstName: (body['first_name'] as String?)?.trim(),
+          lastName: (body['last_name'] as String?)?.trim(),
+          phoneNumber: (body['phone_number'] as String?)?.trim(),
+        );
+        if (!created) {
+          updateButtonLoading(false);
+          onError?.call('An account with these credentials already exists.');
+          return;
+        }
+      }
       updateButtonLoading(false);
       onSuccess?.call();
     } catch (e) {
       updateButtonLoading(false);
-      onError?.call(e.toString());
+      onError?.call('Unable to complete registration.');
     }
   }
 }

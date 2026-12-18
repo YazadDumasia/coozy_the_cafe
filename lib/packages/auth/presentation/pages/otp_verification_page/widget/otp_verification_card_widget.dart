@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sms_autofill/sms_autofill.dart';
@@ -152,8 +153,10 @@ class OtpVerificationCardWidget extends StatelessWidget {
                 ),
               ),
 
-              // Demo Helper Chip
-              if (currentOtpNumber != null && currentOtpNumber!.isNotEmpty) ...[
+              // Demo Helper Chip (strictly debug builds only)
+              if (kDebugMode &&
+                  currentOtpNumber != null &&
+                  currentOtpNumber!.isNotEmpty) ...[
                 const SizedBox(height: 14),
                 Center(
                   child: Material(

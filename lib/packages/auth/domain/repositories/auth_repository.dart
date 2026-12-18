@@ -3,6 +3,13 @@ import '../entities/user_role.dart';
 
 abstract class AuthRepository {
   Future<User?> login({required String email, required String password});
+  Future<bool> registerAccount({
+    required String email,
+    required String password,
+    String? firstName,
+    String? lastName,
+    String? phoneNumber,
+  });
   Future<UserRole> getCurrentUserRole();
   Future<bool> checkAuthStatus();
   Future<void> logout();

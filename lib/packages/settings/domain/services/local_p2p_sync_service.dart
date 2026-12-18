@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:drift/drift.dart' as drift;
 
+import 'package:coozy_the_cafe/packages/auth/data/services/security_storage_service.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
@@ -34,6 +37,238 @@ class LocalP2pSyncService {
   static const int defaultPort = 8899;
   static const int discoveryPort = 8898;
   static const String beaconPrefix = 'COOZY_HUB';
+  static const String pairingTokenHeader = 'x-coozy-sync-token';
+  static const String _pairingSecretStorageKey = 'coozy_p2p_pairing_secret_v1';
+  static const int maxIncomingPayloadBytes = 256 * 1024;
+  static const int maxConnectedClients = 64;
+  static const int maxItemsPerOrder = 200;
+  static const int maxOutboxEntries = 500;
+
+  static const Set<String> allowedOrderStatuses = <String>{
+    'newOrder',
+    'pending',
+    'preparing',
+    'ready',
+    'served',
+    'completed',
+    'cancelled',
+  };
+
+  static const Set<String> allowedItemStatuses = <String>{
+    'pending',
+    'preparing',
+    'ready',
+    'served',
+    'cancelled',
+  };
+
+  final FlutterSecureStorage _secureStorage = const FlutterSecureStorage(
+    aOptions: AndroidOptions(resetOnError: false),
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.unlocked_this_device,
+    ),
+    mOptions: MacOsOptions(
+      accessibility: KeychainAccessibility.unlocked_this_device,
+    ),
+  );
+
+  /// Validates that [rawHost] is a private LAN, link-local, or loopback IPv4.
+  static bool isValidSyncHost(String rawHost) {
+    final trimmed = rawHost.trim();
+    if (trimmed.isEmpty) return false;
+    final addr = InternetAddress.tryParse(trimmed);
+    if (addr == null || addr.type != InternetAddressType.IPv4) return false;
+    final octets = addr.rawAddress;
+    if (octets.length != 4) return false;
+    final a = octets[0];
+    final b = octets[1];
+    // 10.0.0.0/8
+    if (a == 10) return true;
+    // 172.16.0.0/12
+    if (a == 172 && b >= 16 && b <= 31) return true;
+    // 192.168.0.0/16
+    if (a == 192 && b == 168) return true;
+    // 127.0.0.0/8 (loopback)
+    if (a == 127) return true;
+    // 169.254.0.0/16 (link-local)
+    if (a == 169 && b == 254) return true;
+    return false;
+  }
+
+  /// Validates unprivileged TCP/UDP port range 1024..65535.
+  static bool isValidSyncPort(int port) => port >= 1024 && port <= 65535;
+
+  /// Parses a UDP discovery beacon (`COOZY_HUB:<IP>:<PORT>`) and verifies
+  /// host validity, port bounds, and source IP matching when supplied.
+  static ({String ip, int port})? parseDiscoveryBeacon(
+    String message, {
+    String? senderAddress,
+  }) {
+    final trimmed = message.trim();
+    if (trimmed.isEmpty || trimmed.length > 128) return null;
+    final parts = trimmed.split(':');
+    if (parts.length != 3 || parts[0] != beaconPrefix) return null;
+    final hubIp = parts[1].trim();
+    final hubPort = int.tryParse(parts[2].trim());
+    if (!isValidSyncHost(hubIp) ||
+        hubPort == null ||
+        !isValidSyncPort(hubPort)) {
+      return null;
+    }
+    if (senderAddress != null &&
+        senderAddress.trim().isNotEmpty &&
+        senderAddress.trim() != hubIp) {
+      return null;
+    }
+    return (ip: hubIp, port: hubPort);
+  }
+
+  /// Constant-time check for pairing token authorization on WebSocket upgrade.
+  static bool isAuthorizedUpgradeRequest({
+    required String? providedToken,
+    required String expectedToken,
+  }) {
+    final expected = expectedToken.trim();
+    final provided = providedToken?.trim() ?? '';
+    if (expected.isEmpty || provided.isEmpty) return false;
+    return SecurityStorageService.constantTimeStringEquals(provided, expected);
+  }
+
+  static String _generatePairingToken() {
+    final rng = math.Random.secure();
+    final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
+    return base64UrlEncode(bytes).replaceAll('=', '');
+  }
+
+  static String? _boundedString(dynamic raw, {int maxLength = 256}) {
+    if (raw is! String) return null;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    return trimmed.length <= maxLength
+        ? trimmed
+        : trimmed.substring(0, maxLength);
+  }
+
+  static double? _nonNegativeFiniteDouble(dynamic raw) {
+    if (raw is! num || !raw.isFinite) return null;
+    final v = raw.toDouble();
+    return v >= 0 ? v : null;
+  }
+
+  /// Validates and normalizes untrusted `PUSH_ORDER` / `ORDER_BROADCAST` JSON.
+  static ({Map<String, dynamic> order, List<Map<String, dynamic>> items})?
+  validatePushOrderPayload(Map<String, dynamic> rawJson) {
+    final rawOrder = rawJson['order'];
+    final rawItems = rawJson['items'];
+    if (rawOrder is! Map) return null;
+    if (rawItems != null && rawItems is! List) return null;
+
+    final orderInput = Map<String, dynamic>.from(rawOrder);
+    final hashId = _boundedString(orderInput['hashId'], maxLength: 128);
+    if (hashId == null) return null;
+
+    final rawStatus = _boundedString(orderInput['status'], maxLength: 32);
+    final status = rawStatus != null && allowedOrderStatuses.contains(rawStatus)
+        ? rawStatus
+        : 'newOrder';
+
+    final subtotal =
+        _nonNegativeFiniteDouble(orderInput['subtotalAmount']) ?? 0.0;
+    final grandTotal =
+        _nonNegativeFiniteDouble(orderInput['grandTotal']) ?? 0.0;
+
+    final tableInfoIdRaw = orderInput['tableInfoId'];
+    int? tableInfoId;
+    if (tableInfoIdRaw != null) {
+      if (tableInfoIdRaw is! int || tableInfoIdRaw <= 0) return null;
+      tableInfoId = tableInfoIdRaw;
+    }
+
+    final normalizedOrder = <String, dynamic>{
+      'hashId': hashId,
+      'tableInfoId': ?tableInfoId,
+      'status': status,
+      'orderType':
+          _boundedString(orderInput['orderType'], maxLength: 32) ?? 'Dine-In',
+      'subtotalAmount': subtotal,
+      'grandTotal': grandTotal,
+    };
+    final tableNameText = _boundedString(
+      orderInput['tableNameText'],
+      maxLength: 64,
+    );
+    if (tableNameText != null) normalizedOrder['tableNameText'] = tableNameText;
+    final customerName = _boundedString(
+      orderInput['customerName'],
+      maxLength: 120,
+    );
+    if (customerName != null) normalizedOrder['customerName'] = customerName;
+    final phoneNumber = _boundedString(
+      orderInput['phoneNumber'],
+      maxLength: 32,
+    );
+    if (phoneNumber != null) normalizedOrder['phoneNumber'] = phoneNumber;
+    final creationDate = _boundedString(
+      orderInput['creationDate'],
+      maxLength: 64,
+    );
+    if (creationDate != null) normalizedOrder['creationDate'] = creationDate;
+
+    final itemsList = <Map<String, dynamic>>[];
+    if (rawItems is List) {
+      if (rawItems.length > maxItemsPerOrder) return null;
+      for (final rawItem in rawItems) {
+        if (rawItem is! Map) return null;
+        final itemInput = Map<String, dynamic>.from(rawItem);
+        final itemId = itemInput['itemId'];
+        if (itemId is! int || itemId <= 0) return null;
+
+        final qtyRaw = itemInput['quantity'] ?? 1;
+        if (qtyRaw is! int || qtyRaw <= 0 || qtyRaw > 1000) return null;
+
+        final price =
+            _nonNegativeFiniteDouble(itemInput['sellingPrice']) ?? 0.0;
+        final itemStatusRaw = _boundedString(
+          itemInput['status'],
+          maxLength: 32,
+        );
+        final itemStatus =
+            itemStatusRaw != null && allowedItemStatuses.contains(itemStatusRaw)
+            ? itemStatusRaw
+            : 'pending';
+
+        itemsList.add(<String, dynamic>{
+          'itemId': itemId,
+          'quantity': qtyRaw,
+          'sellingPrice': price,
+          'status': itemStatus,
+          if (_boundedString(itemInput['remarks'], maxLength: 256) != null)
+            'remarks': _boundedString(itemInput['remarks'], maxLength: 256),
+        });
+      }
+    }
+
+    return (order: normalizedOrder, items: itemsList);
+  }
+
+  /// Validates and normalizes `UPDATE_ITEM_STATUS` payloads.
+  static ({int itemId, String status})? validateUpdateItemStatusPayload(
+    Map<String, dynamic> rawJson,
+  ) {
+    final itemId = rawJson['itemId'];
+    final status = _boundedString(rawJson['status'], maxLength: 32);
+    if (itemId is! int || itemId <= 0) return null;
+    if (status == null || !allowedItemStatuses.contains(status)) return null;
+    return (itemId: itemId, status: status);
+  }
+
+  void _enqueueOutbox(String payload) {
+    if (_offlineOutbox.length >= maxOutboxEntries) {
+      _offlineOutbox.removeAt(0);
+    }
+    _offlineOutbox.add(payload);
+    pendingOutboxCountNotifier.value = _offlineOutbox.length;
+  }
 
   HttpServer? _server;
   final List<WebSocket> _connectedClients = [];
@@ -72,9 +307,16 @@ class LocalP2pSyncService {
     }
     final prefs = await SharedPreferences.getInstance();
     final jsonStr = prefs.getString(shared.PreferencesKeys.p2pSyncConfig.name);
-    if (jsonStr != null && jsonStr.isNotEmpty) {
-      _currentConfig = P2pSyncConfig.fromJson(jsonStr);
+    var loadedConfig = (jsonStr != null && jsonStr.isNotEmpty)
+        ? P2pSyncConfig.fromJson(jsonStr)
+        : const P2pSyncConfig();
+    final storedSecret = await _secureStorage.read(
+      key: _pairingSecretStorageKey,
+    );
+    if (storedSecret != null && storedSecret.isNotEmpty) {
+      loadedConfig = loadedConfig.copyWith(pairingSecret: storedSecret);
     }
+    _currentConfig = loadedConfig;
 
     if (!kIsWeb && _currentConfig.isEnabled) {
       await startSync();
@@ -83,15 +325,32 @@ class LocalP2pSyncService {
 
   /// Save configuration and restart sync if needed
   Future<void> saveConfig(P2pSyncConfig config) async {
-    _currentConfig = config;
+    var effectiveConfig = config;
+    if (effectiveConfig.role == DeviceSyncRole.posHub &&
+        effectiveConfig.pairingSecret.trim().isEmpty) {
+      final existing = await _secureStorage.read(key: _pairingSecretStorageKey);
+      final token = (existing != null && existing.trim().isNotEmpty)
+          ? existing.trim()
+          : _generatePairingToken();
+      effectiveConfig = effectiveConfig.copyWith(pairingSecret: token);
+    }
+
+    if (effectiveConfig.pairingSecret.trim().isNotEmpty) {
+      await _secureStorage.write(
+        key: _pairingSecretStorageKey,
+        value: effectiveConfig.pairingSecret.trim(),
+      );
+    }
+
+    _currentConfig = effectiveConfig;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       shared.PreferencesKeys.p2pSyncConfig.name,
-      config.toJson(),
+      effectiveConfig.toJson(),
     );
 
     await stopSync();
-    if (config.isEnabled) {
+    if (effectiveConfig.isEnabled) {
       await startSync();
     }
   }
@@ -181,9 +440,18 @@ class LocalP2pSyncService {
   Future<void> _startHubServer(String? ip) async {
     try {
       statusNotifier.value = SyncConnectionStatus.hosting;
-      final port = _currentConfig.hubPort > 0
+      final port = isValidSyncPort(_currentConfig.hubPort)
           ? _currentConfig.hubPort
           : defaultPort;
+
+      if (_currentConfig.pairingSecret.trim().isEmpty) {
+        final stored = await _secureStorage.read(key: _pairingSecretStorageKey);
+        final token = (stored != null && stored.trim().isNotEmpty)
+            ? stored.trim()
+            : _generatePairingToken();
+        await _secureStorage.write(key: _pairingSecretStorageKey, value: token);
+        _currentConfig = _currentConfig.copyWith(pairingSecret: token);
+      }
 
       _server = await HttpServer.bind(
         InternetAddress.anyIPv4,
@@ -199,19 +467,31 @@ class LocalP2pSyncService {
       _server!.listen(
         (HttpRequest request) async {
           if (WebSocketTransformer.isUpgradeRequest(request)) {
+            final providedToken = request.headers.value(pairingTokenHeader);
+            if (!isAuthorizedUpgradeRequest(
+              providedToken: providedToken,
+              expectedToken: _currentConfig.pairingSecret,
+            )) {
+              request.response
+                ..statusCode = HttpStatus.unauthorized
+                ..write('Unauthorized');
+              await request.response.close();
+              return;
+            }
+            if (_connectedClients.length >= maxConnectedClients) {
+              request.response
+                ..statusCode = HttpStatus.serviceUnavailable
+                ..write('Too many connected clients');
+              await request.response.close();
+              return;
+            }
             final socket = await WebSocketTransformer.upgrade(request);
             _handleClientConnection(socket);
           } else if (request.method == 'GET' && request.uri.path == '/status') {
             request.response
               ..statusCode = HttpStatus.ok
               ..headers.contentType = ContentType.json
-              ..write(
-                jsonEncode({
-                  'status': 'online',
-                  'role': 'posHub',
-                  'connectedClients': _connectedClients.length,
-                }),
-              );
+              ..write(jsonEncode({'status': 'online', 'authRequired': true}));
             await request.response.close();
           } else {
             request.response
@@ -287,8 +567,13 @@ class LocalP2pSyncService {
 
   Future<void> _onHubReceivedMessage(dynamic rawData, WebSocket sender) async {
     try {
-      final json = jsonDecode(rawData as String) as Map<String, dynamic>;
-      final type = json['type'] as String?;
+      if (rawData is! String ||
+          utf8.encode(rawData).length > maxIncomingPayloadBytes) {
+        return;
+      }
+      final decoded = jsonDecode(rawData);
+      if (decoded is! Map<String, dynamic>) return;
+      final type = decoded['type'] as String?;
 
       if (type == 'PING') {
         try {
@@ -303,17 +588,16 @@ class LocalP2pSyncService {
       }
 
       if (type == 'PUSH_ORDER' && _database != null) {
-        final orderData = json['order'] as Map<String, dynamic>;
-        final itemsData =
-            (json['items'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+        final validated = validatePushOrderPayload(decoded);
+        if (validated == null) return;
 
-        await _mergeOrderIntoDatabase(orderData, itemsData);
+        await _mergeOrderIntoDatabase(validated.order, validated.items);
 
-        // Broadcast to all other connected client tablets (e.g. KDS screens)
+        // Relay sanitized order data to all other connected client tablets
         final relayPayload = jsonEncode({
           'type': 'ORDER_BROADCAST',
-          'order': orderData,
-          'items': itemsData,
+          'order': validated.order,
+          'items': validated.items,
         });
 
         for (final client in _connectedClients) {
@@ -324,21 +608,26 @@ class LocalP2pSyncService {
           }
         }
       } else if (type == 'UPDATE_ITEM_STATUS' && _database != null) {
-        final itemId = json['itemId'] as int?;
-        final status = json['status'] as String?;
-        if (itemId != null && status != null) {
-          await _database!.kitchenOrdersDao.updateOrderItemStatus(
-            itemId,
-            status,
-          );
+        final validated = validateUpdateItemStatusPayload(decoded);
+        if (validated == null) return;
 
-          // Relay status update to all connected terminals
-          for (final client in _connectedClients) {
-            if (client != sender) {
-              try {
-                client.add(rawData);
-              } catch (_) {}
-            }
+        await _database!.kitchenOrdersDao.updateOrderItemStatus(
+          validated.itemId,
+          validated.status,
+        );
+
+        final relayPayload = jsonEncode({
+          'type': 'UPDATE_ITEM_STATUS',
+          'itemId': validated.itemId,
+          'status': validated.status,
+        });
+
+        // Relay sanitized status update to all connected terminals
+        for (final client in _connectedClients) {
+          if (client != sender) {
+            try {
+              client.add(relayPayload);
+            } catch (_) {}
           }
         }
       }
@@ -379,17 +668,16 @@ class LocalP2pSyncService {
       _udpDiscoverySocket!.listen((RawSocketEvent event) {
         if (event == RawSocketEvent.read) {
           final datagram = _udpDiscoverySocket?.receive();
-          if (datagram != null) {
-            final message = utf8.decode(datagram.data);
-            if (message.startsWith(beaconPrefix)) {
-              final parts = message.split(':');
-              if (parts.length >= 3) {
-                final hubIp = parts[1];
-                final hubPort = int.tryParse(parts[2]) ?? defaultPort;
-                _udpDiscoverySocket?.close();
-                _udpDiscoverySocket = null;
-                _connectToHub(hubIp, hubPort);
-              }
+          if (datagram != null && datagram.data.length <= 256) {
+            final message = utf8.decode(datagram.data, allowMalformed: false);
+            final parsed = parseDiscoveryBeacon(
+              message,
+              senderAddress: datagram.address.address,
+            );
+            if (parsed != null) {
+              _udpDiscoverySocket?.close();
+              _udpDiscoverySocket = null;
+              _connectToHub(parsed.ip, parsed.port);
             }
           }
         }
@@ -408,10 +696,27 @@ class LocalP2pSyncService {
 
   Future<void> _connectToHub(String hubIp, int hubPort) async {
     try {
+      if (!isValidSyncHost(hubIp) || !isValidSyncPort(hubPort)) {
+        statusNotifier.value = SyncConnectionStatus.error;
+        lastSyncMessageNotifier.value = 'Invalid POS Hub host or port';
+        return;
+      }
+      final token = _currentConfig.pairingSecret.trim().isNotEmpty
+          ? _currentConfig.pairingSecret.trim()
+          : (await _secureStorage.read(key: _pairingSecretStorageKey) ?? '')
+                .trim();
+      if (token.isEmpty) {
+        statusNotifier.value = SyncConnectionStatus.error;
+        lastSyncMessageNotifier.value = 'Pairing secret required for sync';
+        return;
+      }
+
       statusNotifier.value = SyncConnectionStatus.connecting;
-      final uri = Uri.parse('ws://$hubIp:$hubPort');
-      _clientSocket = await WebSocket.connect(uri.toString())
-          .timeout(const Duration(seconds: 5));
+      final uri = Uri(scheme: 'ws', host: hubIp.trim(), port: hubPort);
+      _clientSocket = await WebSocket.connect(
+        uri.toString(),
+        headers: {pairingTokenHeader: token},
+      ).timeout(const Duration(seconds: 5));
 
       statusNotifier.value = SyncConnectionStatus.connected;
       lastSyncMessageNotifier.value = 'Connected to POS Hub ($hubIp:$hubPort)';
@@ -490,23 +795,25 @@ class LocalP2pSyncService {
 
   Future<void> _onClientReceivedMessage(dynamic rawData) async {
     try {
-      final json = jsonDecode(rawData as String) as Map<String, dynamic>;
-      final type = json['type'] as String?;
+      if (rawData is! String ||
+          utf8.encode(rawData).length > maxIncomingPayloadBytes) {
+        return;
+      }
+      final decoded = jsonDecode(rawData);
+      if (decoded is! Map<String, dynamic>) return;
+      final type = decoded['type'] as String?;
 
       if (type == 'ORDER_BROADCAST' && _database != null) {
-        final orderData = json['order'] as Map<String, dynamic>;
-        final itemsData =
-            (json['items'] as List?)?.cast<Map<String, dynamic>>() ?? [];
-        await _mergeOrderIntoDatabase(orderData, itemsData);
+        final validated = validatePushOrderPayload(decoded);
+        if (validated == null) return;
+        await _mergeOrderIntoDatabase(validated.order, validated.items);
       } else if (type == 'UPDATE_ITEM_STATUS' && _database != null) {
-        final itemId = json['itemId'] as int?;
-        final status = json['status'] as String?;
-        if (itemId != null && status != null) {
-          await _database!.kitchenOrdersDao.updateOrderItemStatus(
-            itemId,
-            status,
-          );
-        }
+        final validated = validateUpdateItemStatusPayload(decoded);
+        if (validated == null) return;
+        await _database!.kitchenOrdersDao.updateOrderItemStatus(
+          validated.itemId,
+          validated.status,
+        );
       }
     } catch (e) {
       core.PlatformUtils.debugLog(
@@ -544,12 +851,10 @@ class LocalP2pSyncService {
         try {
           _clientSocket!.add(payload);
         } catch (_) {
-          _offlineOutbox.add(payload);
-          pendingOutboxCountNotifier.value = _offlineOutbox.length;
+          _enqueueOutbox(payload);
         }
       } else {
-        _offlineOutbox.add(payload);
-        pendingOutboxCountNotifier.value = _offlineOutbox.length;
+        _enqueueOutbox(payload);
       }
     }
   }
@@ -578,12 +883,10 @@ class LocalP2pSyncService {
         try {
           _clientSocket!.add(payload);
         } catch (_) {
-          _offlineOutbox.add(payload);
-          pendingOutboxCountNotifier.value = _offlineOutbox.length;
+          _enqueueOutbox(payload);
         }
       } else {
-        _offlineOutbox.add(payload);
-        pendingOutboxCountNotifier.value = _offlineOutbox.length;
+        _enqueueOutbox(payload);
       }
     }
   }

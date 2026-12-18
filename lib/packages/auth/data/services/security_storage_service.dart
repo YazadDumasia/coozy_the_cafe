@@ -1,129 +1,338 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
-import 'package:encrypt/encrypt.dart' as enc;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// Service for storing and verifying credentials with AES encryption,
-/// SHA-256 password hashing, and platform-level FlutterSecureStorage.
+/// Service for storing and verifying credentials with PBKDF2-HMAC-SHA256
+/// password hashing and platform-level [FlutterSecureStorage].
 class SecurityStorageService {
-  static const String _defaultUserEmail = 'admin@coozy.com';
-  static const String _defaultUserPassword = 'admin123';
-
-  static const String _storageKeyPasswordHash = 'auth_password_hash_encrypted';
+  static const String _storageKeyPasswordHash = 'auth_password_hash_v2';
   static const String _storageKeyUserEmail = 'auth_user_email';
+  static const String _storageKeyUserRole = 'auth_user_role';
+  static const String _storageKeyResetChallenge = 'auth_password_reset_v2';
 
-  // Fixed internal key & IV derivation for credential encryption at rest
-  static final enc.Key _encKey = enc.Key(
-    Uint8List.fromList(
-      sha256.convert(utf8.encode('coozy_the_cafe_secure_salt_2026')).bytes,
-    ),
+  static const int defaultPbkdf2Iterations = 100000;
+  static const int _minPbkdf2Iterations = 10000;
+  static const int _saltLengthBytes = 16;
+  static const int _derivedKeyLengthBytes = 32;
+  static const int _maxResetVerifyAttempts = 5;
+
+  static const AndroidOptions _defaultAndroidOptions = AndroidOptions(
+    resetOnError: false,
   );
-  static final enc.IV _encIv = enc.IV(
-    Uint8List.fromList(md5.convert(utf8.encode('coozy_cafe_iv_vector')).bytes),
+  static const IOSOptions _defaultIosOptions = IOSOptions(
+    accessibility: KeychainAccessibility.unlocked_this_device,
+  );
+  static const MacOsOptions _defaultMacOsOptions = MacOsOptions(
+    accessibility: KeychainAccessibility.unlocked_this_device,
   );
 
   final FlutterSecureStorage _secureStorage;
+  final int _pbkdf2Iterations;
+  final DateTime Function() _nowProvider;
 
-  SecurityStorageService({FlutterSecureStorage? secureStorage})
-    : _secureStorage = secureStorage ?? const FlutterSecureStorage();
+  SecurityStorageService({
+    FlutterSecureStorage? secureStorage,
+    int pbkdf2Iterations = defaultPbkdf2Iterations,
+    DateTime Function()? nowProvider,
+  }) : _secureStorage =
+           secureStorage ??
+           const FlutterSecureStorage(
+             aOptions: _defaultAndroidOptions,
+             iOptions: _defaultIosOptions,
+             mOptions: _defaultMacOsOptions,
+           ),
+       _pbkdf2Iterations = pbkdf2Iterations < _minPbkdf2Iterations
+           ? _minPbkdf2Iterations
+           : pbkdf2Iterations,
+       _nowProvider = nowProvider ?? (() => DateTime.now().toUtc());
 
-  /// Computes a cryptographically secure SHA-256 hash of [plainPassword] with salt.
+  /// Constant-time comparison of two byte sequences to prevent timing leaks.
+  static bool constantTimeEquals(List<int> a, List<int> b) {
+    if (a.length != b.length) return false;
+    var diff = 0;
+    for (var i = 0; i < a.length; i++) {
+      diff |= a[i] ^ b[i];
+    }
+    return diff == 0;
+  }
+
+  /// Constant-time comparison of two UTF-8 strings.
+  static bool constantTimeStringEquals(String a, String b) {
+    return constantTimeEquals(utf8.encode(a), utf8.encode(b));
+  }
+
+  /// Computes a salted PBKDF2-HMAC-SHA256 hash of [plainPassword].
+  ///
+  /// Format: `pbkdf2_sha256$<iterations>$<base64Salt>$<base64DerivedKey>`.
   String hashPassword(String plainPassword) {
-    final saltedBytes = utf8.encode('coozy_auth_salt_${plainPassword.trim()}');
-    return sha256.convert(saltedBytes).toString();
-  }
-
-  /// Encrypts string data with AES-256 before saving to secure storage.
-  String _encrypt(String plainText) {
-    final encrypter = enc.Encrypter(enc.AES(_encKey, mode: enc.AESMode.cbc));
-    final encrypted = encrypter.encrypt(plainText, iv: _encIv);
-    return encrypted.base64;
-  }
-
-  /// Decrypts AES-256 encrypted base64 payload.
-  String _decrypt(String cipherBase64) {
-    final encrypter = enc.Encrypter(enc.AES(_encKey, mode: enc.AESMode.cbc));
-    return encrypter.decrypt(
-      enc.Encrypted.fromBase64(cipherBase64),
-      iv: _encIv,
+    final rng = Random.secure();
+    final salt = Uint8List(_saltLengthBytes);
+    for (var i = 0; i < salt.length; i++) {
+      salt[i] = rng.nextInt(256);
+    }
+    final derived = _pbkdf2Sha256(
+      passwordBytes: utf8.encode(plainPassword),
+      salt: salt,
+      iterations: _pbkdf2Iterations,
+      keyLength: _derivedKeyLengthBytes,
     );
+    return 'pbkdf2_sha256\$$_pbkdf2Iterations\$'
+        '${base64Encode(salt)}\$${base64Encode(derived)}';
   }
 
-  /// Ensures an initial password exists in secure storage.
-  /// If not set yet, defaults to 'admin123'.
-  Future<void> initDefaultPasswordIfNeeded() async {
+  /// Verifies [plainPassword] against a PBKDF2-HMAC-SHA256 [storedHash].
+  bool verifyPasswordHash(String plainPassword, String storedHash) {
+    final parts = storedHash.split(r'$');
+    if (parts.length != 4 || parts[0] != 'pbkdf2_sha256') {
+      return false;
+    }
+    final iterations = int.tryParse(parts[1]);
+    if (iterations == null || iterations < _minPbkdf2Iterations) {
+      return false;
+    }
     try {
-      final currentHash = await _secureStorage.read(
-        key: _storageKeyPasswordHash,
+      final salt = base64Decode(parts[2]);
+      final expectedKey = base64Decode(parts[3]);
+      if (salt.length < 8 || expectedKey.length < 16) {
+        return false;
+      }
+      final candidateKey = _pbkdf2Sha256(
+        passwordBytes: utf8.encode(plainPassword),
+        salt: salt,
+        iterations: iterations,
+        keyLength: expectedKey.length,
       );
-      if (currentHash == null || currentHash.isEmpty) {
-        await savePassword(_defaultUserPassword);
-      }
-      final currentEmail = await _secureStorage.read(key: _storageKeyUserEmail);
-      if (currentEmail == null || currentEmail.isEmpty) {
-        await _secureStorage.write(
-          key: _storageKeyUserEmail,
-          value: _defaultUserEmail,
-        );
-      }
+      return constantTimeEquals(candidateKey, expectedKey);
     } catch (_) {
-      // In case of platform-specific secure storage read/write error (e.g. Web
-      // without WebCrypto on non-HTTPS origins), ignore safely without throwing.
-      await savePassword(_defaultUserPassword);
+      return false;
     }
   }
 
-  /// Saves the new password: computes SHA-256 hash, encrypts with AES,
-  /// and writes to secure storage.
+  /// RFC 2898 PBKDF2 using HMAC-SHA256.
+  static Uint8List _pbkdf2Sha256({
+    required List<int> passwordBytes,
+    required List<int> salt,
+    required int iterations,
+    required int keyLength,
+  }) {
+    const hashLen = 32;
+    final blockCount = (keyLength + hashLen - 1) ~/ hashLen;
+    final output = Uint8List(blockCount * hashLen);
+    final hmac = Hmac(sha256, passwordBytes);
+
+    for (var blockIndex = 1; blockIndex <= blockCount; blockIndex++) {
+      final blockInput = Uint8List(salt.length + 4)
+        ..setAll(0, salt)
+        ..[salt.length] = (blockIndex >> 24) & 0xff
+        ..[salt.length + 1] = (blockIndex >> 16) & 0xff
+        ..[salt.length + 2] = (blockIndex >> 8) & 0xff
+        ..[salt.length + 3] = blockIndex & 0xff;
+
+      var u = Uint8List.fromList(hmac.convert(blockInput).bytes);
+      final t = Uint8List.fromList(u);
+
+      for (var iter = 1; iter < iterations; iter++) {
+        u = Uint8List.fromList(hmac.convert(u).bytes);
+        for (var j = 0; j < hashLen; j++) {
+          t[j] ^= u[j];
+        }
+      }
+
+      output.setRange((blockIndex - 1) * hashLen, blockIndex * hashLen, t);
+    }
+
+    return Uint8List.sublistView(output, 0, keyLength);
+  }
+
+  /// Returns `true` if a local user email and hashed password are stored.
+  Future<bool> hasCredentials() async {
+    try {
+      final hash = await _secureStorage.read(key: _storageKeyPasswordHash);
+      final email = await _secureStorage.read(key: _storageKeyUserEmail);
+      return hash != null &&
+          hash.isNotEmpty &&
+          email != null &&
+          email.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Stores [email], hashed [password], and [role] in platform secure storage.
+  Future<void> saveCredentials({
+    required String email,
+    required String password,
+    String role = 'owner',
+  }) async {
+    final normalizedEmail = email.trim().toLowerCase();
+    if (normalizedEmail.isEmpty || password.isEmpty) {
+      throw ArgumentError('Email and password must not be empty');
+    }
+    final hashed = hashPassword(password);
+    await _secureStorage.write(
+      key: _storageKeyUserEmail,
+      value: normalizedEmail,
+    );
+    await _secureStorage.write(key: _storageKeyPasswordHash, value: hashed);
+    await _secureStorage.write(key: _storageKeyUserRole, value: role);
+  }
+
+  /// Computes a salted PBKDF2 hash of [newPlainPassword] and stores it.
   Future<void> savePassword(String newPlainPassword) async {
-    try {
-      final hashed = hashPassword(newPlainPassword);
-      final encryptedHash = _encrypt(hashed);
-      await _secureStorage.write(
-        key: _storageKeyPasswordHash,
-        value: encryptedHash,
-      );
-    } catch (_) {
-      // Ignore secure storage write errors on unsupported/insecure contexts.
+    if (newPlainPassword.isEmpty) {
+      throw ArgumentError('Password must not be empty');
     }
+    final hashed = hashPassword(newPlainPassword);
+    await _secureStorage.write(key: _storageKeyPasswordHash, value: hashed);
   }
 
-  /// Verifies whether [candidatePassword] matches the stored password.
+  /// Verifies [candidatePassword] against the stored PBKDF2 password hash.
+  ///
+  /// Fails closed (`false`) if no credentials exist or storage cannot be read.
   Future<bool> verifyPassword(String candidatePassword) async {
-    await initDefaultPasswordIfNeeded();
-    String? encryptedHash;
+    if (candidatePassword.isEmpty) return false;
     try {
-      encryptedHash = await _secureStorage.read(key: _storageKeyPasswordHash);
+      final storedHash = await _secureStorage.read(
+        key: _storageKeyPasswordHash,
+      );
+      if (storedHash == null || storedHash.isEmpty) {
+        return false;
+      }
+      return verifyPasswordHash(candidatePassword, storedHash);
     } catch (_) {
-      return candidatePassword.trim() == _defaultUserPassword;
-    }
-    if (encryptedHash == null || encryptedHash.isEmpty) {
-      return candidatePassword.trim() == _defaultUserPassword;
-    }
-    try {
-      final storedHash = _decrypt(encryptedHash);
-      final candidateHash = hashPassword(candidatePassword);
-      return storedHash == candidateHash;
-    } catch (_) {
-      // Fallback verification if decryption fails
-      return candidatePassword.trim() == _defaultUserPassword;
+      return false;
     }
   }
 
-  /// Reads stored email address or defaults to admin email.
-  Future<String> getStoredEmail() async {
+  /// Reads stored email address from secure storage, or returns `null` if unset.
+  Future<String?> getStoredEmail() async {
     try {
       final email = await _secureStorage.read(key: _storageKeyUserEmail);
-      return email ?? _defaultUserEmail;
+      if (email == null || email.trim().isEmpty) return null;
+      return email.trim().toLowerCase();
     } catch (_) {
-      return _defaultUserEmail;
+      return null;
     }
   }
 
-  /// Clears password from secure storage and resets to default.
-  Future<void> resetToDefault() async {
-    await savePassword(_defaultUserPassword);
+  /// Reads the stored role associated with the credentialed user, or `null`.
+  Future<String?> getStoredRole() async {
+    try {
+      final role = await _secureStorage.read(key: _storageKeyUserRole);
+      if (role == null || role.trim().isEmpty) return null;
+      return role.trim();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Stores a hashed, expiring, single-use password reset challenge for [email].
+  Future<void> savePasswordResetChallenge({
+    required String email,
+    required String token,
+    Duration ttl = const Duration(minutes: 15),
+  }) async {
+    final normalizedEmail = email.trim().toLowerCase();
+    if (normalizedEmail.isEmpty || token.isEmpty) {
+      throw ArgumentError('Reset challenge email and token must not be empty');
+    }
+    final expiresAtMs = _nowProvider().add(ttl).millisecondsSinceEpoch;
+    final payload = jsonEncode({
+      'email': normalizedEmail,
+      'tokenHash': hashPassword(token),
+      'expiresAtMs': expiresAtMs,
+      'attempts': 0,
+    });
+    await _secureStorage.write(key: _storageKeyResetChallenge, value: payload);
+  }
+
+  /// Verifies and consumes the active reset challenge for [email] and [token].
+  ///
+  /// Enforces email binding, TTL expiration, max failed attempts, and
+  /// single-use consumption.
+  Future<bool> verifyAndConsumePasswordResetChallenge({
+    required String email,
+    required String token,
+  }) async {
+    final normalizedEmail = email.trim().toLowerCase();
+    if (normalizedEmail.isEmpty || token.isEmpty) {
+      return false;
+    }
+
+    String? raw;
+    try {
+      raw = await _secureStorage.read(key: _storageKeyResetChallenge);
+    } catch (_) {
+      return false;
+    }
+    if (raw == null || raw.isEmpty) {
+      return false;
+    }
+
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) {
+        await _secureStorage.delete(key: _storageKeyResetChallenge);
+        return false;
+      }
+
+      final storedEmail = (decoded['email'] as String?)?.trim().toLowerCase();
+      final tokenHash = decoded['tokenHash'] as String?;
+      final expiresAtMs = (decoded['expiresAtMs'] as num?)?.toInt();
+      final attempts = (decoded['attempts'] as num?)?.toInt() ?? 0;
+
+      if (storedEmail == null ||
+          tokenHash == null ||
+          expiresAtMs == null ||
+          attempts >= _maxResetVerifyAttempts) {
+        await _secureStorage.delete(key: _storageKeyResetChallenge);
+        return false;
+      }
+
+      final nowMs = _nowProvider().millisecondsSinceEpoch;
+      if (nowMs > expiresAtMs) {
+        await _secureStorage.delete(key: _storageKeyResetChallenge);
+        return false;
+      }
+
+      final emailMatches = constantTimeStringEquals(
+        storedEmail,
+        normalizedEmail,
+      );
+      final tokenMatches = verifyPasswordHash(token, tokenHash);
+
+      if (emailMatches && tokenMatches) {
+        await _secureStorage.delete(key: _storageKeyResetChallenge);
+        return true;
+      }
+
+      final nextAttempts = attempts + 1;
+      if (nextAttempts >= _maxResetVerifyAttempts) {
+        await _secureStorage.delete(key: _storageKeyResetChallenge);
+      } else {
+        decoded['attempts'] = nextAttempts;
+        await _secureStorage.write(
+          key: _storageKeyResetChallenge,
+          value: jsonEncode(decoded),
+        );
+      }
+      return false;
+    } catch (_) {
+      try {
+        await _secureStorage.delete(key: _storageKeyResetChallenge);
+      } catch (_) {}
+      return false;
+    }
+  }
+
+  /// Removes stored credentials and reset state from secure storage.
+  Future<void> clearCredentials() async {
+    await _secureStorage.delete(key: _storageKeyPasswordHash);
+    await _secureStorage.delete(key: _storageKeyUserEmail);
+    await _secureStorage.delete(key: _storageKeyUserRole);
+    await _secureStorage.delete(key: _storageKeyResetChallenge);
   }
 }

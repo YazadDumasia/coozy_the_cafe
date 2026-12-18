@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
@@ -256,10 +257,10 @@ class InvoiceDetailScreenActions {
 
     if (cleanPhone.isNotEmpty) {
       try {
-        final whatsappUri = Uri.parse(
+        final whatsappUri = core.UrlLaunchValidator.parseSafeExternalHttpUri(
           'https://wa.me/$cleanPhone?text=${Uri.encodeComponent(summary)}',
         );
-        if (await canLaunchUrl(whatsappUri)) {
+        if (whatsappUri != null && await canLaunchUrl(whatsappUri)) {
           final launched = await launchUrl(
             whatsappUri,
             mode: LaunchMode.externalApplication,
@@ -336,14 +337,20 @@ class InvoiceDetailScreenActions {
       return;
     }
 
-    if (!kIsWeb && filePath != null && filePath.isNotEmpty) {
+    if (!kIsWeb &&
+        filePath != null &&
+        filePath.isNotEmpty &&
+        filePath.toLowerCase().endsWith('.pdf')) {
       try {
-        final openResult = await OpenFilex.open(
-          filePath,
-          type: 'application/pdf',
-        );
-        if (openResult.type == ResultType.done) {
-          return;
+        final file = File(filePath);
+        if (await file.exists() && await _isAllowedPdfPath(filePath)) {
+          final openResult = await OpenFilex.open(
+            file.path,
+            type: 'application/pdf',
+          );
+          if (openResult.type == ResultType.done) {
+            return;
+          }
         }
       } catch (e) {
         core.PlatformUtils.debugLog(
@@ -526,5 +533,25 @@ class InvoiceDetailScreenActions {
         );
       }
     }
+  }
+
+  static Future<bool> _isAllowedPdfPath(String filePath) async {
+    final List<Directory?> candidateDirs = <Directory?>[
+      await getTemporaryDirectory(),
+      await getApplicationDocumentsDirectory(),
+      await getApplicationSupportDirectory(),
+      await getDownloadsDirectory(),
+      await getExternalStorageDirectory(),
+    ];
+    for (final dir in candidateDirs) {
+      if (dir != null &&
+          core.PathSecurityHelper.isPathWithinDirectory(
+            baseDirectory: dir.path,
+            targetPath: filePath,
+          )) {
+        return true;
+      }
+    }
+    return false;
   }
 }

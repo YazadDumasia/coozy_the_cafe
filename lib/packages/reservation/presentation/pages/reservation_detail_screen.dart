@@ -15,9 +15,8 @@ class ReservationDetailScreen extends StatelessWidget {
   const ReservationDetailScreen({super.key, required this.reservation});
 
   Future<void> _makePhoneCall(String? phoneNumber) async {
-    if (phoneNumber == null || phoneNumber.trim().isEmpty) return;
-    final Uri launchUri = Uri(scheme: 'tel', path: phoneNumber.trim());
-    if (await canLaunchUrl(launchUri)) {
+    final Uri? launchUri = core.UrlLaunchValidator.parseSafeTelUri(phoneNumber);
+    if (launchUri != null && await canLaunchUrl(launchUri)) {
       await launchUrl(launchUri);
     }
   }

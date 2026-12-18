@@ -2,11 +2,8 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
-import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart' as path_provider;
-import 'package:permission_handler/permission_handler.dart'
-    as permission_handler;
 import 'package:synchronized/synchronized.dart' as sync;
 
 import 'constants/db_constants.dart' as db_constants;
@@ -34,6 +31,7 @@ import 'database_dao/void_refund_logs_dao.dart';
 
 import 'package:flutter/foundation.dart';
 
+import 'utils/database_backup_crypto.dart';
 import 'utils/database_json_export_service.dart';
 
 part 'database.g.dart';
@@ -458,8 +456,8 @@ class CoozyDatabase extends _$CoozyDatabase {
     onUpgrade: (m, from, to) async {},
   );
 
-  static const String secretKey = 'CoozyTheCafe';
   final sync.Lock _dbLock = sync.Lock();
+  final DatabaseBackupCrypto _backupCrypto = DatabaseBackupCrypto();
 
   Future<String> getDbPath() async {
     if (kIsWeb) return 'coozy_the_cafe.db';
@@ -471,8 +469,8 @@ class CoozyDatabase extends _$CoozyDatabase {
     await _dbLock.synchronized(() async {
       await close();
       if (!kIsWeb) {
-        final path = await getDbPath();
-        final file = File(path);
+        final dbPath = await getDbPath();
+        final file = File(dbPath);
         if (await file.exists()) {
           await file.delete();
         }
@@ -490,8 +488,6 @@ class CoozyDatabase extends _$CoozyDatabase {
       return await exportService.exportToFile(onProgress: onProgress);
     }
 
-    onProgress?.call(0.0, 'Requesting permissions...');
-    await _requestPermissions();
     final sourcePath = await getDbPath();
     final sourceFile = File(sourcePath);
     if (!await sourceFile.exists()) throw Exception('Database file not found');
@@ -517,15 +513,23 @@ class CoozyDatabase extends _$CoozyDatabase {
     await for (final chunk in sourceFile.openRead()) {
       sink.add(chunk);
       copied += chunk.length;
-      onProgress?.call(0.1 + (copied / totalBytes) * 0.4, 'Copying...');
+      onProgress?.call(
+        totalBytes > 0 ? 0.1 + (copied / totalBytes) * 0.4 : 0.5,
+        'Copying...',
+      );
     }
     await sink.close();
 
     String finalPath = backupFile.path;
     if (encryptBackup) {
-      final enc = await _encryptFile(backupFile, onProgress: onProgress);
-      await backupFile.delete();
-      finalPath = enc.path;
+      try {
+        final enc = await _encryptFile(backupFile, onProgress: onProgress);
+        finalPath = enc.path;
+      } finally {
+        if (await backupFile.exists()) {
+          await backupFile.delete();
+        }
+      }
     }
 
     onProgress?.call(0.95, 'Reopening database...');
@@ -541,8 +545,21 @@ class CoozyDatabase extends _$CoozyDatabase {
     if (kIsWeb) {
       onProgress?.call(0.05, 'Restoring Web Database from JSON...');
       final exportService = DatabaseJsonExportService(this);
-      String jsonContent = backupFilePath;
-      // If it looks like a path or not starting with JSON brackets, try to handle or parse directly
+      await exportService.importFromJsonString(
+        backupFilePath,
+        onProgress: onProgress,
+      );
+      onProgress?.call(1.0, 'Restore complete!');
+      return;
+    }
+
+    final backupFile = File(backupFilePath);
+    if (!await backupFile.exists()) throw Exception('Backup not found');
+
+    if (backupFilePath.toLowerCase().endsWith('.json')) {
+      onProgress?.call(0.05, 'Restoring Database from JSON...');
+      final jsonContent = await backupFile.readAsString();
+      final exportService = DatabaseJsonExportService(this);
       await exportService.importFromJsonString(
         jsonContent,
         onProgress: onProgress,
@@ -551,43 +568,66 @@ class CoozyDatabase extends _$CoozyDatabase {
       return;
     }
 
-    onProgress?.call(0.0, 'Requesting permissions...');
-    await _requestPermissions();
-    final backupFile = File(backupFilePath);
-    if (!await backupFile.exists()) throw Exception('Backup not found');
+    final isEncrypted = backupFilePath.toLowerCase().endsWith('.enc');
+    File? decryptedTempFile;
+    File? stagingFile;
 
-    await _dbLock.synchronized(() async {
-      await close();
-    });
+    try {
+      final File sourceFile = isEncrypted
+          ? (decryptedTempFile = await _decryptFile(
+              backupFile,
+              onProgress: onProgress,
+            ))
+          : backupFile;
 
-    File sourceFile;
-    if (backupFilePath.endsWith('.enc')) {
-      sourceFile = await _decryptFile(backupFile, onProgress: onProgress);
-    } else {
-      sourceFile = backupFile;
+      // Validate SQLite 3 magic header before touching live database file.
+      final headerBytes = await sourceFile
+          .openRead(0, 16)
+          .fold<List<int>>(<int>[], (prev, chunk) => prev..addAll(chunk));
+      if (!DatabaseBackupCrypto.hasValidSqliteHeader(headerBytes)) {
+        throw const FormatException(
+          'Selected file is not a valid SQLite database backup.',
+        );
+      }
+
+      await _dbLock.synchronized(() async {
+        await close();
+
+        onProgress?.call(0.5, 'Restoring...');
+        final targetPath = await getDbPath();
+        final targetFile = File(targetPath);
+        stagingFile = File('$targetPath.staging');
+        final totalBytes = await sourceFile.length();
+        int copied = 0;
+        final sink = stagingFile!.openWrite();
+        await for (final chunk in sourceFile.openRead()) {
+          sink.add(chunk);
+          copied += chunk.length;
+          onProgress?.call(
+            totalBytes > 0 ? 0.5 + (copied / totalBytes) * 0.45 : 0.95,
+            'Restoring...',
+          );
+        }
+        await sink.close();
+
+        if (await targetFile.exists()) {
+          await targetFile.delete();
+        }
+        await stagingFile!.rename(targetPath);
+        stagingFile = null;
+      });
+
+      onProgress?.call(0.95, 'Reopening database...');
+      // Will be reopened lazily.
+      onProgress?.call(1.0, 'Restore complete!');
+    } finally {
+      if (decryptedTempFile != null && await decryptedTempFile.exists()) {
+        await decryptedTempFile.delete();
+      }
+      if (stagingFile != null && await stagingFile!.exists()) {
+        await stagingFile!.delete();
+      }
     }
-
-    onProgress?.call(0.5, 'Restoring...');
-    final targetPath = await getDbPath();
-    final targetFile = File(targetPath);
-    final totalBytes = await sourceFile.length();
-    int copied = 0;
-    final sink = targetFile.openWrite();
-    await for (final chunk in sourceFile.openRead()) {
-      sink.add(chunk);
-      copied += chunk.length;
-      onProgress?.call(0.5 + (copied / totalBytes) * 0.45, 'Restoring...');
-    }
-    await sink.close();
-
-    if (backupFilePath.endsWith('.enc') &&
-        sourceFile.path.endsWith('.decrypted')) {
-      await sourceFile.delete();
-    }
-
-    onProgress?.call(0.95, 'Reopening database...');
-    // Will be reopened lazily.
-    onProgress?.call(1.0, 'Restore complete!');
   }
 
   Future<File> _encryptFile(
@@ -595,21 +635,10 @@ class CoozyDatabase extends _$CoozyDatabase {
     void Function(double, String)? onProgress,
   }) async {
     onProgress?.call(0.55, 'Encrypting...');
-    final key = encrypt.Key.fromUtf8(secretKey.padRight(32, '0'));
-    final iv = encrypt.IV.fromSecureRandom(16);
-    final encrypter = encrypt.Encrypter(
-      encrypt.AES(key, mode: encrypt.AESMode.cbc),
-    );
     final inputBytes = await inputFile.readAsBytes();
-    final encrypted = encrypter.encryptBytes(inputBytes, iv: iv);
+    final encryptedEnvelope = await _backupCrypto.encryptBytes(inputBytes);
     final encryptedFile = File('${inputFile.path}.enc');
-    await encryptedFile.writeAsBytes(encrypted.bytes);
-    final ivFile = File('${inputFile.path}.iv');
-    await ivFile.writeAsString(iv.base64);
-    // platform_utils.PlatformUtils.debugLog(
-    //   CoozyDatabase,
-    //   'Encryption IV saved: ${iv.base64}',
-    // );
+    await encryptedFile.writeAsBytes(encryptedEnvelope, flush: true);
     return encryptedFile;
   }
 
@@ -618,40 +647,27 @@ class CoozyDatabase extends _$CoozyDatabase {
     void Function(double, String)? onProgress,
   }) async {
     onProgress?.call(0.05, 'Decrypting...');
-    final key = encrypt.Key.fromUtf8(secretKey.padRight(32, '0'));
-    final ivPath = encryptedFile.path.replaceAll('.enc', '.iv');
-    final ivFile = File(ivPath);
-    if (!await ivFile.exists()) throw Exception('IV file not found: $ivPath');
-    final iv = encrypt.IV.fromBase64(await ivFile.readAsString());
-    final encrypter = encrypt.Encrypter(
-      encrypt.AES(key, mode: encrypt.AESMode.cbc),
-    );
     final encryptedBytes = await encryptedFile.readAsBytes();
-    final decrypted = encrypter.decryptBytes(
-      encrypt.Encrypted(encryptedBytes),
-      iv: iv,
+    final decrypted = await _backupCrypto.decryptBytes(encryptedBytes);
+    final backupDir = await _getBackupDirectory();
+    final decryptedFile = File(
+      path.join(
+        backupDir.path,
+        'restore_${DateTime.now().microsecondsSinceEpoch}.decrypted',
+      ),
     );
-    final decryptedFile = File('${encryptedFile.path}.decrypted');
-    await decryptedFile.writeAsBytes(decrypted);
+    await decryptedFile.writeAsBytes(decrypted, flush: true);
     return decryptedFile;
   }
 
   Future<Directory> _getBackupDirectory() async {
-    if (!kIsWeb && Platform.isAndroid) {
-      final dir = Directory('/storage/emulated/0/Download');
-      if (await dir.exists()) return dir;
-      return await path_provider.getExternalStorageDirectory() ??
-          await path_provider.getApplicationDocumentsDirectory();
+    final Directory baseDir = !kIsWeb && (Platform.isAndroid || Platform.isIOS)
+        ? await path_provider.getApplicationSupportDirectory()
+        : await path_provider.getApplicationDocumentsDirectory();
+    final backupDir = Directory(path.join(baseDir.path, 'backups'));
+    if (!await backupDir.exists()) {
+      await backupDir.create(recursive: true);
     }
-    return await path_provider.getApplicationDocumentsDirectory();
-  }
-
-  Future<void> _requestPermissions() async {
-    if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
-      await permission_handler.Permission.storage.request();
-      if (await permission_handler.Permission.storage.isDenied) {
-        await permission_handler.Permission.manageExternalStorage.request();
-      }
-    }
+    return backupDir;
   }
 }

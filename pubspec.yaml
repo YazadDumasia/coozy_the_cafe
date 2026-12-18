@@ -31,7 +31,7 @@ dependencies:
   drift: ^2.36.0
   drift_flutter: ^0.3.1
   sqlite3: ^3.9.3
-  path_provider: ^2.1.6
+  path_provider: ^2.1.7
   path: ^1.9.1
 #
   go_router: ^18.2.0
@@ -83,7 +83,7 @@ dependencies:
 #
   secure_qr_generator: ^1.1.0
   camera: ^0.12.2
-  printing: ^5.15.1
+  printing: ^6.0.0
   esc_pos_utils_plus: ^2.0.4
   print_bluetooth_thermal: ^1.2.5
   flutter_thermal_printer: ^2.3.0
@@ -138,14 +138,14 @@ dependencies:
   #  store_redirect:
   feedback: ^3.2.0
   #  Range Slider
-  syncfusion_flutter_core: ^35.2.17
-  syncfusion_flutter_sliders: ^35.2.17
-  syncfusion_flutter_charts: ^35.2.17
-  syncfusion_flutter_xlsio: ^35.2.17
-  syncfusion_flutter_pdf: ^35.2.17
-  syncfusion_flutter_pdfviewer: ^35.2.17
+  syncfusion_flutter_core: ^36.1.28
+  syncfusion_flutter_sliders: ^36.1.28
+  syncfusion_flutter_charts: ^36.1.28
+  syncfusion_flutter_xlsio: ^36.1.28
+  syncfusion_flutter_pdf: ^36.1.28
+  syncfusion_flutter_pdfviewer: ^36.1.28
   barcode: ^2.2.9
-  syncfusion_flutter_barcodes: ^35.2.17
+  syncfusion_flutter_barcodes: ^36.1.28
   #Notification
   flutter_local_notifications: ^23.2.0
   flutter_timezone: ^5.1.1

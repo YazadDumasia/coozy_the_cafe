@@ -20,8 +20,8 @@ class EmployeeCard extends StatelessWidget {
   });
 
   Future<void> _makePhoneCall(String phoneNumber) async {
-    final Uri launchUri = Uri(scheme: 'tel', path: phoneNumber);
-    if (await canLaunchUrl(launchUri)) {
+    final Uri? launchUri = core.UrlLaunchValidator.parseSafeTelUri(phoneNumber);
+    if (launchUri != null && await canLaunchUrl(launchUri)) {
       await launchUrl(launchUri);
     }
   }

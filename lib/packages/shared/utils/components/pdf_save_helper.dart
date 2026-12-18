@@ -52,25 +52,29 @@ class PdfSaveHelper {
     required Uint8List bytes,
     required String filename,
   }) async {
+    final safeFilename = core.PathSecurityHelper.sanitizeFilename(
+      filename,
+      fallbackName: 'document.pdf',
+    );
     try {
       if (kIsWeb) {
-        await Printing.sharePdf(bytes: bytes, filename: filename);
-        return PdfSaveResult.success(filePath: filename, isWeb: true);
+        await Printing.sharePdf(bytes: bytes, filename: safeFilename);
+        return PdfSaveResult.success(filePath: safeFilename, isWeb: true);
       }
 
       if (Platform.isAndroid) {
-        return await _saveForAndroid(bytes, filename);
+        return await _saveForAndroid(bytes, safeFilename);
       } else if (Platform.isIOS) {
-        return await _saveForIOS(bytes, filename);
+        return await _saveForIOS(bytes, safeFilename);
       } else {
-        return await _saveForDesktop(bytes, filename);
+        return await _saveForDesktop(bytes, safeFilename);
       }
     } catch (e, stack) {
       core.PlatformUtils.debugLog(
         PdfSaveHelper,
-        'Error saving PDF ($filename): $e\n$stack',
+        'Error saving PDF ($safeFilename): $e\n$stack',
       );
-      return PdfSaveResult.failure(e.toString());
+      return PdfSaveResult.failure('Failed to save PDF document.');
     }
   }
 
@@ -118,44 +122,21 @@ class PdfSaveHelper {
     Uint8List bytes,
     String filename,
   ) async {
-    // 1. Explicitly ask for storage permission on mobile
-    final bool hasPermission = await requestStoragePermission();
-    core.PlatformUtils.debugLog(
-      PdfSaveHelper,
-      'Android storage permission status: $hasPermission',
+    final safeFilename = core.PathSecurityHelper.sanitizeFilename(
+      filename,
+      fallbackName: 'document.pdf',
     );
-
-    // 2. Attempt writing to public Downloads folder directly
-    try {
-      final Directory publicDownloadDir = Directory(
-        '/storage/emulated/0/Download',
-      );
-      if (await publicDownloadDir.exists()) {
-        final File file = File(
-          '${publicDownloadDir.path}${Platform.pathSeparator}$filename',
-        );
-        await file.writeAsBytes(bytes, flush: true);
-        core.PlatformUtils.debugLog(
-          PdfSaveHelper,
-          'Saved PDF to Android public Download folder: ${file.path}',
-        );
-        return PdfSaveResult.success(filePath: file.path);
-      }
-    } catch (e) {
-      core.PlatformUtils.debugLog(
-        PdfSaveHelper,
-        'Public Downloads folder write failed, falling back: $e',
-      );
-    }
-
-    // 2. Fallback to app external storage Downloads directory (no broad permissions needed)
+    // 1. Save to app-specific external downloads directory (scoped storage, no broad permissions)
     try {
       final List<Directory>? extDownloads = await getExternalStorageDirectories(
         type: StorageDirectory.downloads,
       );
       if (extDownloads != null && extDownloads.isNotEmpty) {
         final File file = File(
-          '${extDownloads.first.path}${Platform.pathSeparator}$filename',
+          core.PathSecurityHelper.resolveContainedPath(
+            baseDirectory: extDownloads.first.path,
+            relativeFileName: safeFilename,
+          ),
         );
         await file.writeAsBytes(bytes, flush: true);
         core.PlatformUtils.debugLog(
@@ -171,12 +152,15 @@ class PdfSaveHelper {
       );
     }
 
-    // 3. Fallback to app external storage root directory
+    // 2. Fallback to app external storage root directory
     try {
       final Directory? extDir = await getExternalStorageDirectory();
       if (extDir != null) {
         final File file = File(
-          '${extDir.path}${Platform.pathSeparator}$filename',
+          core.PathSecurityHelper.resolveContainedPath(
+            baseDirectory: extDir.path,
+            relativeFileName: safeFilename,
+          ),
         );
         await file.writeAsBytes(bytes, flush: true);
         core.PlatformUtils.debugLog(
@@ -192,9 +176,14 @@ class PdfSaveHelper {
       );
     }
 
-    // 4. Final fallback to application documents directory
+    // 3. Final fallback to application documents directory
     final Directory docDir = await getApplicationDocumentsDirectory();
-    final File file = File('${docDir.path}${Platform.pathSeparator}$filename');
+    final File file = File(
+      core.PathSecurityHelper.resolveContainedPath(
+        baseDirectory: docDir.path,
+        relativeFileName: safeFilename,
+      ),
+    );
     await file.writeAsBytes(bytes, flush: true);
     core.PlatformUtils.debugLog(
       PdfSaveHelper,
@@ -207,8 +196,17 @@ class PdfSaveHelper {
     Uint8List bytes,
     String filename,
   ) async {
+    final safeFilename = core.PathSecurityHelper.sanitizeFilename(
+      filename,
+      fallbackName: 'document.pdf',
+    );
     final Directory docDir = await getApplicationDocumentsDirectory();
-    final File file = File('${docDir.path}${Platform.pathSeparator}$filename');
+    final File file = File(
+      core.PathSecurityHelper.resolveContainedPath(
+        baseDirectory: docDir.path,
+        relativeFileName: safeFilename,
+      ),
+    );
     await file.writeAsBytes(bytes, flush: true);
     core.PlatformUtils.debugLog(
       PdfSaveHelper,
@@ -221,6 +219,10 @@ class PdfSaveHelper {
     Uint8List bytes,
     String filename,
   ) async {
+    final safeFilename = core.PathSecurityHelper.sanitizeFilename(
+      filename,
+      fallbackName: 'document.pdf',
+    );
     Directory? targetDir;
     try {
       targetDir = await getDownloadsDirectory();
@@ -228,7 +230,10 @@ class PdfSaveHelper {
     targetDir ??= await getApplicationDocumentsDirectory();
 
     final File file = File(
-      '${targetDir.path}${Platform.pathSeparator}$filename',
+      core.PathSecurityHelper.resolveContainedPath(
+        baseDirectory: targetDir.path,
+        relativeFileName: safeFilename,
+      ),
     );
     await file.writeAsBytes(bytes, flush: true);
     core.PlatformUtils.debugLog(

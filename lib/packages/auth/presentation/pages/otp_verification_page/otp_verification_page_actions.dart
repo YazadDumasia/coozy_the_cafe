@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:coozy_the_cafe/packages/auth/domain/services/otp_challenge_verifier.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/core/navigation/app_routes.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
@@ -20,11 +22,13 @@ class OtpVerificationPageActions {
     required BuildContext context,
     required String currentText,
     required String? expectedOtpNumber,
+    OtpChallengeVerifier? verifier,
     TextEditingController? pinController,
     bool? isForgetPassword,
     String? email,
   }) async {
-    if (currentText.isEmpty) {
+    final trimmedInput = currentText.trim();
+    if (trimmedInput.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Please enter the 4-digit verification code.'),
@@ -34,15 +38,36 @@ class OtpVerificationPageActions {
       return;
     }
 
-    if (currentText == expectedOtpNumber) {
+    final activeVerifier =
+        verifier ?? OtpChallengeVerifier(initialOtp: expectedOtpNumber);
+    final outcome = activeVerifier.verify(trimmedInput);
+
+    if (outcome == OtpVerificationOutcome.verified) {
       core.PlatformUtils.debugLog(
         OtpVerificationPageActions,
         'OTP verified successfully.',
       );
-      await shared.LocalManager.instance.setBoolValue(
-        key: shared.PreferencesKeys.isLoggedIn,
-        value: true,
-      );
+
+      if (isForgetPassword != true) {
+        await shared.LocalManager.instance.setBoolValue(
+          key: shared.PreferencesKeys.isLoggedIn,
+          value: true,
+        );
+        // Assign least-privilege role for phone OTP sessions when no role exists
+        final existingRole = shared.LocalManager.instance.getLocaleKeys(
+          key: shared.PreferencesKeys.userRole,
+        );
+        if (existingRole == null || existingRole.isEmpty) {
+          await shared.LocalManager.instance.setLocaleKeys(
+            key: shared.PreferencesKeys.userRole,
+            value: 'staff',
+          );
+        }
+        await shared.LocalManager.instance.setBoolValue(
+          key: shared.PreferencesKeys.isSuperUser,
+          value: false,
+        );
+      }
 
       if (context.mounted) {
         if (isForgetPassword == true) {
@@ -61,13 +86,13 @@ class OtpVerificationPageActions {
     } else {
       core.PlatformUtils.debugLog(
         OtpVerificationPageActions,
-        'OTP verification failed. Entered: $currentText, Expected: $expectedOtpNumber',
+        'OTP verification failed (${outcome.name}).',
       );
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: const Text(
-              'Incorrect verification code. Please check and try again.',
+              'Incorrect or expired verification code. Please try again.',
             ),
             backgroundColor: Theme.of(context).colorScheme.error,
             behavior: SnackBarBehavior.floating,
@@ -78,7 +103,7 @@ class OtpVerificationPageActions {
   }
 
   static String generateNewOtp() {
-    return (math.Random().nextInt(9000) + 1000).toString();
+    return (math.Random.secure().nextInt(9000) + 1000).toString();
   }
 
   static Future<void> sendOtpMessage({
@@ -88,22 +113,17 @@ class OtpVerificationPageActions {
     required String newOtpNumber,
   }) async {
     if (core.PlatformUtils.isMobileApp() == true) {
-      final String smsMessage =
-          '<#> Your code is $newOtpNumber\t Code:${appSignature ?? ""}';
-      core.PlatformUtils.debugLog(OtpVerificationPageActions, smsMessage);
       core.PlatformUtils.debugLog(
         OtpVerificationPageActions,
-        'OTP Sent successfully',
+        'OTP challenge dispatched to mobile flow.',
       );
     } else {
-      final String smsMessage = 'Your code is $newOtpNumber.';
-      core.PlatformUtils.debugLog(OtpVerificationPageActions, smsMessage);
       core.PlatformUtils.debugLog(
         OtpVerificationPageActions,
-        'OTP Code: $newOtpNumber sent successfully',
+        'OTP challenge dispatched to web/desktop flow.',
       );
 
-      if (context.mounted) {
+      if (kDebugMode && context.mounted) {
         shared.DialogUtils.showAutoDismissDialog(
           showDuration: const Duration(seconds: 4),
           context: context,

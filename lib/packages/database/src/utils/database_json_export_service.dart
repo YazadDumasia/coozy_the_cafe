@@ -158,6 +158,63 @@ class DatabaseJsonExportService {
     return filePath;
   }
 
+  static int? parseOptionalInt(
+    dynamic raw, {
+    required String fieldName,
+    bool allowNegative = false,
+  }) {
+    if (raw == null) return null;
+    if (raw is! int) {
+      if (raw is num && raw.isFinite && raw == raw.truncateToDouble()) {
+        final v = raw.toInt();
+        if (!allowNegative && v < 0) {
+          throw FormatException('$fieldName must not be negative.');
+        }
+        return v;
+      }
+      throw FormatException('$fieldName must be a valid integer.');
+    }
+    if (!allowNegative && raw < 0) {
+      throw FormatException('$fieldName must not be negative.');
+    }
+    return raw;
+  }
+
+  static double? parseOptionalNonNegativeDouble(
+    dynamic raw, {
+    required String fieldName,
+    double? maxValue,
+  }) {
+    if (raw == null) return null;
+    if (raw is! num || !raw.isFinite) {
+      throw FormatException('$fieldName must be a finite number.');
+    }
+    final value = raw.toDouble();
+    if (value < 0) {
+      throw FormatException('$fieldName must not be negative.');
+    }
+    if (maxValue != null && value > maxValue) {
+      throw FormatException('$fieldName exceeds maximum allowed ($maxValue).');
+    }
+    return value;
+  }
+
+  static String? parseOptionalString(dynamic raw, {required String fieldName}) {
+    if (raw == null) return null;
+    if (raw is! String) {
+      throw FormatException('$fieldName must be a string.');
+    }
+    return raw;
+  }
+
+  static bool? parseOptionalBool(dynamic raw, {required String fieldName}) {
+    if (raw == null) return null;
+    if (raw is! bool) {
+      throw FormatException('$fieldName must be a boolean.');
+    }
+    return raw;
+  }
+
   /// Imports and restores database records from exported JSON map.
   Future<int> importFromJsonString(
     String jsonString, {
@@ -177,22 +234,57 @@ class DatabaseJsonExportService {
         onProgress?.call(0.10, 'Importing Table Info...');
         for (final item in (decoded['table_info'] as List)) {
           if (item is Map<String, dynamic>) {
+            final id = parseOptionalInt(item['id'], fieldName: 'table_info.id');
+            final hashId = parseOptionalString(
+              item['hashId'],
+              fieldName: 'table_info.hashId',
+            );
             await db
                 .into(db.tableInfoTable)
                 .insertOnConflictUpdate(
                   TableInfoTableCompanion(
-                    id: item['id'] != null
-                        ? drift.Value(item['id'] as int)
+                    id: id != null
+                        ? drift.Value(id)
                         : const drift.Value.absent(),
-                    hashId: item['hashId'] != null
-                        ? drift.Value(item['hashId'] as String)
+                    hashId: hashId != null
+                        ? drift.Value(hashId)
                         : const drift.Value.absent(),
-                    tableLabel: drift.Value(item['tableLabel'] as String?),
-                    tableNo: drift.Value(item['tableNo'] as String?),
-                    colorValue: drift.Value(item['colorValue'] as String?),
-                    sortOrderIndex: drift.Value(item['sortOrderIndex'] as int?),
-                    nosOfChairs: drift.Value(item['nosOfChairs'] as int?),
-                    isActive: drift.Value(item['isActive'] as bool?),
+                    tableLabel: drift.Value(
+                      parseOptionalString(
+                        item['tableLabel'],
+                        fieldName: 'table_info.tableLabel',
+                      ),
+                    ),
+                    tableNo: drift.Value(
+                      parseOptionalString(
+                        item['tableNo'],
+                        fieldName: 'table_info.tableNo',
+                      ),
+                    ),
+                    colorValue: drift.Value(
+                      parseOptionalString(
+                        item['colorValue'],
+                        fieldName: 'table_info.colorValue',
+                      ),
+                    ),
+                    sortOrderIndex: drift.Value(
+                      parseOptionalInt(
+                        item['sortOrderIndex'],
+                        fieldName: 'table_info.sortOrderIndex',
+                      ),
+                    ),
+                    nosOfChairs: drift.Value(
+                      parseOptionalInt(
+                        item['nosOfChairs'],
+                        fieldName: 'table_info.nosOfChairs',
+                      ),
+                    ),
+                    isActive: drift.Value(
+                      parseOptionalBool(
+                        item['isActive'],
+                        fieldName: 'table_info.isActive',
+                      ),
+                    ),
                   ),
                 );
             totalImported++;
@@ -205,20 +297,45 @@ class DatabaseJsonExportService {
         onProgress?.call(0.20, 'Importing Categories...');
         for (final item in (decoded['categories'] as List)) {
           if (item is Map<String, dynamic>) {
+            final id = parseOptionalInt(item['id'], fieldName: 'categories.id');
+            final hashId = parseOptionalString(
+              item['hashId'],
+              fieldName: 'categories.hashId',
+            );
             await db
                 .into(db.categoriesTable)
                 .insertOnConflictUpdate(
                   CategoriesTableCompanion(
-                    id: item['id'] != null
-                        ? drift.Value(item['id'] as int)
+                    id: id != null
+                        ? drift.Value(id)
                         : const drift.Value.absent(),
-                    hashId: item['hashId'] != null
-                        ? drift.Value(item['hashId'] as String)
+                    hashId: hashId != null
+                        ? drift.Value(hashId)
                         : const drift.Value.absent(),
-                    name: drift.Value(item['name'] as String?),
-                    isActive: drift.Value(item['isActive'] as bool?),
-                    position: drift.Value(item['position'] as int?),
-                    createdDate: drift.Value(item['createdDate'] as String?),
+                    name: drift.Value(
+                      parseOptionalString(
+                        item['name'],
+                        fieldName: 'categories.name',
+                      ),
+                    ),
+                    isActive: drift.Value(
+                      parseOptionalBool(
+                        item['isActive'],
+                        fieldName: 'categories.isActive',
+                      ),
+                    ),
+                    position: drift.Value(
+                      parseOptionalInt(
+                        item['position'],
+                        fieldName: 'categories.position',
+                      ),
+                    ),
+                    createdDate: drift.Value(
+                      parseOptionalString(
+                        item['createdDate'],
+                        fieldName: 'categories.createdDate',
+                      ),
+                    ),
                   ),
                 );
             totalImported++;
@@ -230,21 +347,54 @@ class DatabaseJsonExportService {
         onProgress?.call(0.25, 'Importing Subcategories...');
         for (final item in (decoded['subcategories'] as List)) {
           if (item is Map<String, dynamic>) {
+            final id = parseOptionalInt(
+              item['id'],
+              fieldName: 'subcategories.id',
+            );
+            final hashId = parseOptionalString(
+              item['hashId'],
+              fieldName: 'subcategories.hashId',
+            );
             await db
                 .into(db.subcategoriesTable)
                 .insertOnConflictUpdate(
                   SubcategoriesTableCompanion(
-                    id: item['id'] != null
-                        ? drift.Value(item['id'] as int)
+                    id: id != null
+                        ? drift.Value(id)
                         : const drift.Value.absent(),
-                    hashId: item['hashId'] != null
-                        ? drift.Value(item['hashId'] as String)
+                    hashId: hashId != null
+                        ? drift.Value(hashId)
                         : const drift.Value.absent(),
-                    name: drift.Value(item['name'] as String?),
-                    createdDate: drift.Value(item['createdDate'] as String?),
-                    categoryId: drift.Value(item['categoryId'] as int?),
-                    isActive: drift.Value(item['isActive'] as bool?),
-                    position: drift.Value(item['position'] as int?),
+                    name: drift.Value(
+                      parseOptionalString(
+                        item['name'],
+                        fieldName: 'subcategories.name',
+                      ),
+                    ),
+                    createdDate: drift.Value(
+                      parseOptionalString(
+                        item['createdDate'],
+                        fieldName: 'subcategories.createdDate',
+                      ),
+                    ),
+                    categoryId: drift.Value(
+                      parseOptionalInt(
+                        item['categoryId'],
+                        fieldName: 'subcategories.categoryId',
+                      ),
+                    ),
+                    isActive: drift.Value(
+                      parseOptionalBool(
+                        item['isActive'],
+                        fieldName: 'subcategories.isActive',
+                      ),
+                    ),
+                    position: drift.Value(
+                      parseOptionalInt(
+                        item['position'],
+                        fieldName: 'subcategories.position',
+                      ),
+                    ),
                   ),
                 );
             totalImported++;
@@ -257,46 +407,119 @@ class DatabaseJsonExportService {
         onProgress?.call(0.35, 'Importing Menu Items...');
         for (final item in (decoded['menu_items'] as List)) {
           if (item is Map<String, dynamic>) {
+            final id = parseOptionalInt(item['id'], fieldName: 'menu_items.id');
+            final hashId = parseOptionalString(
+              item['hashId'],
+              fieldName: 'menu_items.hashId',
+            );
             await db
                 .into(db.menuItemsTable)
                 .insertOnConflictUpdate(
                   MenuItemsTableCompanion(
-                    id: item['id'] != null
-                        ? drift.Value(item['id'] as int)
+                    id: id != null
+                        ? drift.Value(id)
                         : const drift.Value.absent(),
-                    hashId: item['hashId'] != null
-                        ? drift.Value(item['hashId'] as String)
+                    hashId: hashId != null
+                        ? drift.Value(hashId)
                         : const drift.Value.absent(),
-                    name: drift.Value(item['name'] as String? ?? 'Item'),
+                    name: drift.Value(
+                      parseOptionalString(
+                            item['name'],
+                            fieldName: 'menu_items.name',
+                          ) ??
+                          'Item',
+                    ),
                     description: drift.Value(
-                      item['description'] as String? ?? '',
+                      parseOptionalString(
+                            item['description'],
+                            fieldName: 'menu_items.description',
+                          ) ??
+                          '',
                     ),
-                    foodType: drift.Value(item['foodType'] as String?),
-                    creationDate: drift.Value(item['creationDate'] as String?),
+                    foodType: drift.Value(
+                      parseOptionalString(
+                        item['foodType'],
+                        fieldName: 'menu_items.foodType',
+                      ),
+                    ),
+                    creationDate: drift.Value(
+                      parseOptionalString(
+                        item['creationDate'],
+                        fieldName: 'menu_items.creationDate',
+                      ),
+                    ),
                     modificationDate: drift.Value(
-                      item['modificationDate'] as String?,
+                      parseOptionalString(
+                        item['modificationDate'],
+                        fieldName: 'menu_items.modificationDate',
+                      ),
                     ),
-                    duration: drift.Value(item['duration'] as int?),
-                    categoryId: drift.Value(item['categoryId'] as int?),
-                    subcategoryId: drift.Value(item['subcategoryId'] as int?),
+                    duration: drift.Value(
+                      parseOptionalInt(
+                        item['duration'],
+                        fieldName: 'menu_items.duration',
+                      ),
+                    ),
+                    categoryId: drift.Value(
+                      parseOptionalInt(
+                        item['categoryId'],
+                        fieldName: 'menu_items.categoryId',
+                      ),
+                    ),
+                    subcategoryId: drift.Value(
+                      parseOptionalInt(
+                        item['subcategoryId'],
+                        fieldName: 'menu_items.subcategoryId',
+                      ),
+                    ),
                     isTodayAvailable: drift.Value(
-                      item['isTodayAvailable'] as bool?,
+                      parseOptionalBool(
+                        item['isTodayAvailable'],
+                        fieldName: 'menu_items.isTodayAvailable',
+                      ),
                     ),
                     isSimpleVariation: drift.Value(
-                      item['isSimpleVariation'] as bool?,
+                      parseOptionalBool(
+                        item['isSimpleVariation'],
+                        fieldName: 'menu_items.isSimpleVariation',
+                      ),
                     ),
                     costPrice: drift.Value(
-                      (item['costPrice'] as num?)?.toDouble(),
+                      parseOptionalNonNegativeDouble(
+                        item['costPrice'],
+                        fieldName: 'menu_items.costPrice',
+                      ),
                     ),
                     sellingPrice: drift.Value(
-                      (item['sellingPrice'] as num?)?.toDouble(),
+                      parseOptionalNonNegativeDouble(
+                        item['sellingPrice'],
+                        fieldName: 'menu_items.sellingPrice',
+                      ),
                     ),
                     stockQuantity: drift.Value(
-                      (item['stockQuantity'] as num?)?.toDouble(),
+                      parseOptionalNonNegativeDouble(
+                        item['stockQuantity'],
+                        fieldName: 'menu_items.stockQuantity',
+                      ),
                     ),
-                    quantity: drift.Value(item['quantity'] as String?),
-                    purchaseUnit: drift.Value(item['purchaseUnit'] as String?),
-                    sortOrderIndex: drift.Value(item['sortOrderIndex'] as int?),
+                    quantity: drift.Value(
+                      parseOptionalString(
+                        item['quantity'],
+                        fieldName: 'menu_items.quantity',
+                      ),
+                    ),
+                    purchaseUnit: drift.Value(
+                      parseOptionalString(
+                        item['purchaseUnit'],
+                        fieldName: 'menu_items.purchaseUnit',
+                      ),
+                    ),
+                    sortOrderIndex: drift.Value(
+                      parseOptionalInt(
+                        item['sortOrderIndex'],
+                        fieldName: 'menu_items.sortOrderIndex',
+                      ),
+                    ),
                   ),
                 );
             totalImported++;
@@ -308,34 +531,89 @@ class DatabaseJsonExportService {
         onProgress?.call(0.40, 'Importing Menu Item Variations...');
         for (final item in (decoded['menu_item_variations'] as List)) {
           if (item is Map<String, dynamic>) {
+            final id = parseOptionalInt(
+              item['id'],
+              fieldName: 'menu_item_variations.id',
+            );
+            final hashId = parseOptionalString(
+              item['hashId'],
+              fieldName: 'menu_item_variations.hashId',
+            );
             await db
                 .into(db.menuItemVariationsTable)
                 .insertOnConflictUpdate(
                   MenuItemVariationsTableCompanion(
-                    id: item['id'] != null
-                        ? drift.Value(item['id'] as int)
+                    id: id != null
+                        ? drift.Value(id)
                         : const drift.Value.absent(),
-                    hashId: item['hashId'] != null
-                        ? drift.Value(item['hashId'] as String)
+                    hashId: hashId != null
+                        ? drift.Value(hashId)
                         : const drift.Value.absent(),
-                    name: drift.Value(item['name'] as String?),
-                    menuItemId: drift.Value(item['menuItemId'] as int?),
-                    quantity: drift.Value(item['quantity'] as int?),
-                    purchaseUnit: drift.Value(item['purchaseUnit'] as String?),
+                    name: drift.Value(
+                      parseOptionalString(
+                        item['name'],
+                        fieldName: 'menu_item_variations.name',
+                      ),
+                    ),
+                    menuItemId: drift.Value(
+                      parseOptionalInt(
+                        item['menuItemId'],
+                        fieldName: 'menu_item_variations.menuItemId',
+                      ),
+                    ),
+                    quantity: drift.Value(
+                      parseOptionalInt(
+                        item['quantity'],
+                        fieldName: 'menu_item_variations.quantity',
+                      ),
+                    ),
+                    purchaseUnit: drift.Value(
+                      parseOptionalString(
+                        item['purchaseUnit'],
+                        fieldName: 'menu_item_variations.purchaseUnit',
+                      ),
+                    ),
                     isTodayAvailable: drift.Value(
-                      item['isTodayAvailable'] as bool?,
+                      parseOptionalBool(
+                        item['isTodayAvailable'],
+                        fieldName: 'menu_item_variations.isTodayAvailable',
+                      ),
                     ),
                     costPrice: drift.Value(
-                      (item['costPrice'] as num?)?.toDouble(),
+                      parseOptionalNonNegativeDouble(
+                        item['costPrice'],
+                        fieldName: 'menu_item_variations.costPrice',
+                      ),
                     ),
                     sellingPrice: drift.Value(
-                      (item['sellingPrice'] as num?)?.toDouble(),
+                      parseOptionalNonNegativeDouble(
+                        item['sellingPrice'],
+                        fieldName: 'menu_item_variations.sellingPrice',
+                      ),
                     ),
-                    stockQuantity: drift.Value(item['stockQuantity'] as int?),
-                    sortOrderIndex: drift.Value(item['sortOrderIndex'] as int?),
-                    creationDate: drift.Value(item['creationDate'] as String?),
+                    stockQuantity: drift.Value(
+                      parseOptionalInt(
+                        item['stockQuantity'],
+                        fieldName: 'menu_item_variations.stockQuantity',
+                      ),
+                    ),
+                    sortOrderIndex: drift.Value(
+                      parseOptionalInt(
+                        item['sortOrderIndex'],
+                        fieldName: 'menu_item_variations.sortOrderIndex',
+                      ),
+                    ),
+                    creationDate: drift.Value(
+                      parseOptionalString(
+                        item['creationDate'],
+                        fieldName: 'menu_item_variations.creationDate',
+                      ),
+                    ),
                     modificationDate: drift.Value(
-                      item['modificationDate'] as String?,
+                      parseOptionalString(
+                        item['modificationDate'],
+                        fieldName: 'menu_item_variations.modificationDate',
+                      ),
                     ),
                   ),
                 );
@@ -349,27 +627,64 @@ class DatabaseJsonExportService {
         onProgress?.call(0.50, 'Importing Inventory...');
         for (final item in (decoded['inventory'] as List)) {
           if (item is Map<String, dynamic>) {
+            final id = parseOptionalInt(item['id'], fieldName: 'inventory.id');
+            final hashId = parseOptionalString(
+              item['hashId'],
+              fieldName: 'inventory.hashId',
+            );
             await db
                 .into(db.inventoryTable)
                 .insertOnConflictUpdate(
                   InventoryTableCompanion(
-                    id: item['id'] != null
-                        ? drift.Value(item['id'] as int)
+                    id: id != null
+                        ? drift.Value(id)
                         : const drift.Value.absent(),
-                    hashId: item['hashId'] != null
-                        ? drift.Value(item['hashId'] as String)
+                    hashId: hashId != null
+                        ? drift.Value(hashId)
                         : const drift.Value.absent(),
-                    name: drift.Value(item['name'] as String?),
+                    name: drift.Value(
+                      parseOptionalString(
+                        item['name'],
+                        fieldName: 'inventory.name',
+                      ),
+                    ),
                     shortDescription: drift.Value(
-                      item['shortDescription'] as String?,
+                      parseOptionalString(
+                        item['shortDescription'],
+                        fieldName: 'inventory.shortDescription',
+                      ),
                     ),
-                    purchaseUnit: drift.Value(item['purchaseUnit'] as String?),
+                    purchaseUnit: drift.Value(
+                      parseOptionalString(
+                        item['purchaseUnit'],
+                        fieldName: 'inventory.purchaseUnit',
+                      ),
+                    ),
                     currentStock: drift.Value(
-                      (item['currentStock'] as num?)?.toDouble(),
+                      parseOptionalNonNegativeDouble(
+                        item['currentStock'],
+                        fieldName: 'inventory.currentStock',
+                      ),
                     ),
-                    isEnabled: drift.Value(item['isEnabled'] as bool? ?? true),
-                    createdDate: drift.Value(item['createdDate'] as String?),
-                    modifiedDate: drift.Value(item['modifiedDate'] as String?),
+                    isEnabled: drift.Value(
+                      parseOptionalBool(
+                            item['isEnabled'],
+                            fieldName: 'inventory.isEnabled',
+                          ) ??
+                          true,
+                    ),
+                    createdDate: drift.Value(
+                      parseOptionalString(
+                        item['createdDate'],
+                        fieldName: 'inventory.createdDate',
+                      ),
+                    ),
+                    modifiedDate: drift.Value(
+                      parseOptionalString(
+                        item['modifiedDate'],
+                        fieldName: 'inventory.modifiedDate',
+                      ),
+                    ),
                   ),
                 );
             totalImported++;
@@ -382,20 +697,45 @@ class DatabaseJsonExportService {
         onProgress?.call(0.60, 'Importing Customers...');
         for (final item in (decoded['customers'] as List)) {
           if (item is Map<String, dynamic>) {
+            final id = parseOptionalInt(item['id'], fieldName: 'customers.id');
+            final hashId = parseOptionalString(
+              item['hashId'],
+              fieldName: 'customers.hashId',
+            );
             await db
                 .into(db.customersTable)
                 .insertOnConflictUpdate(
                   CustomersTableCompanion(
-                    id: item['id'] != null
-                        ? drift.Value(item['id'] as int)
+                    id: id != null
+                        ? drift.Value(id)
                         : const drift.Value.absent(),
-                    hashId: item['hashId'] != null
-                        ? drift.Value(item['hashId'] as String)
+                    hashId: hashId != null
+                        ? drift.Value(hashId)
                         : const drift.Value.absent(),
-                    name: drift.Value(item['name'] as String?),
-                    phoneNumber: drift.Value(item['phoneNumber'] as String?),
-                    isoCode: drift.Value(item['isoCode'] as String?),
-                    createdDate: drift.Value(item['createdDate'] as String?),
+                    name: drift.Value(
+                      parseOptionalString(
+                        item['name'],
+                        fieldName: 'customers.name',
+                      ),
+                    ),
+                    phoneNumber: drift.Value(
+                      parseOptionalString(
+                        item['phoneNumber'],
+                        fieldName: 'customers.phoneNumber',
+                      ),
+                    ),
+                    isoCode: drift.Value(
+                      parseOptionalString(
+                        item['isoCode'],
+                        fieldName: 'customers.isoCode',
+                      ),
+                    ),
+                    createdDate: drift.Value(
+                      parseOptionalString(
+                        item['createdDate'],
+                        fieldName: 'customers.createdDate',
+                      ),
+                    ),
                   ),
                 );
             totalImported++;
@@ -408,22 +748,42 @@ class DatabaseJsonExportService {
         onProgress?.call(0.70, 'Importing Taxes...');
         for (final item in (decoded['taxes'] as List)) {
           if (item is Map<String, dynamic>) {
+            final id = parseOptionalInt(item['id'], fieldName: 'taxes.id');
+            final hashId = parseOptionalString(
+              item['hashId'],
+              fieldName: 'taxes.hashId',
+            );
+            final ratePercent =
+                parseOptionalNonNegativeDouble(
+                  item['ratePercent'],
+                  fieldName: 'taxes.ratePercent',
+                  maxValue: 100.0,
+                ) ??
+                0.0;
             await db
                 .into(db.taxesTable)
                 .insertOnConflictUpdate(
                   TaxesTableCompanion(
-                    id: item['id'] != null
-                        ? drift.Value(item['id'] as int)
+                    id: id != null
+                        ? drift.Value(id)
                         : const drift.Value.absent(),
-                    hashId: item['hashId'] != null
-                        ? drift.Value(item['hashId'] as String)
+                    hashId: hashId != null
+                        ? drift.Value(hashId)
                         : const drift.Value.absent(),
-                    name: drift.Value(item['name'] as String? ?? 'Tax'),
-                    ratePercent: drift.Value(
-                      (item['ratePercent'] as num?)?.toDouble() ?? 0.0,
+                    name: drift.Value(
+                      parseOptionalString(
+                            item['name'],
+                            fieldName: 'taxes.name',
+                          ) ??
+                          'Tax',
                     ),
+                    ratePercent: drift.Value(ratePercent),
                     isDefaultAdd: drift.Value(
-                      item['isDefaultAdd'] as bool? ?? false,
+                      parseOptionalBool(
+                            item['isDefaultAdd'],
+                            fieldName: 'taxes.isDefaultAdd',
+                          ) ??
+                          false,
                     ),
                   ),
                 );
@@ -436,25 +796,49 @@ class DatabaseJsonExportService {
         onProgress?.call(0.80, 'Importing Discounts...');
         for (final item in (decoded['discounts'] as List)) {
           if (item is Map<String, dynamic>) {
+            final id = parseOptionalInt(item['id'], fieldName: 'discounts.id');
+            final hashId = parseOptionalString(
+              item['hashId'],
+              fieldName: 'discounts.hashId',
+            );
+            final isPercentage =
+                parseOptionalBool(
+                  item['isPercentage'],
+                  fieldName: 'discounts.isPercentage',
+                ) ??
+                false;
+            final discountVal =
+                parseOptionalNonNegativeDouble(
+                  item['value'],
+                  fieldName: 'discounts.value',
+                  maxValue: isPercentage ? 100.0 : null,
+                ) ??
+                0.0;
             await db
                 .into(db.discountsTable)
                 .insertOnConflictUpdate(
                   DiscountsTableCompanion(
-                    id: item['id'] != null
-                        ? drift.Value(item['id'] as int)
+                    id: id != null
+                        ? drift.Value(id)
                         : const drift.Value.absent(),
-                    hashId: item['hashId'] != null
-                        ? drift.Value(item['hashId'] as String)
+                    hashId: hashId != null
+                        ? drift.Value(hashId)
                         : const drift.Value.absent(),
-                    name: drift.Value(item['name'] as String? ?? 'Discount'),
-                    value: drift.Value(
-                      (item['value'] as num?)?.toDouble() ?? 0.0,
+                    name: drift.Value(
+                      parseOptionalString(
+                            item['name'],
+                            fieldName: 'discounts.name',
+                          ) ??
+                          'Discount',
                     ),
-                    isPercentage: drift.Value(
-                      item['isPercentage'] as bool? ?? false,
-                    ),
+                    value: drift.Value(discountVal),
+                    isPercentage: drift.Value(isPercentage),
                     isDefaultAdd: drift.Value(
-                      item['isDefaultAdd'] as bool? ?? false,
+                      parseOptionalBool(
+                            item['isDefaultAdd'],
+                            fieldName: 'discounts.isDefaultAdd',
+                          ) ??
+                          false,
                     ),
                   ),
                 );
@@ -468,18 +852,30 @@ class DatabaseJsonExportService {
         onProgress?.call(0.90, 'Importing Payment Modes...');
         for (final item in (decoded['payment_modes'] as List)) {
           if (item is Map<String, dynamic>) {
+            final id = parseOptionalInt(
+              item['id'],
+              fieldName: 'payment_modes.id',
+            );
+            final hashId = parseOptionalString(
+              item['hashId'],
+              fieldName: 'payment_modes.hashId',
+            );
             await db
                 .into(db.paymentModesTable)
                 .insertOnConflictUpdate(
                   PaymentModesTableCompanion(
-                    id: item['id'] != null
-                        ? drift.Value(item['id'] as int)
+                    id: id != null
+                        ? drift.Value(id)
                         : const drift.Value.absent(),
-                    hashId: item['hashId'] != null
-                        ? drift.Value(item['hashId'] as String)
+                    hashId: hashId != null
+                        ? drift.Value(hashId)
                         : const drift.Value.absent(),
                     paymentMethodName: drift.Value(
-                      item['paymentMethodName'] as String? ?? 'Cash',
+                      parseOptionalString(
+                            item['paymentMethodName'],
+                            fieldName: 'payment_modes.paymentMethodName',
+                          ) ??
+                          'Cash',
                     ),
                   ),
                 );

@@ -121,6 +121,12 @@ class BillSummary extends Equatable {
 class BillCalculator {
   const BillCalculator();
 
+  static double _sanitizeNonNegative(double value, {double? max}) {
+    if (!value.isFinite || value <= 0.0) return 0.0;
+    if (max != null && value > max) return max;
+    return value;
+  }
+
   BillSummary calculate({
     required double subtotal,
     required List<Tax> appliedTaxes,
@@ -129,29 +135,38 @@ class BillCalculator {
     double tipAmount = 0.0,
     required bool isRoundOffEnabled,
   }) {
+    final double safeSubtotal = _sanitizeNonNegative(subtotal);
+
     // 1. Order Level Discounts & Taxable Base = Subtotal - Sum(Order Level Discounts)
     double totalDiscounts = 0.0;
     final List<AppliedDiscountDetail> discountDetails = [];
 
     for (final discount in appliedDiscounts) {
-      double amount = 0.0;
-      if (discount.isPercentage) {
-        amount = subtotal * (discount.value / 100.0);
-      } else {
-        amount = discount.value;
+      final safeValue = _sanitizeNonNegative(
+        discount.value,
+        max: discount.isPercentage ? 100.0 : null,
+      );
+      double amount = discount.isPercentage
+          ? safeSubtotal * (safeValue / 100.0)
+          : safeValue;
+      final remainingDiscountRoom = _sanitizeNonNegative(
+        safeSubtotal - totalDiscounts,
+      );
+      if (amount > remainingDiscountRoom) {
+        amount = remainingDiscountRoom;
       }
       totalDiscounts += amount;
       discountDetails.add(
         AppliedDiscountDetail(
           name: discount.name,
-          value: discount.value,
+          value: safeValue,
           isPercentage: discount.isPercentage,
           calculatedAmount: amount,
         ),
       );
     }
 
-    double taxableBase = subtotal - totalDiscounts;
+    double taxableBase = safeSubtotal - totalDiscounts;
     if (taxableBase < 0) taxableBase = 0.0;
 
     // 2. Total Taxes = Sum(Taxable Base × (Tax Rate / 100))
@@ -159,12 +174,13 @@ class BillCalculator {
     final List<AppliedTaxDetail> taxDetails = [];
 
     for (final tax in appliedTaxes) {
-      final taxAmount = taxableBase * (tax.ratePercent / 100.0);
+      final safeRate = _sanitizeNonNegative(tax.ratePercent);
+      final taxAmount = taxableBase * (safeRate / 100.0);
       totalTaxes += taxAmount;
       taxDetails.add(
         AppliedTaxDetail(
           name: tax.name,
-          ratePercent: tax.ratePercent,
+          ratePercent: safeRate,
           taxableSubtotal: taxableBase,
           calculatedAmount: taxAmount,
         ),
@@ -176,17 +192,18 @@ class BillCalculator {
     final List<AppliedChargeDetail> chargeDetails = [];
 
     for (final charge in appliedOtherCharges) {
-      double amount = 0.0;
-      if (charge.isPercentage) {
-        amount = subtotal * (charge.value / 100.0);
-      } else {
-        amount = charge.value;
-      }
+      final safeValue = _sanitizeNonNegative(
+        charge.value,
+        max: charge.isPercentage ? 100.0 : null,
+      );
+      final amount = charge.isPercentage
+          ? safeSubtotal * (safeValue / 100.0)
+          : safeValue;
       totalOtherCharges += amount;
       chargeDetails.add(
         AppliedChargeDetail(
           name: charge.name,
-          value: charge.value,
+          value: safeValue,
           isPercentage: charge.isPercentage,
           calculatedAmount: amount,
         ),
@@ -194,7 +211,7 @@ class BillCalculator {
     }
 
     // 4. Grand Total = Taxable Base + Total Taxes + Total Other Fees + Tip (± Rounding if enabled)
-    final double safeTip = tipAmount > 0 ? tipAmount : 0.0;
+    final double safeTip = _sanitizeNonNegative(tipAmount);
     final double unroundedGrandTotal =
         taxableBase + totalTaxes + totalOtherCharges + safeTip;
     double finalGrandTotal = unroundedGrandTotal;
@@ -206,7 +223,7 @@ class BillCalculator {
     }
 
     return BillSummary(
-      subtotal: subtotal,
+      subtotal: safeSubtotal,
       taxableBase: taxableBase,
       totalTaxes: totalTaxes,
       totalDiscounts: totalDiscounts,

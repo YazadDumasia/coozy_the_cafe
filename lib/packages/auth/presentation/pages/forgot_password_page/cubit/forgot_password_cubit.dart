@@ -27,11 +27,7 @@ class ForgotPasswordCubit extends Cubit<ForgotPasswordState> {
 
       if (kDebugMode) {
         debugPrint(
-          '🔐 [DEBUG] Forgot Password — Codes Generated\n'
-          '   📧 Email              : $trimmedEmail\n'
-          '   🔢 OTP Code           : $otpCode\n'
-          '   🔑 Temporary Password : $tempPassword\n'
-          '   ⚠️  This log is ONLY visible in debug mode and stripped in release builds.',
+          '[DEBUG] Password reset challenge generated (secret values redacted).',
         );
       }
 

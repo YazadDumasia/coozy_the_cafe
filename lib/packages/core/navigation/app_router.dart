@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -77,11 +78,36 @@ class AppWebTitleObserver extends NavigatorObserver {
 }
 
 class AppRouter {
+  static const Set<String> _publicRoutes = <String>{
+    AppRoutePath.splashRoute,
+    AppRoutePath.loginRoute,
+    AppRoutePath.registrationRoute,
+    AppRoutePath.loginViaPhoneNumberRoute,
+    AppRoutePath.forgotPasswordRoute,
+    AppRoutePath.resetPasswordRoute,
+    AppRoutePath.otpVerificationRoute,
+    AppRoutePath.licenseRoute,
+  };
+
+  /// Enforces authentication across protected routes on deep links and Web URLs.
+  static String? evaluateRedirect({
+    required String matchedLocation,
+    required bool isLoggedIn,
+  }) {
+    if (isLoggedIn) return null;
+    if (_publicRoutes.contains(matchedLocation)) return null;
+    return AppRoutePath.loginRoute;
+  }
+
   static final GoRouter router = GoRouter(
     initialLocation: AppRoutePath.splashRoute,
     navigatorKey: _rootNavigatorKey,
-    debugLogDiagnostics: true,
+    debugLogDiagnostics: kDebugMode,
     observers: [AppWebTitleObserver()],
+    redirect: (context, state) => evaluateRedirect(
+      matchedLocation: state.matchedLocation,
+      isLoggedIn: shared.LocalManager.instance.isLoggedIn,
+    ),
     routes: [
       ...AuthRoutes.routes,
       ...HomeRoutes.routes,

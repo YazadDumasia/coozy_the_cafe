@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -35,7 +36,10 @@ class ForgotPasswordPageActions {
     final encodedEmail = Uri.encodeComponent(email);
     context.push(
       '${AppRoutePath.resetPasswordRoute}?email=$encodedEmail',
-      extra: {'email': email, 'token': temporaryPassword ?? ''},
+      extra: {
+        'email': email,
+        if (kDebugMode && temporaryPassword != null) 'token': temporaryPassword,
+      },
     );
   }
 
@@ -111,7 +115,7 @@ class ForgotPasswordPageActions {
               ),
 
               // ── DEBUG-only: show the temporary password ──────────────
-              if (temporaryPassword != null) ...[
+              if (kDebugMode && temporaryPassword != null) ...[
                 const SizedBox(height: 16),
                 Container(
                   width: double.infinity,

@@ -7,6 +7,7 @@ import '../../domain/entities/user.dart';
 import '../../domain/entities/user_role.dart' as domain;
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_local_data_source.dart';
+import '../services/security_storage_service.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   final AuthLocalDataSource localDataSource;
@@ -19,39 +20,142 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<User?> login({required String email, required String password}) async {
-    final storedEmail = await localDataSource.getStoredEmail();
-    final isPasswordValid = await localDataSource.verifyPassword(password);
-
-    if (email.trim().toLowerCase() != storedEmail.trim().toLowerCase() ||
-        !isPasswordValid) {
+    final normalizedEmail = email.trim().toLowerCase();
+    if (normalizedEmail.isEmpty || password.isEmpty) {
       return null;
     }
 
-    // Map roles based on email input to simulate backend role assignment.
-    domain.UserRole role = domain.UserRole.admin;
-    final lowerEmail = email.toLowerCase();
-
-    if (lowerEmail.contains('admin')) {
-      role = domain.UserRole.admin;
-    } else if (lowerEmail.contains('owner')) {
-      role = domain.UserRole.owner;
-    } else if (lowerEmail.contains('manager')) {
-      role = domain.UserRole.manager;
-    } else if (lowerEmail.contains('waiter')) {
-      role = domain.UserRole.waiter;
-    } else if (lowerEmail.contains('cashier')) {
-      role = domain.UserRole.cashier;
-    } else if (lowerEmail.contains('staff')) {
-      role = domain.UserRole.staff;
+    final storedEmail = await localDataSource.getStoredEmail();
+    if (storedEmail == null || storedEmail.isEmpty) {
+      return null;
     }
 
-    final user = User(email: email, role: role);
+    final emailMatches = SecurityStorageService.constantTimeStringEquals(
+      normalizedEmail,
+      storedEmail.trim().toLowerCase(),
+    );
+    final isPasswordValid = await localDataSource.verifyPassword(password);
 
-    // Save to SharedPreferences for later purposes
+    if (!emailMatches || !isPasswordValid) {
+      return null;
+    }
+
+    // Resolve role from persisted account metadata or DB role record;
+    // never infer privileged roles from email substrings.
+    domain.UserRole role = domain.UserRole.staff;
+    final storedAccountRole = await localDataSource.getStoredAccountRole();
+    if (storedAccountRole != null && storedAccountRole.isNotEmpty) {
+      final parsed = domain.UserRole.fromString(storedAccountRole);
+      if (parsed != domain.UserRole.unknown) {
+        role = parsed;
+      }
+    } else {
+      final dbUser = await userLoginsDao.getUserByUsernameOrEmail(
+        normalizedEmail,
+      );
+      if (dbUser?.roleId != null) {
+        final dbRole = await userLoginsDao.getRoleById(dbUser!.roleId!);
+        final parsed = domain.UserRole.fromString(dbRole?.name);
+        if (parsed != domain.UserRole.unknown) {
+          role = parsed;
+        }
+      }
+    }
+
+    final user = User(email: normalizedEmail, role: role);
+
     await localDataSource.saveLoginState(true);
     await localDataSource.saveUserRole(role.name);
+    await localDataSource.saveSuperUserFlag(
+      role == domain.UserRole.superUser ||
+          role == domain.UserRole.admin ||
+          role == domain.UserRole.owner,
+    );
 
     return user;
+  }
+
+  @override
+  Future<bool> registerAccount({
+    required String email,
+    required String password,
+    String? firstName,
+    String? lastName,
+    String? phoneNumber,
+  }) async {
+    final normalizedEmail = email.trim().toLowerCase();
+    if (normalizedEmail.isEmpty || password.isEmpty) {
+      return false;
+    }
+
+    final alreadyProvisioned = await localDataSource.hasCredentials();
+    final assignedRole = alreadyProvisioned
+        ? domain.UserRole.staff
+        : domain.UserRole.owner;
+
+    await localDataSource.saveCredentials(
+      email: normalizedEmail,
+      password: password,
+      role: assignedRole.name,
+    );
+
+    final hashedForDb = localDataSource.hashPassword(password);
+    final roleId = await _ensureRoleExists(assignedRole);
+
+    final existingUser = await userLoginsDao.getUserByUsernameOrEmail(
+      normalizedEmail,
+    );
+    if (existingUser != null) {
+      await userLoginsDao.updateUser(
+        existingUser.id,
+        UserLoginsTableCompanion(
+          firstName: firstName != null
+              ? Value(firstName.trim())
+              : const Value.absent(),
+          lastName: lastName != null
+              ? Value(lastName.trim())
+              : const Value.absent(),
+          phoneNumber: phoneNumber != null
+              ? Value(phoneNumber.trim())
+              : const Value.absent(),
+          passwordHash: Value(hashedForDb),
+          roleId: Value(roleId),
+          updatedAt: Value(DateTime.now().toUtc().toIso8601String()),
+        ),
+      );
+    } else {
+      await userLoginsDao.createUserLogin(
+        UserLoginsTableCompanion(
+          firstName: Value(firstName?.trim() ?? ''),
+          lastName: Value(lastName?.trim() ?? ''),
+          username: Value(normalizedEmail),
+          email: Value(normalizedEmail),
+          phoneNumber: phoneNumber != null
+              ? Value(phoneNumber.trim())
+              : const Value.absent(),
+          passwordHash: Value(hashedForDb),
+          roleId: Value(roleId),
+        ),
+      );
+    }
+
+    return true;
+  }
+
+  Future<int> _ensureRoleExists(domain.UserRole role) async {
+    final existingRoles = await userLoginsDao.getAllRoles();
+    final match = existingRoles
+        .where((r) => r.name.toLowerCase() == role.name.toLowerCase())
+        .toList();
+    if (match.isNotEmpty) {
+      return match.first.id;
+    }
+    return userLoginsDao.createRole(
+      RolesTableCompanion(
+        name: Value(role.name),
+        description: Value('${role.name} role'),
+      ),
+    );
   }
 
   @override
@@ -111,7 +215,6 @@ class AuthRepositoryImpl implements AuthRepository {
     // 3. Create the user login entry if not exists
     final existingUser = await userLoginsDao.getUserByUsernameOrEmail(email);
     if (existingUser != null) {
-      // Update to superuser role if not already
       await userLoginsDao.updateUser(
         existingUser.id,
         UserLoginsTableCompanion(
@@ -122,21 +225,17 @@ class AuthRepositoryImpl implements AuthRepository {
       return existingUser.id;
     }
 
-    // Create new user with superuser role
     final userId = await userLoginsDao.createUserLogin(
       UserLoginsTableCompanion(
         firstName: Value(firstName),
         lastName: Value(lastName),
         username: Value(email),
         email: Value(email),
-        passwordHash: const Value(
-          '',
-        ), // Not storing actual password in local DB
+        passwordHash: const Value(''),
         roleId: Value(superUserRoleId),
       ),
     );
 
-    // 4. Save superuser flag in SharedPreferences
     await localDataSource.saveSuperUserFlag(true);
 
     return userId;
@@ -147,19 +246,34 @@ class AuthRepositoryImpl implements AuthRepository {
     required String email,
     String? temporaryPassword,
   }) async {
-    // In a production backend environment, an email service (SMTP/SES/SendGrid)
-    // sends the generated random temporary password to the user's email.
-    await Future<void>.delayed(const Duration(milliseconds: 800));
-    if (temporaryPassword != null && temporaryPassword.isNotEmpty) {
-      await localDataSource.savePassword(temporaryPassword);
+    final normalizedEmail = email.trim().toLowerCase();
+    if (normalizedEmail.isEmpty ||
+        temporaryPassword == null ||
+        temporaryPassword.isEmpty) {
+      return false;
     }
-    final user = await userLoginsDao.getUserByUsernameOrEmail(email);
-    if (user != null &&
-        temporaryPassword != null &&
-        temporaryPassword.isNotEmpty) {
-      // Store temporary password hash in DB if user exists
-      await userLoginsDao.updatePassword(user.id, temporaryPassword);
+
+    final storedEmail = await localDataSource.getStoredEmail();
+    final dbUser = await userLoginsDao.getUserByUsernameOrEmail(
+      normalizedEmail,
+    );
+
+    final matchesStored =
+        storedEmail != null &&
+        SecurityStorageService.constantTimeStringEquals(
+          normalizedEmail,
+          storedEmail.trim().toLowerCase(),
+        );
+    if (!matchesStored && dbUser == null) {
+      return false;
     }
+
+    // Store an expiring, single-use hashed reset challenge instead of overwriting
+    // the active account password or writing plaintext into SQLite.
+    await localDataSource.savePasswordResetChallenge(
+      email: normalizedEmail,
+      token: temporaryPassword,
+    );
     return true;
   }
 
@@ -169,13 +283,37 @@ class AuthRepositoryImpl implements AuthRepository {
     required String temporaryPassword,
     required String newPassword,
   }) async {
-    await Future<void>.delayed(const Duration(milliseconds: 800));
-    await localDataSource.savePassword(newPassword);
-    final user = await userLoginsDao.getUserByUsernameOrEmail(email);
-    if (user != null) {
-      return userLoginsDao.updatePassword(user.id, newPassword);
+    final normalizedEmail = email.trim().toLowerCase();
+    if (normalizedEmail.isEmpty ||
+        temporaryPassword.isEmpty ||
+        newPassword.isEmpty) {
+      return false;
     }
-    return true;
+
+    final challengeValid = await localDataSource
+        .verifyAndConsumePasswordResetChallenge(
+          email: normalizedEmail,
+          token: temporaryPassword,
+        );
+    if (!challengeValid) {
+      return false;
+    }
+
+    final storedEmail = await localDataSource.getStoredEmail();
+    if (storedEmail != null &&
+        SecurityStorageService.constantTimeStringEquals(
+          normalizedEmail,
+          storedEmail.trim().toLowerCase(),
+        )) {
+      await localDataSource.savePassword(newPassword);
+    }
+
+    final user = await userLoginsDao.getUserByUsernameOrEmail(normalizedEmail);
+    if (user != null) {
+      final hashedForDb = localDataSource.hashPassword(newPassword);
+      return userLoginsDao.updatePassword(user.id, hashedForDb);
+    }
+    return storedEmail != null;
   }
 
   @override
@@ -183,7 +321,9 @@ class AuthRepositoryImpl implements AuthRepository {
     required String oldPassword,
     required String newPassword,
   }) async {
-    await Future<void>.delayed(const Duration(milliseconds: 800));
+    if (oldPassword.isEmpty || newPassword.isEmpty) {
+      return false;
+    }
     final isOldPasswordValid = await localDataSource.verifyPassword(
       oldPassword,
     );
@@ -191,6 +331,14 @@ class AuthRepositoryImpl implements AuthRepository {
       return false;
     }
     await localDataSource.savePassword(newPassword);
+    final storedEmail = await localDataSource.getStoredEmail();
+    if (storedEmail != null) {
+      final user = await userLoginsDao.getUserByUsernameOrEmail(storedEmail);
+      if (user != null) {
+        final hashedForDb = localDataSource.hashPassword(newPassword);
+        await userLoginsDao.updatePassword(user.id, hashedForDb);
+      }
+    }
     return true;
   }
 }

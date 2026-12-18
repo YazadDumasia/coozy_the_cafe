@@ -18,10 +18,7 @@ class ResetPasswordCubit extends Cubit<ResetPasswordState> {
   }) async {
     if (kDebugMode) {
       debugPrint(
-        '🔐 [DEBUG] Reset Password Attempt\n'
-        '   📧 Email         : $email\n'
-        '   🔑 Mail Password : $mailPassword\n'
-        '   ⚠️  This log is ONLY visible in debug mode and is stripped in release builds.',
+        '[DEBUG] Password reset submission started (credentials redacted).',
       );
     }
     emit(ResetPasswordLoading());

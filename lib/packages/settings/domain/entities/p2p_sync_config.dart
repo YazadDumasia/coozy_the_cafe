@@ -25,6 +25,7 @@ class P2pSyncConfig extends Equatable {
   final int hubPort;
   final bool autoDiscover;
   final bool isEnabled;
+  final String pairingSecret;
 
   const P2pSyncConfig({
     this.role = DeviceSyncRole.disabled,
@@ -33,6 +34,7 @@ class P2pSyncConfig extends Equatable {
     this.hubPort = 8899,
     this.autoDiscover = true,
     this.isEnabled = false,
+    this.pairingSecret = '',
   });
 
   P2pSyncConfig copyWith({
@@ -42,6 +44,7 @@ class P2pSyncConfig extends Equatable {
     int? hubPort,
     bool? autoDiscover,
     bool? isEnabled,
+    String? pairingSecret,
   }) {
     return P2pSyncConfig(
       role: role ?? this.role,
@@ -50,9 +53,12 @@ class P2pSyncConfig extends Equatable {
       hubPort: hubPort ?? this.hubPort,
       autoDiscover: autoDiscover ?? this.autoDiscover,
       isEnabled: isEnabled ?? this.isEnabled,
+      pairingSecret: pairingSecret ?? this.pairingSecret,
     );
   }
 
+  /// Serializes non-sensitive sync settings for SharedPreferences.
+  /// [pairingSecret] is intentionally excluded and stored in secure storage.
   Map<String, dynamic> toMap() {
     return {
       'role': role.name,
@@ -96,5 +102,6 @@ class P2pSyncConfig extends Equatable {
     hubPort,
     autoDiscover,
     isEnabled,
+    pairingSecret,
   ];
 }

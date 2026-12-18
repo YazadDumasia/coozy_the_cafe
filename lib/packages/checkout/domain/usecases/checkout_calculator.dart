@@ -7,6 +7,12 @@ import '../entities/tax.dart';
 class CheckoutCalculator {
   const CheckoutCalculator();
 
+  static double _sanitizeNonNegative(double value, {double? max}) {
+    if (!value.isFinite || value <= 0.0) return 0.0;
+    if (max != null && value > max) return max;
+    return value;
+  }
+
   CheckoutSummary calculate({
     required List<CartItem> cartItems,
     required List<Tax> appliedTaxes,
@@ -19,7 +25,7 @@ class CheckoutCalculator {
     // 1. Subtotal = Sum(Item Selling Price × Quantity - Item Discounts)
     double subtotal = 0.0;
     for (final item in cartItems) {
-      subtotal += item.lineTotal;
+      subtotal += _sanitizeNonNegative(item.lineTotal);
     }
 
     // 2. Order Level Discounts & Taxable Base = Subtotal - Sum(Order Level Discounts)
@@ -27,17 +33,24 @@ class CheckoutCalculator {
     final List<AppliedDiscountDetail> discountDetails = [];
 
     for (final discount in appliedDiscounts) {
-      double amount = 0.0;
-      if (discount.isPercentage) {
-        amount = subtotal * (discount.value / 100.0);
-      } else {
-        amount = discount.value;
+      final safeValue = _sanitizeNonNegative(
+        discount.value,
+        max: discount.isPercentage ? 100.0 : null,
+      );
+      double amount = discount.isPercentage
+          ? subtotal * (safeValue / 100.0)
+          : safeValue;
+      final remainingDiscountRoom = _sanitizeNonNegative(
+        subtotal - totalDiscounts,
+      );
+      if (amount > remainingDiscountRoom) {
+        amount = remainingDiscountRoom;
       }
       totalDiscounts += amount;
       discountDetails.add(
         AppliedDiscountDetail(
           name: discount.name,
-          value: discount.value,
+          value: safeValue,
           isPercentage: discount.isPercentage,
           calculatedAmount: amount,
         ),
@@ -52,12 +65,13 @@ class CheckoutCalculator {
     final List<AppliedTaxDetail> taxDetails = [];
 
     for (final tax in appliedTaxes) {
-      final taxAmount = taxableBase * (tax.ratePercent / 100.0);
+      final safeRate = _sanitizeNonNegative(tax.ratePercent);
+      final taxAmount = taxableBase * (safeRate / 100.0);
       totalTaxes += taxAmount;
       taxDetails.add(
         AppliedTaxDetail(
           name: tax.name,
-          ratePercent: tax.ratePercent,
+          ratePercent: safeRate,
           taxableSubtotal: taxableBase,
           calculatedAmount: taxAmount,
         ),
@@ -69,17 +83,18 @@ class CheckoutCalculator {
     final List<AppliedChargeDetail> chargeDetails = [];
 
     for (final charge in appliedOtherCharges) {
-      double amount = 0.0;
-      if (charge.isPercentage) {
-        amount = subtotal * (charge.value / 100.0);
-      } else {
-        amount = charge.value;
-      }
+      final safeValue = _sanitizeNonNegative(
+        charge.value,
+        max: charge.isPercentage ? 100.0 : null,
+      );
+      final amount = charge.isPercentage
+          ? subtotal * (safeValue / 100.0)
+          : safeValue;
       totalOtherCharges += amount;
       chargeDetails.add(
         AppliedChargeDetail(
           name: charge.name,
-          value: charge.value,
+          value: safeValue,
           isPercentage: charge.isPercentage,
           calculatedAmount: amount,
         ),
@@ -90,11 +105,15 @@ class CheckoutCalculator {
     final double preTipTotal = taxableBase + totalTaxes + totalOtherCharges;
     double resolvedTip = 0.0;
     if (preTipTotal > 0) {
-      if (tipPercentage != null && tipPercentage > 0) {
+      final safeTipPct = tipPercentage != null
+          ? _sanitizeNonNegative(tipPercentage)
+          : 0.0;
+      final safeFlatTip = _sanitizeNonNegative(tipAmount);
+      if (safeTipPct > 0) {
         resolvedTip =
-            ((preTipTotal * (tipPercentage / 100.0)) * 100).round() / 100.0;
-      } else if (tipAmount > 0) {
-        resolvedTip = (tipAmount * 100).round() / 100.0;
+            ((preTipTotal * (safeTipPct / 100.0)) * 100).round() / 100.0;
+      } else if (safeFlatTip > 0) {
+        resolvedTip = (safeFlatTip * 100).round() / 100.0;
       }
     }
 

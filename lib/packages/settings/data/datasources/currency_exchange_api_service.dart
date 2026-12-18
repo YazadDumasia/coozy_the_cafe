@@ -76,6 +76,15 @@ class CurrencyExchangeApiService {
     };
   }
 
+  static final RegExp _currencyCodeRegex = RegExp(r'^[a-z]{2,10}$');
+
+  /// Validates a currency code slug before appending it to API endpoint URLs.
+  static String? sanitizeCurrencyCode(String rawCurrency) {
+    final normalized = rawCurrency.trim().toLowerCase();
+    if (!_currencyCodeRegex.hasMatch(normalized)) return null;
+    return normalized;
+  }
+
   /// Fetches rates for a given base currency.
   /// If data was updated within 24 hours, uses cache.
   /// Warm data is automatically updated once per day (24 hours expiry).
@@ -83,7 +92,14 @@ class CurrencyExchangeApiService {
     String baseCurrency, {
     bool forceRefresh = false,
   }) async {
-    final base = baseCurrency.toLowerCase();
+    final base = sanitizeCurrencyCode(baseCurrency);
+    if (base == null) {
+      return (
+        rates: <String, double>{},
+        date: 'Invalid currency',
+        isOffline: true,
+      );
+    }
     final prefs = await SharedPreferences.getInstance();
 
     final cacheRatesKey = '$_cacheKeyRatesPrefix$base';
@@ -100,7 +116,9 @@ class CurrencyExchangeApiService {
         final decoded = json.decode(cachedRatesJson) as Map<String, dynamic>;
         final ratesMap = <String, double>{};
         decoded['rates']?.forEach((k, v) {
-          if (v is num) ratesMap[k.toString()] = v.toDouble();
+          if (v is num && v.isFinite && v > 0) {
+            ratesMap[k.toString()] = v.toDouble();
+          }
         });
         final dateStr = decoded['date']?.toString() ?? 'Cached';
         return (rates: ratesMap, date: dateStr, isOffline: true);
@@ -112,9 +130,10 @@ class CurrencyExchangeApiService {
     // Attempt live network fetch
     for (final baseUrl in [_primaryRatesUrl, _fallbackRatesUrl]) {
       try {
-        final url = '$baseUrl/currencies/$base.json';
+        final uri = Uri.parse('$baseUrl/currencies/$base.json');
+        if (uri.scheme != 'https') continue;
         final response = await http
-            .get(Uri.parse(url))
+            .get(uri)
             .timeout(const Duration(seconds: 8));
 
         if (response.statusCode == 200) {
@@ -125,7 +144,9 @@ class CurrencyExchangeApiService {
 
           final ratesMap = <String, double>{};
           rawRates.forEach((k, v) {
-            if (v is num) ratesMap[k.toString()] = v.toDouble();
+            if (v is num && v.isFinite && v > 0) {
+              ratesMap[k.toString()] = v.toDouble();
+            }
           });
 
           // Save warm cache with timestamp
@@ -149,7 +170,9 @@ class CurrencyExchangeApiService {
         final decoded = json.decode(cachedRatesJson) as Map<String, dynamic>;
         final ratesMap = <String, double>{};
         decoded['rates']?.forEach((k, v) {
-          if (v is num) ratesMap[k.toString()] = v.toDouble();
+          if (v is num && v.isFinite && v > 0) {
+            ratesMap[k.toString()] = v.toDouble();
+          }
         });
         final dateStr = decoded['date']?.toString() ?? 'Cached';
         return (rates: ratesMap, date: dateStr, isOffline: true);

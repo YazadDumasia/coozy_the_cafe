@@ -157,6 +157,7 @@ void registerAuthDependencies(GetIt sl) {
         getCountryCodeUseCase: sl(),
         validationService: sl(),
         networkInfo: sl(),
+        authRepository: sl(),
       ),
     );
   }

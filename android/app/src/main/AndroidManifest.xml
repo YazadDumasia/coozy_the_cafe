@@ -136,15 +136,13 @@
     <application
         android:name="${applicationName}"
         android:allowBackup="false"
-        android:debuggable="false"
         android:enableOnBackInvokedCallback="true"
         android:hardwareAccelerated="true"
         android:icon="@mipmap/ic_launcher"
         android:label="Coozy The Cafe"
-        android:requestLegacyExternalStorage="true"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:usesCleartextTraffic="true"
-        tools:ignore="AllowBackup,GoogleAppIndexingWarning,HardcodedDebugMode,LockedOrientationActivity"
+        tools:ignore="AllowBackup,GoogleAppIndexingWarning,LockedOrientationActivity"
         tools:replace="android:allowBackup"
         tools:targetApi="33">
         <meta-data
@@ -156,10 +154,8 @@
             android:exported="true"
             android:hardwareAccelerated="true"
             android:launchMode="singleTop"
-            android:showWhenLocked="true"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"
-            android:turnScreenOn="true"
             android:windowSoftInputMode="adjustResize">
             <!-- Specifies an Android theme to apply to this Activity as soon as
                  the Android process has started. This theme is visible to the user

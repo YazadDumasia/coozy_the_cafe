@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:sms_autofill/sms_autofill.dart' hide Orientation;
+import 'package:coozy_the_cafe/packages/auth/domain/services/otp_challenge_verifier.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart'
     as shared
@@ -47,6 +49,7 @@ class OtpVerificationPageState extends State<OtpVerificationPage>
 
   String currentText = '';
   late final ValueNotifier<String?> _currentOtpNumberNotifier;
+  late final OtpChallengeVerifier _otpChallengeVerifier;
 
   final List<String> images = <String>[
     asts.Assets.images.signUp.path,
@@ -62,6 +65,7 @@ class OtpVerificationPageState extends State<OtpVerificationPage>
     _pinEditingController = TextEditingController();
     _pinFocusNode = FocusNode();
     _currentOtpNumberNotifier = ValueNotifier<String?>(widget.otpNumber);
+    _otpChallengeVerifier = OtpChallengeVerifier(initialOtp: widget.otpNumber);
 
     _countdownController = AnimationController(
       vsync: this,
@@ -105,7 +109,10 @@ class OtpVerificationPageState extends State<OtpVerificationPage>
     // For web, do not auto-fill until the user manually enters the code.
     if (core.PlatformUtils.isMobileApp() != true) return;
 
-    core.PlatformUtils.debugLog(OtpVerificationPage, 'Otp code updated: $code');
+    core.PlatformUtils.debugLog(
+      OtpVerificationPage,
+      'OTP autofill code received.',
+    );
     if (code != null && code!.isNotEmpty) {
       _pinEditingController.text = code!;
       currentText = code!;
@@ -122,7 +129,10 @@ class OtpVerificationPageState extends State<OtpVerificationPage>
       await SmsAutoFill().listenForCode();
       final Stream<String> data = SmsAutoFill().code;
       data.listen((event) {
-        core.PlatformUtils.debugLog(OtpVerificationPage, event);
+        core.PlatformUtils.debugLog(
+          OtpVerificationPage,
+          'SMS autofill event received.',
+        );
       });
     } on Exception catch (e) {
       core.PlatformUtils.debugLog(OtpVerificationPage, 'listenOtp:Error:$e');
@@ -133,6 +143,7 @@ class OtpVerificationPageState extends State<OtpVerificationPage>
     _countdownController?.forward(from: 0.0);
     final nextOtp = OtpVerificationPageActions.generateNewOtp();
     _currentOtpNumberNotifier.value = nextOtp;
+    _otpChallengeVerifier.issueNewChallenge(nextOtp);
 
     if (mounted) {
       await OtpVerificationPageActions.sendOtpMessage(
@@ -150,6 +161,7 @@ class OtpVerificationPageState extends State<OtpVerificationPage>
       context: context,
       currentText: currentText,
       expectedOtpNumber: _currentOtpNumberNotifier.value,
+      verifier: _otpChallengeVerifier,
       pinController: _pinEditingController,
       isForgetPassword: widget.isForgetPassword,
       email: widget.email,
@@ -157,6 +169,7 @@ class OtpVerificationPageState extends State<OtpVerificationPage>
   }
 
   void onAutoFillDemo() {
+    if (!kDebugMode) return;
     final currentOtp = _currentOtpNumberNotifier.value;
     if (currentOtp != null && currentOtp.isNotEmpty) {
       _pinEditingController.text = currentOtp;

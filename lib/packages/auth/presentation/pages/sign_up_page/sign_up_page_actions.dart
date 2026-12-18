@@ -105,7 +105,10 @@ class SignUpPageActions {
         'birth_date': birthDateController.text,
       };
 
-      core.PlatformUtils.debugLog(SignUpPage, 'Sign Up Body: $body');
+      core.PlatformUtils.debugLog(
+        SignUpPage,
+        'Submitting sign up request (password redacted)',
+      );
       signUpCubit.submitSignUp(
         body: body,
         onSuccess: () {

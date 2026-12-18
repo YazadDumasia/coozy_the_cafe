@@ -8,7 +8,6 @@ class AppConstants {
   /// Database configuration.
   static const String databaseName = 'coozy_the_cafe';
   static const int databaseVersion = 1;
-  static const String secretKey = 'CoozyTheCafe';
 
   /// Backup file prefixes.
   static const String dailyBackupPrefix = 'coozy_daily_orders_invoices';

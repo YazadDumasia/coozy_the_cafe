@@ -1,9 +1,11 @@
+import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/home_page/presentation/widgets/database_backup_helper.dart';
 import 'package:coozy_the_cafe/packages/shared/config/app_extensions.dart';
 import 'package:coozy_the_cafe/packages/shared/l10n/locale_keys.dart';
 import 'package:coozy_the_cafe/packages/shared/l10n/track_constants.dart';
 import 'package:coozy_the_cafe/packages/shared/utils/components/local_manager.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class HomeScreenPopupMenu extends StatelessWidget {
   const HomeScreenPopupMenu({super.key});
@@ -26,6 +28,9 @@ class HomeScreenPopupMenu extends StatelessWidget {
               break;
             case 'clear_data':
               await LocalManager.instance.clearAll();
+              if (context.mounted) {
+                context.go(core.AppRoutePath.loginRoute);
+              }
               break;
             default:
               break;
