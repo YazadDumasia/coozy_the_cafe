@@ -72,8 +72,10 @@ class LoginScreenCubit extends Cubit<LoginScreenState> {
   dynamic get ipInfo => _ipInfo;
 
   //define controllers
-  final BehaviorSubject<String> _userNameController = BehaviorSubject<String>();
-  final BehaviorSubject<String> _passwordController = BehaviorSubject<String>();
+  final BehaviorSubject<String> _userNameController =
+      BehaviorSubject<String>.seeded(defaultTestEmail);
+  final BehaviorSubject<String> _passwordController =
+      BehaviorSubject<String>.seeded(defaultTestPassword);
   final BehaviorSubject<String> _captchaController = BehaviorSubject<String>();
   final BehaviorSubject<bool> _buttonLoading = BehaviorSubject<bool>();
   final BehaviorSubject<bool> _buttonRefreshing = BehaviorSubject<bool>();
