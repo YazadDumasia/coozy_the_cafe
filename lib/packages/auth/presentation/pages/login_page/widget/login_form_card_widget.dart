@@ -163,9 +163,7 @@ class LoginFormCardWidget extends StatelessWidget {
                                     .withValues(alpha: 0.45),
                                 borderRadius: BorderRadius.circular(20),
                                 border: Border.all(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .primary
+                                  color: Theme.of(context).colorScheme.primary
                                       .withValues(alpha: 0.4),
                                 ),
                               ),
@@ -178,9 +176,9 @@ class LoginFormCardWidget extends StatelessWidget {
                                   Icon(
                                     Icons.admin_panel_settings_outlined,
                                     size: 16,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
                                   ),
                                   Text(
                                     context.tr(
@@ -197,20 +195,18 @@ class LoginFormCardWidget extends StatelessWidget {
                                         .labelMedium
                                         ?.copyWith(
                                           fontWeight: FontWeight.w700,
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.primary,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .primary,
                                         ),
                                   ),
                                   Text(
                                     '(${context.tr(shared.LocaleKeys.loginDefaultTestAdminTapToFill, track: shared.TrackConstants.loginPageTrack) ?? 'Tap to fill'})',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall
+                                    style: Theme.of(context).textTheme.bodySmall
                                         ?.copyWith(
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.onSurfaceVariant,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
                                         ),
                                   ),
                                 ],
