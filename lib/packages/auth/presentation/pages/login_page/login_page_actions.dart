@@ -122,4 +122,19 @@ class LoginPageActions {
   static void onGoToRegisterPage(BuildContext context) {
     context.go(core.AppRoutePath.registrationRoute);
   }
+
+  /// Populates the login form with the default superuser test credentials.
+  static void fillDefaultTestCredentials(
+    BuildContext context,
+    GlobalKey<FormState> formKey,
+    TextEditingController? emailTextEditingController,
+    TextEditingController? passwordTextEditingController,
+  ) {
+    emailTextEditingController?.text = LoginScreenCubit.defaultTestEmail;
+    passwordTextEditingController?.text = LoginScreenCubit.defaultTestPassword;
+    final loginCubit = context.read<LoginScreenCubit>();
+    loginCubit.updateUserName(LoginScreenCubit.defaultTestEmail);
+    loginCubit.updatePassword(LoginScreenCubit.defaultTestPassword);
+    formKey.currentState?.validate();
+  }
 }

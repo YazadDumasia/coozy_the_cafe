@@ -426,6 +426,8 @@
     "login_Ok": "Login ok",
     "login_captcha_hint": "Login captcha hint",
     "login_captcha_label": "Login captcha label",
+    "login_default_test_admin_badge": "Test Admin (Full Access)",
+    "login_default_test_admin_tap_to_fill": "Tap to fill",
     "login_did_account": "Don't have an account ?",
     "login_email_hint": "Enter your Email address.",
     "login_email_label": "Email",

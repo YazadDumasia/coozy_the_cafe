@@ -180,6 +180,8 @@ class AuthRepositoryImpl implements AuthRepository {
     required String firstName,
     required String lastName,
   }) async {
+    final normalizedEmail = email.trim().toLowerCase();
+
     // 1. Create the "superuser" role if it doesn't exist
     final existingRoles = await userLoginsDao.getAllRoles();
     int superUserRoleId;
@@ -199,9 +201,14 @@ class AuthRepositoryImpl implements AuthRepository {
       );
     }
 
-    // 2. Assign all permissions to the superuser role
+    // 2. Assign all missing permissions to the superuser role
+    final assignedPermissions = await userLoginsDao.getPermissionsForRole(
+      superUserRoleId,
+    );
+    final assignedPermissionIds = assignedPermissions.map((p) => p.id).toSet();
     final allPermissions = await userLoginsDao.getAllPermissions();
     for (final permission in allPermissions) {
+      if (assignedPermissionIds.contains(permission.id)) continue;
       try {
         await userLoginsDao.assignPermissionToRole(
           superUserRoleId,
@@ -212,8 +219,10 @@ class AuthRepositoryImpl implements AuthRepository {
       }
     }
 
-    // 3. Create the user login entry if not exists
-    final existingUser = await userLoginsDao.getUserByUsernameOrEmail(email);
+    // 3. Create or update the user login entry with superuser role
+    final existingUser = await userLoginsDao.getUserByUsernameOrEmail(
+      normalizedEmail,
+    );
     if (existingUser != null) {
       await userLoginsDao.updateUser(
         existingUser.id,
@@ -222,6 +231,7 @@ class AuthRepositoryImpl implements AuthRepository {
           updatedAt: Value(DateTime.now().toUtc().toIso8601String()),
         ),
       );
+      await localDataSource.saveSuperUserFlag(true);
       return existingUser.id;
     }
 
@@ -229,8 +239,8 @@ class AuthRepositoryImpl implements AuthRepository {
       UserLoginsTableCompanion(
         firstName: Value(firstName),
         lastName: Value(lastName),
-        username: Value(email),
-        email: Value(email),
+        username: Value(normalizedEmail),
+        email: Value(normalizedEmail),
         passwordHash: const Value(''),
         roleId: Value(superUserRoleId),
       ),

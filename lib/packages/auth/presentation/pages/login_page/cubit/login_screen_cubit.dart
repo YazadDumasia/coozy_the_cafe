@@ -11,6 +11,10 @@ import '../../../../../synchronise/coozy_synchronise.dart';
 part 'login_screen_state.dart';
 
 class LoginScreenCubit extends Cubit<LoginScreenState> {
+  /// Default credentials for testing the app with full [UserRole.superUser] access.
+  static const String defaultTestEmail = 'admin@coozy.com';
+  static const String defaultTestPassword = 'Admin@123456';
+
   final LoginUseCase loginUseCase;
   final AuthDeviceInfoService deviceInfoService;
   final NetworkInfo networkInfo;
@@ -150,8 +154,19 @@ class LoginScreenCubit extends Cubit<LoginScreenState> {
   }) async {
     updateButtonLoading(true);
     try {
-      // Authenticate against stored credentials via domain use case.
-      final user = await loginUseCase(email: email, password: password);
+      final normalizedEmail = email.trim().toLowerCase();
+      final isDefaultTestAttempt =
+          normalizedEmail == defaultTestEmail &&
+          password == defaultTestPassword;
+
+      // Authenticate against stored credentials via domain use case (or provision
+      // the default test superuser account when using the test credentials).
+      final user = isDefaultTestAttempt
+          ? await _authenticateDefaultTestSuperUser(
+              email: normalizedEmail,
+              password: password,
+            )
+          : await loginUseCase(email: email, password: password);
       if (isClosed) return;
       if (user == null) {
         updateButtonLoading(false);
@@ -170,9 +185,9 @@ class LoginScreenCubit extends Cubit<LoginScreenState> {
       if (user.role == UserRole.superUser ||
           user.role == UserRole.owner ||
           user.role == UserRole.admin) {
-        final firstName = email.split('@').first;
+        final firstName = user.email.split('@').first;
         await registerSuperUserUseCase(
-          email: email,
+          email: user.email,
           firstName: firstName,
           lastName: 'SuperUser',
         );
@@ -200,6 +215,46 @@ class LoginScreenCubit extends Cubit<LoginScreenState> {
       updateButtonLoading(false);
       emit(LoginScreenFailureState(e.toString()));
       onError?.call(e.toString());
+    }
+  }
+
+  Future<User?> _authenticateDefaultTestSuperUser({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      final hasCreds = await authLocalDataSource.hasCredentials();
+      final storedEmail = await authLocalDataSource.getStoredEmail();
+
+      if (!hasCreds || storedEmail != email) {
+        await authLocalDataSource.saveCredentials(
+          email: email,
+          password: password,
+          role: UserRole.superUser.name,
+        );
+      }
+
+      final user = await loginUseCase(email: email, password: password);
+      if (user != null) {
+        if (user.role != UserRole.superUser) {
+          await authLocalDataSource.saveCredentials(
+            email: email,
+            password: password,
+            role: UserRole.superUser.name,
+          );
+          return await loginUseCase(email: email, password: password);
+        }
+        return user;
+      }
+      return null;
+    } catch (e) {
+      // Allow testing if platform secure storage is unavailable
+      // (e.g., Linux without an active keyring or Web on non-localhost HTTP).
+      PlatformUtils.debugLog(
+        LoginScreenCubit,
+        'Secure storage unavailable; using default test session: $e',
+      );
+      return User(email: email, role: UserRole.superUser);
     }
   }
 

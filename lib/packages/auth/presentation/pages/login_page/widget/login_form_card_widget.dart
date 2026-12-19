@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:coozy_the_cafe/packages/core/navigation/app_routes.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
+import 'package:coozy_the_cafe/packages/auth/presentation/pages/login_page/login_page_actions.dart';
 import 'package:coozy_the_cafe/packages/auth/presentation/pages/login_page/widget/sign_in_button_widget.dart';
 import 'package:coozy_the_cafe/packages/auth/presentation/pages/login_page/widget/text_form_email_field_widget.dart';
 import 'package:coozy_the_cafe/packages/auth/presentation/pages/login_page/widget/text_form_password_field_widget.dart';
@@ -137,7 +138,88 @@ class LoginFormCardWidget extends StatelessWidget {
                         formKey: formKey,
                         callLoginApi: callLoginApi,
                       ),
-                      SizedBox(height: 25),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () =>
+                                LoginPageActions.fillDefaultTestCredentials(
+                                  context,
+                                  formKey,
+                                  emailTextEditingController,
+                                  passwordTextEditingController,
+                                ),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .primaryContainer
+                                    .withValues(alpha: 0.45),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .primary
+                                      .withValues(alpha: 0.4),
+                                ),
+                              ),
+                              child: Wrap(
+                                alignment: WrapAlignment.center,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 6,
+                                runSpacing: 4,
+                                children: [
+                                  Icon(
+                                    Icons.admin_panel_settings_outlined,
+                                    size: 16,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
+                                  ),
+                                  Text(
+                                    context.tr(
+                                          shared
+                                              .LocaleKeys
+                                              .loginDefaultTestAdminBadge,
+                                          track: shared
+                                              .TrackConstants
+                                              .loginPageTrack,
+                                        ) ??
+                                        'Test Admin (Full Access)',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelMedium
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.primary,
+                                        ),
+                                  ),
+                                  Text(
+                                    '(${context.tr(shared.LocaleKeys.loginDefaultTestAdminTapToFill, track: shared.TrackConstants.loginPageTrack) ?? 'Tap to fill'})',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 25),
                     ],
                   ),
                 ),

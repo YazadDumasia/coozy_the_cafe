@@ -274,6 +274,9 @@ abstract class LocaleKeys {
   static String loginGoogleLoginError = 'login_google_login_error';
   static String loginOk = 'login_Ok';
   static String loginForgetPassword = 'login_forget_password';
+  static String loginDefaultTestAdminBadge = 'login_default_test_admin_badge';
+  static String loginDefaultTestAdminTapToFill =
+      'login_default_test_admin_tap_to_fill';
 
   // login_via_phone_number_page
   static String loginViaPhoneNumberPageOtpVerificationTitle =

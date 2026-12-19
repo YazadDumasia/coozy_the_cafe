@@ -51,11 +51,19 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   void initState() {
-    emailTextEditingController = TextEditingController();
-    passwordTextEditingController = TextEditingController();
+    emailTextEditingController = TextEditingController(
+      text: LoginScreenCubit.defaultTestEmail,
+    );
+    passwordTextEditingController = TextEditingController(
+      text: LoginScreenCubit.defaultTestPassword,
+    );
     emailFocusNode = FocusNode();
     passwordFocusNode = FocusNode();
     super.initState();
+
+    final loginCubit = context.read<LoginScreenCubit>();
+    loginCubit.updateUserName(LoginScreenCubit.defaultTestEmail);
+    loginCubit.updatePassword(LoginScreenCubit.defaultTestPassword);
 
     // appLogoLight = Image.asset(
     //   assets_gen.Assets.images.appLogoClearBg.path,
