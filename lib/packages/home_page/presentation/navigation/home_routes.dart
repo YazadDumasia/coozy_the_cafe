@@ -12,6 +12,7 @@ class HomeRoutes {
       path: AppRoutePath.homeRoute,
       name: AppRouteName.home,
       builder: (context, state) => BlocProvider<HomeCubit>(
+        lazy: false,
         create: (context) => GetIt.instance<HomeCubit>()..fetchHomeData(),
         child: const HomeScreen(),
       ),

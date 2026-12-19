@@ -23,6 +23,7 @@ class _SignInButtonWidgetState extends State<SignInButtonWidget> {
     return StreamBuilder(
       stream: context.watch<LoginScreenCubit>().buttonLoadingStream,
       builder: (context, snapshot) {
+        final isLoading = snapshot.data == true;
         return Row(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
@@ -32,24 +33,28 @@ class _SignInButtonWidgetState extends State<SignInButtonWidget> {
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                 child: ElevatedButton(
-                  onPressed: () async {
-                    context.read<LoginScreenCubit>().updateButtonLoading(true);
-                    if (widget.formKey.currentState!.validate()) {
-                      widget.formKey.currentState!.save();
-                      await widget.callLoginApi();
-                    } else {
-                      await shared.LocalManager.instance.setBoolValue(
-                        key: shared.PreferencesKeys.isLoggedIn,
-                        value: false,
-                      );
-
-                      if (context.mounted) {
-                        context.read<LoginScreenCubit>().updateButtonLoading(
-                          false,
-                        );
-                      }
-                    }
-                  },
+                  onPressed: isLoading
+                      ? null
+                      : () async {
+                          final cubit = context.read<LoginScreenCubit>();
+                          cubit.updateButtonLoading(true);
+                          try {
+                            if (widget.formKey.currentState?.validate() ??
+                                false) {
+                              widget.formKey.currentState?.save();
+                              await widget.callLoginApi();
+                            } else {
+                              await shared.LocalManager.instance.setBoolValue(
+                                key: shared.PreferencesKeys.isLoggedIn,
+                                value: false,
+                              );
+                            }
+                          } finally {
+                            if (context.mounted) {
+                              cubit.updateButtonLoading(false);
+                            }
+                          }
+                        },
                   style: ElevatedButton.styleFrom(
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),

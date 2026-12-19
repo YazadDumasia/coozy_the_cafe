@@ -39,7 +39,7 @@ class _LoginBackgroundWidgetState extends State<LoginBackgroundWidget> {
           children: <Widget>[
             shared.CircularParticle(
               awayRadius: 100,
-              numberOfParticles: 200,
+              numberOfParticles: 45,
               connectDots: false,
               enableHover: false,
               hoverColor: Theme.of(context).colorScheme.primary,

@@ -93,13 +93,15 @@ class AuthRepositoryImpl implements AuthRepository {
         ? domain.UserRole.staff
         : domain.UserRole.owner;
 
-    await localDataSource.saveCredentials(
-      email: normalizedEmail,
-      password: password,
-      role: assignedRole.name,
-    );
-
-    final hashedForDb = localDataSource.hashPassword(password);
+    final results = await Future.wait([
+      localDataSource.saveCredentials(
+        email: normalizedEmail,
+        password: password,
+        role: assignedRole.name,
+      ),
+      localDataSource.hashPasswordAsync(password),
+    ]);
+    final hashedForDb = results[1] as String;
     final roleId = await _ensureRoleExists(assignedRole);
 
     final existingUser = await userLoginsDao.getUserByUsernameOrEmail(
@@ -201,22 +203,21 @@ class AuthRepositoryImpl implements AuthRepository {
       );
     }
 
-    // 2. Assign all missing permissions to the superuser role
+    // 2. Assign any missing permissions to the superuser role in one batch
     final assignedPermissions = await userLoginsDao.getPermissionsForRole(
       superUserRoleId,
     );
     final assignedPermissionIds = assignedPermissions.map((p) => p.id).toSet();
     final allPermissions = await userLoginsDao.getAllPermissions();
-    for (final permission in allPermissions) {
-      if (assignedPermissionIds.contains(permission.id)) continue;
-      try {
-        await userLoginsDao.assignPermissionToRole(
-          superUserRoleId,
-          permission.id,
-        );
-      } catch (_) {
-        // Permission already assigned — ignore conflict
-      }
+    final missingPermissionIds = allPermissions
+        .where((p) => !assignedPermissionIds.contains(p.id))
+        .map((p) => p.id)
+        .toList();
+    if (missingPermissionIds.isNotEmpty) {
+      await userLoginsDao.assignPermissionsToRoleBatch(
+        superUserRoleId,
+        missingPermissionIds,
+      );
     }
 
     // 3. Create or update the user login entry with superuser role
@@ -224,13 +225,15 @@ class AuthRepositoryImpl implements AuthRepository {
       normalizedEmail,
     );
     if (existingUser != null) {
-      await userLoginsDao.updateUser(
-        existingUser.id,
-        UserLoginsTableCompanion(
-          roleId: Value(superUserRoleId),
-          updatedAt: Value(DateTime.now().toUtc().toIso8601String()),
-        ),
-      );
+      if (existingUser.roleId != superUserRoleId) {
+        await userLoginsDao.updateUser(
+          existingUser.id,
+          UserLoginsTableCompanion(
+            roleId: Value(superUserRoleId),
+            updatedAt: Value(DateTime.now().toUtc().toIso8601String()),
+          ),
+        );
+      }
       await localDataSource.saveSuperUserFlag(true);
       return existingUser.id;
     }
@@ -320,7 +323,7 @@ class AuthRepositoryImpl implements AuthRepository {
 
     final user = await userLoginsDao.getUserByUsernameOrEmail(normalizedEmail);
     if (user != null) {
-      final hashedForDb = localDataSource.hashPassword(newPassword);
+      final hashedForDb = await localDataSource.hashPasswordAsync(newPassword);
       return userLoginsDao.updatePassword(user.id, hashedForDb);
     }
     return storedEmail != null;
@@ -345,7 +348,9 @@ class AuthRepositoryImpl implements AuthRepository {
     if (storedEmail != null) {
       final user = await userLoginsDao.getUserByUsernameOrEmail(storedEmail);
       if (user != null) {
-        final hashedForDb = localDataSource.hashPassword(newPassword);
+        final hashedForDb = await localDataSource.hashPasswordAsync(
+          newPassword,
+        );
         await userLoginsDao.updatePassword(user.id, hashedForDb);
       }
     }

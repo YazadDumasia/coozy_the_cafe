@@ -6,7 +6,6 @@ import 'package:rxdart/rxdart.dart';
 import '../../../../../core/coozy_core.dart';
 import '../../../../coozy_auth.dart';
 import '../../../../data/datasources/auth_local_data_source.dart';
-import '../../../../../synchronise/coozy_synchronise.dart';
 
 part 'login_screen_state.dart';
 
@@ -18,48 +17,46 @@ class LoginScreenCubit extends Cubit<LoginScreenState> {
   final LoginUseCase loginUseCase;
   final AuthDeviceInfoService deviceInfoService;
   final NetworkInfo networkInfo;
-  final RegisterSuperUserUseCase registerSuperUserUseCase;
   final AuthLocalDataSource authLocalDataSource;
 
   LoginScreenCubit({
     required this.loginUseCase,
     required this.deviceInfoService,
     required this.networkInfo,
-    required this.registerSuperUserUseCase,
     required this.authLocalDataSource,
   }) : super(LoginScreenInitialState()) {
     fetchInitialInfo();
   }
 
   Future<void> fetchInitialInfo() async {
-    final bool isConnected = await networkInfo.isConnected;
-    if (isClosed) return;
     emit(LoginScreenLoadingState());
+    try {
+      final results = await Future.wait([
+        deviceInfoService.getPlatform(),
+        deviceInfoService.getBuildMode(),
+      ]);
+      if (isClosed) return;
+      _platform = results[0];
+      _buildMode = results[1];
+      _ipAddress ??= deviceInfoService.cachedIpAddress;
+      _ipInfo ??= deviceInfoService.cachedIpInfo;
 
-    if (isConnected) {
-      try {
-        final deviceInfo = await deviceInfoService.getDeviceInfo();
-        if (isClosed) return;
-        _platform = deviceInfo['platform'];
-        _buildMode = deviceInfo['buildMode'];
-        _ipAddress = deviceInfo['ipAddress'];
-        _ipInfo = deviceInfo['ipInfo'];
-
-        PlatformUtils.debugLog(
-          LoginScreenCubit,
-          'Platform: $_platform, Build Mode: $_buildMode',
-        );
-      } catch (e) {
-        PlatformUtils.debugLog(
-          LoginScreenCubit,
-          'Failed to fetch online device info: $e',
-        );
-      }
+      PlatformUtils.debugLog(
+        LoginScreenCubit,
+        'Platform: $_platform, Build Mode: $_buildMode',
+      );
+    } catch (e) {
+      PlatformUtils.debugLog(
+        LoginScreenCubit,
+        'Failed to resolve device info: $e',
+      );
     }
 
     if (isClosed) return;
     emit(LoginScreenLoadedState());
   }
+
+  bool _isSubmitting = false;
 
   String? _ipAddress;
   String? _platform;
@@ -154,6 +151,8 @@ class LoginScreenCubit extends Cubit<LoginScreenState> {
     VoidCallback? onSuccess,
     void Function(String)? onError,
   }) async {
+    if (_isSubmitting) return;
+    _isSubmitting = true;
     updateButtonLoading(true);
     try {
       final normalizedEmail = email.trim().toLowerCase();
@@ -183,32 +182,15 @@ class LoginScreenCubit extends Cubit<LoginScreenState> {
         'Post-login role: ${user.role.name}, Platform: $_platform, Build Mode: $_buildMode',
       );
 
-      // Persist privileged account record only when authenticated user holds privileged role
-      if (user.role == UserRole.superUser ||
+      final isPrivilegedRole =
+          user.role == UserRole.superUser ||
           user.role == UserRole.owner ||
-          user.role == UserRole.admin) {
-        final firstName = user.email.split('@').first;
-        await registerSuperUserUseCase(
-          email: user.email,
-          firstName: firstName,
-          lastName: 'SuperUser',
-        );
-        PlatformUtils.debugLog(
-          LoginScreenCubit,
-          'Privileged role synchronized in local database.',
-        );
-      }
-
+          user.role == UserRole.admin;
       await authLocalDataSource.saveLoginState(true);
       await authLocalDataSource.saveUserRole(user.role.name);
-
-      // Trigger post-login full synchronization in background
-      if (sl.isRegistered<SyncBloc>()) {
-        sl<SyncBloc>().add(const TriggerFullSyncEvent());
-      }
+      await authLocalDataSource.saveSuperUserFlag(isPrivilegedRole);
 
       if (isClosed) return;
-      // Navigate directly to HomeScreen since Business Onboarding is removed
       updateButtonLoading(false);
       emit(LoginScreenSuccessState(email: user.email, role: user.role.name));
       onSuccess?.call();
@@ -217,6 +199,8 @@ class LoginScreenCubit extends Cubit<LoginScreenState> {
       updateButtonLoading(false);
       emit(LoginScreenFailureState(e.toString()));
       onError?.call(e.toString());
+    } finally {
+      _isSubmitting = false;
     }
   }
 
@@ -234,6 +218,7 @@ class LoginScreenCubit extends Cubit<LoginScreenState> {
           password: password,
           role: UserRole.superUser.name,
         );
+        return User(email: email, role: UserRole.superUser);
       }
 
       final user = await loginUseCase(email: email, password: password);
@@ -244,7 +229,7 @@ class LoginScreenCubit extends Cubit<LoginScreenState> {
             password: password,
             role: UserRole.superUser.name,
           );
-          return await loginUseCase(email: email, password: password);
+          return User(email: email, role: UserRole.superUser);
         }
         return user;
       }

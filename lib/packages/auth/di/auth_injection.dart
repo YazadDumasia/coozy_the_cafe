@@ -146,7 +146,6 @@ void registerAuthDependencies(GetIt sl) {
         loginUseCase: sl(),
         deviceInfoService: sl(),
         networkInfo: sl(),
-        registerSuperUserUseCase: sl(),
         authLocalDataSource: sl(),
       ),
     );

@@ -19,6 +19,7 @@ abstract class AuthLocalDataSource {
     String role = 'owner',
   });
   String hashPassword(String plainPassword);
+  Future<String> hashPasswordAsync(String plainPassword);
   Future<bool> verifyPassword(String candidatePassword);
   Future<void> savePassword(String newPassword);
   Future<String?> getStoredEmail();
@@ -57,6 +58,10 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
   @override
   String hashPassword(String plainPassword) =>
       _securityStorageService.hashPassword(plainPassword);
+
+  @override
+  Future<String> hashPasswordAsync(String plainPassword) =>
+      _securityStorageService.hashPasswordAsync(plainPassword);
 
   @override
   Future<bool> verifyPassword(String candidatePassword) =>

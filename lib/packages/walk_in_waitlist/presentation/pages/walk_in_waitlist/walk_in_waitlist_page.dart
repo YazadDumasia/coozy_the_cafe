@@ -11,6 +11,7 @@ import '../../../domain/entities/walk_in_waitlist_models.dart';
 import 'walk_in_waitlist_actions.dart';
 import 'widget/waitlist_empty_view.dart';
 import 'widget/waitlist_entry_card.dart';
+import 'widget/waitlist_seat_menu_toggle.dart';
 import 'widget/walk_in_waitlist_app_bar_actions.dart';
 
 class WalkInWaitlistPage extends StatefulWidget {
@@ -159,51 +160,74 @@ class _WalkInWaitlistPageState extends State<WalkInWaitlistPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 8,
-                          children: [
-                            _SummaryPill(
-                              icon: Icons.groups,
-                              label:
-                                  context.tr(
-                                    shared
-                                        .LocaleKeys
-                                        .walkInWaitlistTotalGuestsWaiting,
-                                    track: shared
-                                        .TrackConstants
-                                        .walkInWaitlistPageTrack,
-                                    params: {
-                                      'count': '${state.totalWaitingGuests}',
-                                    },
-                                  ) ??
-                                  '${state.totalWaitingGuests} guests waiting',
-                              backgroundColor: colorScheme.primaryContainer,
-                              foregroundColor: colorScheme.onPrimaryContainer,
-                            ),
-                            _SummaryPill(
-                              icon: Icons.table_restaurant,
-                              label:
-                                  context.tr(
-                                    shared
-                                        .LocaleKeys
-                                        .walkInWaitlistOpenTablesCount,
-                                    track: shared
-                                        .TrackConstants
-                                        .walkInWaitlistPageTrack,
-                                    params: {
-                                      'count': '${state.vacantTables.length}',
-                                    },
-                                  ) ??
-                                  '${state.vacantTables.length} Open Tables',
-                              backgroundColor: state.vacantTables.isNotEmpty
-                                  ? colorScheme.secondaryContainer
-                                  : colorScheme.errorContainer,
-                              foregroundColor: state.vacantTables.isNotEmpty
-                                  ? colorScheme.onSecondaryContainer
-                                  : colorScheme.onErrorContainer,
-                            ),
-                          ],
+                        SizedBox(
+                          width: double.infinity,
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 10,
+                            runSpacing: 8,
+                            children: [
+                              Wrap(
+                                spacing: 10,
+                                runSpacing: 8,
+                                children: [
+                                  _SummaryPill(
+                                    icon: Icons.groups,
+                                    label:
+                                        context.tr(
+                                          shared
+                                              .LocaleKeys
+                                              .walkInWaitlistTotalGuestsWaiting,
+                                          track: shared
+                                              .TrackConstants
+                                              .walkInWaitlistPageTrack,
+                                          params: {
+                                            'count':
+                                                '${state.totalWaitingGuests}',
+                                          },
+                                        ) ??
+                                        '${state.totalWaitingGuests} guests waiting',
+                                    backgroundColor:
+                                        colorScheme.primaryContainer,
+                                    foregroundColor:
+                                        colorScheme.onPrimaryContainer,
+                                  ),
+                                  _SummaryPill(
+                                    icon: Icons.table_restaurant,
+                                    label:
+                                        context.tr(
+                                          shared
+                                              .LocaleKeys
+                                              .walkInWaitlistOpenTablesCount,
+                                          track: shared
+                                              .TrackConstants
+                                              .walkInWaitlistPageTrack,
+                                          params: {
+                                            'count':
+                                                '${state.vacantTables.length}',
+                                          },
+                                        ) ??
+                                        '${state.vacantTables.length} Open Tables',
+                                    backgroundColor:
+                                        state.vacantTables.isNotEmpty
+                                        ? colorScheme.secondaryContainer
+                                        : colorScheme.errorContainer,
+                                    foregroundColor:
+                                        state.vacantTables.isNotEmpty
+                                        ? colorScheme.onSecondaryContainer
+                                        : colorScheme.onErrorContainer,
+                                  ),
+                                ],
+                              ),
+                              WaitlistSeatMenuToggle(
+                                enabled: state.navigateToMenuOnSeat,
+                                onChanged: (enabled) => context
+                                    .read<WalkInWaitlistCubit>()
+                                    .setNavigateToMenuOnSeat(enabled),
+                              ),
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 10),
                         if (isMobile) ...[
@@ -298,6 +322,8 @@ class _WalkInWaitlistPageState extends State<WalkInWaitlistPage> {
                                                 context,
                                                 entry: entry,
                                                 tables: state.tables,
+                                                navigateToMenuOnSeat:
+                                                    state.navigateToMenuOnSeat,
                                               ),
                                           onEditGuest: () =>
                                               WalkInWaitlistActions.onEditGuest(

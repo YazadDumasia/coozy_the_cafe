@@ -8,23 +8,30 @@ import 'vacant_tables_empty_view.dart';
 class SeatGuestTableDialog extends StatelessWidget {
   final WaitlistEntryEntity entry;
   final List<TableEntity> tables;
+  final bool navigateToMenuOnSeat;
 
   const SeatGuestTableDialog({
     super.key,
     required this.entry,
     required this.tables,
+    this.navigateToMenuOnSeat = true,
   });
 
   static Future<TableEntity?> show(
     BuildContext context, {
     required WaitlistEntryEntity entry,
     required List<TableEntity> tables,
+    bool navigateToMenuOnSeat = true,
   }) {
     FocusManager.instance.primaryFocus?.unfocus();
     return shared.showResponsiveModal<TableEntity>(
       context: context,
       maxWidth: 680,
-      child: SeatGuestTableDialog(entry: entry, tables: tables),
+      child: SeatGuestTableDialog(
+        entry: entry,
+        tables: tables,
+        navigateToMenuOnSeat: navigateToMenuOnSeat,
+      ),
     );
   }
 
@@ -113,15 +120,27 @@ class SeatGuestTableDialog extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              context.tr(
-                    shared.LocaleKeys.walkInWaitlistAssignTableSubtitle,
-                    track: shared.TrackConstants.walkInWaitlistPageTrack,
-                    params: {
-                      'name': entry.guestName,
-                      'size': '${entry.partySize}',
-                    },
-                  ) ??
-                  'Choose a vacant table to seat ${entry.guestName} (Party of ${entry.partySize}) and start their order right away.',
+              navigateToMenuOnSeat
+                  ? (context.tr(
+                          shared.LocaleKeys.walkInWaitlistAssignTableSubtitle,
+                          track: shared.TrackConstants.walkInWaitlistPageTrack,
+                          params: {
+                            'name': entry.guestName,
+                            'size': '${entry.partySize}',
+                          },
+                        ) ??
+                        'Choose a vacant table to seat ${entry.guestName} (Party of ${entry.partySize}) and start their order right away.')
+                  : (context.tr(
+                          shared
+                              .LocaleKeys
+                              .walkInWaitlistAssignTableOnlySubtitle,
+                          track: shared.TrackConstants.walkInWaitlistPageTrack,
+                          params: {
+                            'name': entry.guestName,
+                            'size': '${entry.partySize}',
+                          },
+                        ) ??
+                        'Choose a vacant table to seat ${entry.guestName} (Party of ${entry.partySize}).'),
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),

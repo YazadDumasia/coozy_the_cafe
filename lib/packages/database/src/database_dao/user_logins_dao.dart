@@ -115,6 +115,24 @@ class UserLoginsDao extends DatabaseAccessor<CoozyDatabase>
         ),
       );
 
+  Future<void> assignPermissionsToRoleBatch(
+    int roleId,
+    List<int> permissionIds,
+  ) => batch((b) {
+    b.insertAll(
+      rolePermissionsTable,
+      permissionIds
+          .map(
+            (permissionId) => RolePermissionsTableCompanion(
+              roleId: Value(roleId),
+              permissionId: Value(permissionId),
+            ),
+          )
+          .toList(),
+      mode: InsertMode.insertOrIgnore,
+    );
+  });
+
   Future<int> revokePermissionFromRole(int roleId, int permissionId) =>
       (delete(rolePermissionsTable)..where(
             (t) =>

@@ -1660,6 +1660,12 @@ abstract class LocaleKeys {
       'settings_waste_and_shelf_set_subtitle';
   static const String settingsWasteAndShelfSetOverview =
       'settings_waste_and_shelf_set_overview';
+  static const String settingsWalkInWaitlistSeatNavigateMenuLabel =
+      'settings_walk_in_waitlist_seat_navigate_menu_label';
+  static const String settingsWalkInWaitlistSeatNavigateMenuSubtitle =
+      'settings_walk_in_waitlist_seat_navigate_menu_subtitle';
+  static const String settingsWalkInWaitlistSection =
+      'settings_walk_in_waitlist_section';
   static const String settingsWalkInWaitlistSetTitle =
       'settings_walk_in_waitlist_set_title';
   static const String settingsWalkInWaitlistSetSubtitle =
@@ -3018,6 +3024,8 @@ abstract class LocaleKeys {
       'walk_in_waitlist_add_form_title';
   static const String walkInWaitlistAppbarTitle =
       'walk_in_waitlist_appbar_title';
+  static const String walkInWaitlistAssignTableOnlySubtitle =
+      'walk_in_waitlist_assign_table_only_subtitle';
   static const String walkInWaitlistAssignTableSubtitle =
       'walk_in_waitlist_assign_table_subtitle';
   static const String walkInWaitlistAssignTableTitle =
@@ -3074,6 +3082,10 @@ abstract class LocaleKeys {
   static const String walkInWaitlistNotesLabel = 'walk_in_waitlist_notes_label';
   static const String walkInWaitlistOccupiedSectionTitle =
       'walk_in_waitlist_occupied_section_title';
+  static const String walkInWaitlistOpenMenuOnSeatLabel =
+      'walk_in_waitlist_open_menu_on_seat_label';
+  static const String walkInWaitlistOpenMenuOnSeatTooltip =
+      'walk_in_waitlist_open_menu_on_seat_tooltip';
   static const String walkInWaitlistOpenTablesCount =
       'walk_in_waitlist_open_tables_count';
   static const String walkInWaitlistPartySizeLabel =

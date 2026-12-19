@@ -13,6 +13,11 @@ enum CurrencySymbolPosition {
 }
 
 class CurrencyFormatter {
+  static const String _prefPrimaryCurrencyKey = 'appCurrencySymbol';
+  static const String _prefSecondaryCurrencyKey = 'appSecondaryCurrencySymbol';
+  static const String _prefEnableSecondaryCurrencyKey =
+      'enableSecondaryCurrency';
+
   static String primarySymbol = '\$';
   static String? secondarySymbol;
   static bool enableSecondary = false;
@@ -32,6 +37,83 @@ class CurrencyFormatter {
   static final ValueNotifier<String> activeSymbolNotifier =
       ValueNotifier<String>(primarySymbol);
 
+  /// Detects a default currency symbol from the active platform locale.
+  static String? currencySymbolFromLocale() {
+    try {
+      final locale = WidgetsBinding.instance.platformDispatcher.locale;
+      final countryCode = locale.countryCode;
+      if (countryCode != null && countryCode.isNotEmpty) {
+        final country = WorldCountry.maybeFromCode(countryCode.toUpperCase());
+        final symbol = country?.currencies?.firstOrNull?.symbol;
+        if (symbol != null && symbol.isNotEmpty) {
+          return symbol;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Extracts a currency symbol from an IP geolocation map (`country_code` or `country`).
+  static String? currencySymbolFromIpInfo(dynamic ipInfo) {
+    if (ipInfo is! Map) return null;
+    try {
+      final rawCountryCode =
+          (ipInfo['country_code'] as String?) ?? (ipInfo['country'] as String?);
+      if (rawCountryCode == null || rawCountryCode.trim().isEmpty) {
+        return null;
+      }
+      final country = WorldCountry.maybeFromCode(
+        rawCountryCode.trim().toUpperCase(),
+      );
+      final symbol = country?.currencies?.firstOrNull?.symbol;
+      return (symbol != null && symbol.isNotEmpty) ? symbol : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Populates missing saved currency preferences from [ipInfo] (falling back
+  /// to device locale or `₹`) and updates active symbols for live listeners.
+  static Future<void> syncDefaultCurrencyFromIpInfo(
+    dynamic ipInfo, {
+    SharedPreferences? preferences,
+  }) async {
+    try {
+      final prefs = preferences ?? await SharedPreferences.getInstance();
+      final savedPrimary = prefs.getString(_prefPrimaryCurrencyKey);
+      final savedSecondary = prefs.getString(_prefSecondaryCurrencyKey);
+      final isSecondaryEnabled =
+          prefs.getBool(_prefEnableSecondaryCurrencyKey) ?? false;
+
+      final needsPrimary = savedPrimary == null || savedPrimary.isEmpty;
+      final needsSecondary =
+          isSecondaryEnabled &&
+          (savedSecondary == null || savedSecondary.isEmpty);
+      if (!needsPrimary && !needsSecondary) return;
+
+      final detectedSymbol =
+          currencySymbolFromIpInfo(ipInfo) ?? currencySymbolFromLocale() ?? '₹';
+
+      final effectivePrimary = needsPrimary ? detectedSymbol : savedPrimary;
+      final effectiveSecondary = needsSecondary
+          ? detectedSymbol
+          : savedSecondary;
+
+      if (needsPrimary) {
+        await prefs.setString(_prefPrimaryCurrencyKey, effectivePrimary);
+      }
+      if (needsSecondary && effectiveSecondary != null) {
+        await prefs.setString(_prefSecondaryCurrencyKey, effectiveSecondary);
+      }
+
+      updateSymbols(
+        primary: effectivePrimary,
+        secondary: effectiveSecondary,
+        enableSecondary: isSecondaryEnabled,
+      );
+    } catch (_) {}
+  }
+
   /// Initializes currency state from SharedPreferences (or device locale fallback).
   /// Call this in `main()` after initializing Flutter bindings.
   static Future<void> initFromPreferences([
@@ -39,26 +121,13 @@ class CurrencyFormatter {
   ]) async {
     try {
       final prefs = preferences ?? await SharedPreferences.getInstance();
-      String? savedPrimary = prefs.getString('appCurrencySymbol');
-      final savedSecondary = prefs.getString('appSecondaryCurrencySymbol');
+      String? savedPrimary = prefs.getString(_prefPrimaryCurrencyKey);
+      final savedSecondary = prefs.getString(_prefSecondaryCurrencyKey);
       final isSecondaryEnabled =
-          prefs.getBool('enableSecondaryCurrency') ?? false;
+          prefs.getBool(_prefEnableSecondaryCurrencyKey) ?? false;
 
       if (savedPrimary == null || savedPrimary.isEmpty) {
-        // Fallback: detect from device locale
-        try {
-          final locale = WidgetsBinding.instance.platformDispatcher.locale;
-          final countryCode = locale.countryCode;
-          if (countryCode != null && countryCode.isNotEmpty) {
-            final country = WorldCountry.maybeFromCode(
-              countryCode.toUpperCase(),
-            );
-            final symbol = country?.currencies?.firstOrNull?.symbol;
-            if (symbol != null && symbol.isNotEmpty) {
-              savedPrimary = symbol;
-            }
-          }
-        } catch (_) {}
+        savedPrimary = currencySymbolFromLocale();
       }
 
       final resolvedPrimary = (savedPrimary != null && savedPrimary.isNotEmpty)

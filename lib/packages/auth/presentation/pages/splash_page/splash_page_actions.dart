@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:coozy_the_cafe/packages/database/coozy_database.dart' as db;
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:coozy_the_cafe/packages/shared/gen/assets.gen.dart' as asts;
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
@@ -50,12 +51,26 @@ class SplashPageActions {
     core.PlatformUtils.debugLog(SplashPageActions, 'preloadImages:Done');
   }
 
+  static Future<void> _warmUpDatabase() async {
+    try {
+      if (core.sl.isRegistered<db.CoozyDatabase>()) {
+        await core.sl<db.CoozyDatabase>().warmUp();
+      }
+    } catch (e) {
+      core.PlatformUtils.debugLog(SplashPageActions, 'warmUpDatabase:error:$e');
+    }
+  }
+
   static Future<void> checkFirstTime(BuildContext context) async {
     final bool isUserLogin = shared.LocalManager.instance.isLoggedIn;
     await Future.wait<void>(<Future<void>>[
-      Future<void>.delayed(const Duration(seconds: 3)),
+      Future<void>.delayed(const Duration(milliseconds: 1500)),
       preloadImages(context)
-          .timeout(const Duration(seconds: 3), onTimeout: () {}),
+          .timeout(const Duration(seconds: 2), onTimeout: () {}),
+      _warmUpDatabase().timeout(
+        const Duration(milliseconds: 1800),
+        onTimeout: () {},
+      ),
     ]);
     if (!context.mounted) return;
 

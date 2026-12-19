@@ -1,5 +1,9 @@
 import 'package:get_it/get_it.dart';
 
+import '../auth/coozy_auth.dart';
+import '../auth/data/datasources/auth_local_data_source.dart';
+import '../core/coozy_core.dart';
+import '../synchronise/coozy_synchronise.dart';
 import 'data/datasources/home_remote_data_source.dart';
 import 'data/repositories/home_repository_impl.dart';
 import 'domain/repositories/home_repository.dart';
@@ -21,5 +25,20 @@ void registerHomeDependencies(GetIt sl) {
   sl.registerLazySingleton(() => GetHomeDataUseCase(sl()));
 
   // Cubits
-  sl.registerFactory(() => HomeCubit(getHomeDataUseCase: sl()));
+  sl.registerFactory(
+    () => HomeCubit(
+      getHomeDataUseCase: sl(),
+      authLocalDataSource: sl.isRegistered<AuthLocalDataSource>()
+          ? sl<AuthLocalDataSource>()
+          : null,
+      registerSuperUserUseCase: sl.isRegistered<RegisterSuperUserUseCase>()
+          ? sl<RegisterSuperUserUseCase>()
+          : null,
+      syncBloc: sl.isRegistered<SyncBloc>() ? sl<SyncBloc>() : null,
+      deviceInfoService: sl.isRegistered<AuthDeviceInfoService>()
+          ? sl<AuthDeviceInfoService>()
+          : null,
+      networkInfo: sl.isRegistered<NetworkInfo>() ? sl<NetworkInfo>() : null,
+    ),
+  );
 }

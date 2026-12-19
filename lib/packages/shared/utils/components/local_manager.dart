@@ -1,13 +1,22 @@
 import 'local_keys_enum.dart';
 
 import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class LocalManager {
   LocalManager._init() {
-    SharedPreferences.getInstance().then((value) => _preferences = value);
+    SharedPreferences.getInstance().then((value) {
+      _preferences = value;
+      _syncBoolNotifiers();
+    });
   }
   SharedPreferences? _preferences;
+  final Map<
+    PreferencesKeys,
+    ({ValueNotifier<bool> notifier, bool defaultValue})
+  >
+  _boolNotifiers = {};
 
   static final LocalManager _instance = LocalManager._init();
 
@@ -15,6 +24,19 @@ class LocalManager {
 
   static Future preferencesInit() async {
     _instance._preferences = await SharedPreferences.getInstance();
+    _instance._syncBoolNotifiers();
+  }
+
+  void _syncBoolNotifiers() {
+    for (final entry in _boolNotifiers.entries) {
+      final currentValue = getBoolValue(
+        key: entry.key,
+        defaultValue: entry.value.defaultValue,
+      );
+      if (entry.value.notifier.value != currentValue) {
+        entry.value.notifier.value = currentValue;
+      }
+    }
   }
 
   Future<void> clearAll() async {
@@ -30,6 +52,7 @@ class LocalManager {
     await setBoolValue(key: PreferencesKeys.isLoggedIn, value: false);
     await setBoolValue(key: PreferencesKeys.commonFirstTime, value: false);
     await setBoolValue(key: PreferencesKeys.appEnableDarkTheme, value: false);
+    _syncBoolNotifiers();
   }
 
   Future<void> clearAllSaveFirst() async {
@@ -48,6 +71,7 @@ class LocalManager {
       await setBoolValue(key: PreferencesKeys.isLoggedIn, value: false);
       await setBoolValue(key: PreferencesKeys.commonFirstTime, value: false);
       await setBoolValue(key: PreferencesKeys.appEnableDarkTheme, value: false);
+      _syncBoolNotifiers();
     }
   }
 
@@ -82,13 +106,35 @@ class LocalManager {
     required PreferencesKeys key,
     required bool value,
   }) async {
-    await _preferences!.setBool(key.toString(), value);
+    await _preferences?.setBool(key.toString(), value);
+    final entry = _boolNotifiers[key];
+    if (entry != null && entry.notifier.value != value) {
+      entry.notifier.value = value;
+    }
   }
 
   bool getBoolValue({
     required PreferencesKeys? key,
     bool defaultValue = false,
   }) => _preferences?.getBool(key.toString()) ?? defaultValue;
+
+  ValueListenable<bool> listenableBool({
+    required PreferencesKeys key,
+    bool defaultValue = false,
+  }) {
+    final currentValue = getBoolValue(key: key, defaultValue: defaultValue);
+    final entry = _boolNotifiers.putIfAbsent(
+      key,
+      () => (
+        notifier: ValueNotifier<bool>(currentValue),
+        defaultValue: defaultValue,
+      ),
+    );
+    if (entry.notifier.value != currentValue) {
+      entry.notifier.value = currentValue;
+    }
+    return entry.notifier;
+  }
 
   Future<void> setStringList({
     required PreferencesKeys key,

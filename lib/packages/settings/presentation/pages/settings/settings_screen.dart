@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
@@ -5,7 +7,8 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:world_countries/world_countries.dart';
 
-import '../../../../auth/data/datasources/ip_location_remote_data_source.dart';
+import '../../../../auth/coozy_auth.dart';
+import '../../../../auth/domain/repositories/ip_location_repository.dart';
 import '../../../../database/coozy_database.dart';
 import '../../../../kitchen_management/presentation/widgets/thermal_kitchen_slip_widget/thermal_kitchen_slip_widget.dart';
 import 'widget/thermal_printer_config_dialog.dart';
@@ -93,7 +96,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _loyaltyExchangeRateController = TextEditingController(text: '0.50');
     _loyaltyExchangeRateFocusNode = FocusNode();
     _scrollController.addListener(_onScroll);
+    core.CurrencyFormatter.activeSymbolNotifier.addListener(
+      _syncCurrencyFromFormatter,
+    );
     _loadSettings();
+  }
+
+  void _syncCurrencyFromFormatter() {
+    if (!mounted) return;
+    final primary = core.CurrencyFormatter.primarySymbol;
+    if (primary.isNotEmpty &&
+        _selectedCurrencySymbolNotifier.value != primary) {
+      _selectedCurrencySymbolNotifier.value = primary;
+    }
+    final secondary = core.CurrencyFormatter.secondarySymbol;
+    if (secondary != null &&
+        secondary.isNotEmpty &&
+        _selectedSecondaryCurrencySymbolNotifier.value != secondary) {
+      _selectedSecondaryCurrencySymbolNotifier.value = secondary;
+    }
   }
 
   void _onScroll() {
@@ -118,6 +139,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void dispose() {
     _loyaltyExchangeRateController.dispose();
     _loyaltyExchangeRateFocusNode.dispose();
+    core.CurrencyFormatter.activeSymbolNotifier.removeListener(
+      _syncCurrencyFromFormatter,
+    );
     _loyaltyExchangeRateNotifier.dispose();
     _enableLoyaltyTiersNotifier.dispose();
     _loyaltyTierConfigsNotifier.dispose();
@@ -289,38 +313,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
         enableSecondary &&
         (savedSecondarySymbol == null || savedSecondarySymbol.isEmpty);
 
-    if (needsPrimaryFromIp || needsSecondaryFromIp) {
-      // Fetch IP location once to fill missing currencies
-      final ipDetectedSymbol = await _fetchCurrencySymbolFromIpLocation();
-      final fallbackSymbol =
-          ipDetectedSymbol ?? _detectDefaultCurrencySymbolFromLocale() ?? '₹';
+    // Apply local/cached currency values immediately so Settings renders without network blocking.
+    final cachedIpInfo = GetIt.instance.isRegistered<AuthDeviceInfoService>()
+        ? GetIt.instance<AuthDeviceInfoService>().cachedIpInfo
+        : null;
+    final immediateFallback =
+        core.CurrencyFormatter.currencySymbolFromIpInfo(cachedIpInfo) ??
+        core.CurrencyFormatter.currencySymbolFromLocale() ??
+        '₹';
 
-      if (needsPrimaryFromIp) {
-        _selectedCurrencySymbolNotifier.value = fallbackSymbol;
-        await prefs.setString(
-          shared.PreferencesKeys.appCurrencySymbol.name,
-          fallbackSymbol,
-        );
-      } else {
-        _selectedCurrencySymbolNotifier.value = savedPrimarySymbol;
-      }
-
-      if (needsSecondaryFromIp) {
-        _selectedSecondaryCurrencySymbolNotifier.value = fallbackSymbol;
-        await prefs.setString(
-          shared.PreferencesKeys.appSecondaryCurrencySymbol.name,
-          fallbackSymbol,
-        );
-      } else {
-        _selectedSecondaryCurrencySymbolNotifier.value =
-            savedSecondarySymbol ?? '₹';
-      }
-    } else {
-      // Both existing settings exist in preferences; load directly without any API call
-      _selectedCurrencySymbolNotifier.value = savedPrimarySymbol;
-      _selectedSecondaryCurrencySymbolNotifier.value =
-          savedSecondarySymbol ?? '₹';
-    }
+    _selectedCurrencySymbolNotifier.value = needsPrimaryFromIp
+        ? immediateFallback
+        : savedPrimarySymbol;
+    _selectedSecondaryCurrencySymbolNotifier.value = needsSecondaryFromIp
+        ? immediateFallback
+        : (savedSecondarySymbol ?? '₹');
 
     core.CurrencyFormatter.updateSymbols(
       primary: _selectedCurrencySymbolNotifier.value,
@@ -328,8 +335,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
       enableSecondary: _enableSecondaryCurrencyNotifier.value,
     );
 
+    if (cachedIpInfo != null && (needsPrimaryFromIp || needsSecondaryFromIp)) {
+      await core.CurrencyFormatter.syncDefaultCurrencyFromIpInfo(
+        cachedIpInfo,
+        preferences: prefs,
+      );
+      _syncCurrencyFromFormatter();
+    } else if (needsPrimaryFromIp || needsSecondaryFromIp) {
+      // Reuse Home/Auth IP cache and request deduplication asynchronously in background.
+      unawaited(_syncMissingCurrencyFromIpLocation(prefs: prefs));
+    }
+
     final database = GetIt.instance<CoozyDatabase>();
     final counts = await FakeDataHelper.getDatasetCounts(database);
+    if (!mounted) return;
 
     final completed = <String>{};
     for (final entry in counts.entries) {
@@ -341,50 +360,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final bool hasActiveFakeData = completed.isNotEmpty;
     _isFakeDataEnabledNotifier.value = hasActiveFakeData;
     await prefs.setBool(_prefKeyFakeData, hasActiveFakeData);
+    if (!mounted) return;
     _statusMessageNotifier.value = hasActiveFakeData
         ? 'Fake data active (${completed.length} table datasets populated)'
         : 'Fake data inactive';
   }
 
-  String? _detectDefaultCurrencySymbolFromLocale() {
-    try {
-      final locale = WidgetsBinding.instance.platformDispatcher.locale;
-      final countryCode = locale.countryCode;
-      if (countryCode != null && countryCode.isNotEmpty) {
-        final country = WorldCountry.maybeFromCode(countryCode.toUpperCase());
-        final currencies = country?.currencies;
-        if (currencies != null && currencies.isNotEmpty) {
-          final symbol = currencies.first.symbol;
-          if (symbol != null && symbol.isNotEmpty) {
-            return symbol;
-          }
-        }
-      }
-    } catch (_) {}
-    return null;
+  Future<void> _syncMissingCurrencyFromIpLocation({
+    required SharedPreferences prefs,
+  }) async {
+    final ipInfo = await _fetchIpInfo();
+    await core.CurrencyFormatter.syncDefaultCurrencyFromIpInfo(
+      ipInfo,
+      preferences: prefs,
+    );
+    _syncCurrencyFromFormatter();
   }
 
-  Future<String?> _fetchCurrencySymbolFromIpLocation() async {
+  Future<dynamic> _fetchIpInfo() async {
     try {
-      if (!GetIt.instance.isRegistered<IpLocationRemoteDataSource>()) {
-        return null;
+      if (GetIt.instance.isRegistered<AuthDeviceInfoService>()) {
+        final service = GetIt.instance<AuthDeviceInfoService>();
+        return service.cachedIpInfo ?? await service.getIpInfo();
       }
-      final dataSource = GetIt.instance<IpLocationRemoteDataSource>();
-      final ip = await dataSource.getPublicIp4();
-      if (ip == null || ip.isEmpty) return null;
-
-      final ipInfo = await dataSource.getIpInfo(ip);
-      if (ipInfo == null || ipInfo is! Map) return null;
-
-      String? countryCode = ipInfo['country_code'] as String?;
-      countryCode ??= ipInfo['country'] as String?;
-
-      if (countryCode != null && countryCode.isNotEmpty) {
-        final country = WorldCountry.maybeFromCode(countryCode.toUpperCase());
-        final currencySymbol = country?.currencies?.firstOrNull?.symbol;
-        if (currencySymbol != null && currencySymbol.isNotEmpty) {
-          return currencySymbol;
-        }
+      if (GetIt.instance.isRegistered<IpLocationRepository>()) {
+        return await GetIt.instance<IpLocationRepository>()
+            .getCurrentUserIpInfo();
       }
     } catch (e) {
       core.PlatformUtils.debugLog(
@@ -2465,6 +2466,121 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ],
                     ),
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                // Walk-In Waitlist Section
+                Text(
+                  _tr(
+                    context,
+                    shared.LocaleKeys.settingsWalkInWaitlistSection,
+                    'Walk-In Waitlist',
+                  ),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Card(
+                  elevation: 2,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: shared.LocalManager.instance
+                        .listenableBool(
+                          key: shared
+                              .PreferencesKeys
+                              .navigateToMenuOnWaitlistSeat,
+                          defaultValue: true,
+                        ),
+                    builder: (context, navigateToMenu, _) {
+                      final colorScheme = theme.colorScheme;
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () async {
+                          await shared.LocalManager.instance.setBoolValue(
+                            key: shared
+                                .PreferencesKeys
+                                .navigateToMenuOnWaitlistSeat,
+                            value: !navigateToMenu,
+                          );
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.all(16.0),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: colorScheme.primary.withValues(
+                                    alpha: 0.1,
+                                  ),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.restaurant_menu_rounded,
+                                  color: colorScheme.primary,
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _tr(
+                                        context,
+                                        shared
+                                            .LocaleKeys
+                                            .settingsWalkInWaitlistSeatNavigateMenuLabel,
+                                        'Open Table Menu on Seat Guests',
+                                      ),
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                            color: colorScheme.onSurface,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      _tr(
+                                        context,
+                                        shared
+                                            .LocaleKeys
+                                            .settingsWalkInWaitlistSeatNavigateMenuSubtitle,
+                                        'Navigate straight to the table menu selection screen after seating a waitlist guest',
+                                      ),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: colorScheme.onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Switch.adaptive(
+                                value: navigateToMenu,
+                                activeThumbColor: colorScheme.primary,
+                                onChanged: (value) async {
+                                  await shared.LocalManager.instance
+                                      .setBoolValue(
+                                        key: shared
+                                            .PreferencesKeys
+                                            .navigateToMenuOnWaitlistSeat,
+                                        value: value,
+                                      );
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
 

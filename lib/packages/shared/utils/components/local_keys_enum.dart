@@ -34,4 +34,5 @@ enum PreferencesKeys {
   enableCheckoutTip,
   enableMultiTenderPayment,
   enableSplitBill,
+  navigateToMenuOnWaitlistSeat,
 }

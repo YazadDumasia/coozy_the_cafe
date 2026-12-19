@@ -136,255 +136,282 @@ class CoozyDatabase extends _$CoozyDatabase {
       await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_invoice_pagination ON invoices (created_date DESC, id DESC);',
       );
-      try {
-        await customStatement(
-          'ALTER TABLE invoices ADD COLUMN is_deleted INTEGER DEFAULT 0;',
-        );
-      } catch (_) {
-        // Column may already exist
-      }
       await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_reservations_pagination ON reservations (reservation_date_time DESC, id DESC);',
       );
-      await customStatement('''
-        CREATE TABLE IF NOT EXISTS sync_queue (
-          created_by INTEGER,
-          updated_by INTEGER,
-          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-          entity_type TEXT NOT NULL,
-          operation TEXT NOT NULL,
-          record_hash_id TEXT,
-          payload TEXT NOT NULL,
-          created_at TEXT NOT NULL,
-          retry_count INTEGER NOT NULL DEFAULT 0,
-          status TEXT NOT NULL DEFAULT 'PENDING',
-          last_error TEXT,
-          last_attempt_at TEXT
-        );
-      ''');
-      await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_sync_queue_status ON sync_queue (status);',
-      );
-      await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_sync_queue_entity_type ON sync_queue (entity_type);',
-      );
-      await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_sync_queue_created_at ON sync_queue (created_at);',
-      );
 
-      // Safe column additions for is_dirty and last_synced_at across existing tables
-      const coreTables = [
-        'table_info',
-        'menu_categories',
-        'menu_subcategories',
-        'menu_items',
-        'menu_item_variations',
-        'orders',
-        'order_items',
-        'invoices',
-        'invoice_items',
-        'reservations',
-        'combos',
-        'employees',
-        'customers',
-        'inventory',
-      ];
-      for (final tbl in coreTables) {
-        try {
-          await customStatement(
-            'ALTER TABLE $tbl ADD COLUMN is_dirty INTEGER NOT NULL DEFAULT 1;',
-          );
-        } catch (_) {}
-        try {
-          await customStatement(
-            'ALTER TABLE $tbl ADD COLUMN last_synced_at TEXT;',
-          );
-        } catch (_) {}
+      // On fresh creation, `onCreate` has already created all tables and columns
+      // from the current Drift schema; skip redundant legacy column/table patching.
+      var needsLegacyPatch = false;
+      if (!details.wasCreated) {
+        final orderCols = await customSelect("PRAGMA table_info('orders')")
+            .get();
+        final hasIsDirty = orderCols.any(
+          (r) => r.read<String>('name') == 'is_dirty',
+        );
+        final voidTable = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type='table' AND name='void_refund_logs'",
+        ).get();
+        needsLegacyPatch = !hasIsDirty || voidTable.isEmpty;
       }
 
-      await customStatement('''
-        CREATE TABLE IF NOT EXISTS inventory_stock_adjustments (
-          created_by INTEGER,
-          updated_by INTEGER,
-          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-          hash_id TEXT NOT NULL UNIQUE,
-          inventory_id INTEGER REFERENCES inventory (id),
-          inventory_name TEXT,
-          adjustment_type TEXT,
-          adjusted_qty REAL,
-          previous_stock REAL,
-          new_stock REAL,
-          reason TEXT,
-          created_date TEXT
-        );
-      ''');
-      await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_stock_adjustment_inventoryId ON inventory_stock_adjustments (inventory_id);',
-      );
-      await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_stock_adjustment_date ON inventory_stock_adjustments (created_date);',
-      );
-      await customStatement('''
-        CREATE TABLE IF NOT EXISTS expenditure_categories (
-          created_by INTEGER,
-          updated_by INTEGER,
-          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-          hash_id TEXT NOT NULL UNIQUE,
-          name TEXT NOT NULL,
-          type TEXT NOT NULL,
-          icon_code_point INTEGER,
-          icon_font_family TEXT,
-          color_hex TEXT,
-          is_custom INTEGER NOT NULL DEFAULT 0,
-          is_enabled INTEGER NOT NULL DEFAULT 1,
-          created_at TEXT NOT NULL
-        );
-      ''');
-      await customStatement('''
-        CREATE TABLE IF NOT EXISTS expenditures (
-          created_by INTEGER,
-          updated_by INTEGER,
-          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-          hash_id TEXT NOT NULL UNIQUE,
-          type TEXT NOT NULL,
-          category_id INTEGER REFERENCES expenditure_categories (id) ON DELETE SET NULL,
-          category_name TEXT NOT NULL,
-          amount REAL NOT NULL,
-          party_name TEXT,
-          date TEXT NOT NULL,
-          payment_method TEXT,
-          notes TEXT,
-          reference_type TEXT,
-          reference_id INTEGER,
-          is_deleted INTEGER NOT NULL DEFAULT 0,
-          created_at TEXT NOT NULL,
-          modified_at TEXT NOT NULL
-        );
-      ''');
-      await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_expenditures_date ON expenditures (date DESC, id DESC);',
-      );
-      await customStatement('''
-        CREATE TABLE IF NOT EXISTS customer_loyalty (
-          created_by INTEGER,
-          updated_by INTEGER,
-          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-          hash_id TEXT NOT NULL UNIQUE,
-          customer_id INTEGER NOT NULL UNIQUE REFERENCES customers (id) ON DELETE CASCADE,
-          points_balance INTEGER NOT NULL DEFAULT 0,
-          lifetime_points_earned INTEGER NOT NULL DEFAULT 0,
-          lifetime_points_redeemed INTEGER NOT NULL DEFAULT 0,
-          tier TEXT NOT NULL DEFAULT 'Bronze',
-          total_spent REAL NOT NULL DEFAULT 0.0,
-          total_visits INTEGER NOT NULL DEFAULT 0,
-          last_visit_date TEXT,
-          created_at TEXT NOT NULL,
-          modified_at TEXT NOT NULL
-        );
-      ''');
-      await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_loyalty_customer_id ON customer_loyalty (customer_id);',
-      );
-      await customStatement('''
-        CREATE TABLE IF NOT EXISTS loyalty_transactions (
-          created_by INTEGER,
-          updated_by INTEGER,
-          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-          hash_id TEXT NOT NULL UNIQUE,
-          customer_id INTEGER NOT NULL REFERENCES customers (id) ON DELETE CASCADE,
-          order_id INTEGER REFERENCES orders (id),
-          invoice_id INTEGER REFERENCES invoices (id),
-          transaction_type TEXT NOT NULL,
-          points INTEGER NOT NULL,
-          bill_amount REAL,
-          notes TEXT,
-          created_date TEXT NOT NULL
-        );
-      ''');
-      await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_loyalty_tx_customer_id ON loyalty_transactions (customer_id);',
-      );
-      await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_loyalty_tx_date ON loyalty_transactions (created_date);',
-      );
-      await customStatement('''
-        CREATE TABLE IF NOT EXISTS walk_in_waitlist (
-          created_by INTEGER,
-          updated_by INTEGER,
-          is_dirty INTEGER NOT NULL DEFAULT 1,
-          last_synced_at TEXT,
-          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-          hash_id TEXT NOT NULL UNIQUE,
-          guest_name TEXT NOT NULL,
-          party_size INTEGER NOT NULL DEFAULT 2,
-          phone_number TEXT,
-          seating_preference TEXT,
-          notes TEXT,
-          status TEXT NOT NULL DEFAULT 'waiting',
-          assigned_table_id INTEGER REFERENCES table_info (id) ON DELETE SET NULL,
-          assigned_table_name TEXT,
-          joined_at TEXT NOT NULL,
-          seated_at TEXT,
-          modification_date TEXT
-        );
-      ''');
-      await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_walk_in_waitlist_status ON walk_in_waitlist (status);',
-      );
-      await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_walk_in_waitlist_joined_at ON walk_in_waitlist (joined_at);',
-      );
-      await customStatement('''
-        CREATE TABLE IF NOT EXISTS void_refund_logs (
-          created_by INTEGER,
-          updated_by INTEGER,
-          is_dirty INTEGER NOT NULL DEFAULT 1,
-          last_synced_at TEXT,
-          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-          hash_id TEXT NOT NULL UNIQUE,
-          event_type TEXT NOT NULL,
-          reference_type TEXT NOT NULL,
-          reference_id INTEGER,
-          order_id INTEGER,
-          invoice_id INTEGER,
-          table_name TEXT,
-          item_name TEXT,
-          quantity INTEGER NOT NULL DEFAULT 1,
-          amount_affected REAL NOT NULL DEFAULT 0.0,
-          reason_code TEXT NOT NULL,
-          reason_label TEXT NOT NULL,
-          custom_notes TEXT,
-          performed_by TEXT,
-          created_at TEXT NOT NULL
-        );
-      ''');
-      await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_void_refund_event_type ON void_refund_logs (event_type);',
-      );
-      await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_void_refund_created_at ON void_refund_logs (created_at);',
-      );
-      await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_void_refund_order_id ON void_refund_logs (order_id);',
-      );
-      await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_void_refund_invoice_id ON void_refund_logs (invoice_id);',
-      );
-      await batch((batch) {
-        for (final p in db_constants.DbConstants.allPermissions) {
-          batch.insert(
-            permissionsTable,
-            PermissionsTableCompanion(
-              name: Value(p),
-              description: Value('Allows access to $p features'),
-            ),
-            mode: InsertMode.insertOrIgnore,
+      if (needsLegacyPatch) {
+        try {
+          await customStatement(
+            'ALTER TABLE invoices ADD COLUMN is_deleted INTEGER DEFAULT 0;',
           );
+        } catch (_) {
+          // Column may already exist
         }
-      });
+        await customStatement('''
+          CREATE TABLE IF NOT EXISTS sync_queue (
+            created_by INTEGER,
+            updated_by INTEGER,
+            id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+            entity_type TEXT NOT NULL,
+            operation TEXT NOT NULL,
+            record_hash_id TEXT,
+            payload TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            retry_count INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'PENDING',
+            last_error TEXT,
+            last_attempt_at TEXT
+          );
+        ''');
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_sync_queue_status ON sync_queue (status);',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_sync_queue_entity_type ON sync_queue (entity_type);',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_sync_queue_created_at ON sync_queue (created_at);',
+        );
+
+        // Safe column additions for is_dirty and last_synced_at across existing tables
+        const coreTables = [
+          'table_info',
+          'menu_categories',
+          'menu_subcategories',
+          'menu_items',
+          'menu_item_variations',
+          'orders',
+          'order_items',
+          'invoices',
+          'invoice_items',
+          'reservations',
+          'combos',
+          'employees',
+          'customers',
+          'inventory',
+        ];
+        for (final tbl in coreTables) {
+          try {
+            await customStatement(
+              'ALTER TABLE $tbl ADD COLUMN is_dirty INTEGER NOT NULL DEFAULT 1;',
+            );
+          } catch (_) {}
+          try {
+            await customStatement(
+              'ALTER TABLE $tbl ADD COLUMN last_synced_at TEXT;',
+            );
+          } catch (_) {}
+        }
+
+        await customStatement('''
+          CREATE TABLE IF NOT EXISTS inventory_stock_adjustments (
+            created_by INTEGER,
+            updated_by INTEGER,
+            id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+            hash_id TEXT NOT NULL UNIQUE,
+            inventory_id INTEGER REFERENCES inventory (id),
+            inventory_name TEXT,
+            adjustment_type TEXT,
+            adjusted_qty REAL,
+            previous_stock REAL,
+            new_stock REAL,
+            reason TEXT,
+            created_date TEXT
+          );
+        ''');
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_stock_adjustment_inventoryId ON inventory_stock_adjustments (inventory_id);',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_stock_adjustment_date ON inventory_stock_adjustments (created_date);',
+        );
+        await customStatement('''
+          CREATE TABLE IF NOT EXISTS expenditure_categories (
+            created_by INTEGER,
+            updated_by INTEGER,
+            id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+            hash_id TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            type TEXT NOT NULL,
+            icon_code_point INTEGER,
+            icon_font_family TEXT,
+            color_hex TEXT,
+            is_custom INTEGER NOT NULL DEFAULT 0,
+            is_enabled INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL
+          );
+        ''');
+        await customStatement('''
+          CREATE TABLE IF NOT EXISTS expenditures (
+            created_by INTEGER,
+            updated_by INTEGER,
+            id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+            hash_id TEXT NOT NULL UNIQUE,
+            type TEXT NOT NULL,
+            category_id INTEGER REFERENCES expenditure_categories (id) ON DELETE SET NULL,
+            category_name TEXT NOT NULL,
+            amount REAL NOT NULL,
+            party_name TEXT,
+            date TEXT NOT NULL,
+            payment_method TEXT,
+            notes TEXT,
+            reference_type TEXT,
+            reference_id INTEGER,
+            is_deleted INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            modified_at TEXT NOT NULL
+          );
+        ''');
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_expenditures_date ON expenditures (date DESC, id DESC);',
+        );
+        await customStatement('''
+          CREATE TABLE IF NOT EXISTS customer_loyalty (
+            created_by INTEGER,
+            updated_by INTEGER,
+            id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+            hash_id TEXT NOT NULL UNIQUE,
+            customer_id INTEGER NOT NULL UNIQUE REFERENCES customers (id) ON DELETE CASCADE,
+            points_balance INTEGER NOT NULL DEFAULT 0,
+            lifetime_points_earned INTEGER NOT NULL DEFAULT 0,
+            lifetime_points_redeemed INTEGER NOT NULL DEFAULT 0,
+            tier TEXT NOT NULL DEFAULT 'Bronze',
+            total_spent REAL NOT NULL DEFAULT 0.0,
+            total_visits INTEGER NOT NULL DEFAULT 0,
+            last_visit_date TEXT,
+            created_at TEXT NOT NULL,
+            modified_at TEXT NOT NULL
+          );
+        ''');
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_loyalty_customer_id ON customer_loyalty (customer_id);',
+        );
+        await customStatement('''
+          CREATE TABLE IF NOT EXISTS loyalty_transactions (
+            created_by INTEGER,
+            updated_by INTEGER,
+            id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+            hash_id TEXT NOT NULL UNIQUE,
+            customer_id INTEGER NOT NULL REFERENCES customers (id) ON DELETE CASCADE,
+            order_id INTEGER REFERENCES orders (id),
+            invoice_id INTEGER REFERENCES invoices (id),
+            transaction_type TEXT NOT NULL,
+            points INTEGER NOT NULL,
+            bill_amount REAL,
+            notes TEXT,
+            created_date TEXT NOT NULL
+          );
+        ''');
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_loyalty_tx_customer_id ON loyalty_transactions (customer_id);',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_loyalty_tx_date ON loyalty_transactions (created_date);',
+        );
+        await customStatement('''
+          CREATE TABLE IF NOT EXISTS walk_in_waitlist (
+            created_by INTEGER,
+            updated_by INTEGER,
+            is_dirty INTEGER NOT NULL DEFAULT 1,
+            last_synced_at TEXT,
+            id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+            hash_id TEXT NOT NULL UNIQUE,
+            guest_name TEXT NOT NULL,
+            party_size INTEGER NOT NULL DEFAULT 2,
+            phone_number TEXT,
+            seating_preference TEXT,
+            notes TEXT,
+            status TEXT NOT NULL DEFAULT 'waiting',
+            assigned_table_id INTEGER REFERENCES table_info (id) ON DELETE SET NULL,
+            assigned_table_name TEXT,
+            joined_at TEXT NOT NULL,
+            seated_at TEXT,
+            modification_date TEXT
+          );
+        ''');
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_walk_in_waitlist_status ON walk_in_waitlist (status);',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_walk_in_waitlist_joined_at ON walk_in_waitlist (joined_at);',
+        );
+        await customStatement('''
+          CREATE TABLE IF NOT EXISTS void_refund_logs (
+            created_by INTEGER,
+            updated_by INTEGER,
+            is_dirty INTEGER NOT NULL DEFAULT 1,
+            last_synced_at TEXT,
+            id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+            hash_id TEXT NOT NULL UNIQUE,
+            event_type TEXT NOT NULL,
+            reference_type TEXT NOT NULL,
+            reference_id INTEGER,
+            order_id INTEGER,
+            invoice_id INTEGER,
+            table_name TEXT,
+            item_name TEXT,
+            quantity INTEGER NOT NULL DEFAULT 1,
+            amount_affected REAL NOT NULL DEFAULT 0.0,
+            reason_code TEXT NOT NULL,
+            reason_label TEXT NOT NULL,
+            custom_notes TEXT,
+            performed_by TEXT,
+            created_at TEXT NOT NULL
+          );
+        ''');
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_void_refund_event_type ON void_refund_logs (event_type);',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_void_refund_created_at ON void_refund_logs (created_at);',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_void_refund_order_id ON void_refund_logs (order_id);',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_void_refund_invoice_id ON void_refund_logs (invoice_id);',
+        );
+      }
+
+      final existingPerms = details.wasCreated
+          ? const <UserPermission>[]
+          : await select(permissionsTable).get();
+      if (existingPerms.length <
+          db_constants.DbConstants.allPermissions.length) {
+        await batch((batch) {
+          for (final p in db_constants.DbConstants.allPermissions) {
+            batch.insert(
+              permissionsTable,
+              PermissionsTableCompanion(
+                name: Value(p),
+                description: Value('Allows access to $p features'),
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
+          }
+        });
+      }
       // Seed initial default categories if table is empty
-      final catCount = await select(expenditureCategoriesTable).get();
-      if (catCount.isEmpty) {
+      final shouldSeedCategories =
+          details.wasCreated ||
+          (await (select(expenditureCategoriesTable)..limit(1)).get()).isEmpty;
+      if (shouldSeedCategories) {
         final defaultExpenses = [
           'Tax',
           'Fuel',
@@ -458,6 +485,11 @@ class CoozyDatabase extends _$CoozyDatabase {
 
   final sync.Lock _dbLock = sync.Lock();
   final DatabaseBackupCrypto _backupCrypto = DatabaseBackupCrypto();
+
+  /// Triggers lazy database opening and schema initialization early (e.g., on SplashScreen).
+  Future<void> warmUp() async {
+    await customSelect('SELECT 1').getSingleOrNull();
+  }
 
   Future<String> getDbPath() async {
     if (kIsWeb) return 'coozy_the_cafe.db';

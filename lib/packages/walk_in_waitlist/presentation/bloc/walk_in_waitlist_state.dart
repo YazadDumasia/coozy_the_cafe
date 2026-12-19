@@ -30,6 +30,7 @@ class WalkInWaitlistLoaded extends WalkInWaitlistState {
   final WaitlistStatusFilter statusFilter;
   final String searchQuery;
   final bool isSubmitting;
+  final bool navigateToMenuOnSeat;
   final String? snackMessage;
   final bool isErrorSnack;
 
@@ -39,6 +40,7 @@ class WalkInWaitlistLoaded extends WalkInWaitlistState {
     this.statusFilter = WaitlistStatusFilter.waiting,
     this.searchQuery = '',
     this.isSubmitting = false,
+    this.navigateToMenuOnSeat = true,
     this.snackMessage,
     this.isErrorSnack = false,
   });
@@ -100,6 +102,7 @@ class WalkInWaitlistLoaded extends WalkInWaitlistState {
     WaitlistStatusFilter? statusFilter,
     String? searchQuery,
     bool? isSubmitting,
+    bool? navigateToMenuOnSeat,
     String? snackMessage,
     bool? isErrorSnack,
     bool clearSnack = false,
@@ -110,6 +113,7 @@ class WalkInWaitlistLoaded extends WalkInWaitlistState {
       statusFilter: statusFilter ?? this.statusFilter,
       searchQuery: searchQuery ?? this.searchQuery,
       isSubmitting: isSubmitting ?? this.isSubmitting,
+      navigateToMenuOnSeat: navigateToMenuOnSeat ?? this.navigateToMenuOnSeat,
       snackMessage: clearSnack ? null : (snackMessage ?? this.snackMessage),
       isErrorSnack: clearSnack ? false : (isErrorSnack ?? this.isErrorSnack),
     );
@@ -122,6 +126,7 @@ class WalkInWaitlistLoaded extends WalkInWaitlistState {
     statusFilter,
     searchQuery,
     isSubmitting,
+    navigateToMenuOnSeat,
     snackMessage,
     isErrorSnack,
   ];

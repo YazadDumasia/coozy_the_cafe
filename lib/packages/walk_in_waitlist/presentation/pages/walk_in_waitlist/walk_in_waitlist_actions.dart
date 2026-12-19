@@ -81,12 +81,20 @@ class WalkInWaitlistActions {
     BuildContext context, {
     required WaitlistEntryEntity entry,
     required List<TableEntity> tables,
+    bool? navigateToMenuOnSeat,
   }) async {
+    final shouldNavigateToMenu =
+        navigateToMenuOnSeat ??
+        shared.LocalManager.instance.getBoolValue(
+          key: shared.PreferencesKeys.navigateToMenuOnWaitlistSeat,
+          defaultValue: true,
+        );
     FocusManager.instance.primaryFocus?.unfocus();
     final selectedTable = await SeatGuestTableDialog.show(
       context,
       entry: entry,
       tables: tables,
+      navigateToMenuOnSeat: shouldNavigateToMenu,
     );
     if (selectedTable == null || !context.mounted) return;
 
@@ -114,10 +122,12 @@ class WalkInWaitlistActions {
           'Seated ${entry.guestName} at $tableLabel',
     );
 
-    await context.push(
-      WaiterOrderPlacementRoutes.menuItemPickerRoute,
-      extra: selectedTable,
-    );
+    if (shouldNavigateToMenu) {
+      await context.push(
+        WaiterOrderPlacementRoutes.menuItemPickerRoute,
+        extra: selectedTable,
+      );
+    }
   }
 
   static Future<void> onCancelEntry(

@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import 'pbkdf2_core.dart';
+import 'pbkdf2_platform_helper.dart';
 
 /// Service for storing and verifying credentials with PBKDF2-HMAC-SHA256
 /// password hashing and platform-level [FlutterSecureStorage].
@@ -68,90 +70,104 @@ class SecurityStorageService {
   ///
   /// Format: `pbkdf2_sha256$<iterations>$<base64Salt>$<base64DerivedKey>`.
   String hashPassword(String plainPassword) {
-    final rng = Random.secure();
-    final salt = Uint8List(_saltLengthBytes);
-    for (var i = 0; i < salt.length; i++) {
-      salt[i] = rng.nextInt(256);
-    }
-    final derived = _pbkdf2Sha256(
+    final salt = _generateSalt();
+    final derived = derivePbkdf2HmacSha256Sync(
       passwordBytes: utf8.encode(plainPassword),
       salt: salt,
       iterations: _pbkdf2Iterations,
       keyLength: _derivedKeyLengthBytes,
     );
+    return _formatHash(salt, derived);
+  }
+
+  /// Non-blocking version of [hashPassword] that uses WebCrypto on Web and a
+  /// background isolate on native platforms.
+  Future<String> hashPasswordAsync(String plainPassword) async {
+    final salt = _generateSalt();
+    final derived = await derivePbkdf2HmacSha256Async(
+      passwordBytes: utf8.encode(plainPassword),
+      salt: salt,
+      iterations: _pbkdf2Iterations,
+      keyLength: _derivedKeyLengthBytes,
+    );
+    return _formatHash(salt, derived);
+  }
+
+  Uint8List _generateSalt() {
+    final rng = Random.secure();
+    final salt = Uint8List(_saltLengthBytes);
+    for (var i = 0; i < salt.length; i++) {
+      salt[i] = rng.nextInt(256);
+    }
+    return salt;
+  }
+
+  String _formatHash(Uint8List salt, Uint8List derived) {
     return 'pbkdf2_sha256\$$_pbkdf2Iterations\$'
         '${base64Encode(salt)}\$${base64Encode(derived)}';
   }
 
-  /// Verifies [plainPassword] against a PBKDF2-HMAC-SHA256 [storedHash].
-  bool verifyPasswordHash(String plainPassword, String storedHash) {
+  ({int iterations, Uint8List salt, Uint8List expectedKey})? _parseHash(
+    String storedHash,
+  ) {
     final parts = storedHash.split(r'$');
     if (parts.length != 4 || parts[0] != 'pbkdf2_sha256') {
-      return false;
+      return null;
     }
     final iterations = int.tryParse(parts[1]);
     if (iterations == null || iterations < _minPbkdf2Iterations) {
-      return false;
+      return null;
     }
     try {
       final salt = base64Decode(parts[2]);
       final expectedKey = base64Decode(parts[3]);
       if (salt.length < 8 || expectedKey.length < 16) {
-        return false;
+        return null;
       }
-      final candidateKey = _pbkdf2Sha256(
-        passwordBytes: utf8.encode(plainPassword),
-        salt: salt,
-        iterations: iterations,
-        keyLength: expectedKey.length,
-      );
-      return constantTimeEquals(candidateKey, expectedKey);
+      return (iterations: iterations, salt: salt, expectedKey: expectedKey);
     } catch (_) {
-      return false;
+      return null;
     }
   }
 
-  /// RFC 2898 PBKDF2 using HMAC-SHA256.
-  static Uint8List _pbkdf2Sha256({
-    required List<int> passwordBytes,
-    required List<int> salt,
-    required int iterations,
-    required int keyLength,
-  }) {
-    const hashLen = 32;
-    final blockCount = (keyLength + hashLen - 1) ~/ hashLen;
-    final output = Uint8List(blockCount * hashLen);
-    final hmac = Hmac(sha256, passwordBytes);
+  /// Verifies [plainPassword] against a PBKDF2-HMAC-SHA256 [storedHash].
+  bool verifyPasswordHash(String plainPassword, String storedHash) {
+    final parsed = _parseHash(storedHash);
+    if (parsed == null) return false;
+    final candidateKey = derivePbkdf2HmacSha256Sync(
+      passwordBytes: utf8.encode(plainPassword),
+      salt: parsed.salt,
+      iterations: parsed.iterations,
+      keyLength: parsed.expectedKey.length,
+    );
+    return constantTimeEquals(candidateKey, parsed.expectedKey);
+  }
 
-    for (var blockIndex = 1; blockIndex <= blockCount; blockIndex++) {
-      final blockInput = Uint8List(salt.length + 4)
-        ..setAll(0, salt)
-        ..[salt.length] = (blockIndex >> 24) & 0xff
-        ..[salt.length + 1] = (blockIndex >> 16) & 0xff
-        ..[salt.length + 2] = (blockIndex >> 8) & 0xff
-        ..[salt.length + 3] = blockIndex & 0xff;
-
-      var u = Uint8List.fromList(hmac.convert(blockInput).bytes);
-      final t = Uint8List.fromList(u);
-
-      for (var iter = 1; iter < iterations; iter++) {
-        u = Uint8List.fromList(hmac.convert(u).bytes);
-        for (var j = 0; j < hashLen; j++) {
-          t[j] ^= u[j];
-        }
-      }
-
-      output.setRange((blockIndex - 1) * hashLen, blockIndex * hashLen, t);
-    }
-
-    return Uint8List.sublistView(output, 0, keyLength);
+  /// Non-blocking version of [verifyPasswordHash].
+  Future<bool> verifyPasswordHashAsync(
+    String plainPassword,
+    String storedHash,
+  ) async {
+    final parsed = _parseHash(storedHash);
+    if (parsed == null) return false;
+    final candidateKey = await derivePbkdf2HmacSha256Async(
+      passwordBytes: utf8.encode(plainPassword),
+      salt: parsed.salt,
+      iterations: parsed.iterations,
+      keyLength: parsed.expectedKey.length,
+    );
+    return constantTimeEquals(candidateKey, parsed.expectedKey);
   }
 
   /// Returns `true` if a local user email and hashed password are stored.
   Future<bool> hasCredentials() async {
     try {
-      final hash = await _secureStorage.read(key: _storageKeyPasswordHash);
-      final email = await _secureStorage.read(key: _storageKeyUserEmail);
+      final results = await Future.wait([
+        _secureStorage.read(key: _storageKeyPasswordHash),
+        _secureStorage.read(key: _storageKeyUserEmail),
+      ]);
+      final hash = results[0];
+      final email = results[1];
       return hash != null &&
           hash.isNotEmpty &&
           email != null &&
@@ -171,13 +187,12 @@ class SecurityStorageService {
     if (normalizedEmail.isEmpty || password.isEmpty) {
       throw ArgumentError('Email and password must not be empty');
     }
-    final hashed = hashPassword(password);
-    await _secureStorage.write(
-      key: _storageKeyUserEmail,
-      value: normalizedEmail,
-    );
-    await _secureStorage.write(key: _storageKeyPasswordHash, value: hashed);
-    await _secureStorage.write(key: _storageKeyUserRole, value: role);
+    final hashed = await hashPasswordAsync(password);
+    await Future.wait([
+      _secureStorage.write(key: _storageKeyUserEmail, value: normalizedEmail),
+      _secureStorage.write(key: _storageKeyPasswordHash, value: hashed),
+      _secureStorage.write(key: _storageKeyUserRole, value: role),
+    ]);
   }
 
   /// Computes a salted PBKDF2 hash of [newPlainPassword] and stores it.
@@ -185,7 +200,7 @@ class SecurityStorageService {
     if (newPlainPassword.isEmpty) {
       throw ArgumentError('Password must not be empty');
     }
-    final hashed = hashPassword(newPlainPassword);
+    final hashed = await hashPasswordAsync(newPlainPassword);
     await _secureStorage.write(key: _storageKeyPasswordHash, value: hashed);
   }
 
@@ -201,7 +216,7 @@ class SecurityStorageService {
       if (storedHash == null || storedHash.isEmpty) {
         return false;
       }
-      return verifyPasswordHash(candidatePassword, storedHash);
+      return await verifyPasswordHashAsync(candidatePassword, storedHash);
     } catch (_) {
       return false;
     }
@@ -240,9 +255,10 @@ class SecurityStorageService {
       throw ArgumentError('Reset challenge email and token must not be empty');
     }
     final expiresAtMs = _nowProvider().add(ttl).millisecondsSinceEpoch;
+    final tokenHash = await hashPasswordAsync(token);
     final payload = jsonEncode({
       'email': normalizedEmail,
-      'tokenHash': hashPassword(token),
+      'tokenHash': tokenHash,
       'expiresAtMs': expiresAtMs,
       'attempts': 0,
     });
@@ -302,7 +318,7 @@ class SecurityStorageService {
         storedEmail,
         normalizedEmail,
       );
-      final tokenMatches = verifyPasswordHash(token, tokenHash);
+      final tokenMatches = await verifyPasswordHashAsync(token, tokenHash);
 
       if (emailMatches && tokenMatches) {
         await _secureStorage.delete(key: _storageKeyResetChallenge);
@@ -330,9 +346,11 @@ class SecurityStorageService {
 
   /// Removes stored credentials and reset state from secure storage.
   Future<void> clearCredentials() async {
-    await _secureStorage.delete(key: _storageKeyPasswordHash);
-    await _secureStorage.delete(key: _storageKeyUserEmail);
-    await _secureStorage.delete(key: _storageKeyUserRole);
-    await _secureStorage.delete(key: _storageKeyResetChallenge);
+    await Future.wait([
+      _secureStorage.delete(key: _storageKeyPasswordHash),
+      _secureStorage.delete(key: _storageKeyUserEmail),
+      _secureStorage.delete(key: _storageKeyUserRole),
+      _secureStorage.delete(key: _storageKeyResetChallenge),
+    ]);
   }
 }

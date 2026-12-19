@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:coozy_the_cafe/packages/table_management/domain/entities/table_entity.dart';
 import 'package:coozy_the_cafe/packages/table_management/domain/usecases/watch_tables_use_case.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/entities/walk_in_waitlist_models.dart';
@@ -21,6 +23,7 @@ class WalkInWaitlistCubit extends Cubit<WalkInWaitlistState> {
 
   StreamSubscription<List<WaitlistEntryEntity>>? _entriesSub;
   StreamSubscription<List<TableEntity>>? _tablesSub;
+  late final ValueListenable<bool> _navigateToMenuListenable;
 
   List<WaitlistEntryEntity> _latestEntries = const [];
   List<TableEntity> _latestTables = const [];
@@ -34,7 +37,26 @@ class WalkInWaitlistCubit extends Cubit<WalkInWaitlistState> {
     required this.seatWaitlistGuestUseCase,
     required this.updateWaitlistStatusUseCase,
     required this.clearPastWaitlistEntriesUseCase,
-  }) : super(const WalkInWaitlistInitial());
+  }) : super(const WalkInWaitlistInitial()) {
+    _navigateToMenuListenable = shared.LocalManager.instance.listenableBool(
+      key: shared.PreferencesKeys.navigateToMenuOnWaitlistSeat,
+      defaultValue: true,
+    );
+    _navigateToMenuListenable.addListener(_onNavigateToMenuPrefChanged);
+  }
+
+  void _onNavigateToMenuPrefChanged() {
+    final current = state;
+    if (current is WalkInWaitlistLoaded &&
+        current.navigateToMenuOnSeat != _navigateToMenuListenable.value) {
+      emit(
+        current.copyWith(
+          navigateToMenuOnSeat: _navigateToMenuListenable.value,
+          clearSnack: true,
+        ),
+      );
+    }
+  }
 
   void startWatching() {
     if (_entriesSub == null) {
@@ -65,12 +87,14 @@ class WalkInWaitlistCubit extends Cubit<WalkInWaitlistState> {
 
   void _emitSyncedState({String? snackMessage, bool isErrorSnack = false}) {
     final current = state;
+    final navigateToMenu = _navigateToMenuListenable.value;
     if (current is WalkInWaitlistLoaded) {
       emit(
         current.copyWith(
           allEntries: _latestEntries,
           tables: _latestTables,
           isSubmitting: false,
+          navigateToMenuOnSeat: navigateToMenu,
           snackMessage: snackMessage,
           isErrorSnack: isErrorSnack,
           clearSnack: snackMessage == null,
@@ -81,10 +105,23 @@ class WalkInWaitlistCubit extends Cubit<WalkInWaitlistState> {
         WalkInWaitlistLoaded(
           allEntries: _latestEntries,
           tables: _latestTables,
+          navigateToMenuOnSeat: navigateToMenu,
           snackMessage: snackMessage,
           isErrorSnack: isErrorSnack,
         ),
       );
+    }
+  }
+
+  Future<void> setNavigateToMenuOnSeat(bool enabled) async {
+    await shared.LocalManager.instance.setBoolValue(
+      key: shared.PreferencesKeys.navigateToMenuOnWaitlistSeat,
+      value: enabled,
+    );
+    final current = state;
+    if (current is WalkInWaitlistLoaded &&
+        current.navigateToMenuOnSeat != enabled) {
+      emit(current.copyWith(navigateToMenuOnSeat: enabled, clearSnack: true));
     }
   }
 
@@ -284,6 +321,7 @@ class WalkInWaitlistCubit extends Cubit<WalkInWaitlistState> {
 
   @override
   Future<void> close() {
+    _navigateToMenuListenable.removeListener(_onNavigateToMenuPrefChanged);
     _entriesSub?.cancel();
     _tablesSub?.cancel();
     return super.close();

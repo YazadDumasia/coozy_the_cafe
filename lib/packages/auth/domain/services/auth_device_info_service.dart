@@ -6,10 +6,18 @@ class AuthDeviceInfoService {
   final GetIpAddressUseCase getIpAddressUseCase;
   final GetCurrentUserIpInfoUseCase getCurrentUserIpInfoUseCase;
 
+  Map<String, dynamic>? _cachedDeviceInfo;
+
   AuthDeviceInfoService({
     required this.getIpAddressUseCase,
     required this.getCurrentUserIpInfoUseCase,
   });
+
+  Map<String, dynamic>? get cachedDeviceInfo => _cachedDeviceInfo;
+  String? get cachedPlatform => _cachedDeviceInfo?['platform'] as String?;
+  String? get cachedBuildMode => _cachedDeviceInfo?['buildMode'] as String?;
+  String? get cachedIpAddress => _cachedDeviceInfo?['ipAddress'] as String?;
+  dynamic get cachedIpInfo => _cachedDeviceInfo?['ipInfo'];
 
   Future<String> getPlatform() => core.PlatformUtils.getCurrentPlatform();
 
@@ -20,7 +28,14 @@ class AuthDeviceInfoService {
 
   Future<dynamic> getIpInfo() => getCurrentUserIpInfoUseCase();
 
-  Future<Map<String, dynamic>> getDeviceInfo() async {
+  Future<Map<String, dynamic>> getDeviceInfo({
+    bool forceRefresh = false,
+  }) async {
+    final cached = _cachedDeviceInfo;
+    if (!forceRefresh && cached != null) {
+      return cached;
+    }
+
     final results = await Future.wait([
       getPlatform(),
       getBuildMode(),
@@ -28,11 +43,18 @@ class AuthDeviceInfoService {
       getIpInfo(),
     ]);
 
-    return {
+    final resolved = <String, dynamic>{
       'platform': results[0],
       'buildMode': results[1],
       'ipAddress': results[2],
       'ipInfo': results[3],
     };
+
+    // Only cache when network-dependent fields actually resolved so offline retries still recover.
+    if (results[2] != 'Unknown' && results[3] != null) {
+      _cachedDeviceInfo = Map<String, dynamic>.unmodifiable(resolved);
+    }
+
+    return resolved;
   }
 }
