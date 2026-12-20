@@ -51,8 +51,8 @@ Explore the app online here (compiled to WebAssembly / CanvasKit via [GitHub Act
 
 ### 🍽️ Dining, Orders & Kitchen Operations
 - **Waiter Order Placement & POS**: Fast, touch-friendly order-taking workflow with menu searching, category/subcategory filtering, combo meal bundle pickers, item variations, parcel flags, custom remarks, and table binding.
-- **Table Management & Dining Layout**: Real-time table status tracking (available, occupied, pending bill, reserved), drag-and-drop floor reordering, interactive table layout grid, and individual **table QR code generation & scanning**.
-- **Walk-In Waitlist & Quick Seating** (`walk_in_waitlist`): Manage walk-in guest queues with party sizes, seating preferences (*Indoor*, *Outdoor*, *Window*, *Quiet*), live wait timers, and one-tap assignment to vacant tables.
+- **Table Management & Dining Layout**: Real-time table status tracking (`empty`, `occupied`, `pendingBill`, `reserved`) unified across active kitchen orders and seated walk-in waitlist parties (`TablePickerDao`), drag-and-drop floor reordering, interactive table layout grid, and individual **table QR code generation & scanning**.
+- **Walk-In Waitlist & Quick Seating** (`walk_in_waitlist`): Full 6-state guest queue lifecycle (*Waiting*, *Table Ready / Notified*, *Seated*, *Completed*, *Cancelled*, *No-Show*) with queue position badges, 20-minute long-wait urgency indicators, a live Home bottom-navigation badge (`HomeScreenBottomNavBar`), party-size table sorting with undersized-table confirmation, optional **Open Menu on Seat** toggle (`navigateToMenuOnWaitlistSeat`), seated actions (*Open Menu*, *Free Table*, *Change Table*, *Re-queue*, *Call Guest*), and automatic waitlist completion when the table's order is settled (`OrdersDao.markOrderCompleted`).
 - **Daily Sold-Out Board** (`sold_out_board`): Real-time 86'd / sold-out toggling for menu items and individual variations, category sold-out badges, status filtering, and a one-tap daily availability reset.
 - **Kitchen Display System (KDS)**: Dedicated live kitchen order queue for kitchen staff to progress ticket items (*Pending* → *Preparing* → *Ready* → *Served* / *Cancelled*) in real time.
 - **Table Reservation System**: Complete reservation lifecycle tracking (*Pending*, *Confirmed*, *Seated*, *Completed*, *Cancelled*) with guest details, party size, date/time slots, and table assignment.
@@ -73,18 +73,18 @@ Explore the app online here (compiled to WebAssembly / CanvasKit via [GitHub Act
 
 ### 👥 Staff, Business Profile & Multi-Device Sync
 - **Staff & Shift Management**: Employee directory, attendance logs, leave request tracking, and role-based permissions.
-- **Business Profile & Dual Currency**: Dedicated configuration for cafe branding, legal registration/tax IDs, contact information, social links, primary/secondary currency formatting (`CurrencyFormatter`), and exchange settings.
-- **Local Wi-Fi P2P Multi-Device Sync**: Decentralized peer-to-peer LAN sync (`LocalP2pSyncService`) between a primary POS Hub and client waitstaff/kitchen terminals with outbox queue monitoring — works completely offline without cloud lock-in.
+- **Business Profile & Dual Currency**: Dedicated configuration for cafe branding, legal registration/tax IDs, contact information, social links, locale-aware default currency detection (`WorldCountry`) with non-blocking background IP geolocation (`IpLocationRepositoryImpl` 5-min TTL cache), primary/secondary currency formatting (`CurrencyFormatter`), and exchange rate caching.
+- **Local Wi-Fi P2P Multi-Device Sync**: Decentralized peer-to-peer LAN sync (`LocalP2pSyncService`) between a primary POS Hub and client waitstaff/kitchen terminals with constant-time pairing token WebSocket authentication (`x-coozy-sync-token`), private LAN/loopback host & port validation, UDP beacon sender-IP verification, and strict payload/client/outbox bounds (`256 KB` payload, `64` clients, `500` outbox entries) — completely offline without cloud lock-in.
 - **Offline-First Edge Sync Engine** (`synchronise`): Persistent mutation outbox queue (`SyncQueueTable` & `SyncDispatcher`), automatic/manual queue flush and full sync across **31 synced entity types**, configurable sync interval, live Sync Indicator, and Sync Dashboard (`SyncDashboardPage`).
 - **Hardware & Thermal Printing**: ESC/POS customer receipt and KOT printing support via Bluetooth, USB, and network thermal printers (`esc_pos_utils_plus`, `print_bluetooth_thermal`, `flutter_thermal_printer`), plus barcode generation.
 
 ### 📊 Analytics, Reliability & Developer Experience
 - **21 BI Report Dimensions & Interactive Deep Drill-Downs** (`reports`): Syncfusion charts, Holt-Winters demand forecasting (`OfflineForecastingEngine`), BCG Menu Engineering Matrix (*Stars, Plowhorses, Puzzles, Dogs*), Business Pulse overview KPIs, P&L, Peak Hours, Customer & Loyalty Insights, Table Performance, Staff Attendance, and Inventory/Purchases/Expenditure/Stock Adjustments — with **interactive multi-level drill-down modals** (`ReportDrillDownCubit` across 9 SQLite ledger queries), **Excel (XLSX), UTF-8 BOM CSV (`compute` isolate), and PDF exports**, debounced search, memoized charts, and 25-row / 20-row paginated tables.
-- **Data Safety, Portability & High-Speed Seeders**: Built-in full database JSON export, automatic backup, snapshot restore, and transactional chunk-batched demo seeders (`FakeDataHelper`, `FakeReportDataSeeder`, `FakeFeatureDataSeeder`) populating 20 operational datasets (~9,700+ multi-horizon orders, direct POS & split-bill invoices, 35-day rolling staff shifts, waste/shelf logs, waitlist, and void logs) with single-query count aggregation and parameterized cleanup.
+- **Data Safety, Security Hardening & High-Speed Seeders**: Built-in full database JSON export with strict bounds validation on import (`DatabaseJsonExportService`), **authenticated AES-256-GCM** encrypted database backups (`CZBK2` envelope via `DatabaseBackupCrypto` with SQLite 3 magic-header checks & PBKDF2-HMAC-SHA256 passphrase derivation), salted PBKDF2-HMAC-SHA256 credential hashing (`SecurityStorageService` via WebCrypto `SubtleCrypto` / isolate helpers), expiring single-use OTP & password-reset challenges (`OtpChallengeVerifier`), protected `GoRouter` auth redirects (`AppRouter.evaluateRedirect`), strict Web CSP (`web/index.html`), path-traversal/URL/ESC-POS/printer target sanitization, and transactional chunk-batched demo seeders (`FakeDataHelper`, `FakeReportDataSeeder`, `FakeFeatureDataSeeder`) populating 20 operational datasets (~9,700+ multi-horizon orders, direct POS & split-bill invoices, 35-day rolling staff shifts, waste/shelf logs, waitlist, and void logs).
 - **Adaptive UI & Theming**: Dynamic particle animations, soft neumorphic elements, responsive layouts (mobile, tablet, desktop, web/WASM), and light/dark/high-contrast theme switching.
 - **Multi-Language Localization**: JSON-backed UI translation (`assets/locale/locale_en.json`, `LocaleKeys`, `TrackConstants`, and `LocaleCubit`).
-- **Companion Backend Specification**: Ships with [`BACKEND_API_SPECIFICATION.md`](BACKEND_API_SPECIFICATION.md) (`v2.3.0-PROD`), a full Go / PostgreSQL / Redis / WebSocket API contract aligned with all client modules including all 21 BI reports and 9 deep drill-down ledger endpoints.
-- **AI-Assisted Development**: Workspace rules (`.agents/AGENTS.md`), project & coding skills (`.agents/skills/` & `.config/dart_skills/skills_config.json`), and Marionette `1.0.0` MCP integration (`marionette_flutter`) for live UI inspection, hot reloads, and agentic pair programming.
+- **Companion Backend Specification**: Ships with [`BACKEND_API_SPECIFICATION.md`](BACKEND_API_SPECIFICATION.md) (`v2.4.0-PROD`), a full Go / PostgreSQL / Redis / WebSocket API contract aligned with all client modules including all 21 BI reports, 9 deep drill-down ledger endpoints, 6-state waitlist/table integration, and security/P2P hardening.
+- **AI-Assisted Development**: Workspace rules (`.agents/AGENTS.md`, `.agents/rules/security-rules.md`), project & security skills (`.agents/skills/` & `.config/dart_skills/skills_config.json`), and Marionette `1.0.0` MCP integration (`marionette_flutter`) for live UI inspection, hot reloads, and agentic pair programming.
 
 ---
 
@@ -235,20 +235,20 @@ lib/packages/<feature_name>/
 | **UI Framework** | Flutter `3.47.5`, Dart `3.13.4` (WebAssembly & Cross-Platform), `material_ui`, `cupertino_ui` |
 | **Architecture & DI** | Clean Architecture, `get_it` (`^9.3.0`), `dartz` (`^0.10.1`), `synchronized` (`^3.6.1+3`) |
 | **State Management** | `flutter_bloc` (`^9.1.2`), `equatable` (`^3.0.0`), `rxdart` (`^0.28.0`), `ValueNotifier` |
-| **Navigation** | `go_router` (`^18.2.0`) with `usePathUrlStrategy()` & `AppWebTitleObserver` |
+| **Navigation** | `go_router` (`^18.2.0`) with `usePathUrlStrategy()`, `AppRouter.evaluateRedirect`, & `AppWebTitleObserver` |
 | **Database & ORM** | `drift` (`^2.36.0`), `drift_flutter` (`^0.3.1`), `sqlite3` (`^3.9.3`), SQLite3 WASM / OPFS |
 | **Localization (i18n)** | `flutter_localization` (`^1.0.0`), `flutter_localizations`, `intl` (`^0.20.3`), `world_countries` (`^4.6.0`) |
-| **Charts & Sliders** | `syncfusion_flutter_charts` (`^35.2.17`), `syncfusion_flutter_sliders` (`^35.2.17`) |
+| **Charts & Sliders** | `syncfusion_flutter_charts` (`^36.1.28`), `syncfusion_flutter_sliders` (`^36.1.28`) |
 | **Animations & Effects** | `animations`, `animated_text_kit`, `lottie`, `flutter_floating_particles`, `flutter_neumorphism_ui` |
 | **Media & UI Polish** | `cached_network_image_ce`, `shimmer`, `skeletonizer`, `flutter_slidable`, `flutter_staggered_grid_view` |
 | **Hardware, Printing & Scanning** | `printing`, `esc_pos_utils_plus`, `print_bluetooth_thermal`, `flutter_thermal_printer`, `mobile_scanner`, `camera` |
-| **Barcodes, Files & QR** | `syncfusion_flutter_barcodes`, `barcode`, `secure_qr_generator`, `file_picker`, `desktop_drop` |
-| **PDF & Spreadsheet Export** | `syncfusion_flutter_pdf`, `syncfusion_flutter_pdfviewer`, `syncfusion_flutter_xlsio`, `csv`, `printing` |
-| **Notifications & Sync** | `flutter_local_notifications` (`^23.2.0`, incl. Web), `flutter_timezone`, `timezone`, Local P2P & `SyncDispatcher` |
+| **Barcodes, Files & QR** | `syncfusion_flutter_barcodes` (`^36.1.28`), `barcode`, `secure_qr_generator`, `file_picker`, `desktop_drop` |
+| **PDF & Spreadsheet Export** | `syncfusion_flutter_pdf` (`^36.1.28`), `syncfusion_flutter_pdfviewer` (`^36.1.28`), `syncfusion_flutter_xlsio` (`^36.1.28`), `csv`, `printing` |
+| **Notifications & Sync** | `flutter_local_notifications` (`^23.2.0`, incl. Web), `flutter_timezone`, `timezone`, Local P2P (`x-coozy-sync-token`) & `SyncDispatcher` |
 | **Geolocation** | `geolocator`, `geocoding` |
-| **Networking & Connectivity** | `http`, `internet_connection_checker_plus`, `url_launcher` |
-| **Security & Storage** | `flutter_secure_storage`, `encrypt`, `crypto`, `shared_preferences` |
-| **Codegen & Linting** | `build_runner` (`^2.17.1`), `drift_dev` (`^2.36.0`), `flutter_gen_runner` (`^5.15.1`), `flutter_lints` (`^6.0.0`) |
+| **Networking & Connectivity** | `http`, `internet_connection_checker_plus`, `url_launcher` (validated via `UrlLaunchValidator`) |
+| **Security & Storage** | `flutter_secure_storage` (`^11.2.0`), `encrypt` (`AES-256-GCM`), `crypto` (`PBKDF2-HMAC-SHA256`), `shared_preferences` |
+| **Codegen & Linting** | `build_runner` (`^2.17.2`), `drift_dev` (`^2.36.0`), `flutter_gen_runner` (`^5.15.1`), `flutter_lints` (`^6.0.0`) |
 | **AI Dev & MCP Tooling** | Google Antigravity IDE, `marionette_flutter` (`^1.0.0`), `marionette_mcp` (`^1.0.0`), `marionette_logging` (`^1.0.0`) |
 
 ---
@@ -262,9 +262,13 @@ Coozy The Cafe uses **[Google Antigravity IDE](https://antigravity.google)** as 
 ```
 .agents/
 ├── AGENTS.md                       # Project rules enforced on every AI interaction
+├── rules/
+│   └── security-rules.md           # Security & trust-boundary rules enforced across the app
 └── skills/
     ├── coozy-the-cafe/
     │   └── SKILL.md                # Deep project-specific skill guide for the AI agent
+    ├── flutter-security-engineer/
+    │   └── SKILL.md                # Security auditing & OWASP MASVS/ASVS remediation guide
     ├── ponytail/
     │   └── SKILL.md                # Minimalist coding discipline (smallest correct diff)
     └── <dart/flutter/pkg skills>/  # Managed via .config/dart_skills/skills_config.json
@@ -306,6 +310,7 @@ The [`.agents/AGENTS.md`](.agents/AGENTS.md) file defines **strict rules** acros
   - **Drift ORM standards** for table definitions, DAO patterns, and web WASM synchronization
   - **Localization lookup** patterns using `context.tr()`, `LocaleKeys`, and `TrackConstants`
   - **Step-by-step guide** for adding a new feature from domain entity through to UI screen
+- **[`.agents/skills/flutter-security-engineer/SKILL.md`](.agents/skills/flutter-security-engineer/SKILL.md)** & **[`.agents/rules/security-rules.md`](.agents/rules/security-rules.md)** define security auditing, trust-boundary enforcement, and vulnerability remediation standards across mobile, desktop, and Flutter Web.
 - **[`.agents/skills/ponytail/SKILL.md`](.agents/skills/ponytail/SKILL.md)** promotes minimalist, YAGNI-aligned edits that reuse existing utilities and produce the smallest correct diff.
 - **Installed Dart & Flutter Skills** (tracked in [`.config/dart_skills/skills_config.json`](.config/dart_skills/skills_config.json)) provide specialized best practices from `package:get_it`, `package:marionette_flutter`, `package:synchronized`, `package:world_countries`, `dart-lang/skills`, and `flutter/agent-plugins`.
 
@@ -334,7 +339,7 @@ To update the AI agent's behavior for this project:
 
 ## 🔌 Backend API Specification
 
-For teams building or connecting a cloud/edge server backend, [`BACKEND_API_SPECIFICATION.md`](BACKEND_API_SPECIFICATION.md) (`v2.3.0-PROD`) documents the complete REST & WebSocket contract (Go / PostgreSQL / Redis stack), including request/response envelopes, idempotency headers, KDS WebSockets, checkout & split-bill calculation endpoints, 21 BI report endpoints + 9 bounded drill-down ledgers, and batch/delta sync endpoints matching the Flutter client's `synchronise` module.
+For teams building or connecting a cloud/edge server backend, [`BACKEND_API_SPECIFICATION.md`](BACKEND_API_SPECIFICATION.md) (`v2.4.0-PROD`) documents the complete REST & WebSocket contract (Go / PostgreSQL / Redis stack), including request/response envelopes, idempotency headers, KDS WebSockets, checkout & split-bill calculation endpoints, 6-state walk-in waitlist & table occupancy integration, 21 BI report endpoints + 9 bounded drill-down ledgers, security/P2P hardening alignment, and batch/delta sync endpoints matching the Flutter client's `synchronise` module.
 
 ---
 
@@ -383,6 +388,8 @@ For teams building or connecting a cloud/edge server backend, [`BACKEND_API_SPEC
    flutter run -d chrome --wasm
    ```
 
+   > **Local Evaluation Login**: The login form pre-seeds default test superuser credentials (`admin@coozy.com` / `Admin@123456`) for local development and demo evaluation, and `SplashPageActions` pre-warms SQLite (`CoozyDatabase.warmUp()`) for fast startup.
+
 7. **Production Builds:**
    ```bash
    # WebAssembly production build (used by GitHub Pages workflow)
@@ -421,6 +428,7 @@ flutter test
 - `test/core/` — Routing & checkout settings tests
 - `test/inventory_intelligence/` — Stock threshold & alert intelligence business-logic tests
 - `test/reports/` — Analytics & BI report business-logic tests
+- `test/security/` — Auth/PBKDF2/OTP/router redirect, AES-256-GCM backup crypto, P2P sync, ESC/POS, path/URL, and checkout guard security tests
 - `test/synchronise/` — Sync queue, dispatcher & Drift real-record sync tests
 - `test/waste_and_shelf_count/` — Food waste & batch shelf count business-logic tests
 

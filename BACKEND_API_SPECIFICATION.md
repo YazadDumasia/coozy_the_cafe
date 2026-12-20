@@ -2,7 +2,7 @@
 
 > **Document Type**: Comprehensive API Specification, Screen-to-Click Mapping, and Production Roadmap  
 > **Target Framework**: Go (Golang 1.22+), Chi / Gin / Fiber, PostgreSQL 15+ (pgx / sqlc / GORM), Redis (Pub/Sub & Cache), WebSocket / SSE  
-> **Version**: 2.3.0-PROD  
+> **Version**: 2.4.0-PROD  
 > **Authors**: Senior API Architect & Backend Engineering Lead
 
 ---
@@ -21,7 +21,7 @@
    - Guard every endpoint with role permissions; maintain Redis session blacklists for instant device revocation.
 
 2. **Real-time Table & Floor Management**:
-   - Track live dining floor layout and table states (`empty` / `occupied` / `pendingBill` / `reserved`).
+   - Track live dining floor layout and table states (`empty` / `occupied` / `pendingBill` / `reserved`) derived from both open orders (`status NOT IN ('completed', 'paid', 'cancelled')`) and active `seated` walk-in waitlist assignments (`seated_guest_name`, `seated_party_size`, `active_order_id`).
    - Support drag-and-drop sort reordering so staff can customize visual floor layouts.
 
 3. **Menu Catalog, Pricing Engine & Daily Sold-Out Board**:
@@ -29,10 +29,10 @@
    - Provide a real-time Daily Sold-Out Board (`GET /sold-out-board`, `PATCH /menu/items/{hash_id}/availability`, `PATCH /menu/items/{hash_id}/variations/{variation_hash_id}/availability`, `POST /sold-out-board/reset-all`) and invalidate Redis menu caches whenever prices or daily availability change.
 
 4. **Waiter POS, Walk-In Waitlist & Kitchen Display System (KDS)**:
-   - Manage walk-in guest waitlists (`GET/POST /waitlist`, `PATCH /waitlist/{hash_id}/seat`, `PATCH /waitlist/{hash_id}/status`) with seating preferences (`indoor`, `outdoor`, `window`, `quiet`) and atomic table seating.
+   - Manage walk-in guest waitlists (`GET/POST /waitlist`, `PATCH /waitlist/{hash_id}/seat`, `PATCH /waitlist/{hash_id}/status`, `DELETE /waitlist/history`) across the 6-state lifecycle (`waiting`, `notified` / Table Ready, `seated`, `completed`, `cancelled`, `no_show`) with seating preferences (`indoor`, `outdoor`, `window`, `quiet`), atomic table seating/reassignment, re-queueing back to `waiting`, and optional table menu launch (`navigate_to_menu_on_waitlist_seat`).
    - Handle transactional order placement: find/create customer records, create orders, and save line items in a single atomic database transaction.
    - Stream live kitchen tickets to Chef tablets over WebSockets (`/api/v1/ws/kitchen`).
-   - Enforce the Kitchen Finite State Machine: `pending` $\rightarrow$ `preparing` $\rightarrow$ `ready` $\rightarrow$ `served`, automatically progressing parent order states and broadcasting updates to all screens via Redis Pub/Sub.
+   - Enforce the Kitchen Finite State Machine: `pending` $\rightarrow$ `preparing` $\rightarrow$ `ready` $\rightarrow$ `served`, automatically progressing parent order states, closing assigned `seated` waitlist entries to `completed` upon order settlement, and broadcasting updates to all screens via Redis Pub/Sub.
    - Record immutable audit trails in `void_refund_logs` for every item void, order cancellation, invoice void, refund, and post-settlement invoice edit (`POST /void-refund-logs`).
 
 5. **Deterministic Checkout, Tipping, Split Bill & Multi-Tender Settlement**:
@@ -83,7 +83,7 @@ The following matrix provides a complete reference for every endpoint in the sys
 | **`auth`** | `POST /api/v1/auth/register` | `X-Transaction-ID`, `Authorization` (Admin), `Content-Type` | `first_name`, `last_name`, `username`, `email`, `phone_number`, `iso_code`, `gender`, `password`, `role_id` | `201 Created` $\rightarrow$ `hash_id`, `username`, `email`, `role_id` |
 | **`auth`** | `POST /api/v1/auth/refresh` | `X-Transaction-ID`, `Content-Type` | `refresh_token` (UUID) | `200 OK` $\rightarrow$ new `access_token`, `expires_in` |
 | **`auth`** | `POST /api/v1/auth/change-password` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `current_password`, `new_password`, `confirm_password` | `200 OK` $\rightarrow$ `data: null` (invalidates active refresh tokens) |
-| **`table_management`** | `GET /api/v1/tables` | `X-Transaction-ID`, `Authorization` | Query: `?active=true` (bool) | `200 OK` $\rightarrow$ array of tables with `table_no`, `color_value`, `nos_of_chairs`, `occupancy_status`, `current_order` |
+| **`table_management`** | `GET /api/v1/tables` | `X-Transaction-ID`, `Authorization` | Query: `?active=true` (bool) | `200 OK` $\rightarrow$ array of tables with `table_no`, `color_value`, `nos_of_chairs`, `occupancy_status`, `active_order_id`, `current_order`, `seated_guest_name`, `seated_party_size` |
 | **`table_management`** | `POST /api/v1/tables` | `X-Transaction-ID`, `Authorization`, `X-Idempotency-Key`, `Content-Type` | `table_no`, `table_label`, `color_value`, `nos_of_chairs`, `sort_order_index` | `201 Created` $\rightarrow$ created table object with `hash_id` |
 | **`table_management`** | `PUT /api/v1/tables/{hash_id}` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `table_no`, `table_label`, `color_value`, `nos_of_chairs`, `sort_order_index`, `is_active` | `200 OK` $\rightarrow$ updated table record |
 | **`table_management`** | `DELETE /api/v1/tables/{hash_id}` | `X-Transaction-ID`, `Authorization` | Path: `{hash_id}` (UUID) | `200 OK` $\rightarrow$ `message: Table deleted/deactivated` |
@@ -110,17 +110,17 @@ The following matrix provides a complete reference for every endpoint in the sys
 | **`order_management`** | `POST /api/v1/orders/reorder` | `X-Transaction-ID`, `Authorization`, `X-Idempotency-Key`, `Content-Type` | `previous_order_hash_id`, `new_table_info_id`, `order_type` | `201 Created` $\rightarrow$ newly cloned active order ticket |
 | **`kitchen_management`** | `GET /api/v1/ws/kitchen` | Query: `?token=<JWT>` | WebSocket handshake upgrade | `101 Switching Protocols` $\rightarrow$ bidirectional event stream (`ORDER_PLACED`, `ITEM_STATUS_CHANGED`) |
 | **`kitchen_management`** | `PATCH /api/v1/kitchen/items/{item_id}/status` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `status` (str: `preparing`, `ready`, `served`, `cancelled`) | `200 OK` $\rightarrow$ `item_id`, `order_id`, `status`, broadcast to WebSocket hub |
-| **`walk_in_waitlist`** | `GET /api/v1/waitlist` | `X-Transaction-ID`, `Authorization` | Query: `?status=waiting\|seated\|history\|all` | `200 OK` $\rightarrow$ waitlist entries ordered by `joined_at` ASC |
+| **`walk_in_waitlist`** | `GET /api/v1/waitlist` | `X-Transaction-ID`, `Authorization` | Query: `?status=waiting\|seated\|history\|all` (`waiting` includes `waiting`+`notified`; `history` includes `completed`+`cancelled`+`no_show`) | `200 OK` $\rightarrow$ waitlist entries ordered by `joined_at` ASC |
 | **`walk_in_waitlist`** | `POST /api/v1/waitlist` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `guest_name`, `party_size`, `phone_number`, `seating_preference`, `notes` | `201 Created` $\rightarrow$ created waitlist entry (`status: "waiting"`) |
 | **`walk_in_waitlist`** | `PUT /api/v1/waitlist/{hash_id}` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `guest_name`, `party_size`, `phone_number`, `seating_preference`, `notes` | `200 OK` $\rightarrow$ updated waitlist guest entry |
-| **`walk_in_waitlist`** | `PATCH /api/v1/waitlist/{hash_id}/seat` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `assigned_table_id` (int), `assigned_table_name` (str) | `200 OK` $\rightarrow$ status set to `seated`, `seated_at` recorded |
-| **`walk_in_waitlist`** | `PATCH /api/v1/waitlist/{hash_id}/status` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `status` (`waiting`, `seated`, `cancelled`, `no_show`) | `200 OK` $\rightarrow$ updated waitlist entry status |
-| **`walk_in_waitlist`** | `DELETE /api/v1/waitlist/history` | `X-Transaction-ID`, `Authorization` | None | `200 OK` $\rightarrow$ `deleted_count` (clears non-waiting past entries) |
+| **`walk_in_waitlist`** | `PATCH /api/v1/waitlist/{hash_id}/seat` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `assigned_table_id` (int), `assigned_table_name` (str) | `200 OK` $\rightarrow$ status set to `seated`, `seated_at` recorded/preserved on table change |
+| **`walk_in_waitlist`** | `PATCH /api/v1/waitlist/{hash_id}/status` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `status` (`waiting`, `notified`, `seated`, `completed`, `cancelled`, `no_show`) | `200 OK` $\rightarrow$ updated status (`waiting` clears table assignment & `seated_at`) |
+| **`walk_in_waitlist`** | `DELETE /api/v1/waitlist/history` | `X-Transaction-ID`, `Authorization` | None | `200 OK` $\rightarrow$ `deleted_count` (clears finished/past entries not in `waiting`, `notified`, `seated`) |
 | **`void_refund_log`** | `GET /api/v1/void-refund-logs` | `X-Transaction-ID`, `Authorization` | Query: `?event_type=&search=&from=&to=&limit=&offset=` | `200 OK` $\rightarrow$ filtered audit logs + `VoidRefundSummary` aggregates |
 | **`void_refund_log`** | `POST /api/v1/void-refund-logs` | `X-Transaction-ID`, `Authorization`, `X-Idempotency-Key`, `Content-Type` | `event_type`, `reference_type`, `reference_id`, `order_id`, `invoice_id`, `table_name`, `item_name`, `quantity`, `amount_affected`, `reason_code`, `reason_label`, `custom_notes`, `performed_by` | `201 Created` $\rightarrow$ immutable audit log entry with `hash_id` |
 | **`checkout`** | `POST /api/v1/checkout/calculate` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `cart_items`, `applied_discounts`, `applied_taxes`, `applied_other_charges`, `tip_amount`, `tip_percentage`, `is_round_off_enabled` | `200 OK` $\rightarrow$ `subtotal`, `taxable_base`, `total_taxes`, `total_discounts`, `total_other_charges`, `tip_amount`, `rounding_amount`, `grand_total` |
 | **`checkout`** | `POST /api/v1/checkout/split-bill/preview` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `mode` (`equal` \| `byItems`), `guest_count`, `cart_items`, `summary`, `shares` | `200 OK` $\rightarrow$ `SplitBillSession` with per-guest `allocated_total` & penny-remainder distribution |
-| **`invoice_management`** | `POST /api/v1/invoices` | `X-Transaction-ID`, `Authorization`, `X-Idempotency-Key`, `Content-Type` | `order_id`, `customer_id`, `payment_mode_id`, `tax_percentage`, `taxable_amount`, `tax_cost`, `discount_amount`, `total_cost`, `net_payment_amount`, `record_amount_paid`, `tip_amount`, `tip_percentage`, `cash_received`, `change_amount`, `split_bill_session`, `transactions` (multi-tender array) | `201 Created` $\rightarrow$ `invoice_hash_id`, `invoice_number`, `net_payment_amount`, `record_amount_paid`; sets order `completed` (or `pending_payment` on partial split) |
+| **`invoice_management`** | `POST /api/v1/invoices` | `X-Transaction-ID`, `Authorization`, `X-Idempotency-Key`, `Content-Type` | `order_id`, `customer_id`, `payment_mode_id`, `tax_percentage`, `taxable_amount`, `tax_cost`, `discount_amount`, `total_cost`, `net_payment_amount`, `record_amount_paid`, `tip_amount`, `tip_percentage`, `cash_received`, `change_amount`, `split_bill_session`, `transactions` (multi-tender array) | `201 Created` $\rightarrow$ `invoice_hash_id`, `invoice_number`, `net_payment_amount`, `record_amount_paid`; sets order `completed` & closes any `seated` waitlist entry on that table (or `pending_payment` on partial split) |
 | **`invoice_management`** | `GET /api/v1/invoices/{invoice_hash_id}` | `X-Transaction-ID`, `Authorization` | Path: `{invoice_hash_id}` (UUID) | `200 OK` $\rightarrow$ full invoice details with items, `payment_method_details`, and payment transactions |
 | **`inventory`** | `GET /api/v1/inventory` | `X-Transaction-ID`, `Authorization` | Query: `?low_stock_only=false` (bool) | `200 OK` $\rightarrow$ raw material inventory list |
 | **`inventory`** | `POST /api/v1/inventory` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `name`, `unit` (kg/l/pcs), `current_stock`, `minimum_stock_threshold`, `cost_per_unit` | `201 Created` $\rightarrow$ inventory item record |
@@ -171,8 +171,8 @@ The following matrix provides a complete reference for every endpoint in the sys
 | **`reports`** | `GET /api/v1/reports/drill-down/staff-shift` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&employee_id=` | `200 OK` $\rightarrow$ full-period attendance summary, bounded shift logs (`LIMIT 200`) & leave history (`LIMIT 200`) |
 | **`reports`** | `GET /api/v1/reports/drill-down/inventory-ledger` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&inventory_id=&item_name=` | `200 OK` $\rightarrow$ current stock, thresholds, active alerts, recent purchases (`LIMIT 100`) & adjustments (`LIMIT 100`) |
 | **`reports`** | `GET /api/v1/reports/drill-down/expenditure` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&category_name=&type=&period=&format=` | `200 OK` $\rightarrow$ filtered expense/income vouchers (`LIMIT 100`) for tapped category or period |
-| **`settings`** | `GET /api/v1/settings/profile` | `X-Transaction-ID`, `Authorization` | Extracted from JWT token context | `200 OK` $\rightarrow$ `user`, `profile`, and `preferences` (including checkout feature toggles) |
-| **`settings`** | `PUT /api/v1/settings/profile` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `first_name`, `last_name`, `preferred_language`, `theme_mode`, `primary_currency`, `auto_print_kitchen_slip`, `enable_checkout_tip`, `enable_multi_tender_payment`, `enable_split_bill`, etc. | `200 OK` $\rightarrow$ updated profile and preferences |
+| **`settings`** | `GET /api/v1/settings/profile` | `X-Transaction-ID`, `Authorization` | Extracted from JWT token context | `200 OK` $\rightarrow$ `user`, `profile`, and `preferences` (including checkout & waitlist feature toggles) |
+| **`settings`** | `PUT /api/v1/settings/profile` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `first_name`, `last_name`, `preferred_language`, `theme_mode`, `primary_currency`, `auto_print_kitchen_slip`, `enable_checkout_tip`, `enable_multi_tender_payment`, `enable_split_bill`, `navigate_to_menu_on_waitlist_seat`, etc. | `200 OK` $\rightarrow$ updated profile and preferences |
 | **`business_profile`** | `GET /api/v1/settings/business-profile` | `X-Transaction-ID`, `Authorization` | None | `200 OK` $\rightarrow$ cafe name, address, GST, FSSAI |
 | **`business_profile`** | `PUT /api/v1/settings/business-profile` | `X-Transaction-ID`, `Authorization` (Admin), `Content-Type` | `cafe_name`, `address_line1`, `city`, `state`, `pincode`, `phone`, `gst_number`, `fssai_license` | `200 OK` $\rightarrow$ updated business profile |
 | **`synchronise`** | `GET /api/v1/sync/snapshot` | `X-Transaction-ID`, `Authorization` | None (or optional `?cafe_id=`) | `200 OK` $\rightarrow$ full authoritative multi-table snapshot across all 31 entity keys |
@@ -493,7 +493,9 @@ type WaitlistEntryStatus string
 
 const (
     WaitlistStatusWaiting   WaitlistEntryStatus = "waiting"
+    WaitlistStatusNotified  WaitlistEntryStatus = "notified"  // Guest notified that table is ready
     WaitlistStatusSeated    WaitlistEntryStatus = "seated"
+    WaitlistStatusCompleted WaitlistEntryStatus = "completed" // Table freed manually or upon order settlement
     WaitlistStatusCancelled WaitlistEntryStatus = "cancelled"
     WaitlistStatusNoShow    WaitlistEntryStatus = "no_show"
 )
@@ -1207,6 +1209,7 @@ CREATE TABLE user_profiles (
     enable_checkout_tip BOOLEAN DEFAULT TRUE,
     enable_multi_tender_payment BOOLEAN DEFAULT TRUE,
     enable_split_bill BOOLEAN DEFAULT TRUE,
+    navigate_to_menu_on_waitlist_seat BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -1336,7 +1339,7 @@ CREATE TABLE walk_in_waitlist (
     phone_number VARCHAR(30),
     seating_preference VARCHAR(30) DEFAULT 'any', -- 'any', 'indoor', 'outdoor', 'window', 'quiet'
     notes TEXT,
-    status VARCHAR(30) NOT NULL DEFAULT 'waiting', -- 'waiting', 'seated', 'cancelled', 'no_show'
+    status VARCHAR(30) NOT NULL DEFAULT 'waiting', -- 'waiting', 'notified', 'seated', 'completed', 'cancelled', 'no_show'
     assigned_table_id INT REFERENCES table_info(id) ON DELETE SET NULL,
     assigned_table_name VARCHAR(100),
     joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -1508,7 +1511,7 @@ CREATE INDEX idx_sync_queue_created_at ON sync_queue(created_at);
 - **User Action**: Screen loads or user refreshes floor plan.
 - **Backend Flow**:
   1. Retrieve all active tables sorted by `sort_order_index ASC`.
-  2. Join with open orders (`status NOT IN ('completed', 'cancelled')`) to calculate real-time occupancy.
+  2. Join with open orders (`status NOT IN ('completed', 'paid', 'cancelled')`) and active `seated` walk-in waitlist entries (`walk_in_waitlist.status = 'seated'`) to calculate real-time occupancy (`pendingBill` > `occupied` > `reserved` > `empty`).
 - **Request**: `GET /api/v1/tables?active=true`
   - **Headers**: `X-Transaction-ID: 7b89f012-34cd-56ef-789a-bcde01234567`
 - **Success Response (`200 OK`)**:
@@ -1528,6 +1531,9 @@ CREATE INDEX idx_sync_queue_created_at ON sync_queue(created_at);
         "sort_order_index": 1,
         "is_active": true,
         "occupancy_status": "occupied",
+        "active_order_id": 482,
+        "seated_guest_name": null,
+        "seated_party_size": null,
         "current_order": {
           "order_hash_id": "18cf4a90-3382-4112-aef1-344199ba642e",
           "total_items": 3,
@@ -1543,7 +1549,10 @@ CREATE INDEX idx_sync_queue_created_at ON sync_queue(created_at);
         "nos_of_chairs": 2,
         "sort_order_index": 2,
         "is_active": true,
-        "occupancy_status": "vacant",
+        "occupancy_status": "occupied",
+        "active_order_id": null,
+        "seated_guest_name": "Elena Vance",
+        "seated_party_size": 2,
         "current_order": null
       }
     ]
@@ -1954,7 +1963,7 @@ CREATE INDEX idx_sync_queue_created_at ON sync_queue(created_at);
   3. Validate payment entries (`transactions`); compute `record_amount_paid = existing_paid + sum(new_transactions)`.
   4. Upsert invoice record in `invoices` (persisting `payment_method_details` JSON including `taxDetails`, `discountDetails`, `chargeDetails`, `tipAmount`, `tipPercentage`, `roundingAmount`, `paymentSplits`, and optional `splitBillSession`).
   5. Replace/sync `invoice_items` and insert new rows into `payment_transactions`.
-  6. If `record_amount_paid >= net_payment_amount`, set `orders.status = 'completed'` and award customer loyalty points (`floor(grand_total / 10)` once per order); otherwise set `orders.status = 'pending_payment'`.
+  6. If `record_amount_paid >= net_payment_amount`, set `orders.status = 'completed'`, automatically transition any `seated` `walk_in_waitlist` record assigned to `orders.table_info_id` to `status = 'completed'`, and award customer loyalty points (`floor(grand_total / 10)` once per order); otherwise set `orders.status = 'pending_payment'`.
   7. Commit transaction (`COMMIT`).
 
 - **Request**: `POST /api/v1/invoices`
@@ -2522,7 +2531,8 @@ In addition to `sales-trends`, `daily-sales`, `monthly-sales`, `top-selling-item
         "enable_qr_scanner_order_placement": true,
         "enable_checkout_tip": true,
         "enable_multi_tender_payment": true,
-        "enable_split_bill": true
+        "enable_split_bill": true,
+        "navigate_to_menu_on_waitlist_seat": true
       }
     }
   }
@@ -2531,7 +2541,7 @@ In addition to `sales-trends`, `daily-sales`, `monthly-sales`, `top-selling-item
 ---
 
 #### Screen 3.10.2: `SettingsScreen` (Update Preferences & Theme Mode)
-- **User Action**: User toggles **"Dark Theme"**, **"Auto-Print Kitchen Slip"**, **"Checkout Tip Box"**, **"Multi-Tender Payment"**, or **"Split Bill"**, or selects primary currency, then taps **"Save"**.
+- **User Action**: User toggles **"Dark Theme"**, **"Auto-Print Kitchen Slip"**, **"Checkout Tip Box"**, **"Multi-Tender Payment"**, **"Split Bill"**, or **"Open Menu on Seat"**, or selects primary currency, then taps **"Save"**.
 - **Backend Flow**:
   1. Validate payload fields.
   2. Upsert into `user_profiles` where `user_id = ctx.user_id`.
@@ -2558,7 +2568,8 @@ In addition to `sales-trends`, `daily-sales`, `monthly-sales`, `top-selling-item
       "enable_qr_scanner_order_placement": true,
       "enable_checkout_tip": true,
       "enable_multi_tender_payment": true,
-      "enable_split_bill": true
+      "enable_split_bill": true,
+      "navigate_to_menu_on_waitlist_seat": true
     }
     ```
 
@@ -2582,6 +2593,7 @@ In addition to `sales-trends`, `daily-sales`, `monthly-sales`, `top-selling-item
       "enable_checkout_tip": true,
       "enable_multi_tender_payment": true,
       "enable_split_bill": true,
+      "navigate_to_menu_on_waitlist_seat": true,
       "updated_at": "2026-10-18T22:26:00Z"
     }
   }
@@ -2669,12 +2681,15 @@ In addition to `sales-trends`, `daily-sales`, `monthly-sales`, `top-selling-item
 
 ### Module 4.17: Walk-In Guest Waitlist & Quick Seating (`walk_in_waitlist`)
 
-#### Screen 4.17.1: `WalkInWaitlistPage` (Add Guest & Assign Vacant Table)
-- **User Action**: Host adds a walk-in party to the queue (`POST /waitlist`), then taps **"Seat Guest"** and picks an available table (`PATCH /waitlist/{hash_id}/seat`).
+#### Screen 4.17.1: `WalkInWaitlistPage` (6-State Guest Lifecycle, Table Sync & Reassignment)
+- **User Action**: Host adds a walk-in party (`POST /waitlist`), optionally notifies the party when their table is ready (`PATCH /waitlist/{hash_id}/status` with `"notified"`), seats them at a vacant table (`PATCH /waitlist/{hash_id}/seat`), optionally launches the table's POS menu when `navigate_to_menu_on_waitlist_seat` is enabled, reassigns tables (`Change Table`) or re-queues (`"waiting"`), and either frees the table manually (`"completed"`) or lets invoice settlement complete it automatically.
 - **Backend Flow**:
   1. Insert row in `walk_in_waitlist` with `status = 'waiting'`, `joined_at = NOW()`.
-  2. On seat action, transactionally verify table availability, set `status = 'seated'`, `assigned_table_id`, `assigned_table_name`, and `seated_at = NOW()`.
-- **Request**: `PATCH /api/v1/waitlist/{hash_id}/seat`
+  2. When notifying (`status = 'notified'`), update `status` and `modification_date = NOW()` while keeping the guest in the active waiting queue (`waiting` + `notified`).
+  3. On `seat` action (initial seating or `Change Table` reassignment), transactionally verify table availability, set `status = 'seated'`, `assigned_table_id`, `assigned_table_name`, preserve existing `seated_at` if already `seated` (otherwise set `NOW()`), and reflect table occupancy in `GET /tables`.
+  4. Transitioning back to `waiting` ("Re-queue") clears `assigned_table_id`, `assigned_table_name`, and `seated_at`. Transitioning to `completed` ("Free Table" or automatic hook inside `POST /invoices` when the table's order completes) releases the table and moves the entry to history.
+  5. `DELETE /waitlist/history` deletes only finished history entries (`status NOT IN ('waiting', 'notified', 'seated')`).
+- **Request (Seat / Reassign Table)**: `PATCH /api/v1/waitlist/{hash_id}/seat`
   - **Headers**: `X-Transaction-ID: 23232323-4545-6767-8989-010101010101`, `Authorization: Bearer <JWT_ACCESS_TOKEN>`
   - **Body**:
     ```json
@@ -2696,6 +2711,29 @@ In addition to `sales-trends`, `daily-sales`, `monthly-sales`, `top-selling-item
       "assigned_table_id": 3,
       "assigned_table_name": "T-03",
       "seated_at": "2026-10-18T22:35:00Z"
+    }
+  }
+  ```
+
+- **Request (Notify Guest / Free Table / Re-queue)**: `PATCH /api/v1/waitlist/{hash_id}/status`
+  - **Headers**: `X-Transaction-ID: 24242424-4545-6767-8989-010101010101`, `Authorization: Bearer <JWT_ACCESS_TOKEN>`
+  - **Body**:
+    ```json
+    {
+      "status": "notified"
+    }
+    ```
+- **Success Response (`200 OK`)**:
+  ```json
+  {
+    "success": true,
+    "transaction_id": "24242424-4545-6767-8989-010101010101",
+    "timestamp": "2026-10-18T22:33:00Z",
+    "message": "Waitlist entry status updated.",
+    "data": {
+      "hash_id": "88112233-4455-6677-8899-aabbccddeeff",
+      "status": "notified",
+      "modification_date": "2026-10-18T22:33:00Z"
     }
   }
   ```
@@ -2778,8 +2816,8 @@ graph TD
 
 ### Phase 3: Catalog, Sold-Out Board, Waitlist & Table Management
 - [ ] Implement CRUD for Categories, Subcategories, Menu Items, Variations, and Combos.
-- [ ] Implement Daily Sold-Out Board toggles (`menu_items` + `menu_item_variations`) and Walk-In Waitlist seating workflows.
-- [ ] Implement Table Management and dynamic occupancy status resolution.
+- [ ] Implement Daily Sold-Out Board toggles (`menu_items` + `menu_item_variations`) and Walk-In Waitlist 6-state workflows (`waiting`, `notified`, `seated`, `completed`, `cancelled`, `no_show`), table reassignment, re-queueing, and automatic completion on order settlement.
+- [ ] Implement Table Management and dynamic occupancy status resolution (combining open orders and seated waitlist parties).
 - [ ] Add Redis caching for public menu catalog (`cache:menu:all`).
 
 ### Phase 4: Waiter POS & Kitchen Display System (KDS)
@@ -3637,7 +3675,8 @@ curl -X PUT "${BASE_URL}/settings/profile" \
     "enable_qr_scanner_order_placement": true,
     "enable_checkout_tip": true,
     "enable_multi_tender_payment": true,
-    "enable_split_bill": true
+    "enable_split_bill": true,
+    "navigate_to_menu_on_waitlist_seat": true
   }'
 ```
 
@@ -3911,8 +3950,14 @@ curl -X POST "${BASE_URL}/sold-out-board/reset-all" \
 
 ### Package 6.20: `walk_in_waitlist` (Guest Queue & Table Seating)
 
-#### 6.20.1 Add Walk-In Party & Seat at Vacant Table
+#### 6.20.1 Add Walk-In Party, Notify, Seat & Free Table / Clear History
 ```bash
+# List active waiting parties (includes 'waiting' and 'notified')
+curl -X GET "${BASE_URL}/waitlist?status=waiting" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+
+# Add guest to walk-in waitlist
 curl -X POST "${BASE_URL}/waitlist" \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer ${TOKEN}" \
@@ -3925,6 +3970,14 @@ curl -X POST "${BASE_URL}/waitlist" \
     "notes": "Birthday dessert later"
   }'
 
+# Notify guest that table is ready ('notified')
+curl -X PATCH "${BASE_URL}/waitlist/88112233-4455-6677-8899-aabbccddeeff/status" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{ "status": "notified" }'
+
+# Seat guest at vacant table (or reassign via Change Table)
 curl -X PATCH "${BASE_URL}/waitlist/88112233-4455-6677-8899-aabbccddeeff/seat" \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer ${TOKEN}" \
@@ -3933,6 +3986,18 @@ curl -X PATCH "${BASE_URL}/waitlist/88112233-4455-6677-8899-aabbccddeeff/seat" \
     "assigned_table_id": 3,
     "assigned_table_name": "T-03"
   }'
+
+# Free table / mark seated party completed
+curl -X PATCH "${BASE_URL}/waitlist/88112233-4455-6677-8899-aabbccddeeff/status" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{ "status": "completed" }'
+
+# Clear past finished entries ('completed', 'cancelled', 'no_show')
+curl -X DELETE "${BASE_URL}/waitlist/history" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
 ```
 
 ---
@@ -4046,6 +4111,28 @@ For financial and inventory mutations (`POST /invoices`, `POST /orders`, `POST /
   UPDATE inventory SET current_stock = current_stock - $2 WHERE id = $1;
   COMMIT;
   ```
+
+---
+
+### 7.3 Client Trust Boundaries, LAN P2P Sync & Security Alignment
+
+The Flutter POS client enforces strict trust-boundary defenses that the Go backend and local P2P hub must mirror to maintain end-to-end integrity:
+
+1. **Auth, Role Resolution & OTP/Reset Challenge Hardening**:
+   - Roles are resolved exclusively from persisted DB role records (`roles` / `role_permissions`) and signed JWT claims — **never** inferred from email patterns or client-supplied role flags.
+   - Password reset challenges and one-time passcodes (`OtpChallengeVerifier`) enforce email binding, constant-time equality verification, short TTLs (`15 min` reset / `5 min` OTP), attempt lockouts (max `5` failed attempts), and single-use consumption.
+   - Offline/client credential storage uses salted **PBKDF2-HMAC-SHA256** (`100,000` iterations via WebCrypto `SubtleCrypto` on Web or background isolates on native), while the Go backend enforces `bcrypt` (>= 12) or `argon2id`.
+
+2. **Local Wi-Fi P2P Hub Security (`LocalP2pSyncService`)**:
+   - Every WebSocket upgrade to the POS Hub requires constant-time verification of the `x-coozy-sync-token` pairing header (`pairingSecret` stored in `FlutterSecureStorage`, excluded from plain `SharedPreferences` config).
+   - Host/port validation permits only private RFC1918, link-local (`169.254.0.0/16`), or loopback IPv4 hosts on unprivileged ports (`1024..65535`); UDP discovery beacons (`COOZY_HUB:<IP>:<PORT>`) must match the packet sender's source IP.
+   - Strict resource caps and schema sanitization reject frames > 256 KB, cap connected terminals at `64`, cap `PUSH_ORDER` line items at `200`, cap offline outbox buffers at `500`, and whitelist `allowedOrderStatuses` / `allowedItemStatuses` while rejecting negative/non-finite totals.
+
+3. **Financial, Backup, Path & Hardware Input Guards**:
+   - **Deterministic Monetary Sanitization**: Both `CheckoutCalculator` and the Go backend must clamp/reject negative, `NaN`/`Infinity`, or > 100% discount/tax/fee/tip inputs and never allow discounts to exceed `subtotal`.
+   - **Encrypted Backups & JSON Import Validation**: Binary `.enc` SQLite backups use authenticated **AES-256-GCM** (`CZBK2` envelope, 96-bit IV, AAD `coozy_backup_v2`) with SQLite 3 magic-header verification (`DatabaseBackupCrypto`), and JSON imports validate finite non-negative amounts, positive IDs, and bounded tax rates.
+   - **Path, URI & Printer Sanitization**: File operations enforce directory containment (`PathSecurityHelper`), external links allow only `http`/`https` (without embedded `userInfo`) and `tel:` URIs (`UrlLaunchValidator`), and thermal printing strips C0/C1/ESC/GS/DLE control bytes (`EscPosTicketBuilder.sanitizeEscPosText`) while validating private/local printer targets and Bluetooth MAC addresses.
+   - **Web CSP & Route Auth Guards**: Flutter Web (`web/index.html`) enforces `Content-Security-Policy` (`wasm-unsafe-eval`, `object-src 'none'`, `base-uri 'self'`) and `strict-origin-when-cross-origin`, and deep-linked routes require authenticated sessions via `AppRouter.evaluateRedirect`.
 
 
 
