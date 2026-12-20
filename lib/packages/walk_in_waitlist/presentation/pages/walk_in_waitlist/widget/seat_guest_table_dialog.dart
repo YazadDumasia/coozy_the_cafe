@@ -64,6 +64,87 @@ class SeatGuestTableDialog extends StatelessWidget {
     }
   }
 
+  String _preferenceLabel(BuildContext context, SeatingPreference pref) {
+    switch (pref) {
+      case SeatingPreference.any:
+        return context.tr(
+              shared.LocaleKeys.walkInWaitlistPrefAny,
+              track: shared.TrackConstants.walkInWaitlistPageTrack,
+            ) ??
+            'Any Table';
+      case SeatingPreference.indoor:
+        return context.tr(
+              shared.LocaleKeys.walkInWaitlistPrefIndoor,
+              track: shared.TrackConstants.walkInWaitlistPageTrack,
+            ) ??
+            'Indoor';
+      case SeatingPreference.outdoor:
+        return context.tr(
+              shared.LocaleKeys.walkInWaitlistPrefOutdoor,
+              track: shared.TrackConstants.walkInWaitlistPageTrack,
+            ) ??
+            'Outdoor / Patio';
+      case SeatingPreference.window:
+        return context.tr(
+              shared.LocaleKeys.walkInWaitlistPrefWindow,
+              track: shared.TrackConstants.walkInWaitlistPageTrack,
+            ) ??
+            'Window Seat';
+      case SeatingPreference.quiet:
+        return context.tr(
+              shared.LocaleKeys.walkInWaitlistPrefQuiet,
+              track: shared.TrackConstants.walkInWaitlistPageTrack,
+            ) ??
+            'Quiet Corner';
+    }
+  }
+
+  Future<void> _selectTable(
+    BuildContext context,
+    TableEntity table,
+    String tableTitle,
+  ) async {
+    final isUndersized =
+        table.nosOfChairs > 0 && table.nosOfChairs < entry.partySize;
+    if (isUndersized) {
+      final confirmed = await shared.DialogUtils.showConfirmationDialog<bool>(
+        context: context,
+        title:
+            context.tr(
+              shared.LocaleKeys.walkInWaitlistUndersizedConfirmTitle,
+              track: shared.TrackConstants.walkInWaitlistPageTrack,
+            ) ??
+            'Smaller Table Capacity',
+        content:
+            context.tr(
+              shared.LocaleKeys.walkInWaitlistUndersizedConfirmMsg,
+              track: shared.TrackConstants.walkInWaitlistPageTrack,
+              params: {
+                'table': tableTitle,
+                'chairs': '${table.nosOfChairs}',
+                'name': entry.guestName,
+                'partySize': '${entry.partySize}',
+              },
+            ) ??
+            '$tableTitle only has ${table.nosOfChairs} seats for ${entry.guestName}\'s party of ${entry.partySize}. Seat anyway?',
+        cancelText:
+            context.tr(
+              shared.LocaleKeys.commonCancel,
+              track: shared.TrackConstants.commonTrack,
+            ) ??
+            'Cancel',
+        confirmText:
+            context.tr(
+              shared.LocaleKeys.commonConfirm,
+              track: shared.TrackConstants.commonTrack,
+            ) ??
+            'Confirm',
+      );
+      if (confirmed != true || !context.mounted) return;
+    }
+    Navigator.of(context).pop(table);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -145,6 +226,81 @@ class SeatGuestTableDialog extends StatelessWidget {
                 color: colorScheme.onSurfaceVariant,
               ),
             ),
+            if (entry.seatingPreference != SeatingPreference.any ||
+                (entry.notes != null && entry.notes!.trim().isNotEmpty)) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (entry.seatingPreference != SeatingPreference.any)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colorScheme.tertiaryContainer.withValues(
+                          alpha: 0.7,
+                        ),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.event_seat_outlined,
+                            size: 14,
+                            color: colorScheme.onTertiaryContainer,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            _preferenceLabel(context, entry.seatingPreference),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: colorScheme.onTertiaryContainer,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (entry.notes != null && entry.notes!.trim().isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.notes_outlined,
+                            size: 14,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              entry.notes!.trim(),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: 14),
 
             Flexible(
@@ -286,7 +442,8 @@ class SeatGuestTableDialog extends StatelessWidget {
                                 Icons.arrow_forward_ios,
                                 size: 16,
                               ),
-                              onTap: () => Navigator.of(context).pop(table),
+                              onTap: () =>
+                                  _selectTable(context, table, tableTitle),
                             ),
                           );
                         }),
@@ -314,9 +471,23 @@ class SeatGuestTableDialog extends StatelessWidget {
                           spacing: 6,
                           runSpacing: 6,
                           children: busyTables.map((t) {
+                            final statusText =
+                                (t.seatedGuestName != null &&
+                                    t.activeOrderId == null)
+                                ? (context.tr(
+                                        shared
+                                            .LocaleKeys
+                                            .walkInWaitlistSeatedByGuest,
+                                        track: shared
+                                            .TrackConstants
+                                            .walkInWaitlistPageTrack,
+                                        params: {'name': t.seatedGuestName!},
+                                      ) ??
+                                      'Seated (${t.seatedGuestName})')
+                                : _tableStatusLabel(context, t.status);
                             return Chip(
                               label: Text(
-                                '${t.name} • ${_tableStatusLabel(context, t.status)}',
+                                '${t.name} • $statusText',
                                 style: theme.textTheme.labelSmall?.copyWith(
                                   color: colorScheme.onSurfaceVariant,
                                 ),

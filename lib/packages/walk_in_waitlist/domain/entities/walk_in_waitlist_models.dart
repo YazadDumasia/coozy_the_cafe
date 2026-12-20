@@ -2,7 +2,9 @@ import 'package:equatable/equatable.dart';
 
 enum WaitlistEntryStatus {
   waiting('waiting'),
+  notified('notified'),
   seated('seated'),
+  completed('completed'),
   cancelled('cancelled'),
   noShow('no_show');
 
@@ -68,7 +70,15 @@ class WaitlistEntryEntity extends Equatable {
     this.modificationDate,
   });
 
-  bool get isWaiting => status == WaitlistEntryStatus.waiting;
+  bool get isWaiting =>
+      status == WaitlistEntryStatus.waiting ||
+      status == WaitlistEntryStatus.notified;
+
+  bool get isNotified => status == WaitlistEntryStatus.notified;
+
+  bool get isSeated => status == WaitlistEntryStatus.seated;
+
+  bool get isCompleted => status == WaitlistEntryStatus.completed;
 
   Duration waitDurationAt(DateTime now) {
     final end = seatedAt ?? modificationDate;

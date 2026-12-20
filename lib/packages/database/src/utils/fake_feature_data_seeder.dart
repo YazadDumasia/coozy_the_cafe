@@ -571,6 +571,7 @@ class FakeFeatureDataSeeder {
           .toUtc();
       final seated = joined.add(Duration(minutes: spec.waitMins));
 
+      final isActiveSeated = i < min(2, tables.length);
       rows.add(
         WalkInWaitlistTableCompanion.insert(
           hashId: Value(seedId(token)),
@@ -581,7 +582,7 @@ class FakeFeatureDataSeeder {
               : const Value.absent(),
           seatingPreference: Value(spec.pref),
           notes: spec.notes != null ? Value(spec.notes) : const Value.absent(),
-          status: const Value('seated'),
+          status: Value(isActiveSeated ? 'seated' : 'completed'),
           assignedTableId: table != null
               ? Value(table.id)
               : const Value.absent(),

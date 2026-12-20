@@ -26,6 +26,9 @@ class TableEntity extends Equatable {
   final int nosOfChairs;
   final TableStatus status;
   final DateTime? orderCreationDate;
+  final int? activeOrderId;
+  final String? seatedGuestName;
+  final int? seatedPartySize;
 
   const TableEntity({
     required this.id,
@@ -36,6 +39,9 @@ class TableEntity extends Equatable {
     required this.nosOfChairs,
     required this.status,
     this.orderCreationDate,
+    this.activeOrderId,
+    this.seatedGuestName,
+    this.seatedPartySize,
   });
 
   @override
@@ -48,5 +54,8 @@ class TableEntity extends Equatable {
     nosOfChairs,
     status,
     orderCreationDate,
+    activeOrderId,
+    seatedGuestName,
+    seatedPartySize,
   ];
 }

@@ -25,6 +25,7 @@ Future<T?> showResponsiveModal<T>({
           ),
           body: SafeArea(
             child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: EdgeInsets.only(
                 bottom: MediaQuery.of(dialogContext).viewInsets.bottom + 16,
               ),
@@ -50,6 +51,7 @@ Future<T?> showResponsiveModal<T>({
           bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
         ),
         child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -108,7 +110,13 @@ Future<T?> showResponsiveModal<T>({
                 ),
                 const Divider(height: 1),
               ],
-              Flexible(child: SingleChildScrollView(child: child)),
+              Flexible(
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  child: child,
+                ),
+              ),
             ],
           ),
         ),

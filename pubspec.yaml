@@ -93,7 +93,7 @@ dependencies:
   flutter_cache_manager: ^3.6.0
   shimmer: ^4.0.0
 #  flutter_image: ^4.1.11
-  image_cropper: ^14.0.0
+  image_cropper: ^14.1.0
   image_picker: ^1.2.4
   flutter_image_compress: ^2.5.1
   flutter_colorpicker: ^1.1.0

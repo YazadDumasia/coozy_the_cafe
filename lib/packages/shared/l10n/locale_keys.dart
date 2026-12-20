@@ -98,6 +98,7 @@ abstract class LocaleKeys {
   static String commonSubmit = 'common_submit';
   static String commonUpdate = 'common_update';
   static String commonClear = 'common_clear';
+  static const String commonClearFilters = 'common_clear_filters';
   static String commonDelete = 'common_delete';
   static String commonSearchHint = 'common_search_hint';
   static String commonFilterByDate = 'common_filter_by_date';
@@ -3030,18 +3031,29 @@ abstract class LocaleKeys {
       'walk_in_waitlist_assign_table_subtitle';
   static const String walkInWaitlistAssignTableTitle =
       'walk_in_waitlist_assign_table_title';
+  static const String walkInWaitlistCallGuestTooltip =
+      'walk_in_waitlist_call_guest_tooltip';
+  static const String walkInWaitlistCalledAt = 'walk_in_waitlist_called_at';
   static const String walkInWaitlistCancelGuestBtn =
       'walk_in_waitlist_cancel_guest_btn';
   static const String walkInWaitlistCancelGuestMsg =
       'walk_in_waitlist_cancel_guest_msg';
   static const String walkInWaitlistCancelGuestTitle =
       'walk_in_waitlist_cancel_guest_title';
+  static const String walkInWaitlistChangeTableBtn =
+      'walk_in_waitlist_change_table_btn';
   static const String walkInWaitlistClearHistoryBtn =
       'walk_in_waitlist_clear_history_btn';
   static const String walkInWaitlistClearHistoryMsg =
       'walk_in_waitlist_clear_history_msg';
   static const String walkInWaitlistClearHistoryTitle =
       'walk_in_waitlist_clear_history_title';
+  static const String walkInWaitlistClearTableBtn =
+      'walk_in_waitlist_clear_table_btn';
+  static const String walkInWaitlistClearTableMsg =
+      'walk_in_waitlist_clear_table_msg';
+  static const String walkInWaitlistClearTableTitle =
+      'walk_in_waitlist_clear_table_title';
   static const String walkInWaitlistDrawerLabel =
       'walk_in_waitlist_drawer_label';
   static const String walkInWaitlistEditFormTitle =
@@ -3073,6 +3085,10 @@ abstract class LocaleKeys {
       'walk_in_waitlist_guest_name_required';
   static const String walkInWaitlistGuestUpdatedMsg =
       'walk_in_waitlist_guest_updated_msg';
+  static const String walkInWaitlistMarkReadyBtn =
+      'walk_in_waitlist_mark_ready_btn';
+  static const String walkInWaitlistMovedToTableMsg =
+      'walk_in_waitlist_moved_to_table_msg';
   static const String walkInWaitlistNoShowBtn = 'walk_in_waitlist_no_show_btn';
   static const String walkInWaitlistNoVacantTablesSubtitle =
       'walk_in_waitlist_no_vacant_tables_subtitle';
@@ -3082,6 +3098,8 @@ abstract class LocaleKeys {
   static const String walkInWaitlistNotesLabel = 'walk_in_waitlist_notes_label';
   static const String walkInWaitlistOccupiedSectionTitle =
       'walk_in_waitlist_occupied_section_title';
+  static const String walkInWaitlistOpenMenuBtn =
+      'walk_in_waitlist_open_menu_btn';
   static const String walkInWaitlistOpenMenuOnSeatLabel =
       'walk_in_waitlist_open_menu_on_seat_label';
   static const String walkInWaitlistOpenMenuOnSeatTooltip =
@@ -3092,6 +3110,8 @@ abstract class LocaleKeys {
       'walk_in_waitlist_party_size_label';
   static const String walkInWaitlistPartySizeValue =
       'walk_in_waitlist_party_size_value';
+  static const String walkInWaitlistPhoneCopiedMsg =
+      'walk_in_waitlist_phone_copied_msg';
   static const String walkInWaitlistPhoneHint = 'walk_in_waitlist_phone_hint';
   static const String walkInWaitlistPhoneLabel = 'walk_in_waitlist_phone_label';
   static const String walkInWaitlistPrefAny = 'walk_in_waitlist_pref_any';
@@ -3104,24 +3124,38 @@ abstract class LocaleKeys {
       'walk_in_waitlist_preference_label';
   static const String walkInWaitlistQueuePosition =
       'walk_in_waitlist_queue_position';
+  static const String walkInWaitlistReturnWaitingBtn =
+      'walk_in_waitlist_return_waiting_btn';
   static const String walkInWaitlistSaveGuestBtn =
       'walk_in_waitlist_save_guest_btn';
   static const String walkInWaitlistSearchHint = 'walk_in_waitlist_search_hint';
   static const String walkInWaitlistSeatAndOrderBtn =
       'walk_in_waitlist_seat_and_order_btn';
+  static const String walkInWaitlistSeatAndOrderCta =
+      'walk_in_waitlist_seat_and_order_cta';
   static const String walkInWaitlistSeatedAtTableMsg =
       'walk_in_waitlist_seated_at_table_msg';
+  static const String walkInWaitlistSeatedAtTime =
+      'walk_in_waitlist_seated_at_time';
+  static const String walkInWaitlistSeatedByGuest =
+      'walk_in_waitlist_seated_by_guest';
   static const String walkInWaitlistSeatingCapacityTooSmall =
       'walk_in_waitlist_seating_capacity_too_small';
   static const String walkInWaitlistSeatsCount = 'walk_in_waitlist_seats_count';
   static const String walkInWaitlistStatusCancelled =
       'walk_in_waitlist_status_cancelled';
+  static const String walkInWaitlistStatusCompleted =
+      'walk_in_waitlist_status_completed';
   static const String walkInWaitlistStatusNoShow =
       'walk_in_waitlist_status_no_show';
+  static const String walkInWaitlistStatusNotified =
+      'walk_in_waitlist_status_notified';
   static const String walkInWaitlistStatusSeated =
       'walk_in_waitlist_status_seated';
   static const String walkInWaitlistStatusWaiting =
       'walk_in_waitlist_status_waiting';
+  static const String walkInWaitlistTableFreedMsg =
+      'walk_in_waitlist_table_freed_msg';
   static const String walkInWaitlistTableStatusEmpty =
       'walk_in_waitlist_table_status_empty';
   static const String walkInWaitlistTableStatusOccupied =
@@ -3133,6 +3167,10 @@ abstract class LocaleKeys {
   static const String walkInWaitlistTooltip = 'walk_in_waitlist_tooltip';
   static const String walkInWaitlistTotalGuestsWaiting =
       'walk_in_waitlist_total_guests_waiting';
+  static const String walkInWaitlistUndersizedConfirmMsg =
+      'walk_in_waitlist_undersized_confirm_msg';
+  static const String walkInWaitlistUndersizedConfirmTitle =
+      'walk_in_waitlist_undersized_confirm_title';
   static const String walkInWaitlistVacantSectionTitle =
       'walk_in_waitlist_vacant_section_title';
   static const String walkInWaitlistWaitHoursMins =
@@ -3140,6 +3178,12 @@ abstract class LocaleKeys {
   static const String walkInWaitlistWaitJustNow =
       'walk_in_waitlist_wait_just_now';
   static const String walkInWaitlistWaitMins = 'walk_in_waitlist_wait_mins';
+  static const String walkInWaitlistWaitedDuration =
+      'walk_in_waitlist_waited_duration';
+  static const String walkInWaitlistWaitedHoursMins =
+      'walk_in_waitlist_waited_hours_mins';
+  static const String walkInWaitlistWaitedLessMin =
+      'walk_in_waitlist_waited_less_min';
 
   // void_refund_log_page
   static const String voidRefundLogAmountAffected =

@@ -51,7 +51,14 @@ class WalkInWaitlistDao extends DatabaseAccessor<CoozyDatabase>
 
   Future<int> clearNonWaitingEntries() {
     return (delete(
+          walkInWaitlistTable,
+        )..where((t) => t.status.isIn(['waiting', 'notified', 'seated']).not()))
+        .go();
+  }
+
+  Future<WalkInWaitlistEntryData?> getEntryById(int id) {
+    return (select(
       walkInWaitlistTable,
-    )..where((t) => t.status.equals('waiting').not())).go();
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
   }
 }

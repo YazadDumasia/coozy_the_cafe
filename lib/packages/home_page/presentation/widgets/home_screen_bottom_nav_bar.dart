@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
+import 'package:coozy_the_cafe/packages/walk_in_waitlist/coozy_walk_in_waitlist.dart';
 
 class HomeScreenBottomNavBar extends StatelessWidget {
   final TabController tabController;
@@ -51,8 +53,8 @@ class HomeScreenBottomNavBar extends StatelessWidget {
               'Kitchen',
         ),
         BottomNavigationBarItem(
-          icon: const Icon(Icons.groups_outlined),
-          activeIcon: const Icon(Icons.groups),
+          icon: _buildWaitlistNavIcon(context, active: false),
+          activeIcon: _buildWaitlistNavIcon(context, active: true),
           label:
               context.tr(
                 shared.LocaleKeys.homeTabWaitlist,
@@ -70,6 +72,38 @@ class HomeScreenBottomNavBar extends StatelessWidget {
               'More',
         ),
       ],
+    );
+  }
+
+  Widget _buildWaitlistNavIcon(BuildContext context, {required bool active}) {
+    final baseIcon = Icon(active ? Icons.groups : Icons.groups_outlined);
+    return BlocBuilder<WalkInWaitlistCubit, WalkInWaitlistState>(
+      builder: (context, state) {
+        if (state is! WalkInWaitlistLoaded) {
+          return baseIcon;
+        }
+        final count = state.waitingEntries.length;
+        if (count <= 0) {
+          return baseIcon;
+        }
+        final colorScheme = Theme.of(context).colorScheme;
+        final isUrgent = state.hasLongWaitAt(DateTime.now());
+        final badgeBg = isUrgent ? colorScheme.error : colorScheme.primary;
+        final badgeFg = isUrgent ? colorScheme.onError : colorScheme.onPrimary;
+        final labelText = count > 99 ? '99+' : '$count';
+
+        return Badge(
+          backgroundColor: badgeBg,
+          textColor: badgeFg,
+          label: Text(
+            labelText,
+            style: const TextStyle(
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+          child: baseIcon,
+        );
+      },
     );
   }
 }

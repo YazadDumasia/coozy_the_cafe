@@ -285,7 +285,7 @@ class WalkInWaitlistCubit extends Cubit<WalkInWaitlistState> {
     );
   }
 
-  Future<void> markStatus({
+  Future<bool> markStatus({
     required int entryId,
     required WaitlistEntryStatus status,
   }) async {
@@ -293,7 +293,7 @@ class WalkInWaitlistCubit extends Cubit<WalkInWaitlistState> {
       entryId: entryId,
       status: status,
     );
-    result.fold((failure) {
+    return result.fold((failure) {
       if (state is WalkInWaitlistLoaded) {
         emit(
           (state as WalkInWaitlistLoaded).copyWith(
@@ -302,7 +302,8 @@ class WalkInWaitlistCubit extends Cubit<WalkInWaitlistState> {
           ),
         );
       }
-    }, (_) {});
+      return false;
+    }, (_) => true);
   }
 
   Future<void> clearPastEntries() async {

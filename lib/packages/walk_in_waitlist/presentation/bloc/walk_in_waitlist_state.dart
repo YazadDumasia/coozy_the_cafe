@@ -46,19 +46,36 @@ class WalkInWaitlistLoaded extends WalkInWaitlistState {
   });
 
   List<WaitlistEntryEntity> get waitingEntries =>
-      allEntries.where((e) => e.status == WaitlistEntryStatus.waiting).toList();
+      allEntries.where((e) => e.isWaiting).toList();
 
-  List<WaitlistEntryEntity> get seatedEntries =>
-      allEntries.where((e) => e.status == WaitlistEntryStatus.seated).toList();
+  List<WaitlistEntryEntity> get seatedEntries {
+    final seated = allEntries.where((e) => e.isSeated).toList();
+    seated.sort(
+      (a, b) => (b.seatedAt ?? b.joinedAt).compareTo(a.seatedAt ?? a.joinedAt),
+    );
+    return seated;
+  }
 
-  List<WaitlistEntryEntity> get historyEntries =>
-      allEntries.where((e) => e.status != WaitlistEntryStatus.waiting).toList();
+  List<WaitlistEntryEntity> get historyEntries {
+    final history = allEntries
+        .where((e) => !e.isWaiting && !e.isSeated)
+        .toList();
+    history.sort(
+      (a, b) => (b.modificationDate ?? b.seatedAt ?? b.joinedAt).compareTo(
+        a.modificationDate ?? a.seatedAt ?? a.joinedAt,
+      ),
+    );
+    return history;
+  }
 
   List<TableEntity> get vacantTables =>
       tables.where((t) => t.status == TableStatus.empty).toList();
 
   int get totalWaitingGuests =>
       waitingEntries.fold(0, (sum, entry) => sum + entry.partySize);
+
+  bool hasLongWaitAt(DateTime now) =>
+      waitingEntries.any((entry) => entry.waitDurationAt(now).inMinutes >= 20);
 
   int? queuePositionOf(WaitlistEntryEntity entry) {
     if (!entry.isWaiting) return null;
@@ -74,13 +91,13 @@ class WalkInWaitlistLoaded extends WalkInWaitlistState {
         source = waitingEntries;
         break;
       case WaitlistStatusFilter.seated:
-        source = seatedEntries.reversed;
+        source = seatedEntries;
         break;
       case WaitlistStatusFilter.history:
-        source = historyEntries.reversed;
+        source = historyEntries;
         break;
       case WaitlistStatusFilter.all:
-        source = [...waitingEntries, ...historyEntries.reversed];
+        source = [...waitingEntries, ...seatedEntries, ...historyEntries];
         break;
     }
 

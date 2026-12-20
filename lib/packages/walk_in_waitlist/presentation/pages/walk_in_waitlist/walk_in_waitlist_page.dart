@@ -317,6 +317,8 @@ class _WalkInWaitlistPageState extends State<WalkInWaitlistPage> {
                                             entry,
                                           ),
                                           now: now,
+                                          navigateToMenuOnSeat:
+                                              state.navigateToMenuOnSeat,
                                           onSeatGuests: () =>
                                               WalkInWaitlistActions.onSeatGuests(
                                                 context,
@@ -324,6 +326,13 @@ class _WalkInWaitlistPageState extends State<WalkInWaitlistPage> {
                                                 tables: state.tables,
                                                 navigateToMenuOnSeat:
                                                     state.navigateToMenuOnSeat,
+                                              ),
+                                          onNotifyGuest: () => context
+                                              .read<WalkInWaitlistCubit>()
+                                              .markStatus(
+                                                entryId: entry.id,
+                                                status: WaitlistEntryStatus
+                                                    .notified,
                                               ),
                                           onEditGuest: () =>
                                               WalkInWaitlistActions.onEditGuest(
@@ -342,6 +351,44 @@ class _WalkInWaitlistPageState extends State<WalkInWaitlistPage> {
                                                 context,
                                                 entry,
                                               ),
+                                          onOpenMenu: () =>
+                                              WalkInWaitlistActions.onOpenMenuForSeatedEntry(
+                                                context,
+                                                entry: entry,
+                                                tables: state.tables,
+                                              ),
+                                          onChangeTable: () =>
+                                              WalkInWaitlistActions.onSeatGuests(
+                                                context,
+                                                entry: entry,
+                                                tables: state.tables,
+                                                navigateToMenuOnSeat: false,
+                                                isReassign: true,
+                                              ),
+                                          onCompleteSeated: () =>
+                                              WalkInWaitlistActions.onCompleteSeatedEntry(
+                                                context,
+                                                entry,
+                                              ),
+                                          onReturnToWaitlist: () => context
+                                              .read<WalkInWaitlistCubit>()
+                                              .markStatus(
+                                                entryId: entry.id,
+                                                status:
+                                                    WaitlistEntryStatus.waiting,
+                                              ),
+                                          onCallGuest:
+                                              (entry.phoneNumber != null &&
+                                                  entry.phoneNumber!
+                                                      .trim()
+                                                      .isNotEmpty)
+                                              ? () =>
+                                                    WalkInWaitlistActions.onCallGuest(
+                                                      context,
+                                                      phoneNumber:
+                                                          entry.phoneNumber!,
+                                                    )
+                                              : null,
                                         );
                                       },
                                     ),

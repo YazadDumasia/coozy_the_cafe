@@ -87,6 +87,21 @@ class OrdersDao extends DatabaseAccessor<CoozyDatabase> with _$OrdersDaoMixin {
           servedAt: Value(currentDate),
         ),
       );
+      final tableInfoId = order?.tableInfoId;
+      if (tableInfoId != null) {
+        await (update(attachedDatabase.walkInWaitlistTable)..where(
+              (w) =>
+                  w.assignedTableId.equals(tableInfoId) &
+                  w.status.equals('seated'),
+            ))
+            .write(
+              WalkInWaitlistTableCompanion(
+                status: const Value('completed'),
+                modificationDate: Value(currentDate),
+                isDirty: const Value(true),
+              ),
+            );
+      }
     });
   }
 

@@ -1,5 +1,6 @@
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
 import 'package:drift/drift.dart';
+import 'package:rxdart/rxdart.dart';
 
 import '../../domain/entities/table_entity.dart';
 
@@ -9,35 +10,76 @@ class TablePickerDao {
   const TablePickerDao(this.db);
 
   Stream<List<TableEntity>> watchTablesWithStatus() {
-    final query =
-        db.select(db.tableInfoTable).join([
-          leftOuterJoin(
-            db.ordersTable,
-            db.ordersTable.tableInfoId.equalsExp(db.tableInfoTable.id) &
-                (db.ordersTable.isCanceled.isNull() |
-                    db.ordersTable.isCanceled.equals(false)) &
-                (db.ordersTable.isDeleted.isNull() |
-                    db.ordersTable.isDeleted.equals(false)) &
-                db.ordersTable.status.isNotIn([
-                  'completed',
-                  'paid',
-                  'cancelled',
-                ]),
-          ),
-        ])..orderBy([
-          OrderingTerm(
-            expression: db.tableInfoTable.sortOrderIndex,
-            mode: OrderingMode.asc,
-          ),
-        ]);
+    final ordersQuery =
+        (db.select(
+            db.tableInfoTable,
+          )..where((t) => t.isActive.isNull() | t.isActive.equals(true))).join([
+            leftOuterJoin(
+              db.ordersTable,
+              db.ordersTable.tableInfoId.equalsExp(db.tableInfoTable.id) &
+                  (db.ordersTable.isCanceled.isNull() |
+                      db.ordersTable.isCanceled.equals(false)) &
+                  (db.ordersTable.isDeleted.isNull() |
+                      db.ordersTable.isDeleted.equals(false)) &
+                  db.ordersTable.status.isNotIn([
+                    'completed',
+                    'paid',
+                    'cancelled',
+                  ]),
+            ),
+          ])
+          ..orderBy([
+            OrderingTerm(
+              expression: db.tableInfoTable.sortOrderIndex,
+              mode: OrderingMode.asc,
+            ),
+          ]);
 
-    return query.watch().map((rows) {
+    final seatedWaitlistQuery = db.select(db.walkInWaitlistTable)
+      ..where((w) => w.status.equals('seated') & w.assignedTableId.isNotNull())
+      ..orderBy([
+        (w) => OrderingTerm(expression: w.seatedAt, mode: OrderingMode.desc),
+        (w) => OrderingTerm(expression: w.id, mode: OrderingMode.desc),
+      ]);
+
+    return Rx.combineLatest2<
+      List<TypedResult>,
+      List<WalkInWaitlistEntryData>,
+      List<TableEntity>
+    >(ordersQuery.watch(), seatedWaitlistQuery.watch(), (rows, seatedEntries) {
+      final seatedByTableId = <int, WalkInWaitlistEntryData>{};
+      for (final entry in seatedEntries) {
+        final tableId = entry.assignedTableId;
+        if (tableId != null) {
+          seatedByTableId.putIfAbsent(tableId, () => entry);
+        }
+      }
+
       final tablesById = <int, TableEntity>{};
 
       for (final row in rows) {
         final table = row.readTable(db.tableInfoTable);
         final order = row.readTableOrNull(db.ordersTable);
-        final status = _resolveStatus(order);
+        final seatedWaitlist = seatedByTableId[table.id];
+        final orderStatus = _resolveStatus(order);
+
+        final TableStatus effectiveStatus;
+        final DateTime? effectiveStartTime;
+        if (orderStatus != TableStatus.empty) {
+          effectiveStatus = orderStatus;
+          effectiveStartTime = order != null
+              ? DateTime.tryParse(order.creationDate ?? '')?.toLocal()
+              : null;
+        } else if (seatedWaitlist != null) {
+          effectiveStatus = TableStatus.occupied;
+          effectiveStartTime = DateTime.tryParse(
+            seatedWaitlist.seatedAt ?? seatedWaitlist.joinedAt,
+          )?.toLocal();
+        } else {
+          effectiveStatus = TableStatus.empty;
+          effectiveStartTime = null;
+        }
+
         final entity = TableEntity(
           id: table.id,
           name: table.tableLabel ?? 'Table ${table.id}',
@@ -45,10 +87,11 @@ class TablePickerDao {
           colorValue: table.colorValue,
           sortOrderIndex: table.sortOrderIndex ?? 0,
           nosOfChairs: table.nosOfChairs ?? 0,
-          status: status,
-          orderCreationDate: order != null
-              ? DateTime.tryParse(order.creationDate ?? '')
-              : null,
+          status: effectiveStatus,
+          orderCreationDate: effectiveStartTime,
+          activeOrderId: order?.id,
+          seatedGuestName: seatedWaitlist?.guestName,
+          seatedPartySize: seatedWaitlist?.partySize,
         );
 
         final existing = tablesById[table.id];

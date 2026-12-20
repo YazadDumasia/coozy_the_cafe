@@ -208,6 +208,7 @@ class _WaitlistGuestFormSheetState extends State<WaitlistGuestFormSheet> {
               focusNode: _nameFocusNode,
               autofocus: true,
               autocorrect: false,
+              maxLength: 50,
               autofillHints: const [AutofillHints.name],
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
@@ -228,6 +229,7 @@ class _WaitlistGuestFormSheetState extends State<WaitlistGuestFormSheet> {
                 return null;
               },
               decoration: InputDecoration(
+                counterText: '',
                 labelText:
                     context.tr(
                       shared.LocaleKeys.walkInWaitlistGuestNameLabel,
@@ -392,6 +394,7 @@ class _WaitlistGuestFormSheetState extends State<WaitlistGuestFormSheet> {
               controller: _notesController,
               focusNode: _notesFocusNode,
               maxLines: 2,
+              maxLength: 200,
               decoration: InputDecoration(
                 labelText:
                     context.tr(

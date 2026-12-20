@@ -99,9 +99,8 @@ class WaitlistEmptyView extends StatelessWidget {
                       icon: const Icon(Icons.clear_all),
                       label: Text(
                         context.tr(
-                              shared.LocaleKeys.soldOutBoardClearFilters,
-                              track:
-                                  shared.TrackConstants.soldOutBoardPageTrack,
+                              shared.LocaleKeys.commonClearFilters,
+                              track: shared.TrackConstants.commonTrack,
                             ) ??
                             'Clear Filters',
                       ),

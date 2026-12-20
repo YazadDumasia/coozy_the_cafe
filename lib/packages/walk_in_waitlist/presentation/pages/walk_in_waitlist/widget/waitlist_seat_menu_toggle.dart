@@ -86,11 +86,13 @@ class WaitlistSeatMenuToggle extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Switch.adaptive(
-                    value: enabled,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    activeThumbColor: colorScheme.primary,
-                    onChanged: handleToggle,
+                  ExcludeSemantics(
+                    child: Switch.adaptive(
+                      value: enabled,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      activeThumbColor: colorScheme.primary,
+                      onChanged: handleToggle,
+                    ),
                   ),
                 ],
               ),
