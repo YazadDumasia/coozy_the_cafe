@@ -989,3 +989,45 @@ class VoidRefundLogsTable extends BaseTable {
   TextColumn get createdAt =>
       text().clientDefault(() => DateTime.now().toUtc().toIso8601String())();
 }
+
+@DataClassName('AiChatSessionData')
+@TableIndex(name: 'idx_ai_chat_sessions_updated_at', columns: {#updatedAt})
+@TableIndex(name: 'idx_ai_chat_sessions_is_deleted', columns: {#isDeleted})
+class AiChatSessionsTable extends Table {
+  @override
+  String get tableName => 'ai_chat_sessions';
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get hashId =>
+      text().unique().clientDefault(() => const Uuid().v8())();
+  TextColumn get title => text()();
+  TextColumn get modelId => text().nullable()();
+  TextColumn get userRole => text()();
+  TextColumn get createdAt =>
+      text().clientDefault(() => DateTime.now().toUtc().toIso8601String())();
+  TextColumn get updatedAt =>
+      text().clientDefault(() => DateTime.now().toUtc().toIso8601String())();
+  BoolColumn get isDeleted => boolean().withDefault(const Constant(false))();
+}
+
+@DataClassName('AiChatMessageData')
+@TableIndex(name: 'idx_ai_chat_messages_session_id', columns: {#sessionId})
+@TableIndex(name: 'idx_ai_chat_messages_created_at', columns: {#createdAt})
+class AiChatMessagesTable extends Table {
+  @override
+  String get tableName => 'ai_chat_messages';
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get hashId =>
+      text().unique().clientDefault(() => const Uuid().v8())();
+  IntColumn get sessionId => integer().references(
+    AiChatSessionsTable,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  TextColumn get role => text()();
+  TextColumn get content => text()();
+  TextColumn get toolSummariesJson => text().nullable()();
+  TextColumn get thinkingContent => text().nullable()();
+  BoolColumn get isError => boolean().withDefault(const Constant(false))();
+  TextColumn get createdAt =>
+      text().clientDefault(() => DateTime.now().toUtc().toIso8601String())();
+}

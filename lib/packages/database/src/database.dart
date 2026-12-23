@@ -28,6 +28,7 @@ import 'database_dao/stock_alerts_dao.dart';
 import 'database_dao/sync_queue_dao.dart';
 import 'database_dao/walk_in_waitlist_dao.dart';
 import 'database_dao/void_refund_logs_dao.dart';
+import 'database_dao/ai_assistant_dao.dart';
 
 import 'package:flutter/foundation.dart';
 
@@ -78,6 +79,8 @@ part 'database.g.dart';
     SyncQueueTable,
     WalkInWaitlistTable,
     VoidRefundLogsTable,
+    AiChatSessionsTable,
+    AiChatMessagesTable,
   ],
   daos: [
     CategoriesDao,
@@ -98,6 +101,7 @@ part 'database.g.dart';
     SyncQueueDao,
     WalkInWaitlistDao,
     VoidRefundLogsDao,
+    AiAssistantDao,
   ],
 )
 class CoozyDatabase extends _$CoozyDatabase {
@@ -143,6 +147,7 @@ class CoozyDatabase extends _$CoozyDatabase {
       // On fresh creation, `onCreate` has already created all tables and columns
       // from the current Drift schema; skip redundant legacy column/table patching.
       var needsLegacyPatch = false;
+      var needsAiTablesPatch = false;
       if (!details.wasCreated) {
         final orderCols = await customSelect("PRAGMA table_info('orders')")
             .get();
@@ -153,6 +158,55 @@ class CoozyDatabase extends _$CoozyDatabase {
           "SELECT name FROM sqlite_master WHERE type='table' AND name='void_refund_logs'",
         ).get();
         needsLegacyPatch = !hasIsDirty || voidTable.isEmpty;
+
+        final aiSessionsTable = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type='table' AND name='ai_chat_sessions'",
+        ).get();
+        final aiMessagesTable = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type='table' AND name='ai_chat_messages'",
+        ).get();
+        needsAiTablesPatch =
+            aiSessionsTable.isEmpty || aiMessagesTable.isEmpty;
+      }
+
+      if (needsAiTablesPatch) {
+        await customStatement('''
+          CREATE TABLE IF NOT EXISTS ai_chat_sessions (
+            id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+            hash_id TEXT NOT NULL UNIQUE,
+            title TEXT NOT NULL,
+            model_id TEXT,
+            user_role TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            is_deleted INTEGER NOT NULL DEFAULT 0
+          );
+        ''');
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_ai_chat_sessions_updated_at ON ai_chat_sessions (updated_at);',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_ai_chat_sessions_is_deleted ON ai_chat_sessions (is_deleted);',
+        );
+        await customStatement('''
+          CREATE TABLE IF NOT EXISTS ai_chat_messages (
+            id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+            hash_id TEXT NOT NULL UNIQUE,
+            session_id INTEGER NOT NULL REFERENCES ai_chat_sessions (id) ON DELETE CASCADE,
+            role TEXT NOT NULL,
+            content TEXT NOT NULL,
+            tool_summaries_json TEXT,
+            thinking_content TEXT,
+            is_error INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL
+          );
+        ''');
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_ai_chat_messages_session_id ON ai_chat_messages (session_id);',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_ai_chat_messages_created_at ON ai_chat_messages (created_at);',
+        );
       }
 
       if (needsLegacyPatch) {
