@@ -20,6 +20,7 @@
 <p align="center">
   <a href="#live-demo">Live Demo</a> •
   <a href="#highlights">Highlights</a> •
+  <a href="#architecture-diagram">Architecture Diagram</a> •
   <a href="#modular-package-structure">Modular Architecture</a> •
   <a href="#enterprise-architecture--technical-standards">Technical Standards</a> •
   <a href="#ai-powered-development">AI-Native Engineering</a> •
@@ -92,6 +93,16 @@ Explore the app online here (compiled to WebAssembly / CanvasKit via [GitHub Act
 ## 📸 Screenshots
 
 Coming soon.
+
+---
+
+## 🗺️ Architecture Diagram
+
+High-level module and workflow overview across Cafe Setup & Operations, Ordering & Fulfillment, Platform Support, and Checkout & Records (generated via [GitDiagram](https://gitdiagram.com/YazadDumasia/coozy_the_cafe)):
+
+<p align="center">
+  <img src="docs/images/architecture-diagram.png" alt="Coozy The Cafe Architecture Diagram" width="900"/>
+</p>
 
 ---
 
