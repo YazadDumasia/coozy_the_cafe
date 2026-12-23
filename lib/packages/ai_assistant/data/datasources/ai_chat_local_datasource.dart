@@ -46,6 +46,10 @@ class AiChatLocalDataSource {
   Future<List<AiChatMessageData>> getSessionMessages(int sessionId) =>
       dao.getMessagesForSession(sessionId);
 
+  Future<AiChatSessionData?> getSessionById(int id) => dao.getSessionById(id);
+
+  Future<AiChatMessageData?> getMessageById(int id) => dao.getMessageById(id);
+
   Future<int> insertMessage({
     required int sessionId,
     required String role,

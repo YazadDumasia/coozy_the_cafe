@@ -3415,8 +3415,6 @@ abstract class LocaleKeys {
   static const String aiAssistantBadgeGpuArtisan =
       'ai_assistant_badge_gpu_artisan';
   static const String aiAssistantBadgeHeavy = 'ai_assistant_badge_heavy';
-  static const String aiAssistantBadgeInstalled =
-      'ai_assistant_badge_installed';
   static const String aiAssistantBadgeLowStorage =
       'ai_assistant_badge_low_storage';
   static const String aiAssistantBadgeRecommended =
@@ -3430,11 +3428,8 @@ abstract class LocaleKeys {
       'ai_assistant_cancel_download_btn';
   static const String aiAssistantCatalogSection =
       'ai_assistant_catalog_section';
-  static const String aiAssistantCloseBtn = 'ai_assistant_close_btn';
   static const String aiAssistantConfirmActionBtn =
       'ai_assistant_confirm_action_btn';
-  static const String aiAssistantConversationsTooltip =
-      'ai_assistant_conversations_tooltip';
   static const String aiAssistantCopiedMsg = 'ai_assistant_copied_msg';
   static const String aiAssistantCopyTooltip = 'ai_assistant_copy_tooltip';
   static const String aiAssistantDeleteBtn = 'ai_assistant_delete_btn';
@@ -3456,8 +3451,6 @@ abstract class LocaleKeys {
   static const String aiAssistantDownloadBtn = 'ai_assistant_download_btn';
   static const String aiAssistantDownloadingPct =
       'ai_assistant_downloading_pct';
-  static const String aiAssistantEmptyNoModelNote =
-      'ai_assistant_empty_no_model_note';
   static const String aiAssistantEmptySubtitle = 'ai_assistant_empty_subtitle';
   static const String aiAssistantEmptyTitle = 'ai_assistant_empty_title';
   static const String aiAssistantErrorDismiss = 'ai_assistant_error_dismiss';
@@ -3495,8 +3488,6 @@ abstract class LocaleKeys {
   static const String aiAssistantMinRamLabel = 'ai_assistant_min_ram_label';
   static const String aiAssistantMissingModelBanner =
       'ai_assistant_missing_model_banner';
-  static const String aiAssistantModelActiveChip =
-      'ai_assistant_model_active_chip';
   static const String aiAssistantModelManagerBtn =
       'ai_assistant_model_manager_btn';
   static const String aiAssistantModelManagerTitle =

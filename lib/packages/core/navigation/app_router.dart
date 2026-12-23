@@ -127,12 +127,15 @@ class AppRouter {
       final authLocal = sl.isRegistered<AuthLocalDataSource>()
           ? sl<AuthLocalDataSource>()
           : null;
-      final capability = sl.isRegistered<AiDeviceCapabilityDataSource>()
-          ? sl<AiDeviceCapabilityDataSource>().cachedCapability
+      final capDataSource = sl.isRegistered<AiDeviceCapabilityDataSource>()
+          ? sl<AiDeviceCapabilityDataSource>()
           : null;
-      final isHardwareSupported =
-          capability == null ||
-          (capability.isSupportedPlatform && !capability.isWeb);
+      final capability = capDataSource?.cachedCapability;
+      final isHardwareSupported = capDataSource == null
+          ? true
+          : (capability != null &&
+                capability.isSupportedPlatform &&
+                !capability.isWeb);
       return evaluateRedirect(
         matchedLocation: state.matchedLocation,
         isLoggedIn: shared.LocalManager.instance.isLoggedIn,

@@ -55,6 +55,7 @@ class _WebStubAiEngineDataSource implements AiEngineDataSource {
     required AiInferenceBackend preferredBackend,
     required AiCafeToolExecutor toolExecutor,
     required AiModelPreset? activePreset,
+    bool supportsGpu = true,
   }) async* {
     yield const AiTurnFailed('Local AI is not supported on Web.');
   }

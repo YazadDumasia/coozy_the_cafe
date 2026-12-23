@@ -32,6 +32,7 @@ abstract interface class AiEngineDataSource {
     required AiInferenceBackend preferredBackend,
     required AiCafeToolExecutor toolExecutor,
     required AiModelPreset? activePreset,
+    bool supportsGpu = true,
   });
 
   Future<void> stopGeneration();

@@ -608,7 +608,7 @@ class _AiModelManagerModalState extends State<AiModelManagerModal> {
                           (model.presetId != null &&
                               state.activeModelId == model.presetId);
                       final sizeMb = model.sizeBytes != null
-                          ? (model.sizeBytes! / (1024 * 1024)).round()
+                          ? (model.sizeBytes! / 1000000).round()
                           : null;
                       return Card(
                         margin: const EdgeInsets.only(bottom: 8),

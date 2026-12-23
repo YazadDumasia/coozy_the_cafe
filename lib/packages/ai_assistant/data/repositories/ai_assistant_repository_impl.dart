@@ -29,6 +29,8 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
   final AiChatLocalDataSource localDataSource;
   final AiCafeToolExecutor toolExecutor;
   final AiRamCatalogService ramCatalogService;
+  int _sendToken = 0;
+  int _stoppedToken = 0;
 
   @override
   Future<Either<Failure, AiDeviceCapability>> detectDeviceCapability() async {
@@ -44,6 +46,21 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
   Future<Either<Failure, List<AiEvaluatedModelPreset>>> getCatalogModels({
     AiRamTier? overrideTier,
   }) async {
+    final snapshot = await getModelsSnapshot(overrideTier: overrideTier);
+    return snapshot.map((s) => s.presets);
+  }
+
+  @override
+  Future<
+    Either<
+      Failure,
+      ({
+        List<AiEvaluatedModelPreset> presets,
+        List<AiInstalledModelInfo> installed,
+      })
+    >
+  >
+  getModelsSnapshot({AiRamTier? overrideTier}) async {
     try {
       final cap = await capabilityDataSource.detectCapability();
       final targetTier = overrideTier ?? cap.detectedRamTier;
@@ -65,7 +82,7 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
         installedIds: installedIds,
         activeModelId: activeId,
       );
-      return Right(evaluated);
+      return Right((presets: evaluated, installed: installed));
     } catch (e) {
       return Left(UnexpectedFailure(message: e.toString()));
     }
@@ -232,6 +249,10 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
         userRole: userRole,
         modelId: resolvedModelId,
       );
+      final persisted = await localDataSource.getSessionById(id);
+      if (persisted != null) {
+        return Right(AiChatMappers.sessionFromData(persisted));
+      }
       final now = DateTime.now().toUtc();
       return Right(
         AiChatSession(
@@ -323,10 +344,12 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
         modelId: activePreset?.displayName ?? activeModelId,
       );
 
+      final capability = await capabilityDataSource.detectCapability();
       final systemInstruction = _buildSystemInstruction(
         recentMessages: existingMessages,
       );
       final preferredBackend = localDataSource.getPreferredBackend();
+      final myTurnToken = ++_sendToken;
 
       final textBuffer = StringBuffer();
       final thinkingBuffer = StringBuffer();
@@ -341,7 +364,11 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
         preferredBackend: preferredBackend,
         toolExecutor: toolExecutor,
         activePreset: activePreset,
+        supportsGpu: capability.supportsGpu,
       )) {
+        if (_stoppedToken >= myTurnToken) {
+          break;
+        }
         switch (event) {
           case AiTurnTextDelta(:final token):
             textBuffer.write(token);
@@ -359,6 +386,10 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
           case AiTurnCompleted():
             break;
         }
+      }
+
+      if (_stoppedToken >= myTurnToken) {
+        return;
       }
 
       final finalText = textBuffer.toString().trim();
@@ -384,19 +415,24 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
         thinkingContent: thinkingText.isEmpty ? null : thinkingText,
         isError: hasTurnError,
       );
+      final persistedMessage = await localDataSource.getMessageById(
+        assistantId,
+      );
 
       yield AiTurnCompleted(
-        AiChatMessage(
-          id: assistantId,
-          hashId: 'msg_$assistantId',
-          sessionId: sessionId,
-          role: AiMessageRole.assistant,
-          content: resolvedContent,
-          toolSummaries: toolSummaries,
-          thinkingContent: thinkingText.isEmpty ? null : thinkingText,
-          isError: hasTurnError,
-          createdAt: DateTime.now().toUtc(),
-        ),
+        persistedMessage != null
+            ? AiChatMappers.messageFromData(persistedMessage)
+            : AiChatMessage(
+                id: assistantId,
+                hashId: 'msg_$assistantId',
+                sessionId: sessionId,
+                role: AiMessageRole.assistant,
+                content: resolvedContent,
+                toolSummaries: toolSummaries,
+                thinkingContent: thinkingText.isEmpty ? null : thinkingText,
+                isError: hasTurnError,
+                createdAt: DateTime.now().toUtc(),
+              ),
       );
     } catch (e) {
       yield AiTurnFailed(e.toString());
@@ -411,6 +447,7 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
     List<AiToolExecutionSummary> toolSummaries = const [],
   }) async {
     try {
+      _stoppedToken = _sendToken;
       await engineDataSource.stopGeneration();
       if (sessionId != null) {
         final trimmedText = partialText.trim();

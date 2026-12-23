@@ -70,7 +70,9 @@ class LocalManager {
     // Preserve flutter_edge_ai SharedPreferences model registries so .litertlm
     // weights on disk stay discoverable and removable after data reset.
     await _clearAppPreferencesKeepingAiWeights();
-    await DefaultCacheManager().emptyCache();
+    try {
+      await DefaultCacheManager().emptyCache();
+    } catch (_) {}
     await setLocaleKeys(key: PreferencesKeys.userLanguage, value: userLanguage);
     await setBoolValue(key: PreferencesKeys.appEnableDarkTheme, value: false);
     await setBoolValue(key: PreferencesKeys.isFirstApp, value: false);
@@ -87,7 +89,9 @@ class LocalManager {
         key: PreferencesKeys.userLanguage,
       );
       await _clearAppPreferencesKeepingAiWeights();
-      await DefaultCacheManager().emptyCache();
+      try {
+        await DefaultCacheManager().emptyCache();
+      } catch (_) {}
       await setLocaleKeys(
         key: PreferencesKeys.userLanguage,
         value: userLanguage,

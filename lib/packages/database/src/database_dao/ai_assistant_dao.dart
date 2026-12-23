@@ -43,6 +43,12 @@ class AiAssistantDao extends DatabaseAccessor<CoozyDatabase>
     return into(aiChatSessionsTable).insert(companion);
   }
 
+  Future<AiChatSessionData?> getSessionById(int id) {
+    return (select(
+      aiChatSessionsTable,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+  }
+
   Future<void> updateSessionMeta({
     required int sessionId,
     String? title,
@@ -88,6 +94,12 @@ class AiAssistantDao extends DatabaseAccessor<CoozyDatabase>
 
   Future<int> insertMessage(AiChatMessagesTableCompanion companion) {
     return into(aiChatMessagesTable).insert(companion);
+  }
+
+  Future<AiChatMessageData?> getMessageById(int id) {
+    return (select(
+      aiChatMessagesTable,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
   }
 
   Future<int> softDeleteSession(int sessionId) {

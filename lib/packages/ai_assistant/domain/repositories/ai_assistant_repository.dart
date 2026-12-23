@@ -14,6 +14,17 @@ abstract interface class AiAssistantRepository {
     AiRamTier? overrideTier,
   });
 
+  Future<
+    Either<
+      Failure,
+      ({
+        List<AiEvaluatedModelPreset> presets,
+        List<AiInstalledModelInfo> installed,
+      })
+    >
+  >
+  getModelsSnapshot({AiRamTier? overrideTier});
+
   Future<Either<Failure, List<AiInstalledModelInfo>>> getInstalledModels();
 
   Stream<AiModelDownloadProgress> downloadPresetModel(AiModelPreset preset);

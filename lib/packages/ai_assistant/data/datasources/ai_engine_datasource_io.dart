@@ -288,6 +288,7 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
     required AiInferenceBackend preferredBackend,
     required AiCafeToolExecutor toolExecutor,
     required AiModelPreset? activePreset,
+    bool supportsGpu = true,
   }) async* {
     _stopRequested = false;
     _isGenerating = true;
@@ -316,7 +317,8 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
       final sdkBackend = switch (preferredBackend) {
         AiInferenceBackend.gpu => PreferredBackend.gpu,
         AiInferenceBackend.cpu => PreferredBackend.cpu,
-        AiInferenceBackend.auto => PreferredBackend.gpu,
+        AiInferenceBackend.auto =>
+          supportsGpu ? PreferredBackend.gpu : PreferredBackend.cpu,
       };
 
       final needsModelReload =

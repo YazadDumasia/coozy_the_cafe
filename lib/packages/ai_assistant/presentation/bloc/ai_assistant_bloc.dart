@@ -68,7 +68,33 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
   StreamSubscription<Either<dynamic, List<AiChatSession>>>? _sessionsSub;
   StreamSubscription<AiModelDownloadProgress>? _downloadSub;
   StreamSubscription<AiChatTurnEvent>? _turnSub;
+  int _activeTurnToken = 0;
   bool _creatingSessionInFlight = false;
+
+  Future<void> _cancelActiveTurn({
+    bool stopEngine = true,
+    int? persistSessionId,
+    String partialText = '',
+    String partialThinking = '',
+    List<AiToolExecutionSummary> partialSummaries = const [],
+  }) async {
+    _activeTurnToken++;
+    final sub = _turnSub;
+    _turnSub = null;
+    if (stopEngine && (sub != null || persistSessionId != null)) {
+      await sendAiMessageUseCase.stopGeneration(
+        sessionId: persistSessionId,
+        partialText: partialText,
+        partialThinking: partialThinking,
+        toolSummaries: partialSummaries,
+      );
+    }
+    if (sub != null) {
+      try {
+        await sub.cancel().timeout(const Duration(milliseconds: 500));
+      } catch (_) {}
+    }
+  }
 
   Future<void> _onInitialize(
     InitializeAiAssistantEvent event,
@@ -110,12 +136,16 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
       (v) => v,
     );
 
-    final presets = (await getAiModelsUseCase(overrideTier: selectedTier))
-        .fold((_) => const <AiEvaluatedModelPreset>[], (v) => v);
-    final installed = (await getAiModelsUseCase.getInstalled()).fold(
-      (_) => const <AiInstalledModelInfo>[],
-      (v) => v,
-    );
+    final snapshot =
+        (await getAiModelsUseCase.getSnapshot(overrideTier: selectedTier)).fold(
+          (_) => (
+            presets: const <AiEvaluatedModelPreset>[],
+            installed: const <AiInstalledModelInfo>[],
+          ),
+          (v) => v,
+        );
+    final presets = snapshot.presets;
+    final installed = snapshot.installed;
     final activeInfo = _findActiveModel(installed);
 
     emit(
@@ -256,15 +286,22 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     final current = state;
     if (current is! AiAssistantLoaded) return;
 
+    var base = current;
     if (current.isGenerating) {
-      await sendAiMessageUseCase.stopGeneration();
-      await _turnSub?.cancel();
+      await _cancelActiveTurn();
+      base = current.copyWith(
+        isGenerating: false,
+        streamingText: '',
+        streamingThinking: '',
+        clearRunningTool: true,
+        streamingToolSummaries: const [],
+      );
     }
 
     final res = await selectAiModelUseCase(event.modelId);
     await res.fold(
-      (failure) async => emit(current.copyWith(errorMessage: failure.message)),
-      (_) async => _refreshModels(emit, current.copyWith(clearError: true)),
+      (failure) async => emit(base.copyWith(errorMessage: failure.message)),
+      (_) async => _refreshModels(emit, base.copyWith(clearError: true)),
     );
   }
 
@@ -291,15 +328,22 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     final current = state;
     if (current is! AiAssistantLoaded) return;
 
+    var base = current;
     if (current.isGenerating) {
-      await sendAiMessageUseCase.stopGeneration();
-      await _turnSub?.cancel();
+      await _cancelActiveTurn();
+      base = current.copyWith(
+        isGenerating: false,
+        streamingText: '',
+        streamingThinking: '',
+        clearRunningTool: true,
+        streamingToolSummaries: const [],
+      );
     }
 
     final res = await deleteAiModelUseCase(event.modelId);
     await res.fold(
-      (failure) async => emit(current.copyWith(errorMessage: failure.message)),
-      (_) async => _refreshModels(emit, current.copyWith(clearError: true)),
+      (failure) async => emit(base.copyWith(errorMessage: failure.message)),
+      (_) async => _refreshModels(emit, base.copyWith(clearError: true)),
     );
   }
 
@@ -348,8 +392,7 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     final current = state;
     if (current is! AiAssistantLoaded) return;
     if (current.isGenerating) {
-      await sendAiMessageUseCase.stopGeneration();
-      await _turnSub?.cancel();
+      await _cancelActiveTurn();
     }
     final msgs = (await getAiMessagesUseCase(event.sessionId))
         .fold((_) => const <AiChatMessage>[], (v) => v);
@@ -374,8 +417,7 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     final current = state;
     if (current is! AiAssistantLoaded) return;
     if (current.isGenerating) {
-      await sendAiMessageUseCase.stopGeneration();
-      await _turnSub?.cancel();
+      await _cancelActiveTurn();
     }
     final created = await createAiSessionUseCase(
       title: 'New Chat',
@@ -406,8 +448,7 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     final current = state;
     if (current is! AiAssistantLoaded) return;
     if (current.activeSessionId == event.sessionId && current.isGenerating) {
-      await sendAiMessageUseCase.stopGeneration();
-      await _turnSub?.cancel();
+      await _cancelActiveTurn();
     }
     await deleteAiSessionUseCase(event.sessionId);
     if (current.activeSessionId == event.sessionId) {
@@ -480,16 +521,18 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
       ),
     );
 
-    await _turnSub?.cancel();
+    await _cancelActiveTurn(stopEngine: false);
     final targetSessionId = sessionId;
+    final turnToken = _activeTurnToken;
     _turnSub =
         sendAiMessageUseCase(
           sessionId: targetSessionId,
           userPrompt: trimmed,
           userRole: current.userRole,
         ).listen(
-          (turnEvent) =>
-              add(_AiChatTurnEventReceived(targetSessionId, turnEvent)),
+          (turnEvent) => add(
+            _AiChatTurnEventReceived(targetSessionId, turnToken, turnEvent),
+          ),
         );
   }
 
@@ -499,7 +542,8 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
   ) async {
     final current = state;
     if (current is! AiAssistantLoaded ||
-        wrapper.sessionId != current.activeSessionId) {
+        wrapper.sessionId != current.activeSessionId ||
+        wrapper.turnToken != _activeTurnToken) {
       return;
     }
 
@@ -530,6 +574,7 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
           ),
         );
       case AiTurnCompleted(:final message):
+        _turnSub = null;
         final refreshedMsgs = current.activeSessionId != null
             ? (await getAiMessagesUseCase(current.activeSessionId!))
                   .fold((_) => [...current.messages, message], (list) => list)
@@ -545,6 +590,7 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
           ),
         );
       case AiTurnFailed(:final message):
+        _turnSub = null;
         emit(
           current.copyWith(
             isGenerating: false,
@@ -576,13 +622,11 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
         ? current.streamingToolSummaries
         : const <AiToolExecutionSummary>[];
 
-    await _turnSub?.cancel();
-    _turnSub = null;
-    await sendAiMessageUseCase.stopGeneration(
-      sessionId: activeSessionId,
+    await _cancelActiveTurn(
+      persistSessionId: activeSessionId,
       partialText: partialText,
       partialThinking: partialThinking,
-      toolSummaries: partialSummaries,
+      partialSummaries: partialSummaries,
     );
     if (current is AiAssistantLoaded && current.isGenerating) {
       final refreshedMsgs = activeSessionId != null
@@ -620,13 +664,16 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
       (_) => base.capability,
       (v) => v,
     );
-    final presets = (await getAiModelsUseCase(
-      overrideTier: base.selectedRamTier,
-    )).fold((_) => base.evaluatedPresets, (v) => v);
-    final installed = (await getAiModelsUseCase.getInstalled()).fold(
-      (_) => base.installedModels,
-      (v) => v,
-    );
+    final snapshot =
+        (await getAiModelsUseCase.getSnapshot(
+          overrideTier: base.selectedRamTier,
+        )).fold(
+          (_) =>
+              (presets: base.evaluatedPresets, installed: base.installedModels),
+          (v) => v,
+        );
+    final presets = snapshot.presets;
+    final installed = snapshot.installed;
     final activeInfo = _findActiveModel(installed);
     emit(
       base.copyWith(
@@ -652,7 +699,7 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
   Future<void> close() async {
     await _sessionsSub?.cancel();
     await _downloadSub?.cancel();
-    await _turnSub?.cancel();
+    await _cancelActiveTurn(stopEngine: _turnSub != null);
     return super.close();
   }
 }

@@ -23,6 +23,18 @@ class GetAiModelsUseCase {
     AiRamTier? overrideTier,
   }) => repository.getCatalogModels(overrideTier: overrideTier);
 
+  Future<
+    Either<
+      Failure,
+      ({
+        List<AiEvaluatedModelPreset> presets,
+        List<AiInstalledModelInfo> installed,
+      })
+    >
+  >
+  getSnapshot({AiRamTier? overrideTier}) =>
+      repository.getModelsSnapshot(overrideTier: overrideTier);
+
   Future<Either<Failure, List<AiInstalledModelInfo>>> getInstalled() =>
       repository.getInstalledModels();
 }
