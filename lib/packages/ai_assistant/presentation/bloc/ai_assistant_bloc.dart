@@ -67,6 +67,7 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
   StreamSubscription<Either<dynamic, List<AiChatSession>>>? _sessionsSub;
   StreamSubscription<AiModelDownloadProgress>? _downloadSub;
   StreamSubscription<AiChatTurnEvent>? _turnSub;
+  bool _creatingSessionInFlight = false;
 
   Future<void> _onInitialize(
     InitializeAiAssistantEvent event,
@@ -127,6 +128,7 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
         evaluatedPresets: presets,
         installedModels: installed,
         activeModelId: activeInfo?.id,
+        activePresetId: activeInfo?.presetId,
         activeModelLabel: activeInfo?.displayName,
       ),
     );
@@ -305,6 +307,11 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     if (current is! AiAssistantLoaded) return;
 
     final sessions = event.sessions;
+    if (current.isGenerating || _creatingSessionInFlight) {
+      emit(current.copyWith(sessions: sessions));
+      return;
+    }
+
     int? activeId = current.activeSessionId;
     var messages = current.messages;
 
@@ -432,11 +439,17 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
       final title = trimmed.length > 48
           ? '${trimmed.substring(0, 48)}...'
           : trimmed;
-      final created = await createAiSessionUseCase(
-        title: title,
-        userRole: current.userRole,
-        modelId: current.activeModelLabel ?? current.activeModelId,
-      );
+      _creatingSessionInFlight = true;
+      Either<dynamic, AiChatSession>? created;
+      try {
+        created = await createAiSessionUseCase(
+          title: title,
+          userRole: current.userRole,
+          modelId: current.activeModelLabel ?? current.activeModelId,
+        );
+      } finally {
+        _creatingSessionInFlight = false;
+      }
       final newSession = created.fold((_) => null, (s) => s);
       if (newSession == null) {
         emit(current.copyWith(errorMessage: 'Failed to create chat session.'));
@@ -544,12 +557,17 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     Emitter<AiAssistantState> emit,
   ) async {
     await sendAiMessageUseCase.stopGeneration();
+    await _turnSub?.cancel();
+    _turnSub = null;
     final current = state;
     if (current is AiAssistantLoaded && current.isGenerating) {
       emit(
         current.copyWith(
           isGenerating: false,
+          streamingText: '',
+          streamingThinking: '',
           clearRunningTool: true,
+          streamingToolSummaries: const [],
         ),
       );
     }
@@ -584,6 +602,7 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
         evaluatedPresets: presets,
         installedModels: installed,
         activeModelId: activeInfo?.id,
+        activePresetId: activeInfo?.presetId,
         activeModelLabel: activeInfo?.displayName,
         clearActiveModel: activeInfo == null,
       ),

@@ -12,9 +12,19 @@ class _IoDeviceCapabilityDataSource implements AiDeviceCapabilityDataSource {
 
   final AiRamCatalogService _ramCatalogService;
   final DeviceInfoPlugin _deviceInfo = DeviceInfoPlugin();
+  AiDeviceCapability? _cachedCapability;
+
+  @override
+  AiDeviceCapability? get cachedCapability => _cachedCapability;
 
   @override
   Future<AiDeviceCapability> detectCapability() async {
+    final result = await _computeCapability();
+    _cachedCapability = result;
+    return result;
+  }
+
+  Future<AiDeviceCapability> _computeCapability() async {
     if (kIsWeb) {
       return AiDeviceCapability(
         isSupportedPlatform: false,

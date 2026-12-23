@@ -351,7 +351,19 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
         for (final call in pendingCalls) {
           if (_stopRequested) break;
           yield AiTurnToolRunning(call.name);
-          final result = await toolExecutor.execute(call.name, call.args);
+          late final AiToolExecutionResult result;
+          try {
+            result = await toolExecutor.execute(call.name, call.args);
+          } catch (e) {
+            result = AiToolExecutionResult(
+              modelPayload: {'error': 'Tool ${call.name} failed: $e'},
+              uiSummary: AiToolExecutionSummary(
+                toolName: call.name,
+                title: call.name,
+                highlights: ['Tool execution failed: $e'],
+              ),
+            );
+          }
           yield AiTurnToolCompleted(result.uiSummary);
           await chat.addQueryChunk(
             Message.toolResponse(

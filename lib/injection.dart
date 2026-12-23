@@ -117,6 +117,7 @@ Future<void> initDI() async {
 
   // AI Assistant Package Dependencies
   registerAiAssistantDependencies(sl);
+  await warmUpAiCapabilityCache(sl);
 
   // Synchronise Package Dependencies
   await initSynchroniseInjection();

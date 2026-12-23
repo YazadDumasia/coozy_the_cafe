@@ -64,15 +64,16 @@ class AiAssistantDao extends DatabaseAccessor<CoozyDatabase>
     int sessionId, {
     int limit = 200,
     int offset = 0,
-  }) {
+  }) async {
     final query = select(aiChatMessagesTable)
       ..where((t) => t.sessionId.equals(sessionId))
       ..orderBy([
-        (t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.asc),
-        (t) => OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+        (t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc),
+        (t) => OrderingTerm(expression: t.id, mode: OrderingMode.desc),
       ])
       ..limit(limit, offset: offset);
-    return query.get();
+    final newestFirst = await query.get();
+    return newestFirst.reversed.toList();
   }
 
   Stream<List<AiChatMessageData>> watchMessagesForSession(int sessionId) {

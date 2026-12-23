@@ -16,6 +16,14 @@ import 'domain/services/ai_ram_catalog_service.dart';
 import 'domain/usecases/ai_assistant_usecases.dart';
 import 'presentation/bloc/ai_assistant_bloc.dart';
 
+/// Pre-warms cached hardware capability during app startup for sync route guards.
+Future<void> warmUpAiCapabilityCache(GetIt sl) async {
+  if (!sl.isRegistered<AiDeviceCapabilityDataSource>()) return;
+  try {
+    await sl<AiDeviceCapabilityDataSource>().detectCapability();
+  } catch (_) {}
+}
+
 /// Registers all dependencies for the local `ai_assistant` feature module.
 void registerAiAssistantDependencies(GetIt sl) {
   if (sl.isRegistered<AiAssistantBloc>()) return;

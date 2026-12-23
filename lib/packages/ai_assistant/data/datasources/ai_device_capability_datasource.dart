@@ -5,6 +5,7 @@ import 'ai_device_capability_stub.dart'
 
 /// Platform abstraction for resolving device RAM and LiteRT-LM compatibility.
 abstract interface class AiDeviceCapabilityDataSource {
+  AiDeviceCapability? get cachedCapability;
   Future<AiDeviceCapability> detectCapability();
 }
 

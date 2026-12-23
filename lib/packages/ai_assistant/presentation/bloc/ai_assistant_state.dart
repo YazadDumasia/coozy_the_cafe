@@ -37,6 +37,7 @@ final class AiAssistantLoaded extends AiAssistantState {
     required this.evaluatedPresets,
     required this.installedModels,
     this.activeModelId,
+    this.activePresetId,
     this.activeModelLabel,
     this.sessions = const [],
     this.activeSessionId,
@@ -57,6 +58,7 @@ final class AiAssistantLoaded extends AiAssistantState {
   final List<AiEvaluatedModelPreset> evaluatedPresets;
   final List<AiInstalledModelInfo> installedModels;
   final String? activeModelId;
+  final String? activePresetId;
   final String? activeModelLabel;
   final List<AiChatSession> sessions;
   final int? activeSessionId;
@@ -79,6 +81,7 @@ final class AiAssistantLoaded extends AiAssistantState {
     List<AiEvaluatedModelPreset>? evaluatedPresets,
     List<AiInstalledModelInfo>? installedModels,
     String? activeModelId,
+    String? activePresetId,
     bool clearActiveModel = false,
     String? activeModelLabel,
     List<AiChatSession>? sessions,
@@ -106,6 +109,9 @@ final class AiAssistantLoaded extends AiAssistantState {
       activeModelId: clearActiveModel
           ? null
           : (activeModelId ?? this.activeModelId),
+      activePresetId: clearActiveModel
+          ? null
+          : (activePresetId ?? this.activePresetId),
       activeModelLabel: clearActiveModel
           ? null
           : (activeModelLabel ?? this.activeModelLabel),
@@ -138,6 +144,7 @@ final class AiAssistantLoaded extends AiAssistantState {
     evaluatedPresets,
     installedModels,
     activeModelId,
+    activePresetId,
     activeModelLabel,
     sessions,
     activeSessionId,

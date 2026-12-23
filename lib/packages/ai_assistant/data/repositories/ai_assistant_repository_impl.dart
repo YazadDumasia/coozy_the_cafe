@@ -178,9 +178,21 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
   @override
   Future<Either<Failure, void>> deleteInstalledModel(String modelId) async {
     try {
+      final installed = await engineDataSource.listInstalledModels();
+      AiInstalledModelInfo? target;
+      for (final m in installed) {
+        if (m.id == modelId || m.presetId == modelId || m.displayName == modelId) {
+          target = m;
+          break;
+        }
+      }
       await engineDataSource.uninstallModel(modelId);
       final saved = localDataSource.getSavedSelectedModelId();
-      if (saved == modelId) {
+      if (saved != null &&
+          (saved == modelId ||
+              saved == target?.id ||
+              saved == target?.presetId ||
+              saved == target?.displayName)) {
         await localDataSource.saveSelectedModelId(null);
       }
       return const Right(null);
@@ -330,35 +342,18 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
         }
       }
 
-      if (turnError != null &&
-          textBuffer.isEmpty &&
-          toolSummaries.isEmpty) {
-        final msgId = await localDataSource.insertMessage(
-          sessionId: sessionId,
-          role: AiMessageRole.assistant.name,
-          content: turnError,
-          isError: true,
-        );
-        yield AiTurnCompleted(
-          AiChatMessage(
-            id: msgId,
-            hashId: 'msg_$msgId',
-            sessionId: sessionId,
-            role: AiMessageRole.assistant,
-            content: turnError,
-            isError: true,
-            createdAt: DateTime.now().toUtc(),
-          ),
-        );
-        return;
-      }
-
       final finalText = textBuffer.toString().trim();
-      final resolvedContent = finalText.isNotEmpty
+      final baseContent = finalText.isNotEmpty
           ? finalText
           : (toolSummaries.isNotEmpty
                 ? toolSummaries.map((s) => s.title).join(' • ')
                 : '');
+      final hasTurnError = turnError != null;
+      final resolvedContent = hasTurnError
+          ? (baseContent.isEmpty
+                ? turnError
+                : '$baseContent\n\n[Error: $turnError]')
+          : baseContent;
       final thinkingText = thinkingBuffer.toString().trim();
       final summariesJson = AiChatMappers.encodeToolSummaries(toolSummaries);
 
@@ -368,6 +363,7 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
         content: resolvedContent,
         toolSummariesJson: summariesJson,
         thinkingContent: thinkingText.isEmpty ? null : thinkingText,
+        isError: hasTurnError,
       );
 
       yield AiTurnCompleted(
@@ -379,6 +375,7 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
           content: resolvedContent,
           toolSummaries: toolSummaries,
           thinkingContent: thinkingText.isEmpty ? null : thinkingText,
+          isError: hasTurnError,
           createdAt: DateTime.now().toUtc(),
         ),
       );
@@ -433,10 +430,17 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
 
     final saved = localDataSource.getSavedSelectedModelId();
     if (saved != null && installed.isNotEmpty) {
-      final stillExists = installed.any(
-        (m) => m.id == saved || m.presetId == saved || m.displayName == saved,
-      );
-      if (stillExists) return saved;
+      AiInstalledModelInfo? matched;
+      for (final m in installed) {
+        if (m.id == saved || m.presetId == saved || m.displayName == saved) {
+          matched = m;
+          break;
+        }
+      }
+      if (matched != null) {
+        await engineDataSource.activateInstalledModel(matched.id);
+        return saved;
+      }
     }
 
     // After SharedPreferences clear_data, re-activate the first installed model on disk.

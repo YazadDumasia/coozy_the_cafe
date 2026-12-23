@@ -213,6 +213,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
             value: o.todayNetProfit,
           ),
           'low_stock_count': o.lowStockCount,
+          'out_of_stock_count': o.outOfStockCount,
         };
         return AiToolExecutionResult(
           modelPayload: payload,
@@ -240,6 +241,10 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
                 label: 'Low Stock Alerts',
                 value: '${o.lowStockCount}',
               ),
+              AiToolMetricItem(
+                label: 'Out of Stock',
+                value: '${o.outOfStockCount}',
+              ),
             ],
           ),
         );
@@ -251,7 +256,10 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
     Map<String, dynamic> args,
   ) async {
     final range = _parseDateRange(args, defaultDaysBack: 6);
-    final formatStr = (args['format'] as String?)?.trim().toLowerCase();
+    final rawFormat = args['format'];
+    final formatStr = rawFormat is String
+        ? rawFormat.trim().toLowerCase()
+        : null;
     final format = SalesPeriodFormat.values.firstWhere(
       (f) => f.name == formatStr,
       orElse: () => SalesPeriodFormat.daily,
@@ -271,12 +279,19 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
       range.endIso,
     );
 
-    final pnl = pnlRes.fold((_) => ProfitLossSummary.empty(), (v) => v);
-    final trends = trendsRes.fold((_) => const <SalesTrendEntry>[], (v) => v);
-    final payments = paymentsRes.fold(
-      (_) => const <PaymentModeEntry>[],
-      (v) => v,
-    );
+    final errors = <String>[];
+    final pnl = pnlRes.fold((f) {
+      errors.add('P&L query failed: ${f.message}');
+      return ProfitLossSummary.empty();
+    }, (v) => v);
+    final trends = trendsRes.fold((f) {
+      errors.add('Sales trends query failed: ${f.message}');
+      return const <SalesTrendEntry>[];
+    }, (v) => v);
+    final payments = paymentsRes.fold((f) {
+      errors.add('Payment breakdown query failed: ${f.message}');
+      return const <PaymentModeEntry>[];
+    }, (v) => v);
 
     final cappedTrends = trends.take(_maxListItems).map((t) {
       return {
@@ -309,6 +324,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
         'trends_total_count': trends.length,
         'trends': cappedTrends,
         'payment_modes': cappedPayments,
+        if (errors.isNotEmpty) 'errors': errors,
       },
       uiSummary: AiToolExecutionSummary(
         toolName: 'get_sales_and_pnl',
@@ -331,10 +347,12 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
             value: CurrencyFormatter.format(value: pnl.totalExpenditure),
           ),
         ],
-        highlights: cappedPayments
-            .take(3)
-            .map((p) => '${p['method']}: ${p['amount']} (${p['count']})')
-            .toList(),
+        highlights: [
+          ...cappedPayments
+              .take(3)
+              .map((p) => '${p['method']}: ${p['amount']} (${p['count']})'),
+          ...errors,
+        ],
       ),
     );
   }
@@ -357,11 +375,15 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
     );
     final catalog = await menuItemsDao.getAllMenuItemsForCatalog();
 
-    final topItems = topRes.fold((_) => const <TopItemEntry>[], (v) => v);
-    final categories = catRes.fold(
-      (_) => const <CategorySalesEntry>[],
-      (v) => v,
-    );
+    final errors = <String>[];
+    final topItems = topRes.fold((f) {
+      errors.add('Top selling items query failed: ${f.message}');
+      return const <TopItemEntry>[];
+    }, (v) => v);
+    final categories = catRes.fold((f) {
+      errors.add('Category sales query failed: ${f.message}');
+      return const <CategorySalesEntry>[];
+    }, (v) => v);
 
     final soldOutNames = <String>[];
     for (final entry in catalog) {
@@ -396,6 +418,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
         }).toList(),
         'sold_out_total_count': soldOutNames.length,
         'sold_out_today': soldOutNames.take(_maxListItems).toList(),
+        if (errors.isNotEmpty) 'errors': errors,
       },
       uiSummary: AiToolExecutionSummary(
         toolName: 'get_top_menu_items',
@@ -417,6 +440,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
           ),
           if (soldOutNames.isNotEmpty)
             'Sold out: ${soldOutNames.take(3).join(', ')}',
+          ...errors,
         ],
       ),
     );
@@ -435,8 +459,15 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
       range.endIso,
     );
 
-    final peaks = peakRes.fold((_) => const <PeakHourEntry>[], (v) => v);
-    final types = typeRes.fold((_) => const <OrderTypeEntry>[], (v) => v);
+    final errors = <String>[];
+    final peaks = peakRes.fold((f) {
+      errors.add('Peak hours query failed: ${f.message}');
+      return const <PeakHourEntry>[];
+    }, (v) => v);
+    final types = typeRes.fold((f) {
+      errors.add('Order types query failed: ${f.message}');
+      return const <OrderTypeEntry>[];
+    }, (v) => v);
 
     final sortedPeaks = [...peaks]
       ..sort((a, b) => b.orderCount.compareTo(a.orderCount));
@@ -459,6 +490,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
             'revenue': CurrencyFormatter.format(value: t.totalRevenue),
           };
         }).toList(),
+        if (errors.isNotEmpty) 'errors': errors,
       },
       uiSummary: AiToolExecutionSummary(
         toolName: 'get_peak_hours_and_order_types',
@@ -475,13 +507,13 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
             value: '${types.length}',
           ),
         ],
-        highlights: types
-            .take(4)
-            .map(
-              (t) =>
-                  '${t.orderType}: ${t.completedOrders} orders (${CurrencyFormatter.format(value: t.totalRevenue)})',
-            )
-            .toList(),
+        highlights: [
+          ...types.take(4).map(
+            (t) =>
+                '${t.orderType}: ${t.completedOrders} orders (${CurrencyFormatter.format(value: t.totalRevenue)})',
+          ),
+          ...errors,
+        ],
       ),
     );
   }
@@ -489,13 +521,14 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
   Future<AiToolExecutionResult> _runInventoryAndAlerts(
     Map<String, dynamic> args,
   ) async {
-    final onlyLowStock = args['only_low_stock'] as bool? ?? true;
+    final onlyLowStock = _parseBoolArg(args['only_low_stock'], fallback: true);
     final alerts = await stockAlertsDao.getActiveAlerts();
     final stockRes = await reportsRepository.getInventoryStockReport();
-    final stockItems = stockRes.fold(
-      (_) => const <InventoryStockEntry>[],
-      (v) => v,
-    );
+    final errors = <String>[];
+    final stockItems = stockRes.fold((f) {
+      errors.add('Inventory stock query failed: ${f.message}');
+      return const <InventoryStockEntry>[];
+    }, (v) => v);
 
     final lowItems = stockItems
         .where((i) => i.isEnabled && i.currentStock <= i.minThreshold)
@@ -523,6 +556,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
             'unit': s.purchaseUnit,
           };
         }).toList(),
+        if (errors.isNotEmpty) 'errors': errors,
       },
       uiSummary: AiToolExecutionSummary(
         toolName: 'get_inventory_and_stock_alerts',
@@ -541,13 +575,13 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
             value: '${stockItems.length}',
           ),
         ],
-        highlights: alerts
-            .take(4)
-            .map(
-              (a) =>
-                  '${a.inventoryName}: ${a.currentStock} / min ${a.minThreshold} ${a.purchaseUnit ?? ''} (${a.severity})',
-            )
-            .toList(),
+        highlights: [
+          ...alerts.take(4).map(
+            (a) =>
+                '${a.inventoryName}: ${a.currentStock} / min ${a.minThreshold} ${a.purchaseUnit ?? ''} (${a.severity})',
+          ),
+          ...errors,
+        ],
       ),
     );
   }
@@ -567,14 +601,15 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
       format: SalesPeriodFormat.daily,
     );
 
-    final expenditures = expRes.fold(
-      (_) => const <ExpenditureSummaryEntry>[],
-      (v) => v,
-    );
-    final purchases = purRes.fold(
-      (_) => const <PurchaseSummaryEntry>[],
-      (v) => v,
-    );
+    final errors = <String>[];
+    final expenditures = expRes.fold((f) {
+      errors.add('Expenditure query failed: ${f.message}');
+      return const <ExpenditureSummaryEntry>[];
+    }, (v) => v);
+    final purchases = purRes.fold((f) {
+      errors.add('Purchase query failed: ${f.message}');
+      return const <PurchaseSummaryEntry>[];
+    }, (v) => v);
 
     final totalExpense = expenditures
         .where((e) => e.type.toUpperCase() == 'EXPENSE')
@@ -616,6 +651,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
             'cost': CurrencyFormatter.format(value: p.totalCost),
           };
         }).toList(),
+        if (errors.isNotEmpty) 'errors': errors,
       },
       uiSummary: AiToolExecutionSummary(
         toolName: 'get_expenditures_and_purchases',
@@ -634,13 +670,13 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
             value: CurrencyFormatter.format(value: totalIncome),
           ),
         ],
-        highlights: expenditures
-            .take(3)
-            .map(
-              (e) =>
-                  '${e.categoryName} (${e.type}): ${CurrencyFormatter.format(value: e.totalAmount)}',
-            )
-            .toList(),
+        highlights: [
+          ...expenditures.take(3).map(
+            (e) =>
+                '${e.categoryName} (${e.type}): ${CurrencyFormatter.format(value: e.totalAmount)}',
+          ),
+          ...errors,
+        ],
       ),
     );
   }
@@ -789,13 +825,26 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
     );
   }
 
+  bool _parseBoolArg(dynamic raw, {required bool fallback}) {
+    if (raw is bool) return raw;
+    if (raw is num) return raw != 0;
+    if (raw is String) {
+      final lower = raw.trim().toLowerCase();
+      if (lower == 'true' || lower == '1' || lower == 'yes') return true;
+      if (lower == 'false' || lower == '0' || lower == 'no') return false;
+    }
+    return fallback;
+  }
+
   ({String startIso, String endIso, String label}) _parseDateRange(
     Map<String, dynamic> args, {
     required int defaultDaysBack,
   }) {
     final now = DateTime.now();
-    final rawStart = args['start_date'] as String?;
-    final rawEnd = args['end_date'] as String?;
+    final rawStartVal = args['start_date'];
+    final rawEndVal = args['end_date'];
+    final rawStart = rawStartVal is String ? rawStartVal.trim() : null;
+    final rawEnd = rawEndVal is String ? rawEndVal.trim() : null;
     final parsedStart = rawStart != null ? DateTime.tryParse(rawStart) : null;
     final parsedEnd = rawEnd != null ? DateTime.tryParse(rawEnd) : null;
 

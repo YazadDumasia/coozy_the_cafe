@@ -17,6 +17,9 @@ class AiModelManagerModal extends StatefulWidget {
 }
 
 class _AiModelManagerModalState extends State<AiModelManagerModal> {
+  static const bool _gpuArtisanEnabled = bool.fromEnvironment(
+    'ENABLE_GPU_ARTISAN',
+  );
   late final ScrollController _ramChipScrollController;
   final Map<AiRamTier, GlobalKey> _tierKeys = {
     for (final tier in AiRamTier.values) tier: GlobalKey(),
@@ -59,6 +62,61 @@ class _AiModelManagerModalState extends State<AiModelManagerModal> {
     AiEvaluatedModelPreset evaluated,
   ) async {
     final preset = evaluated.preset;
+    if (preset.requiresGpuArtisanBuild && !_gpuArtisanEnabled) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      final sizeFormatted = NumberFormat.decimalPattern().format(preset.sizeMb);
+      final confirmedArtisan = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(
+            context.tr(
+                  shared.LocaleKeys.aiAssistantGpuArtisanWarningTitle,
+                  track: shared.TrackConstants.aiAssistantPageTrack,
+                ) ??
+                'GPU-Artisan Build Required',
+          ),
+          content: Text(
+            context.tr(
+                  shared.LocaleKeys.aiAssistantGpuArtisanWarningBody,
+                  track: shared.TrackConstants.aiAssistantPageTrack,
+                  params: {
+                    'name': preset.displayName,
+                    'sizeMb': sizeFormatted,
+                  },
+                ) ??
+                '${preset.displayName} ($sizeFormatted MB) requires a custom Flutter build compiled with gpu_artisan enabled and a compatible GPU runtime. Download anyway?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(
+                context.tr(
+                      shared.LocaleKeys.aiAssistantCancelBtn,
+                      track: shared.TrackConstants.aiAssistantPageTrack,
+                    ) ??
+                    'Cancel',
+              ),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(dialogContext).colorScheme.error,
+                foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(
+                context.tr(
+                      shared.LocaleKeys.aiAssistantConfirmActionBtn,
+                      track: shared.TrackConstants.aiAssistantPageTrack,
+                    ) ??
+                    'Continue',
+              ),
+            ),
+          ],
+        ),
+      );
+      if (confirmedArtisan != true || !context.mounted) return;
+    }
+
     if (evaluated.compatibility == AiModelCompatibility.heavyWarning) {
       FocusManager.instance.primaryFocus?.unfocus();
       final confirmed = await showDialog<bool>(
@@ -792,6 +850,23 @@ class _AiModelManagerModalState extends State<AiModelManagerModal> {
                                         .surfaceContainerHighest,
                                     foregroundColor:
                                         colorScheme.onSurfaceVariant,
+                                  ),
+                                if (preset.requiresGpuArtisanBuild &&
+                                    !_gpuArtisanEnabled)
+                                  _StatusPill(
+                                    label:
+                                        context.tr(
+                                          shared
+                                              .LocaleKeys
+                                              .aiAssistantBadgeGpuArtisan,
+                                          track: shared
+                                              .TrackConstants
+                                              .aiAssistantPageTrack,
+                                        ) ??
+                                        'GPU-Artisan Build Only',
+                                    backgroundColor: colorScheme.errorContainer,
+                                    foregroundColor:
+                                        colorScheme.onErrorContainer,
                                   ),
                               ],
                             ),

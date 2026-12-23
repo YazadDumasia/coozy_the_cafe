@@ -68,6 +68,8 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
         }
 
         if (state is AiAssistantUnsupported) {
+          final theme = Theme.of(context);
+          final colorScheme = theme.colorScheme;
           final reason =
               context.tr(
                 state.reasonKey,
@@ -79,31 +81,68 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
                   ) ??
                   'Local AI Assistant is not supported on this device or platform.');
 
-          return Stack(
-            children: [
-              shared.ErrorPage(
-                errorMsg: reason,
-                onPressedRetryButton: () => context
-                    .read<AiAssistantBloc>()
-                    .add(const InitializeAiAssistantEvent()),
+          return Scaffold(
+            appBar: AppBar(
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => AiAssistantActions.handleBack(context),
               ),
-              PositionedDirectional(
-                top: 8,
-                start: 8,
-                child: SafeArea(
-                  child: IconButton.filledTonal(
-                    tooltip:
-                        context.tr(
-                          shared.LocaleKeys.aiAssistantBackHomeBtn,
-                          track: shared.TrackConstants.aiAssistantPageTrack,
-                        ) ??
-                        'Back to Dashboard',
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: () => AiAssistantActions.handleBack(context),
+              title: Text(
+                context.tr(
+                      shared.LocaleKeys.aiAssistantFeatureUnavailableTitle,
+                      track: shared.TrackConstants.aiAssistantPageTrack,
+                    ) ??
+                    'AI Assistant Unavailable',
+              ),
+            ),
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: colorScheme.errorContainer.withValues(
+                            alpha: 0.45,
+                          ),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.block_outlined,
+                          size: 48,
+                          color: colorScheme.error,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        reason,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: colorScheme.onSurface,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 20),
+                      FilledButton.icon(
+                        onPressed: () => AiAssistantActions.handleBack(context),
+                        icon: const Icon(Icons.dashboard_outlined),
+                        label: Text(
+                          context.tr(
+                                shared.LocaleKeys.aiAssistantBackHomeBtn,
+                                track:
+                                    shared.TrackConstants.aiAssistantPageTrack,
+                              ) ??
+                              'Back to Dashboard',
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
+            ),
           );
         }
 
@@ -406,7 +445,7 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
                                 key: const ValueKey<String>('streaming_turn'),
                                 role: AiMessageRole.assistant,
                                 content: state.streamingText,
-                                createdAt: DateTime.now(),
+                                createdAt: DateTime.now().toUtc(),
                                 toolSummaries: state.streamingToolSummaries,
                                 thinkingContent: state.streamingThinking,
                                 isStreaming: true,
@@ -435,12 +474,16 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
   }
 
   AiModelPreset? _resolveActivePreset(AiAssistantLoaded state) {
-    final activeId = state.activeModelId;
-    if (activeId == null) return null;
+    final candidateKeys = <String>{
+      if (state.activePresetId != null) state.activePresetId!,
+      if (state.activeModelId != null) state.activeModelId!,
+      if (state.activeModelLabel != null) state.activeModelLabel!,
+    };
+    if (candidateKeys.isEmpty) return null;
     for (final item in state.evaluatedPresets) {
-      if (item.preset.id == activeId ||
-          item.preset.catalogKey == activeId ||
-          item.preset.displayName == activeId) {
+      if (candidateKeys.contains(item.preset.id) ||
+          candidateKeys.contains(item.preset.catalogKey) ||
+          candidateKeys.contains(item.preset.displayName)) {
         return item.preset;
       }
     }

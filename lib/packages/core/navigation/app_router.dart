@@ -97,6 +97,7 @@ class AppRouter {
     required String matchedLocation,
     required bool isLoggedIn,
     bool isWebPlatform = kIsWeb,
+    bool isHardwareSupported = true,
     String? userRole,
     bool isSuperUser = false,
   }) {
@@ -106,6 +107,7 @@ class AppRouter {
     }
     if (matchedLocation == AppRoutePath.aiAssistantScreenRoute) {
       if (isWebPlatform ||
+          !isHardwareSupported ||
           !AiAccessPolicy.isPrivilegedRole(
             userRole: userRole,
             isSuperUser: isSuperUser,
@@ -125,10 +127,17 @@ class AppRouter {
       final authLocal = sl.isRegistered<AuthLocalDataSource>()
           ? sl<AuthLocalDataSource>()
           : null;
+      final capability = sl.isRegistered<AiDeviceCapabilityDataSource>()
+          ? sl<AiDeviceCapabilityDataSource>().cachedCapability
+          : null;
+      final isHardwareSupported =
+          capability == null ||
+          (capability.isSupportedPlatform && !capability.isWeb);
       return evaluateRedirect(
         matchedLocation: state.matchedLocation,
         isLoggedIn: shared.LocalManager.instance.isLoggedIn,
         isWebPlatform: kIsWeb,
+        isHardwareSupported: isHardwareSupported,
         userRole: authLocal?.getUserRole(),
         isSuperUser: authLocal?.getSuperUserFlag() ?? false,
       );

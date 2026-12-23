@@ -39,12 +39,33 @@ class LocalManager {
     }
   }
 
+  static bool _isEdgeAiRegistryKey(String key) {
+    return key.startsWith('fea_v2_') ||
+        key.startsWith('model_') ||
+        key == 'model_index' ||
+        key == 'protected_files' ||
+        key == 'external_paths';
+  }
+
+  Future<void> _clearAppPreferencesKeepingAiWeights() async {
+    final prefs = _preferences;
+    if (prefs == null) return;
+    final keysToRemove = prefs
+        .getKeys()
+        .where((key) => !_isEdgeAiRegistryKey(key))
+        .toList();
+    for (final key in keysToRemove) {
+      await prefs.remove(key);
+    }
+  }
+
   Future<void> clearAll() async {
     final String? userLanguage = getLocaleKeys(
       key: PreferencesKeys.userLanguage,
     );
-    // await DatabaseHelper.instance.clearDatabase();
-    await _preferences!.clear();
+    // Preserve flutter_edge_ai SharedPreferences model registries so .litertlm
+    // weights on disk stay discoverable and removable after data reset.
+    await _clearAppPreferencesKeepingAiWeights();
     await DefaultCacheManager().emptyCache();
     await setLocaleKeys(key: PreferencesKeys.userLanguage, value: userLanguage);
     await setBoolValue(key: PreferencesKeys.appEnableDarkTheme, value: false);
@@ -61,7 +82,7 @@ class LocalManager {
       final String? userLanguage = getLocaleKeys(
         key: PreferencesKeys.userLanguage,
       );
-      await _preferences!.clear();
+      await _clearAppPreferencesKeepingAiWeights();
       await DefaultCacheManager().emptyCache();
       await setLocaleKeys(
         key: PreferencesKeys.userLanguage,

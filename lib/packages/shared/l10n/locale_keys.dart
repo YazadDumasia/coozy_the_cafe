@@ -3410,6 +3410,8 @@ abstract class LocaleKeys {
   static const String aiAssistantBadgeActive = 'ai_assistant_badge_active';
   static const String aiAssistantBadgeCompatible =
       'ai_assistant_badge_compatible';
+  static const String aiAssistantBadgeGpuArtisan =
+      'ai_assistant_badge_gpu_artisan';
   static const String aiAssistantBadgeHeavy = 'ai_assistant_badge_heavy';
   static const String aiAssistantBadgeInstalled =
       'ai_assistant_badge_installed';
@@ -3461,6 +3463,10 @@ abstract class LocaleKeys {
       'ai_assistant_feature_unavailable_title';
   static const String aiAssistantGeneratingStatus =
       'ai_assistant_generating_status';
+  static const String aiAssistantGpuArtisanWarningBody =
+      'ai_assistant_gpu_artisan_warning_body';
+  static const String aiAssistantGpuArtisanWarningTitle =
+      'ai_assistant_gpu_artisan_warning_title';
   static const String aiAssistantHeavyWarningBody =
       'ai_assistant_heavy_warning_body';
   static const String aiAssistantHeavyWarningTitle =
