@@ -159,9 +159,9 @@ dependencies:
   timelines_plus: ^2.0.1
   easy_stepper: ^1.2.1
   # MCP Support for testing
-  marionette_flutter: ^1.0.0
-  marionette_mcp: ^1.0.0
-  marionette_logging: ^1.0.0
+  marionette_flutter: ^1.1.0
+  marionette_mcp: ^1.1.0
+  marionette_logging: ^1.1.0
   #
   file_picker: ^13.6.2
   desktop_drop: ^0.8.4
