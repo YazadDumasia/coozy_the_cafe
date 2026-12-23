@@ -302,13 +302,12 @@ class _MenuItemSearchScreenState extends State<MenuItemSearchScreen> {
                                 bottom: 4,
                               ),
                               child: Text(
-                                subtitleText.toUpperCase(),
+                                subtitleText,
                                 style: theme.textTheme.labelMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.w600,
                                   color: isDark
                                       ? theme.colorScheme.primary
                                       : theme.colorScheme.secondary,
-                                  letterSpacing: 0.8,
                                 ),
                               ),
                             ),

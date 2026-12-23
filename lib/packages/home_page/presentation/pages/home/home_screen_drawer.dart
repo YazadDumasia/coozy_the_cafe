@@ -494,7 +494,7 @@ class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
                         if (!isVisible) return const SizedBox.shrink();
                         return _buildDrawerItem(
                           context,
-                          icon: Icons.auto_awesome_outlined,
+                          icon: Icons.forum_outlined,
                           title:
                               context.tr(
                                 shared.LocaleKeys.homeDrawerAiAssistantLabel,

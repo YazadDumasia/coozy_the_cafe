@@ -127,13 +127,15 @@ class _StockAdjustmentsBarChartState extends State<StockAdjustmentsBarChart> {
       ),
       primaryYAxis: NumericAxis(
         minimum: 0,
+        axisLine: const AxisLine(width: 0),
+        majorTickLines: const MajorTickLines(size: 0),
         labelStyle: theme.textTheme.labelSmall?.copyWith(
           color: scheme.onSurface,
         ),
         numberFormat: NumberFormat('#,##0.##'),
         majorGridLines: MajorGridLines(
-          color: scheme.outlineVariant.withValues(alpha: 0.4),
-          dashArray: const <double>[4, 4],
+          width: 0.5,
+          color: scheme.outlineVariant.withValues(alpha: 0.5),
         ),
       ),
       tooltipBehavior: TooltipBehavior(enable: true),
@@ -165,21 +167,8 @@ class _StockAdjustmentsBarChartState extends State<StockAdjustmentsBarChart> {
                     widget.onItemTap!(item.inventoryId, item.name);
                   }
                 },
-          dataLabelMapper: (_AggregatedAdjustment a, _) => a.addedQty > 0
-              ? (a.addedQty == a.addedQty.toInt()
-                    ? '${a.addedQty.toInt()}'
-                    : '${a.addedQty}')
-              : '',
           color: ReportThemeColors.positive(context),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(5)),
-          dataLabelSettings: DataLabelSettings(
-            isVisible: chartData.length <= 15,
-            labelAlignment: ChartDataLabelAlignment.top,
-            textStyle: theme.textTheme.labelSmall?.copyWith(
-              color: ReportThemeColors.chartDataLabel(context),
-              fontWeight: FontWeight.bold,
-            ),
-          ),
+          animationDuration: 0,
         ),
         ColumnSeries<_AggregatedAdjustment, String>(
           name:
@@ -200,21 +189,8 @@ class _StockAdjustmentsBarChartState extends State<StockAdjustmentsBarChart> {
                     widget.onItemTap!(item.inventoryId, item.name);
                   }
                 },
-          dataLabelMapper: (_AggregatedAdjustment a, _) => a.removedQty > 0
-              ? (a.removedQty == a.removedQty.toInt()
-                    ? '${a.removedQty.toInt()}'
-                    : '${a.removedQty}')
-              : '',
           color: ReportThemeColors.warning(context),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(5)),
-          dataLabelSettings: DataLabelSettings(
-            isVisible: chartData.length <= 15,
-            labelAlignment: ChartDataLabelAlignment.top,
-            textStyle: theme.textTheme.labelSmall?.copyWith(
-              color: ReportThemeColors.chartDataLabel(context),
-              fontWeight: FontWeight.bold,
-            ),
-          ),
+          animationDuration: 0,
         ),
       ],
     );

@@ -148,13 +148,7 @@ class _ReportsMainPageState extends State<ReportsMainPage> {
                   slivers: [
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                        child: _ReportsHeroHeader(theme: theme, scheme: scheme),
-                      ),
-                    ),
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        padding: const EdgeInsets.only(top: 16, bottom: 12),
                         child: BlocBuilder<ReportsCubit, ReportsState>(
                           builder: (context, state) {
                             if (state is ReportsBusinessOverviewLoaded) {
@@ -347,78 +341,6 @@ class _ReportsMainPageState extends State<ReportsMainPage> {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _ReportsHeroHeader extends StatelessWidget {
-  const _ReportsHeroHeader({required this.theme, required this.scheme});
-
-  final ThemeData theme;
-  final ColorScheme scheme;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            scheme.primary.withValues(alpha: 0.12),
-            scheme.surfaceContainerLow,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.4)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: scheme.primary.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              Icons.insights_rounded,
-              color: scheme.primary,
-              size: 28,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.tr(
-                        shared.LocaleKeys.reportPageReportsAndAnalytics,
-                        track: shared.TrackConstants.reportPageTrack,
-                      ) ??
-                      'Reports & Analytics',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: scheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  context.tr(
-                        shared.LocaleKeys.reportPageChooseReportSubtitle,
-                        track: shared.TrackConstants.reportPageTrack,
-                      ) ??
-                      'Choose a report to view detailed charts, tabular data and export insights',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

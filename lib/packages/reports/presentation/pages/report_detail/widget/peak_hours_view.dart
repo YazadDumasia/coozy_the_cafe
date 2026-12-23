@@ -105,7 +105,7 @@ class PeakHoursView extends StatelessWidget {
                                   'amount': busiestRevFormatted,
                                 },
                               ) ??
-                              '${countFormat.format(busiest.orderCount)} orders · $busiestRevFormatted revenue',
+                              '${countFormat.format(busiest.orderCount)} orders, $busiestRevFormatted revenue',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colorScheme.onSurfaceVariant,
                           ),
@@ -168,7 +168,7 @@ class PeakHoursView extends StatelessWidget {
                                       'amount': entryRevFormatted,
                                     },
                                   ) ??
-                                  '${countFormat.format(entry.orderCount)} orders · $entryRevFormatted',
+                                  '${countFormat.format(entry.orderCount)} orders, $entryRevFormatted',
                               style: theme.textTheme.bodySmall?.copyWith(
                                 fontWeight: FontWeight.w600,
                                 fontFeatures: const [

@@ -85,14 +85,14 @@ class InsightsDashboardView extends StatelessWidget {
           value: insights.expectedTomorrowSales,
           decimalDigits: 0,
         ),
-        icon: Icons.auto_awesome_rounded,
+        icon: Icons.show_chart_rounded,
         color: scheme.primary,
         subtitle:
             context.tr(
               shared.LocaleKeys.reportPageAiHoltWintersSub,
               track: shared.TrackConstants.reportPageTrack,
             ) ??
-            'Holt-Winters double exponential forecast',
+            'Forecast from recent sales',
         onTap: onNavigateReport != null
             ? () => onNavigateReport!(ReportType.salesTrends)
             : null,
@@ -117,7 +117,7 @@ class InsightsDashboardView extends StatelessWidget {
               shared.LocaleKeys.reportPageAiVelocityMomentumSub,
               track: shared.TrackConstants.reportPageTrack,
             ) ??
-            'Period-over-period momentum',
+            'Compared with previous period',
         onTap: onNavigateReport != null
             ? () => onNavigateReport!(ReportType.dailySales)
             : null,
@@ -310,6 +310,10 @@ class InsightsDashboardView extends StatelessWidget {
                       primaryYAxis: NumericAxis(
                         axisLine: const AxisLine(width: 0),
                         majorTickLines: const MajorTickLines(size: 0),
+                        majorGridLines: MajorGridLines(
+                          width: 0.5,
+                          color: scheme.outlineVariant.withValues(alpha: 0.5),
+                        ),
                         labelStyle: theme.textTheme.labelSmall?.copyWith(
                           color: scheme.onSurface,
                         ),
@@ -319,7 +323,7 @@ class InsightsDashboardView extends StatelessWidget {
                       ),
                       tooltipBehavior: TooltipBehavior(enable: true),
                       series: <CartesianSeries<SalesForecastPoint, String>>[
-                        SplineAreaSeries<SalesForecastPoint, String>(
+                        AreaSeries<SalesForecastPoint, String>(
                           name:
                               context.tr(
                                 shared.LocaleKeys.reportPageAiUpperBoundSeries,
@@ -335,8 +339,9 @@ class InsightsDashboardView extends StatelessWidget {
                           yValueMapper: (f, _) => f.upperBound,
                           color: scheme.primary.withValues(alpha: 0.1),
                           borderColor: scheme.primary.withValues(alpha: 0),
+                          animationDuration: 0,
                         ),
-                        SplineSeries<SalesForecastPoint, String>(
+                        LineSeries<SalesForecastPoint, String>(
                           name:
                               context.tr(
                                 shared
@@ -353,19 +358,13 @@ class InsightsDashboardView extends StatelessWidget {
                               ),
                           yValueMapper: (f, _) => f.predictedSales,
                           color: scheme.primary,
-                          width: 3,
+                          width: 2,
+                          animationDuration: 0,
                           markerSettings: const MarkerSettings(
                             isVisible: true,
                             height: 6,
                             width: 6,
-                            shape: DataMarkerType.circle,
-                          ),
-                          dataLabelSettings: DataLabelSettings(
-                            isVisible: true,
-                            labelAlignment: ChartDataLabelAlignment.top,
-                            textStyle: theme.textTheme.labelSmall?.copyWith(
-                              color: scheme.onSurface,
-                            ),
+                            shape: DataMarkerType.rectangle,
                           ),
                         ),
                       ],
@@ -474,9 +473,7 @@ class InsightsDashboardView extends StatelessWidget {
                     pointColorMapper: (h, _) => h.isPeakHour
                         ? warningColor
                         : scheme.primary.withValues(alpha: 0.6),
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(4),
-                    ),
+                    animationDuration: 0,
                   ),
                 ],
               ),
@@ -600,7 +597,7 @@ class InsightsDashboardView extends StatelessWidget {
                                     ),
                                   },
                                 ) ??
-                                'Stock: ${qtyFormat.format(item.currentStock)} ${item.unit} • Burn rate: ${qtyFormat.format(item.dailyConsumptionRate)} ${item.unit}/day',
+                                'Stock: ${qtyFormat.format(item.currentStock)} ${item.unit}, ${qtyFormat.format(item.dailyConsumptionRate)} ${item.unit}/day used',
                             style: theme.textTheme.bodySmall,
                           ),
                           trailing: Container(
@@ -823,7 +820,7 @@ class InsightsDashboardView extends StatelessWidget {
                                           'margin': '${item.marginPercentage}',
                                         },
                                       ) ??
-                                      '$label • ${countFormat.format(item.totalQuantitySold)} sold • ${item.marginPercentage}% margin',
+                                      '$label, ${countFormat.format(item.totalQuantitySold)} sold, ${item.marginPercentage}% margin',
                                   style: theme.textTheme.labelSmall?.copyWith(
                                     color: badgeColor,
                                     fontWeight: FontWeight.w600,

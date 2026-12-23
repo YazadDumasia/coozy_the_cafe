@@ -114,7 +114,7 @@ class _MenuEngineeringViewState extends State<MenuEngineeringView> {
                               shared.LocaleKeys.reportPageMenuHighPopHighMargin,
                               track: shared.TrackConstants.reportPageTrack,
                             ) ??
-                            'High Pop · High Margin',
+                            'Popular, high margin',
                         color: starColor,
                         isSelected: selectedQuadrant == MenuQuadrant.star,
                         onTap: () => _toggleQuadrant(MenuQuadrant.star),
@@ -132,7 +132,7 @@ class _MenuEngineeringViewState extends State<MenuEngineeringView> {
                               shared.LocaleKeys.reportPageMenuHighPopLowMargin,
                               track: shared.TrackConstants.reportPageTrack,
                             ) ??
-                            'High Pop · Low Margin',
+                            'Popular, low margin',
                         color: plowhorseColor,
                         isSelected: selectedQuadrant == MenuQuadrant.plowhorse,
                         onTap: () => _toggleQuadrant(MenuQuadrant.plowhorse),
@@ -150,7 +150,7 @@ class _MenuEngineeringViewState extends State<MenuEngineeringView> {
                               shared.LocaleKeys.reportPageMenuLowPopHighMargin,
                               track: shared.TrackConstants.reportPageTrack,
                             ) ??
-                            'Low Pop · High Margin',
+                            'Low sales, high margin',
                         color: colorScheme.primary,
                         isSelected: selectedQuadrant == MenuQuadrant.puzzle,
                         onTap: () => _toggleQuadrant(MenuQuadrant.puzzle),
@@ -168,7 +168,7 @@ class _MenuEngineeringViewState extends State<MenuEngineeringView> {
                               shared.LocaleKeys.reportPageMenuLowPopLowMargin,
                               track: shared.TrackConstants.reportPageTrack,
                             ) ??
-                            'Low Pop · Low Margin',
+                            'Low sales, low margin',
                         color: colorScheme.error,
                         isSelected: selectedQuadrant == MenuQuadrant.dog,
                         onTap: () => _toggleQuadrant(MenuQuadrant.dog),

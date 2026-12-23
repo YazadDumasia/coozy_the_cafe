@@ -44,17 +44,11 @@ class OtpVerificationCardWidget extends StatelessWidget {
           margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 32),
           decoration: BoxDecoration(
-            color: isDark ? theme.colorScheme.surface : Colors.white,
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: [
-              BoxShadow(
-                color: isDark
-                    ? Colors.black.withAlpha(90)
-                    : Colors.black.withAlpha(20),
-                blurRadius: 28,
-                offset: const Offset(0, 10),
-              ),
-            ],
+            color: theme.colorScheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+            ),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -88,31 +82,25 @@ class OtpVerificationCardWidget extends StatelessWidget {
               ),
               const SizedBox(height: 8),
 
-              // Top Email Illustration Badge
+              // Verification icon
               Center(
                 child: Container(
-                  width: 80,
-                  height: 80,
+                  width: 72,
+                  height: 72,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFFF8A65), Color(0xFFFF5722)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFFF5722).withAlpha(80),
-                        blurRadius: 18,
-                        offset: const Offset(0, 6),
+                    color: theme.colorScheme.surfaceContainerHigh,
+                    border: Border.all(
+                      color: theme.colorScheme.outlineVariant.withValues(
+                        alpha: 0.6,
                       ),
-                    ],
+                    ),
                   ),
-                  child: const Center(
+                  child: Center(
                     child: Icon(
-                      Icons.mark_email_read_rounded,
-                      size: 40,
-                      color: Colors.white,
+                      Icons.mark_email_read_outlined,
+                      size: 32,
+                      color: theme.colorScheme.primary,
                     ),
                   ),
                 ),
@@ -268,16 +256,15 @@ class OtpVerificationCardWidget extends StatelessWidget {
 
               // Verify Button
               SizedBox(
-                height: 52,
+                height: 48,
                 child: ElevatedButton(
                   onPressed: onVerify,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFF5C28),
-                    foregroundColor: Colors.white,
-                    elevation: 3,
-                    shadowColor: const Color(0xFFFF5C28).withAlpha(90),
+                    backgroundColor: theme.colorScheme.primary,
+                    foregroundColor: theme.colorScheme.onPrimary,
+                    elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(26),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                   child: Text(
@@ -286,10 +273,9 @@ class OtpVerificationCardWidget extends StatelessWidget {
                           track: shared.TrackConstants.otpVerificationPageTrack,
                         ) ??
                         'Verify',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.5,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: theme.colorScheme.onPrimary,
                     ),
                   ),
                 ),

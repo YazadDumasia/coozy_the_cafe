@@ -65,7 +65,7 @@ class PaymentModePieChart extends StatelessWidget {
             ),
           ),
           innerRadius: '60%',
-          animationDuration: 800,
+          animationDuration: 0,
         ),
       ],
     );

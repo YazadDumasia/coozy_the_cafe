@@ -81,8 +81,8 @@ class TableCardWidget extends StatelessWidget {
           LocaleKeys.tableHeaderPrefix,
           track: TrackConstants.tablePageTrack,
         ) ??
-        'TABLE';
-    final tableHeaderTitle = '$tablePrefix - $tableNoDisplay'.toUpperCase();
+        'Table';
+    final tableHeaderTitle = '$tablePrefix $tableNoDisplay';
 
     final cardBgColor = colorScheme.surface;
     final onSurface = colorScheme.onSurface;

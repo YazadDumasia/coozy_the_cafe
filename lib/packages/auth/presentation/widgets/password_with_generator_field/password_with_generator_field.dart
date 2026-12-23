@@ -165,7 +165,7 @@ class _PasswordWithGeneratorFieldState
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  Icons.auto_awesome,
+                                  Icons.password_rounded,
                                   size: 14,
                                   color: theme.colorScheme.primary,
                                 ),

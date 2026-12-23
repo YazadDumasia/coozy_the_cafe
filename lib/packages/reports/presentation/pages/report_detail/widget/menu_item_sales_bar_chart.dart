@@ -122,6 +122,8 @@ class _MenuItemSalesBarChartState extends State<MenuItemSalesBarChart> {
       ),
       primaryYAxis: NumericAxis(
         minimum: 0,
+        axisLine: const AxisLine(width: 0),
+        majorTickLines: const MajorTickLines(size: 0),
         labelStyle: theme.textTheme.labelSmall?.copyWith(
           color: scheme.onSurface,
         ),
@@ -129,8 +131,8 @@ class _MenuItemSalesBarChartState extends State<MenuItemSalesBarChart> {
           symbol: core.CurrencyFormatter.activeSymbol,
         ),
         majorGridLines: MajorGridLines(
-          color: scheme.outlineVariant.withValues(alpha: 0.4),
-          dashArray: const <double>[4, 4],
+          width: 0.5,
+          color: scheme.outlineVariant.withValues(alpha: 0.5),
         ),
       ),
       tooltipBehavior: TooltipBehavior(enable: true),
@@ -169,15 +171,7 @@ class _MenuItemSalesBarChartState extends State<MenuItemSalesBarChart> {
                   }
                 },
           color: scheme.primary,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-          dataLabelSettings: DataLabelSettings(
-            isVisible: display.length <= 12,
-            labelAlignment: ChartDataLabelAlignment.top,
-            textStyle: theme.textTheme.labelSmall?.copyWith(
-              color: ReportThemeColors.chartDataLabel(context),
-              fontWeight: FontWeight.bold,
-            ),
-          ),
+          animationDuration: 0,
         ),
         ColumnSeries<MenuItemSalesEntry, String>(
           name:
@@ -205,15 +199,7 @@ class _MenuItemSalesBarChartState extends State<MenuItemSalesBarChart> {
                   }
                 },
           color: ReportThemeColors.accentTeal(context),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-          dataLabelSettings: DataLabelSettings(
-            isVisible: display.length <= 12,
-            labelAlignment: ChartDataLabelAlignment.top,
-            textStyle: theme.textTheme.labelSmall?.copyWith(
-              color: ReportThemeColors.chartDataLabel(context),
-              fontWeight: FontWeight.bold,
-            ),
-          ),
+          animationDuration: 0,
         ),
       ],
     );

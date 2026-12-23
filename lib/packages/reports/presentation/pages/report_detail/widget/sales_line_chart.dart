@@ -38,6 +38,12 @@ class SalesLineChart extends StatelessWidget {
       ),
       primaryYAxis: NumericAxis(
         minimum: 0,
+        axisLine: const AxisLine(width: 0),
+        majorTickLines: const MajorTickLines(size: 0),
+        majorGridLines: MajorGridLines(
+          width: 0.5,
+          color: scheme.outlineVariant.withValues(alpha: 0.5),
+        ),
         labelStyle: axisLabelStyle,
         numberFormat: NumberFormat.compactCurrency(
           symbol: core.CurrencyFormatter.activeSymbol,
@@ -53,7 +59,7 @@ class SalesLineChart extends StatelessWidget {
         zoomMode: ZoomMode.x,
       ),
       series: <CartesianSeries>[
-        SplineAreaSeries<DailySalesEntry, String>(
+        AreaSeries<DailySalesEntry, String>(
           name:
               context.tr(
                 shared.LocaleKeys.reportPageChartNetSales,
@@ -75,16 +81,18 @@ class SalesLineChart extends StatelessWidget {
                     onEntryTap!(ordered[idx]);
                   }
                 },
-          color: scheme.primary.withValues(alpha: 0.3),
+          color: scheme.primary.withValues(alpha: 0.16),
           borderColor: scheme.primary,
           borderWidth: 2,
+          animationDuration: 0,
           markerSettings: MarkerSettings(
             isVisible: ordered.length <= 45,
+            shape: DataMarkerType.rectangle,
             color: scheme.primary,
             borderColor: scheme.primary,
           ),
         ),
-        SplineSeries<DailySalesEntry, String>(
+        LineSeries<DailySalesEntry, String>(
           name:
               context.tr(
                 shared.LocaleKeys.reportPageChartProfit,
@@ -108,8 +116,10 @@ class SalesLineChart extends StatelessWidget {
                 },
           color: positiveColor,
           width: 2,
+          animationDuration: 0,
           markerSettings: MarkerSettings(
             isVisible: ordered.length <= 45,
+            shape: DataMarkerType.rectangle,
             color: positiveColor,
             borderColor: positiveColor,
           ),

@@ -74,7 +74,7 @@ class AiAssistantEmptyView extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  Icons.auto_awesome_outlined,
+                  Icons.forum_outlined,
                   size: isMobile ? 42 : 52,
                   color: colorScheme.primary,
                 ),
@@ -98,7 +98,7 @@ class AiAssistantEmptyView extends StatelessWidget {
                       shared.LocaleKeys.aiAssistantEmptySubtitle,
                       track: shared.TrackConstants.aiAssistantPageTrack,
                     ) ??
-                    "Ask questions about today's cafe sales, stock alerts, top menu items, reservations, and kitchen status — 100% offline on this device.",
+                    'Ask about sales, stock alerts, menu items, reservations, and kitchen orders on this device.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),

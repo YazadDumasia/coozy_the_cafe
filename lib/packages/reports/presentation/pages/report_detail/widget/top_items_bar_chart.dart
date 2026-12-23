@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
@@ -19,7 +18,6 @@ class TopItemsBarChart extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final display = items.take(10).toList().reversed.toList();
-    final qtyFmt = NumberFormat.decimalPattern();
 
     return SfCartesianChart(
       plotAreaBorderWidth: 0,
@@ -38,12 +36,14 @@ class TopItemsBarChart extends StatelessWidget {
       ),
       primaryYAxis: NumericAxis(
         minimum: 0,
+        axisLine: const AxisLine(width: 0),
+        majorTickLines: const MajorTickLines(size: 0),
         labelStyle: theme.textTheme.labelSmall?.copyWith(
           color: scheme.onSurface,
         ),
         majorGridLines: MajorGridLines(
-          color: scheme.outlineVariant.withValues(alpha: 0.4),
-          dashArray: const <double>[4, 4],
+          width: 0.5,
+          color: scheme.outlineVariant.withValues(alpha: 0.5),
         ),
       ),
       tooltipBehavior: TooltipBehavior(enable: true),
@@ -74,20 +74,8 @@ class TopItemsBarChart extends StatelessWidget {
                     onItemTap!(display[idx]);
                   }
                 },
-          dataLabelMapper: (TopItemEntry e, _) =>
-              qtyFmt.format(e.totalQuantity),
           color: scheme.primary,
-          borderRadius: const BorderRadius.horizontal(
-            right: Radius.circular(6),
-          ),
-          dataLabelSettings: DataLabelSettings(
-            isVisible: true,
-            labelAlignment: ChartDataLabelAlignment.outer,
-            textStyle: theme.textTheme.labelSmall?.copyWith(
-              color: scheme.onSurface,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
+          animationDuration: 0,
         ),
       ],
     );

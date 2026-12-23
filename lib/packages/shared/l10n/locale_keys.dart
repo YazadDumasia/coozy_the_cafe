@@ -2434,8 +2434,6 @@ abstract class LocaleKeys {
       'report_page_category_menu_item_sales_title';
   static const String reportPageCategoryMenuItemSalesSubtitle =
       'report_page_category_menu_item_sales_subtitle';
-  static const String reportPageChooseReportSubtitle =
-      'report_page_choose_report_subtitle';
   static const String reportPageColumnAdjustedQty =
       'report_page_column_adjusted_qty';
   static const String reportPageColumnAdjustmentType =

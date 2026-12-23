@@ -81,24 +81,19 @@ class BusinessPulseBanner extends StatelessWidget {
         label: revenueLabel,
         value: core.CurrencyFormatter.format(value: overview.todayRevenue),
         changePct: overview.revenueChangePct,
-        icon: Icons.payments_outlined,
-        accentColor: colorScheme.primary,
         onTap: onRevenueTap,
+        isPrimary: true,
       ),
       _KpiTile(
         label: ordersLabel,
         value: countFormat.format(overview.todayOrders),
         changePct: overview.ordersChangePct,
-        icon: Icons.receipt_long_rounded,
-        accentColor: colorScheme.secondary,
         onTap: onOrdersTap,
       ),
       _KpiTile(
         label: aovLabel,
         value: core.CurrencyFormatter.format(value: overview.todayAov),
         changePct: overview.aovChangePct,
-        icon: Icons.shopping_bag_outlined,
-        accentColor: colorScheme.tertiary,
         onTap: onAovTap,
       ),
       _KpiTile(
@@ -114,10 +109,6 @@ class BusinessPulseBanner extends StatelessWidget {
                   ) ??
                   '${overview.todayNetMarginPct!.toStringAsFixed(1)}% margin')
             : null,
-        icon: Icons.account_balance_wallet_outlined,
-        accentColor: overview.todayNetProfit >= 0
-            ? positiveColor
-            : colorScheme.error,
         onTap: onNetProfitTap,
       ),
       _KpiTile(
@@ -132,14 +123,13 @@ class BusinessPulseBanner extends StatelessWidget {
                       'low': countFormat.format(overview.lowStockCount),
                     },
                   ) ??
-                  '${overview.outOfStockCount} out · ${overview.lowStockCount} low')
+                  '${overview.outOfStockCount} out, ${overview.lowStockCount} low')
             : (context.tr(
                     shared.LocaleKeys.reportPageAllStocked,
                     track: shared.TrackConstants.reportPageTrack,
                   ) ??
                   'All stocked'),
-        icon: Icons.inventory_2_outlined,
-        accentColor: totalAlerts > 0 ? colorScheme.error : positiveColor,
+        valueColor: totalAlerts > 0 ? colorScheme.error : positiveColor,
         onTap: onStockAlertTap,
       ),
     ];
@@ -159,7 +149,7 @@ class BusinessPulseBanner extends StatelessWidget {
         const SizedBox(height: 12),
         if (isMobile)
           SizedBox(
-            height: 126,
+            height: 112,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -209,39 +199,36 @@ class BusinessPulseSkeleton extends StatelessWidget {
         "Today's Business Pulse";
 
     Widget tile() => Container(
-      height: 118,
-      padding: const EdgeInsets.all(14),
+      height: 112,
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.35),
-        ),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Container(
-            height: 20,
-            width: 96,
+            height: 16,
+            width: 88,
             decoration: BoxDecoration(
               color: scheme.surfaceContainerHighest.withValues(alpha: 0.65),
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(4),
             ),
           ),
-          const Spacer(),
           Container(
             height: 24,
             width: 120,
             decoration: BoxDecoration(
               color: scheme.surfaceContainerHighest.withValues(alpha: 0.8),
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(4),
             ),
           ),
-          const SizedBox(height: 8),
           Container(
-            height: 14,
-            width: 84,
+            height: 16,
+            width: 80,
             decoration: BoxDecoration(
               color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(4),
@@ -266,7 +253,7 @@ class BusinessPulseSkeleton extends StatelessWidget {
         const SizedBox(height: 12),
         if (isMobile)
           SizedBox(
-            height: 122,
+            height: 112,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -379,8 +366,8 @@ class _KpiTile extends StatelessWidget {
   const _KpiTile({
     required this.label,
     required this.value,
-    required this.icon,
-    required this.accentColor,
+    this.valueColor,
+    this.isPrimary = false,
     this.changePct,
     this.subtitle,
     this.onTap,
@@ -388,8 +375,8 @@ class _KpiTile extends StatelessWidget {
 
   final String label;
   final String value;
-  final IconData icon;
-  final Color accentColor;
+  final Color? valueColor;
+  final bool isPrimary;
   final double? changePct;
   final String? subtitle;
   final VoidCallback? onTap;
@@ -401,14 +388,16 @@ class _KpiTile extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(12),
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: colorScheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.45),
+            color: isPrimary
+                ? colorScheme.primary.withValues(alpha: 0.5)
+                : colorScheme.outlineVariant.withValues(alpha: 0.6),
           ),
         ),
         child: Column(
@@ -417,15 +406,6 @@ class _KpiTile extends StatelessWidget {
           children: [
             Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: accentColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(icon, size: 16, color: accentColor),
-                ),
-                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     label,
@@ -436,12 +416,14 @@ class _KpiTile extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (onTap != null)
+                if (onTap != null) ...[
+                  const SizedBox(width: 4),
                   Icon(
                     Icons.chevron_right_rounded,
                     size: 16,
                     color: colorScheme.onSurfaceVariant,
                   ),
+                ],
               ],
             ),
             const SizedBox(height: 8),
@@ -449,10 +431,15 @@ class _KpiTile extends StatelessWidget {
               value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+              style:
+                  (isPrimary
+                          ? theme.textTheme.headlineSmall
+                          : theme.textTheme.titleLarge)
+                      ?.copyWith(
+                        color: valueColor ?? colorScheme.onSurface,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
             ),
             const SizedBox(height: 4),
             if (changePct != null)

@@ -122,10 +122,9 @@ class KitchenItemTile extends StatelessWidget {
                 onSelected: onStatusChanged,
                 child: Chip(
                   label: Text(
-                    statusLabel.toUpperCase(),
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
+                    statusLabel,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
                       color: Colors.white,
                     ),
                   ),

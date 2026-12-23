@@ -322,26 +322,22 @@ class _MenuItemPickerScreenState extends State<MenuItemPickerScreen>
                   tabs: [
                     Tab(
                       text:
-                          (context.tr(
-                                    shared.LocaleKeys.currentOrderTabTitle,
-                                    track: shared.TrackConstants.tablePageTrack,
-                                  ) ??
-                                  'CURRENT ORDER')
-                              .toUpperCase(),
+                          context.tr(
+                            shared.LocaleKeys.currentOrderTabTitle,
+                            track: shared.TrackConstants.tablePageTrack,
+                          ) ??
+                          'Current Order',
                     ),
                     if (hasCombos)
                       Tab(
                         text:
-                            (context.tr(
-                                      shared.LocaleKeys.combosTabTitle,
-                                      track:
-                                          shared.TrackConstants.tablePageTrack,
-                                    ) ??
-                                    'COMBOS')
-                                .toUpperCase(),
+                            context.tr(
+                              shared.LocaleKeys.combosTabTitle,
+                              track: shared.TrackConstants.tablePageTrack,
+                            ) ??
+                            'Combos',
                       ),
-                    for (final cat in categories)
-                      Tab(text: (cat.name ?? '').toUpperCase()),
+                    for (final cat in categories) Tab(text: cat.name ?? ''),
                   ],
                 ),
               ),

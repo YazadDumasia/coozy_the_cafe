@@ -55,13 +55,15 @@ class InventoryStockBarChart extends StatelessWidget {
       ),
       primaryYAxis: NumericAxis(
         minimum: 0,
+        axisLine: const AxisLine(width: 0),
+        majorTickLines: const MajorTickLines(size: 0),
         labelStyle: theme.textTheme.labelSmall?.copyWith(
           color: scheme.onSurface,
         ),
         numberFormat: stockFormat,
         majorGridLines: MajorGridLines(
-          color: scheme.outlineVariant.withValues(alpha: 0.4),
-          dashArray: const <double>[4, 4],
+          width: 0.5,
+          color: scheme.outlineVariant.withValues(alpha: 0.5),
         ),
       ),
       tooltipBehavior: TooltipBehavior(enable: true),
@@ -92,22 +94,12 @@ class InventoryStockBarChart extends StatelessWidget {
                     onEntryTap!(display[idx]);
                   }
                 },
-          dataLabelMapper: (InventoryStockEntry e, _) =>
-              stockFormat.format(e.currentStock),
           pointColorMapper: (InventoryStockEntry e, _) => e.isOutOfStock
               ? scheme.error
               : (e.isLowStock
                     ? ReportThemeColors.warning(context)
                     : scheme.primary),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-          dataLabelSettings: DataLabelSettings(
-            isVisible: true,
-            labelAlignment: ChartDataLabelAlignment.top,
-            textStyle: theme.textTheme.labelSmall?.copyWith(
-              color: scheme.onSurface,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
+          animationDuration: 0,
         ),
       ],
     );

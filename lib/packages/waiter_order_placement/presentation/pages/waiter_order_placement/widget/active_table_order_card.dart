@@ -77,13 +77,12 @@ class ActiveTableOrderCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          order.tableName.toUpperCase(),
+                          order.tableName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleMedium?.copyWith(
                             color: primaryColor,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.5,
+                            fontWeight: FontWeight.w600,
                           ),
                         ).inExpandedRow(),
                         if (order.tableShape != null &&

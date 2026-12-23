@@ -28,10 +28,9 @@ class SubcategoryHeaderWidget extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
-        title.toUpperCase(),
+        title,
         style: theme.textTheme.titleSmall?.copyWith(
-          fontWeight: FontWeight.bold,
-          letterSpacing: 0.8,
+          fontWeight: FontWeight.w600,
           color: theme.colorScheme.onSurface,
         ),
       ),

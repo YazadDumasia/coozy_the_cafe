@@ -430,9 +430,9 @@ class KitchenSummaryView extends StatelessWidget {
                         ),
                         trailing: Chip(
                           label: Text(
-                            statusLabel.toUpperCase(),
-                            style: const TextStyle(
-                              fontSize: 10,
+                            statusLabel,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
                               color: Colors.white,
                             ),
                           ),

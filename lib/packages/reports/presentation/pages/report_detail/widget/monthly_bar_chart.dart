@@ -26,10 +26,6 @@ class MonthlyBarChart extends StatelessWidget {
     final axisLabelStyle = theme.textTheme.labelSmall?.copyWith(
       color: scheme.onSurface,
     );
-    final dataLabelStyle = theme.textTheme.labelSmall?.copyWith(
-      color: ReportThemeColors.chartDataLabel(context),
-      fontWeight: FontWeight.bold,
-    );
     final currencyCompact = NumberFormat.compactCurrency(
       symbol: core.CurrencyFormatter.activeSymbol,
     );
@@ -45,6 +41,12 @@ class MonthlyBarChart extends StatelessWidget {
       ),
       primaryYAxis: NumericAxis(
         minimum: 0,
+        axisLine: const AxisLine(width: 0),
+        majorTickLines: const MajorTickLines(size: 0),
+        majorGridLines: MajorGridLines(
+          width: 0.5,
+          color: scheme.outlineVariant.withValues(alpha: 0.5),
+        ),
         labelStyle: axisLabelStyle,
         numberFormat: currencyCompact,
       ),
@@ -80,17 +82,8 @@ class MonthlyBarChart extends StatelessWidget {
                     onEntryTap!(ordered[idx]);
                   }
                 },
-          dataLabelMapper: (MonthlySalesEntry e, _) =>
-              currencyCompact.format(e.netTotal),
           color: scheme.primary,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-          dataLabelSettings: DataLabelSettings(
-            isVisible: ordered.length <= 12,
-            labelAlignment: ChartDataLabelAlignment.top,
-            overflowMode: OverflowMode.none,
-            margin: EdgeInsets.zero,
-            textStyle: dataLabelStyle,
-          ),
+          animationDuration: 0,
         ),
         ColumnSeries<MonthlySalesEntry, String>(
           name:
@@ -114,17 +107,8 @@ class MonthlyBarChart extends StatelessWidget {
                     onEntryTap!(ordered[idx]);
                   }
                 },
-          dataLabelMapper: (MonthlySalesEntry e, _) =>
-              currencyCompact.format(e.monthlyProfit),
           color: positiveColor.withValues(alpha: 0.8),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-          dataLabelSettings: DataLabelSettings(
-            isVisible: ordered.length <= 12,
-            labelAlignment: ChartDataLabelAlignment.top,
-            overflowMode: OverflowMode.none,
-            margin: EdgeInsets.zero,
-            textStyle: dataLabelStyle,
-          ),
+          animationDuration: 0,
         ),
       ],
     );

@@ -68,13 +68,8 @@ class _SalesTrendsChartState extends State<SalesTrendsChart> {
     }
 
     final positiveColor = ReportThemeColors.positive(context);
-    final labelColor = ReportThemeColors.chartDataLabel(context);
     final axisLabelStyle = theme.textTheme.labelSmall?.copyWith(
       color: scheme.onSurface,
-    );
-    final dataLabelStyle = theme.textTheme.labelSmall?.copyWith(
-      color: labelColor,
-      fontWeight: FontWeight.bold,
     );
     final currencyCompact = NumberFormat.compactCurrency(
       symbol: core.CurrencyFormatter.activeSymbol,
@@ -132,6 +127,12 @@ class _SalesTrendsChartState extends State<SalesTrendsChart> {
                 ),
                 primaryYAxis: NumericAxis(
                   minimum: 0,
+                  axisLine: const AxisLine(width: 0),
+                  majorTickLines: const MajorTickLines(size: 0),
+                  majorGridLines: MajorGridLines(
+                    width: 0.5,
+                    color: scheme.outlineVariant.withValues(alpha: 0.5),
+                  ),
                   labelStyle: axisLabelStyle,
                   numberFormat: currencyCompact,
                 ),
@@ -167,18 +168,8 @@ class _SalesTrendsChartState extends State<SalesTrendsChart> {
                                     widget.onEntryTap!(ordered[idx]);
                                   }
                                 },
-                          dataLabelMapper: (SalesTrendEntry e, _) =>
-                              currencyCompact.format(e.netTotal),
                           color: scheme.primary,
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(5),
-                          ),
-                          dataLabelSettings: DataLabelSettings(
-                            isVisible: ordered.length <= 12,
-                            labelAlignment: ChartDataLabelAlignment.top,
-                            overflowMode: OverflowMode.none,
-                            textStyle: dataLabelStyle,
-                          ),
+                          animationDuration: 0,
                         ),
                         ColumnSeries<SalesTrendEntry, String>(
                           name:
@@ -201,22 +192,12 @@ class _SalesTrendsChartState extends State<SalesTrendsChart> {
                                     widget.onEntryTap!(ordered[idx]);
                                   }
                                 },
-                          dataLabelMapper: (SalesTrendEntry e, _) =>
-                              currencyCompact.format(e.totalProfit),
                           color: positiveColor.withValues(alpha: 0.85),
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(5),
-                          ),
-                          dataLabelSettings: DataLabelSettings(
-                            isVisible: ordered.length <= 12,
-                            labelAlignment: ChartDataLabelAlignment.top,
-                            overflowMode: OverflowMode.none,
-                            textStyle: dataLabelStyle,
-                          ),
+                          animationDuration: 0,
                         ),
                       ]
                     : <CartesianSeries>[
-                        SplineAreaSeries<SalesTrendEntry, String>(
+                        AreaSeries<SalesTrendEntry, String>(
                           name:
                               context.tr(
                                 shared.LocaleKeys.reportPageChartNetSales,
@@ -237,18 +218,20 @@ class _SalesTrendsChartState extends State<SalesTrendsChart> {
                                     widget.onEntryTap!(ordered[idx]);
                                   }
                                 },
-                          color: scheme.primary.withValues(alpha: 0.25),
+                          color: scheme.primary.withValues(alpha: 0.16),
                           borderColor: scheme.primary,
                           borderWidth: 2,
+                          animationDuration: 0,
                           markerSettings: MarkerSettings(
                             isVisible: ordered.length <= 45,
+                            shape: DataMarkerType.rectangle,
                             color: scheme.primary,
                             borderColor: scheme.primary,
                             width: 6,
                             height: 6,
                           ),
                         ),
-                        SplineSeries<SalesTrendEntry, String>(
+                        LineSeries<SalesTrendEntry, String>(
                           name:
                               context.tr(
                                 shared.LocaleKeys.reportPageChartProfit,
@@ -271,8 +254,10 @@ class _SalesTrendsChartState extends State<SalesTrendsChart> {
                                 },
                           color: positiveColor,
                           width: 2,
+                          animationDuration: 0,
                           markerSettings: MarkerSettings(
                             isVisible: ordered.length <= 45,
+                            shape: DataMarkerType.rectangle,
                             color: positiveColor,
                             borderColor: positiveColor,
                             width: 6,

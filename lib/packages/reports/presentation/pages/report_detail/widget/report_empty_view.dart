@@ -34,7 +34,6 @@ class ReportEmptyView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
 
     final resolvedTitle =
         title ??
@@ -68,39 +67,22 @@ class ReportEmptyView extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Outer glow badge container
+              // Clean neutral icon container
               Container(
-                width: isCompact ? 96 : 112,
-                height: isCompact ? 96 : 112,
+                width: isCompact ? 80 : 96,
+                height: isCompact ? 80 : 96,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      scheme.primary.withValues(alpha: isDark ? 0.22 : 0.12),
-                      scheme.primary.withValues(alpha: isDark ? 0.08 : 0.03),
-                    ],
-                  ),
+                  color: scheme.surfaceContainerHigh,
                   border: Border.all(
-                    color: scheme.primary.withValues(
-                      alpha: isDark ? 0.35 : 0.20,
-                    ),
-                    width: 1.5,
+                    color: scheme.outlineVariant.withValues(alpha: 0.6),
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: scheme.primary.withValues(
-                        alpha: isDark ? 0.15 : 0.08,
-                      ),
-                      blurRadius: 24,
-                      spreadRadius: 2,
-                    ),
-                  ],
                 ),
                 child: Center(
                   child: Icon(
                     icon ?? Icons.bar_chart_rounded,
-                    size: isCompact ? 44 : 52,
-                    color: scheme.primary,
+                    size: isCompact ? 36 : 44,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -111,7 +93,7 @@ class ReportEmptyView extends StatelessWidget {
                 resolvedTitle,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: -0.2,
                   color: scheme.onSurface,
                 ),
@@ -144,7 +126,7 @@ class ReportEmptyView extends StatelessWidget {
                   ),
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 22,
+                      horizontal: 20,
                       vertical: 12,
                     ),
                     shape: RoundedRectangleBorder(

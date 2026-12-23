@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
-import 'package:coozy_the_cafe/packages/reports/presentation/utils/report_theme_colors.dart';
 import 'package:intl/intl.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
@@ -114,13 +113,15 @@ class _PurchaseSummaryBarChartState extends State<PurchaseSummaryBarChart> {
       ),
       primaryYAxis: NumericAxis(
         minimum: 0,
+        axisLine: const AxisLine(width: 0),
+        majorTickLines: const MajorTickLines(size: 0),
         labelStyle: theme.textTheme.labelSmall?.copyWith(
           color: scheme.onSurface,
         ),
         numberFormat: compactCurrency,
         majorGridLines: MajorGridLines(
-          color: scheme.outlineVariant.withValues(alpha: 0.4),
-          dashArray: const <double>[4, 4],
+          width: 0.5,
+          color: scheme.outlineVariant.withValues(alpha: 0.5),
         ),
       ),
       axes: <ChartAxis>[
@@ -128,6 +129,8 @@ class _PurchaseSummaryBarChartState extends State<PurchaseSummaryBarChart> {
           name: 'qtyAxis',
           opposedPosition: true,
           minimum: 0,
+          axisLine: const AxisLine(width: 0),
+          majorTickLines: const MajorTickLines(size: 0),
           labelStyle: theme.textTheme.labelSmall?.copyWith(
             color: scheme.onSurface,
           ),
@@ -163,18 +166,8 @@ class _PurchaseSummaryBarChartState extends State<PurchaseSummaryBarChart> {
                     widget.onEntryTap!(display[idx]);
                   }
                 },
-          dataLabelMapper: (PurchaseSummaryEntry e, _) =>
-              compactCurrency.format(e.totalCost).trim(),
           color: scheme.tertiary,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-          dataLabelSettings: DataLabelSettings(
-            isVisible: display.length <= 12,
-            labelAlignment: ChartDataLabelAlignment.top,
-            textStyle: theme.textTheme.labelSmall?.copyWith(
-              color: ReportThemeColors.chartDataLabel(context),
-              fontWeight: FontWeight.bold,
-            ),
-          ),
+          animationDuration: 0,
         ),
         ColumnSeries<PurchaseSummaryEntry, String>(
           name:
@@ -195,20 +188,8 @@ class _PurchaseSummaryBarChartState extends State<PurchaseSummaryBarChart> {
                     widget.onEntryTap!(display[idx]);
                   }
                 },
-          dataLabelMapper: (PurchaseSummaryEntry e, _) =>
-              e.totalQty == e.totalQty.toInt()
-              ? '${e.totalQty.toInt()}'
-              : '${e.totalQty}',
           color: scheme.primary.withValues(alpha: 0.7),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-          dataLabelSettings: DataLabelSettings(
-            isVisible: display.length <= 12,
-            labelAlignment: ChartDataLabelAlignment.top,
-            textStyle: theme.textTheme.labelSmall?.copyWith(
-              color: ReportThemeColors.chartDataLabel(context),
-              fontWeight: FontWeight.bold,
-            ),
-          ),
+          animationDuration: 0,
         ),
       ],
     );

@@ -119,7 +119,7 @@ class _CheckoutBarcodeScannerDialogState
         core.SnackBarUtils.showSuccess(
           context,
           message:
-              '✓ Added "$displayName" (${core.CurrencyFormatter.format(value: unitPrice)})',
+              'Added "$displayName" (${core.CurrencyFormatter.format(value: unitPrice)})',
           duration: const Duration(seconds: 2),
         );
       }

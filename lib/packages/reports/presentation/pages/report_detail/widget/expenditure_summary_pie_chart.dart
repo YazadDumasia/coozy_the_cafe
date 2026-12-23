@@ -139,7 +139,7 @@ class _ExpenditureSummaryPieChartState
             ),
           ),
           innerRadius: '55%',
-          animationDuration: 800,
+          animationDuration: 0,
         ),
       ],
     );

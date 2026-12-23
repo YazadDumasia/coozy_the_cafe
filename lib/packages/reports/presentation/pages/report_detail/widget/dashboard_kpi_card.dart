@@ -38,22 +38,15 @@ class DashboardKpiCard extends StatelessWidget {
           onTap: onTapReport != null
               ? () => onTapReport!(ReportType.profitAndLoss)
               : null,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(16),
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  scheme.primaryContainer.withValues(alpha: 0.7),
-                  scheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(20),
+              color: scheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: scheme.outlineVariant.withValues(alpha: 0.4),
+                color: scheme.outlineVariant.withValues(alpha: 0.6),
               ),
             ),
             child: Column(
@@ -123,12 +116,12 @@ class DashboardKpiCard extends StatelessWidget {
                 Text(
                   _fmtCurrency(dashboard.netTotal),
                   style: theme.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: scheme.onSurface,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 Text(
                   '${context.tr(shared.LocaleKeys.reportPageTotalProfit, track: shared.TrackConstants.reportPageTrack) ?? 'Total Profit'}: ${_fmtCurrency(dashboard.totalProfit)}',
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -170,8 +163,6 @@ class DashboardKpiCard extends StatelessWidget {
             ) ??
             'Total Invoices',
         value: countFormat.format(dashboard.totalInvoices),
-        icon: Icons.receipt_long_rounded,
-        color: scheme.primary,
         onTap: onTapReport != null
             ? () => onTapReport!(ReportType.dailySales)
             : null,
@@ -184,8 +175,6 @@ class DashboardKpiCard extends StatelessWidget {
             ) ??
             'Gross Sales',
         value: _fmtCurrency(dashboard.totalSales),
-        icon: Icons.payments_outlined,
-        color: ReportThemeColors.positive(context),
         onTap: onTapReport != null
             ? () => onTapReport!(ReportType.salesTrends)
             : null,
@@ -198,8 +187,6 @@ class DashboardKpiCard extends StatelessWidget {
             ) ??
             'Avg Order Value',
         value: _fmtCurrency(dashboard.averageOrderValue),
-        icon: Icons.bar_chart_rounded,
-        color: ReportThemeColors.warning(context),
         onTap: onTapReport != null
             ? () => onTapReport!(ReportType.orderTypes)
             : null,
@@ -212,8 +199,6 @@ class DashboardKpiCard extends StatelessWidget {
             ) ??
             'Profit Margin',
         value: profitPercentageStr,
-        icon: Icons.percent_rounded,
-        color: ReportThemeColors.accentPurple(context),
         onTap: onTapReport != null
             ? () => onTapReport!(ReportType.profitAndLoss)
             : null,
@@ -226,8 +211,6 @@ class DashboardKpiCard extends StatelessWidget {
             ) ??
             'Total Tax',
         value: _fmtCurrency(dashboard.totalTax),
-        icon: Icons.account_balance_rounded,
-        color: ReportThemeColors.info(context),
         onTap: onTapReport != null
             ? () => onTapReport!(ReportType.discountAndTax)
             : null,
@@ -240,8 +223,6 @@ class DashboardKpiCard extends StatelessWidget {
             ) ??
             'Total Discount',
         value: _fmtCurrency(dashboard.totalDiscount),
-        icon: Icons.discount_rounded,
-        color: scheme.tertiary,
         onTap: onTapReport != null
             ? () => onTapReport!(ReportType.discountAndTax)
             : null,
@@ -270,18 +251,10 @@ class DashboardKpiCard extends StatelessWidget {
 }
 
 class _KpiTile extends StatelessWidget {
-  const _KpiTile({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-    this.onTap,
-  });
+  const _KpiTile({required this.label, required this.value, this.onTap});
 
   final String label;
   final String value;
-  final IconData icon;
-  final Color color;
   final VoidCallback? onTap;
 
   @override
@@ -293,15 +266,15 @@ class _KpiTile extends StatelessWidget {
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.4)),
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
       ),
       color: scheme.surfaceContainerLow,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -309,40 +282,35 @@ class _KpiTile extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    child: Icon(icon, color: color, size: 18),
                   ),
-                  if (onTap != null)
+                  if (onTap != null) ...[
+                    const SizedBox(width: 4),
                     Icon(
                       Icons.chevron_right_rounded,
                       size: 16,
                       color: scheme.onSurfaceVariant,
                     ),
+                  ],
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 8),
               Text(
                 value,
                 style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
                   color: scheme.onSurface,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurface.withValues(alpha: 0.65),
-                ),
-                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ],

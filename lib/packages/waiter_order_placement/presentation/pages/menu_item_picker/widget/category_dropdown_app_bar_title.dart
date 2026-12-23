@@ -24,16 +24,14 @@ class CategoryDropdownAppBarTitle extends StatelessWidget {
     final hasRecords = hasCombos || categories.isNotEmpty;
     if (!hasRecords) {
       return Text(
-        (context.tr(
-                  shared.LocaleKeys.selectCategoryTitle,
-                  track: shared.TrackConstants.tablePageTrack,
-                ) ??
-                'Select Category')
-            .toUpperCase(),
+        context.tr(
+              shared.LocaleKeys.selectCategoryTitle,
+              track: shared.TrackConstants.tablePageTrack,
+            ) ??
+            'Select Category',
         overflow: TextOverflow.ellipsis,
         style: theme.textTheme.titleMedium?.copyWith(
-          fontWeight: FontWeight.bold,
-          letterSpacing: 0.5,
+          fontWeight: FontWeight.w600,
           color:
               theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary,
         ),
@@ -60,12 +58,11 @@ class CategoryDropdownAppBarTitle extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Text(
-                  (context.tr(
-                            shared.LocaleKeys.currentOrderTabTitle,
-                            track: shared.TrackConstants.tablePageTrack,
-                          ) ??
-                          'Current Order')
-                      .toUpperCase(),
+                  context.tr(
+                        shared.LocaleKeys.currentOrderTabTitle,
+                        track: shared.TrackConstants.tablePageTrack,
+                      ) ??
+                      'Current Order',
                   style: TextStyle(
                     fontWeight: selectedTabIndex == 0
                         ? FontWeight.bold
@@ -96,12 +93,11 @@ class CategoryDropdownAppBarTitle extends StatelessWidget {
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    (context.tr(
-                              shared.LocaleKeys.combosTabTitle,
-                              track: shared.TrackConstants.tablePageTrack,
-                            ) ??
-                            'Combos')
-                        .toUpperCase(),
+                    context.tr(
+                          shared.LocaleKeys.combosTabTitle,
+                          track: shared.TrackConstants.tablePageTrack,
+                        ) ??
+                        'Combos',
                     style: TextStyle(
                       fontWeight: selectedTabIndex == 1
                           ? FontWeight.bold
@@ -145,16 +141,14 @@ class CategoryDropdownAppBarTitle extends StatelessWidget {
         children: [
           Flexible(
             child: Text(
-              (context.tr(
-                        shared.LocaleKeys.selectCategoryTitle,
-                        track: shared.TrackConstants.tablePageTrack,
-                      ) ??
-                      'Select Category')
-                  .toUpperCase(),
+              context.tr(
+                    shared.LocaleKeys.selectCategoryTitle,
+                    track: shared.TrackConstants.tablePageTrack,
+                  ) ??
+                  'Select Category',
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.5,
+                fontWeight: FontWeight.w600,
                 color:
                     theme.appBarTheme.foregroundColor ??
                     theme.colorScheme.onPrimary,
