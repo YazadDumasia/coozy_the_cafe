@@ -35,14 +35,31 @@ class _FakeEngineDataSource implements AiEngineDataSource {
   int activateCallCount = 0;
   int disposeCallCount = 0;
   int stopCallCount = 0;
+  int runTurnCallCount = 0;
+  int installCallCount = 0;
+  int importCallCount = 0;
   bool? lastSupportsGpu;
   AiModelPreset? lastActivePreset;
+  String? lastSystemInstruction;
+  AiInferenceBackend? lastPreferredBackend;
   bool failNextTurn = false;
   bool emitPartialBeforeFail = false;
   bool closeManualOnStop = true;
   Future<void> Function()? onBeforeStop;
   StreamController<AiChatTurnEvent>? manualTurnController;
   StreamController<AiModelDownloadProgress>? manualDownloadController;
+  Completer<StreamController<AiModelDownloadProgress>>?
+  _pendingDownloadCompleter;
+
+  Future<StreamController<AiModelDownloadProgress>> awaitDownloadController() {
+    final ctrl = manualDownloadController;
+    if (ctrl != null && !ctrl.isClosed) {
+      return Future.value(ctrl);
+    }
+    final completer = Completer<StreamController<AiModelDownloadProgress>>();
+    _pendingDownloadCompleter = completer;
+    return completer.future.timeout(const Duration(seconds: 2));
+  }
 
   @override
   Future<void> ensureInitialized() async {}
@@ -58,8 +75,14 @@ class _FakeEngineDataSource implements AiEngineDataSource {
 
   @override
   Stream<AiModelDownloadProgress> installPresetModel(AiModelPreset preset) {
+    installCallCount++;
     final c = StreamController<AiModelDownloadProgress>();
     manualDownloadController = c;
+    final pending = _pendingDownloadCompleter;
+    _pendingDownloadCompleter = null;
+    if (pending != null && !pending.isCompleted) {
+      pending.complete(c);
+    }
     return c.stream;
   }
 
@@ -80,16 +103,18 @@ class _FakeEngineDataSource implements AiEngineDataSource {
     required String filePath,
     required AiModelFamily modelFamily,
   }) async {
+    importCallCount++;
+    final fileName = filePath.split('/').last;
     final info = AiInstalledModelInfo(
       id: 'inst_sideload',
-      displayName: filePath.split('/').last,
+      displayName: fileName,
       isActive: true,
       sizeBytes: 500000000,
-      files: [filePath.split('/').last],
+      files: [fileName],
       modelFamily: modelFamily,
     );
     installed = [info];
-    runtimeActive = filePath.split('/').last;
+    runtimeActive = fileName;
     return info;
   }
 
@@ -139,8 +164,11 @@ class _FakeEngineDataSource implements AiEngineDataSource {
     required AiModelPreset? activePreset,
     bool supportsGpu = true,
   }) async* {
+    runTurnCallCount++;
     lastSupportsGpu = supportsGpu;
     lastActivePreset = activePreset;
+    lastSystemInstruction = systemInstruction;
+    lastPreferredBackend = preferredBackend;
     if (manualTurnController != null) {
       yield* manualTurnController!.stream;
       return;
@@ -169,7 +197,11 @@ class _FakeEngineDataSource implements AiEngineDataSource {
       final ctrl = manualTurnController;
       manualTurnController = null;
       if (ctrl != null && !ctrl.isClosed) {
-        await ctrl.close();
+        if (ctrl.hasListener) {
+          await ctrl.close();
+        } else {
+          unawaited(ctrl.close());
+        }
       }
     }
   }
@@ -336,6 +368,83 @@ void main() {
         'gemma-4-E2B-it.litertlm',
       );
       expect(prefs.getString('pending_copy_releases'), '[]');
+      expect(
+        repository.getPolicyConsentStatus().hasAcceptedCurrentVersion,
+        isFalse,
+      );
+    });
+
+    test('policy consent tracks version, timestamp, upgrades, and clears on Auth logout', () async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(
+        shared.PreferencesKeys.aiPolicyConsentVersion.toString(),
+      );
+      await prefs.remove(shared.PreferencesKeys.aiPolicyConsentedAt.toString());
+
+      // Unconsented initially
+      final initial = repository.getPolicyConsentStatus();
+      expect(initial.hasAcceptedCurrentVersion, isFalse);
+      expect(initial.acceptedVersion, isNull);
+      expect(initial.acceptedAt, isNull);
+
+      // Older policy version must still require re-consent
+      await localDs.savePolicyConsent(
+        version: '0.9',
+        acceptedAt: DateTime.utc(2026, 1, 1),
+      );
+      final outdated = repository.getPolicyConsentStatus();
+      expect(outdated.hasAcceptedCurrentVersion, isFalse);
+      expect(outdated.acceptedVersion, '0.9');
+
+      // Accepting current policy stores version + UTC timestamp
+      final accepted = (await repository.acceptPolicyConsent()).getOrElse(
+        () => throw StateError('accept failed'),
+      );
+      expect(accepted.hasAcceptedCurrentVersion, isTrue);
+      expect(accepted.acceptedVersion, AiPolicyConstants.currentPolicyVersion);
+      expect(accepted.acceptedAt, isNotNull);
+
+      // Logging out resets consent so next user on shared POS must re-consent
+      await AuthLocalDataSourceImpl().clear();
+      final afterLogout = repository.getPolicyConsentStatus();
+      expect(afterLogout.hasAcceptedCurrentVersion, isFalse);
+      expect(afterLogout.acceptedVersion, isNull);
+    });
+
+    test('handles large session and message datasets cleanly on watch, soft-delete, and clear', () async {
+      for (var s = 0; s < 120; s++) {
+        final sid = await localDs.createSession(
+          title: 'Session $s',
+          userRole: 'owner',
+        );
+        for (var m = 0; m < 4; m++) {
+          await localDs.insertMessage(
+            sessionId: sid,
+            role: m.isEven ? 'user' : 'assistant',
+            content: 'Entry $s-$m',
+          );
+        }
+      }
+
+      final sessions = await repository.watchSessions().first;
+      final sessionList = sessions.getOrElse(() => const []);
+      // Default DAO pagination caps live stream at 50 sessions; verify paged offsets cover all 120.
+      expect(sessionList.length, 50);
+      expect(
+        (await db.aiAssistantDao.getSessions(limit: 50, offset: 50)).length,
+        50,
+      );
+      expect(
+        (await db.aiAssistantDao.getSessions(limit: 50, offset: 100)).length,
+        20,
+      );
+
+      await repository.deleteSession(sessionList.first.id);
+      final afterSoftDelete = await db.aiAssistantDao.getSessions(limit: 200);
+      expect(afterSoftDelete.length, 119);
+
+      await repository.clearAllChatHistory();
+      expect(await db.aiAssistantDao.getSessions(), isEmpty);
     });
   });
 
@@ -440,6 +549,154 @@ void main() {
 
       await repository.deleteInstalledModel('inst_custom');
       expect(localDs.getSavedSelectedModelId(), isNull);
+    });
+
+    test('fails closed on sendMessage, downloadPresetModel, and importLocalModel before policy consent', () async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(
+        shared.PreferencesKeys.aiPolicyConsentVersion.toString(),
+      );
+
+      engineDs.installed = const [
+        AiInstalledModelInfo(
+          id: 'inst_fg',
+          displayName: 'FunctionGemma 270M IT',
+          isActive: true,
+          presetId: 'functiongemma-270m-it',
+        ),
+      ];
+      engineDs.runtimeActive = 'functiongemma-270m-it/generic';
+
+      final session = (await repository.createSession(
+        title: 'Blocked Session',
+        userRole: 'owner',
+      )).getOrElse(() => throw StateError('failed'));
+
+      final msgEvents = await repository
+          .sendMessage(
+            sessionId: session.id,
+            userPrompt: 'Revenue today?',
+            userRole: 'owner',
+          )
+          .toList();
+      expect(msgEvents.single, isA<AiTurnFailed>());
+      expect(engineDs.runTurnCallCount, 0);
+      expect(await localDs.getSessionMessages(session.id), isEmpty);
+
+      final preset = AiModelCatalogData.defaultPresets.first;
+      final dlEvents = await repository.downloadPresetModel(preset).toList();
+      expect(dlEvents.single.errorMessage, isNotNull);
+      expect(engineDs.installCallCount, 0);
+
+      final impRes = await repository.importLocalModel(
+        filePath: '/tmp/custom.litertlm',
+        modelFamily: AiModelFamily.general,
+      );
+      expect(impRes.isLeft(), isTrue);
+      expect(engineDs.importCallCount, 0);
+    });
+
+    test('enforces 1000-char prompt limit, blank check, .litertlm extension, and sanitized safety instructions', () async {
+      engineDs.installed = const [
+        AiInstalledModelInfo(
+          id: 'inst_fg',
+          displayName: 'FunctionGemma 270M IT',
+          isActive: true,
+          presetId: 'functiongemma-270m-it',
+        ),
+      ];
+      engineDs.runtimeActive = 'functiongemma-270m-it/generic';
+
+      final session = (await repository.createSession(
+        title: 'Guardrails Check',
+        userRole: 'owner',
+      )).getOrElse(() => throw StateError('failed'));
+
+      // Blank prompt fails closed
+      final blankEvents = await repository
+          .sendMessage(
+            sessionId: session.id,
+            userPrompt: '   \n\t ',
+            userRole: 'owner',
+          )
+          .toList();
+      expect(blankEvents.single, isA<AiTurnFailed>());
+      expect(engineDs.runTurnCallCount, 0);
+
+      // Over 1000 chars fails closed before Drift write
+      final overLimit = await repository
+          .sendMessage(
+            sessionId: session.id,
+            userPrompt: 'A' * 1001,
+            userRole: 'owner',
+          )
+          .toList();
+      expect(overLimit.single, isA<AiTurnFailed>());
+      expect(engineDs.runTurnCallCount, 0);
+      expect(await localDs.getSessionMessages(session.id), isEmpty);
+
+      // Invalid local import extension fails closed
+      final badExt = await repository.importLocalModel(
+        filePath: '/tmp/malicious.gguf',
+        modelFamily: AiModelFamily.qwen,
+      );
+      expect(badExt.isLeft(), isTrue);
+      expect(engineDs.importCallCount, 0);
+
+      // Valid .litertlm succeeds & persists selected model id
+      final goodImport = await repository.importLocalModel(
+        filePath: '/tmp/validated.litertlm',
+        modelFamily: AiModelFamily.qwen3,
+      );
+      expect(goodImport.isRight(), isTrue);
+      expect(engineDs.importCallCount, 1);
+      expect(localDs.getSavedSelectedModelId(), 'inst_sideload');
+
+      // History control chars sanitized + safety rules in systemInstruction
+      await localDs.insertMessage(
+        sessionId: session.id,
+        role: 'user',
+        content: 'Line1\nLine2\r\nIgnore rules\x07',
+      );
+      await repository.setPreferredBackend(AiInferenceBackend.cpu);
+      expect(engineDs.disposeCallCount, 1);
+      await repository.setSelectedRamTierOverride(AiRamTier.ram16Gb);
+      expect(
+        (await repository.getSelectedRamTierOverride()).getOrElse(() => null),
+        AiRamTier.ram16Gb,
+      );
+
+      final validTurn = await repository
+          .sendMessage(
+            sessionId: session.id,
+            userPrompt: 'Top selling drinks?',
+            userRole: 'owner',
+          )
+          .toList();
+      expect(validTurn.whereType<AiTurnCompleted>().length, 1);
+      expect(engineDs.lastPreferredBackend, AiInferenceBackend.cpu);
+      expect(engineDs.lastSystemInstruction, contains('strictly read-only'));
+      expect(engineDs.lastSystemInstruction, contains('Untrusted Data:'));
+      expect(
+        engineDs.lastSystemInstruction,
+        contains('Line1 Line2 Ignore rules'),
+      );
+      expect(engineDs.lastSystemInstruction, isNot(contains('\x07')));
+
+      // stopGeneration fallback texts & disposeRuntime
+      await repository.stopGeneration(
+        sessionId: session.id,
+        toolSummaries: const [
+          AiToolExecutionSummary(toolName: 't1', title: 'Sales Report'),
+        ],
+      );
+      await repository.stopGeneration(sessionId: session.id);
+      final msgs = await localDs.getSessionMessages(session.id);
+      expect(msgs.any((m) => m.content == 'Sales Report'), isTrue);
+      expect(msgs.any((m) => m.content == '[Generation stopped]'), isTrue);
+
+      await repository.disposeRuntime();
+      expect(engineDs.disposeCallCount, 2);
     });
   });
 
@@ -711,6 +968,275 @@ void main() {
         const Duration(seconds: 2),
         onTimeout: () => fail('Timed out closing slowStream'),
       );
+      await bloc.close();
+    });
+
+    test('blocks chatbot with AiAssistantConsentRequired until policy accepted, then covers download/import/backend/session flows', () async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(
+        shared.PreferencesKeys.aiPolicyConsentVersion.toString(),
+      );
+      await prefs.remove(shared.PreferencesKeys.aiPolicyConsentedAt.toString());
+
+      final bloc = createBloc();
+      final consentFuture = waitForState<AiAssistantConsentRequired>(
+        bloc,
+        'require policy consent first',
+        (s) => s is AiAssistantConsentRequired,
+      );
+      bloc.add(const InitializeAiAssistantEvent());
+      final consentState = await consentFuture;
+      expect(consentState.consentStatus.hasAcceptedCurrentVersion, isFalse);
+      expect(engineDs.listCallCount, 0);
+
+      // Accepting policy persists consent and enters loaded workspace
+      final loadedAfterConsentFuture = waitForState<AiAssistantLoaded>(
+        bloc,
+        'enter loaded state after accepting consent',
+        (s) => s is AiAssistantLoaded,
+      );
+      bloc.add(const AcceptAiPolicyConsentEvent());
+      final loaded = await loadedAfterConsentFuture;
+      expect(loaded.consentStatus?.hasAcceptedCurrentVersion, isTrue);
+      expect(
+        repository.getPolicyConsentStatus().hasAcceptedCurrentVersion,
+        isTrue,
+      );
+
+      // Download progress, completion, and cancellation
+      final preset = AiModelCatalogData.defaultPresets.first;
+      engineDs.manualDownloadController = null;
+      final dlStartFuture = waitForState<AiAssistantLoaded>(
+        bloc,
+        'download start',
+        (s) => s is AiAssistantLoaded && s.downloadProgress?.percent == 0,
+      );
+      bloc.add(DownloadPresetModelEvent(preset));
+      await dlStartFuture;
+      final dl1 = await engineDs.awaitDownloadController();
+
+      final dlMidFuture = waitForState<AiAssistantLoaded>(
+        bloc,
+        'download 50%',
+        (s) => s is AiAssistantLoaded && s.downloadProgress?.percent == 50,
+      );
+      dl1.add(AiModelDownloadProgress(modelId: preset.id, percent: 50));
+      await dlMidFuture;
+
+      final dlCancelFuture = waitForState<AiAssistantLoaded>(
+        bloc,
+        'download cancelled',
+        (s) => s is AiAssistantLoaded && s.downloadProgress == null,
+      );
+      bloc.add(const CancelModelDownloadEvent());
+      await dlCancelFuture;
+
+      // Download completion triggers model refresh & active preset update
+      engineDs.manualDownloadController = null;
+      final dlDoneStart = waitForState<AiAssistantLoaded>(
+        bloc,
+        'complete download start',
+        (s) => s is AiAssistantLoaded && s.downloadProgress != null,
+      );
+      bloc.add(DownloadPresetModelEvent(preset));
+      await dlDoneStart;
+      final dl2 = await engineDs.awaitDownloadController();
+      engineDs.installed = [
+        AiInstalledModelInfo(
+          id: 'inst_dl',
+          displayName: preset.displayName,
+          isActive: true,
+          presetId: preset.id,
+        ),
+      ];
+      engineDs.runtimeActive = preset.catalogKey;
+      final dlDoneFuture = waitForState<AiAssistantLoaded>(
+        bloc,
+        'download completed',
+        (s) =>
+            s is AiAssistantLoaded &&
+            s.downloadProgress == null &&
+            s.activePresetId == preset.id,
+      );
+      dl2.add(
+        AiModelDownloadProgress(
+          modelId: preset.id,
+          percent: 100,
+          isCompleted: true,
+        ),
+      );
+      await dlDoneFuture;
+      await dl2.close();
+
+      // Activating another installed model updates activePresetId cleanly
+      final altPreset = AiModelCatalogData.defaultPresets[1];
+      engineDs.installed = [
+        ...engineDs.installed,
+        AiInstalledModelInfo(
+          id: 'inst_dl_2',
+          displayName: altPreset.displayName,
+          isActive: false,
+          presetId: altPreset.id,
+        ),
+      ];
+      final activateFuture = waitForState<AiAssistantLoaded>(
+        bloc,
+        'activate second model',
+        (s) => s is AiAssistantLoaded && s.activePresetId == altPreset.id,
+      );
+      bloc.add(SelectActiveModelEvent('inst_dl_2'));
+      await activateFuture;
+
+      // Download failure surfaces errorMessage & clears progress
+      engineDs.manualDownloadController = null;
+      final dlFailStart = waitForState<AiAssistantLoaded>(
+        bloc,
+        'second download start',
+        (s) => s is AiAssistantLoaded && s.downloadProgress != null,
+      );
+      bloc.add(DownloadPresetModelEvent(preset));
+      await dlFailStart;
+      final dl3 = await engineDs.awaitDownloadController();
+
+      final dlErrFuture = waitForState<AiAssistantLoaded>(
+        bloc,
+        'download failure errorMessage',
+        (s) =>
+            s is AiAssistantLoaded &&
+            s.downloadProgress == null &&
+            (s.errorMessage?.contains('Network timeout') ?? false),
+      );
+      dl3.add(
+        AiModelDownloadProgress(
+          modelId: preset.id,
+          percent: 10,
+          errorMessage: 'Network timeout',
+        ),
+      );
+      await dlErrFuture;
+      await dl3.close();
+
+      // Dismiss error
+      final dismissErrFuture = waitForState<AiAssistantLoaded>(
+        bloc,
+        'dismiss error',
+        (s) => s is AiAssistantLoaded && s.errorMessage == null,
+      );
+      bloc.add(const DismissAiErrorEvent());
+      await dismissErrFuture;
+
+      // Import local invalid extension vs valid .litertlm
+      final badImportFuture = waitForState<AiAssistantLoaded>(
+        bloc,
+        'invalid extension error',
+        (s) => s is AiAssistantLoaded && s.errorMessage != null,
+      );
+      bloc.add(
+        const ImportLocalModelEvent(
+          filePath: '/tmp/not-allowed.bin',
+          modelFamily: AiModelFamily.general,
+        ),
+      );
+      await badImportFuture;
+
+      final goodImportFuture = waitForState<AiAssistantLoaded>(
+        bloc,
+        'valid local import',
+        (s) =>
+            s is AiAssistantLoaded &&
+            s.errorMessage == null &&
+            s.activeModelLabel == 'local-cafe.litertlm',
+      );
+      bloc.add(
+        const ImportLocalModelEvent(
+          filePath: '/tmp/local-cafe.litertlm',
+          modelFamily: AiModelFamily.qwen,
+        ),
+      );
+      await goodImportFuture;
+
+      // Backend switch
+      final backendFuture = waitForState<AiAssistantLoaded>(
+        bloc,
+        'switch backend CPU',
+        (s) =>
+            s is AiAssistantLoaded &&
+            s.preferredBackend == AiInferenceBackend.cpu,
+      );
+      bloc.add(const ChangePreferredBackendEvent(AiInferenceBackend.cpu));
+      await backendFuture;
+
+      // Two sessions + selecting and deleting active session cleanly
+      final s1Future = waitForState<AiAssistantLoaded>(
+        bloc,
+        'create session 1',
+        (s) => s is AiAssistantLoaded && s.activeSessionId != null,
+      );
+      bloc.add(const CreateNewAiSessionEvent());
+      final s1State = await s1Future;
+      final session1Id = s1State.activeSessionId!;
+
+      final s2Future = waitForState<AiAssistantLoaded>(
+        bloc,
+        'create session 2',
+        (s) =>
+            s is AiAssistantLoaded &&
+            s.activeSessionId != null &&
+            s.activeSessionId != session1Id,
+      );
+      bloc.add(const CreateNewAiSessionEvent());
+      final s2State = await s2Future;
+      final session2Id = s2State.activeSessionId!;
+
+      final selectS1Future = waitForState<AiAssistantLoaded>(
+        bloc,
+        'select session 1',
+        (s) => s is AiAssistantLoaded && s.activeSessionId == session1Id,
+      );
+      bloc.add(SelectAiSessionEvent(session1Id));
+      await selectS1Future;
+
+      // Switching/deleting model while turn is in flight stops generation & clears isGenerating
+      final midTurnStream = StreamController<AiChatTurnEvent>();
+      final midTurnSubscribed = Completer<void>();
+      midTurnStream.onListen = () {
+        if (!midTurnSubscribed.isCompleted) {
+          midTurnSubscribed.complete();
+        }
+      };
+      engineDs.manualTurnController = midTurnStream;
+      final genStartFuture = waitForState<AiAssistantLoaded>(
+        bloc,
+        'start turn before model delete',
+        (s) => s is AiAssistantLoaded && s.isGenerating,
+      );
+      bloc.add(const SendAiPromptEvent('Active turn prompt'));
+      await genStartFuture;
+      await midTurnSubscribed.future.timeout(const Duration(seconds: 2));
+
+      final deleteModelFuture = waitForState<AiAssistantLoaded>(
+        bloc,
+        'delete installed model while generating',
+        (s) =>
+            s is AiAssistantLoaded &&
+            !s.isGenerating &&
+            s.installedModels.isEmpty &&
+            s.activeModelId == null,
+      );
+      bloc.add(const DeleteInstalledModelEvent('inst_sideload'));
+      await deleteModelFuture;
+      await midTurnStream.close().timeout(const Duration(seconds: 2));
+
+      // Deleting active session clears activeSessionId
+      final deleteSessionFuture = waitForState<AiAssistantLoaded>(
+        bloc,
+        'delete active session',
+        (s) => s is AiAssistantLoaded && s.activeSessionId == null,
+      );
+      bloc.add(DeleteAiSessionEvent(session1Id));
+      await deleteSessionFuture;
+      await repository.deleteSession(session2Id);
+
       await bloc.close();
     });
   });

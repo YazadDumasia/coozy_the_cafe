@@ -171,8 +171,23 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
     required AiModelFamily modelFamily,
   }) async {
     try {
+      if (!getPolicyConsentStatus().hasAcceptedCurrentVersion) {
+        return const Left(
+          UnexpectedFailure(
+            message: 'Please accept the AI Assistant Terms & Conditions before importing models.',
+          ),
+        );
+      }
+      final trimmedPath = filePath.trim();
+      if (!trimmedPath.toLowerCase().endsWith('.litertlm')) {
+        return const Left(
+          UnexpectedFailure(
+            message: 'Selected model file must have a .litertlm extension.',
+          ),
+        );
+      }
       final installed = await engineDataSource.importLocalModel(
-        filePath: filePath,
+        filePath: trimmedPath,
         modelFamily: modelFamily,
       );
       await localDataSource.saveSelectedModelId(installed.id);
@@ -359,8 +374,10 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
       return;
     }
 
+    final myTurnToken = ++_sendToken;
     try {
       final installed = await engineDataSource.listInstalledModels();
+      if (_stoppedToken >= myTurnToken) return;
       if (installed.isEmpty) {
         yield const AiTurnFailed(
           'No AI model is installed. Open Models & RAM to download or import a model.',
@@ -369,6 +386,7 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
       }
 
       final activeModelId = await _ensureActiveRuntimeModel(installed);
+      if (_stoppedToken >= myTurnToken) return;
       if (activeModelId == null) {
         yield const AiTurnFailed(
           'No active AI model is selected. Please install or select a model.',
@@ -380,6 +398,7 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
       final existingMessages = await localDataSource.getSessionMessages(
         sessionId,
       );
+      if (_stoppedToken >= myTurnToken) return;
       await localDataSource.insertMessage(
         sessionId: sessionId,
         role: AiMessageRole.user.name,
@@ -400,11 +419,11 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
       );
 
       final capability = await capabilityDataSource.detectCapability();
+      if (_stoppedToken >= myTurnToken) return;
       final systemInstruction = _buildSystemInstruction(
         recentMessages: existingMessages,
       );
       final preferredBackend = localDataSource.getPreferredBackend();
-      final myTurnToken = ++_sendToken;
 
       final textBuffer = StringBuffer();
       final thinkingBuffer = StringBuffer();

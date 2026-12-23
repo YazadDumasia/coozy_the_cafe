@@ -68,19 +68,107 @@ void main() {
       }
     });
 
-    test('preserves requiresGpuArtisanBuild and resolves keys cleanly', () {
-      for (final preset in AiModelCatalogData.defaultPresets) {
-        expect(preset.fileName.endsWith('.litertlm'), isTrue);
-        expect(AiModelCatalogData.findByAnyKey(preset.id), preset);
-        expect(AiModelCatalogData.findByAnyKey(preset.fileName), preset);
-        expect(AiModelCatalogData.findByAnyKey(preset.catalogKey), preset);
-      }
-      final gemma26b = AiModelCatalogData.findByAnyKey(
-        'gemma-4-26b-a4b-it-gpu',
-      );
-      expect(gemma26b, isNotNull);
-      expect(gemma26b!.requiresGpuArtisanBuild, isTrue);
-    });
+    test(
+      'preserves requiresGpuArtisanBuild and license metadata across presets',
+      () {
+        const allowedLicenses = {'Gemma Terms of Use', 'Apache-2.0', 'MIT'};
+        for (final preset in AiModelCatalogData.defaultPresets) {
+          expect(preset.fileName.endsWith('.litertlm'), isTrue);
+          expect(allowedLicenses.contains(preset.licenseLabel), isTrue);
+          expect(AiModelCatalogData.findByAnyKey(preset.id), preset);
+          expect(AiModelCatalogData.findByAnyKey(preset.fileName), preset);
+          expect(AiModelCatalogData.findByAnyKey(preset.catalogKey), preset);
+        }
+        expect(AiModelCatalogData.findByAnyKey('does-not-exist'), isNull);
+        final gemma26b = AiModelCatalogData.findByAnyKey(
+          'gemma-4-26b-a4b-it-gpu',
+        );
+        expect(gemma26b, isNotNull);
+        expect(gemma26b!.requiresGpuArtisanBuild, isTrue);
+      },
+    );
+
+    test(
+      'computes safe RAM budgets and tier edge boundaries across 2 GB to 16 GB',
+      () {
+        expect(AiRamCatalogService.safeModelBudgetMb(null), isNull);
+        expect(AiRamCatalogService.safeModelBudgetMb(0), 0);
+        expect(AiRamCatalogService.safeModelBudgetMb(512), 0);
+        expect(AiRamCatalogService.safeModelBudgetMb(513), 1);
+
+        final fg = AiModelCatalogData.findByAnyKey('functiongemma-270m-it')!;
+        expect(AiRamCatalogService.estimatedPeakRamMb(fg), 611);
+
+        // 2 GB phone with 750 MB free -> 238 MB budget (< 284 MB file -> heavyWarning)
+        final tight2Gb = catalogService.evaluatePresets(
+          presets: AiModelCatalogData.defaultPresets,
+          targetTier: AiRamTier.ram2Gb,
+          installedIds: const {},
+          activeModelId: null,
+          availableRamMb: 750,
+        );
+        expect(
+          tight2Gb
+              .firstWhere((e) => e.preset.id == 'functiongemma-270m-it')
+              .compatibility,
+          AiModelCompatibility.heavyWarning,
+        );
+
+        // 2 GB phone with 850 MB free -> 338 MB budget (fits 284 MB file, < 611 peak -> compatible)
+        final roomy2Gb = catalogService.evaluatePresets(
+          presets: AiModelCatalogData.defaultPresets,
+          targetTier: AiRamTier.ram2Gb,
+          installedIds: const {},
+          activeModelId: null,
+          availableRamMb: 850,
+        );
+        expect(
+          roomy2Gb
+              .firstWhere((e) => e.preset.id == 'functiongemma-270m-it')
+              .compatibility,
+          AiModelCompatibility.compatible,
+        );
+
+        // 6 GB phone with 3,000 MB free -> 2,488 MB budget -> Qwen 2.5 Q8 recommended, DeepSeek R1 compatible
+        final tier6Gb = catalogService.evaluatePresets(
+          presets: AiModelCatalogData.defaultPresets,
+          targetTier: AiRamTier.ram6Gb,
+          installedIds: const {},
+          activeModelId: null,
+          availableRamMb: 3000,
+        );
+        expect(
+          tier6Gb
+              .firstWhere((e) => e.preset.id == 'qwen2.5-1.5b-instruct-q8')
+              .compatibility,
+          AiModelCompatibility.recommended,
+        );
+        expect(
+          tier6Gb
+              .firstWhere((e) => e.preset.id == 'deepseek-r1-distill-qwen-1.5b')
+              .compatibility,
+          AiModelCompatibility.compatible,
+        );
+      },
+    );
+
+    test(
+      'AiPolicyConsentStatus maintains equality and current version contract',
+      () {
+        const a = AiPolicyConsentStatus(
+          hasAcceptedCurrentVersion: true,
+          currentPolicyVersion: AiPolicyConstants.currentPolicyVersion,
+          acceptedVersion: AiPolicyConstants.currentPolicyVersion,
+        );
+        const b = AiPolicyConsentStatus(
+          hasAcceptedCurrentVersion: true,
+          currentPolicyVersion: AiPolicyConstants.currentPolicyVersion,
+          acceptedVersion: AiPolicyConstants.currentPolicyVersion,
+        );
+        expect(a, equals(b));
+        expect(AiPolicyConstants.currentPolicyVersion, '1.0');
+      },
+    );
 
     test(
       'applies 512 MB free-RAM reserve across 8 GB, 24 GB, and 32 GB tiers',

@@ -214,7 +214,6 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
     required String filePath,
     required AiModelFamily modelFamily,
   }) async {
-    await ensureInitialized();
     final trimmedPath = filePath.trim();
     if (!trimmedPath.toLowerCase().endsWith('.litertlm')) {
       throw const FormatException(
@@ -232,6 +231,7 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
     if (sizeBytes <= 0) {
       throw FileSystemException('Selected model file is empty', trimmedPath);
     }
+    await ensureInitialized();
     await disposeSession();
     final installation = await FlutterEdgeAi.installModel(
       modelType: _toSdkModelType(modelFamily),
