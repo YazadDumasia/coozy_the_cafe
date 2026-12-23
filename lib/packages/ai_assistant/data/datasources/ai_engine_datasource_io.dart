@@ -1,0 +1,471 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_edge_ai/flutter_edge_ai.dart';
+import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
+import 'package:path/path.dart' as p;
+
+import '../../domain/entities/ai_chat_models.dart';
+import '../../domain/entities/ai_model_preset.dart';
+import '../../domain/entities/ai_ram_tier.dart';
+import '../../domain/services/ai_cafe_tool_executor.dart';
+import '../models/ai_model_catalog_data.dart';
+import 'ai_engine_datasource.dart';
+
+/// Native implementation wrapping `flutter_edge_ai` + `flutter_edge_ai_litertlm`.
+class _IoAiEngineDataSource implements AiEngineDataSource {
+  Completer<void>? _initCompleter;
+  CancelToken? _activeCancelToken;
+
+  InferenceModel? _activeModel;
+  InferenceChat? _activeChat;
+  int? _activeChatSessionId;
+  String? _activeLoadedModelName;
+  AiInferenceBackend? _activeLoadedBackend;
+  bool _stopRequested = false;
+
+  @override
+  Future<void> ensureInitialized() async {
+    if (_initCompleter != null) {
+      return _initCompleter!.future;
+    }
+    final completer = Completer<void>();
+    _initCompleter = completer;
+    try {
+      await FlutterEdgeAi.initialize(
+        inferenceEngines: const [LiteRtLmEngine(backendFallback: true)],
+      );
+      completer.complete();
+    } catch (e, st) {
+      _initCompleter = null;
+      completer.completeError(e, st);
+      rethrow;
+    }
+  }
+
+  @override
+  Future<List<AiInstalledModelInfo>> listInstalledModels() async {
+    await ensureInitialized();
+    final installations = await FlutterEdgeAi.listInstallations(
+      type: ModelManagementType.inference,
+    );
+    return installations.map((info) {
+      final matchedPreset =
+          (info.catalogVariant != null
+              ? AiModelCatalogData.findByAnyKey(info.catalogVariant!)
+              : null) ??
+          (info.files.isNotEmpty
+              ? AiModelCatalogData.findByAnyKey(info.files.first)
+              : null) ??
+          AiModelCatalogData.findByAnyKey(info.displayName);
+
+      return AiInstalledModelInfo(
+        id: info.installationId,
+        displayName: matchedPreset?.displayName ?? info.displayName,
+        isActive: info.isActive,
+        sizeBytes: info.sizeBytes,
+        presetId: matchedPreset?.id,
+        modelFamily: matchedPreset?.modelFamily ?? AiModelFamily.general,
+      );
+    }).toList();
+  }
+
+  @override
+  Future<String?> getActiveModelIdentifier() async {
+    await ensureInitialized();
+    final installations = await FlutterEdgeAi.listInstallations(
+      type: ModelManagementType.inference,
+    );
+    for (final info in installations) {
+      if (info.isActive) {
+        return info.catalogVariant ??
+            (info.files.isNotEmpty ? info.files.first : info.installationId);
+      }
+    }
+    return FlutterEdgeAi.activeModelSpec?.name;
+  }
+
+  @override
+  Stream<AiModelDownloadProgress> installPresetModel(
+    AiModelPreset preset,
+  ) async* {
+    await ensureInitialized();
+    await disposeSession();
+
+    final controller = StreamController<AiModelDownloadProgress>();
+    final cancelToken = CancelToken();
+    _activeCancelToken = cancelToken;
+
+    Future<void>(() async {
+      try {
+        void onProgress(int percent) {
+          if (!controller.isClosed) {
+            controller.add(
+              AiModelDownloadProgress(
+                modelId: preset.id,
+                percent: percent.clamp(0, 99),
+              ),
+            );
+          }
+        }
+
+        final variant = _resolveCatalogVariant(preset.catalogKey);
+        if (variant != null) {
+          await FlutterEdgeAi.installModelFromCatalog(
+            variant,
+          ).withProgress(onProgress).withCancelToken(cancelToken).install();
+        } else if (preset.hfRepoForResolution != null) {
+          await FlutterEdgeAi.installModel(
+                modelType: _toSdkModelType(preset.modelFamily),
+                fileType: ModelFileType.litertlm,
+              )
+              .fromHuggingFace(preset.hfRepoForResolution!)
+              .withProgress(onProgress)
+              .withCancelToken(cancelToken)
+              .install();
+        } else {
+          await FlutterEdgeAi.installModel(
+                modelType: _toSdkModelType(preset.modelFamily),
+                fileType: ModelFileType.litertlm,
+              )
+              .fromNetwork(preset.downloadUrl, filename: preset.fileName)
+              .withProgress(onProgress)
+              .withCancelToken(cancelToken)
+              .install();
+        }
+
+        if (!controller.isClosed) {
+          controller.add(
+            AiModelDownloadProgress(
+              modelId: preset.id,
+              percent: 100,
+              isCompleted: true,
+            ),
+          );
+        }
+      } catch (e) {
+        if (!controller.isClosed) {
+          final cancelled = CancelToken.isCancel(e);
+          controller.add(
+            AiModelDownloadProgress(
+              modelId: preset.id,
+              percent: 0,
+              isCancelled: cancelled,
+              errorMessage: cancelled ? null : e.toString(),
+            ),
+          );
+        }
+      } finally {
+        if (identical(_activeCancelToken, cancelToken)) {
+          _activeCancelToken = null;
+        }
+        await controller.close();
+      }
+    });
+
+    yield* controller.stream;
+  }
+
+  @override
+  Future<void> cancelActiveDownload() async {
+    _activeCancelToken?.cancel('Cancelled by user');
+  }
+
+  @override
+  Future<AiInstalledModelInfo> importLocalModel({
+    required String filePath,
+    required AiModelFamily modelFamily,
+  }) async {
+    await ensureInitialized();
+    final file = File(filePath);
+    if (!await file.exists()) {
+      throw FileSystemException('Selected model file does not exist', filePath);
+    }
+    await disposeSession();
+    final installation = await FlutterEdgeAi.installModel(
+      modelType: _toSdkModelType(modelFamily),
+      fileType: ModelFileType.litertlm,
+    ).fromFile(filePath).install();
+
+    final sizeBytes = await file.length();
+    return AiInstalledModelInfo(
+      id: installation.installationId,
+      displayName: p.basename(filePath),
+      isActive: true,
+      sizeBytes: sizeBytes,
+      modelFamily: modelFamily,
+    );
+  }
+
+  @override
+  Future<void> activateInstalledModel(String installationOrFileId) async {
+    await ensureInitialized();
+    await disposeSession();
+    final installations = await FlutterEdgeAi.listInstallations(
+      type: ModelManagementType.inference,
+    );
+    final match = _findInstallation(installations, installationOrFileId);
+    if (match == null) {
+      throw StateError('Model "$installationOrFileId" is not installed.');
+    }
+    if (match.state == InstallationState.installed) {
+      await FlutterEdgeAi.activateModel(match.installationId);
+      return;
+    }
+    final targetFile = match.files.firstOrNull;
+    if (targetFile == null) {
+      throw StateError('Installed model entry has no model file.');
+    }
+    final resolvedPath = await FlutterEdgeAi.getModelPath(targetFile);
+    final matchedPreset =
+        AiModelCatalogData.findByAnyKey(targetFile) ??
+        AiModelCatalogData.findByAnyKey(match.displayName);
+    await FlutterEdgeAi.installModel(
+      modelType: _toSdkModelType(
+        matchedPreset?.modelFamily ?? AiModelFamily.general,
+      ),
+      fileType: ModelFileType.litertlm,
+    ).fromFile(resolvedPath).install();
+  }
+
+  @override
+  Future<void> uninstallModel(String installationOrFileId) async {
+    await ensureInitialized();
+    await disposeSession();
+    final installations = await FlutterEdgeAi.listInstallations(
+      type: ModelManagementType.inference,
+    );
+    final match = _findInstallation(installations, installationOrFileId);
+    final targetId = match?.installationId ?? installationOrFileId;
+    await FlutterEdgeAi.uninstallModel(targetId);
+  }
+
+  @override
+  Stream<AiChatTurnEvent> runChatTurn({
+    required int sessionId,
+    required String userPrompt,
+    required String userRole,
+    required String systemInstruction,
+    required AiInferenceBackend preferredBackend,
+    required AiCafeToolExecutor toolExecutor,
+    required AiModelPreset? activePreset,
+  }) async* {
+    _stopRequested = false;
+    try {
+      await ensureInitialized();
+      if (!FlutterEdgeAi.hasActiveModel()) {
+        yield const AiTurnFailed(
+          'No active AI model is selected. Please install or select a model.',
+        );
+        return;
+      }
+
+      final spec = FlutterEdgeAi.activeModelSpec;
+      final modelName = spec?.name ?? '';
+      final resolvedPreset =
+          activePreset ?? AiModelCatalogData.findByAnyKey(modelName);
+      final maxTokens = (resolvedPreset?.recommendedMaxTokens ?? 4096)
+          .clamp(1024, 8192);
+      final maxOutputTokens = (resolvedPreset?.recommendedMaxOutputTokens ?? 768)
+          .clamp(128, maxTokens - 256);
+      final sdkBackend = switch (preferredBackend) {
+        AiInferenceBackend.gpu => PreferredBackend.gpu,
+        AiInferenceBackend.cpu => PreferredBackend.cpu,
+        AiInferenceBackend.auto => PreferredBackend.gpu,
+      };
+
+      final needsModelReload =
+          _activeModel == null ||
+          _activeModel!.isClosed ||
+          _activeLoadedModelName != modelName ||
+          _activeLoadedBackend != preferredBackend;
+
+      if (needsModelReload) {
+        await disposeSession();
+        _activeModel = await FlutterEdgeAi.getActiveModel(
+          maxTokens: maxTokens,
+          preferredBackend: sdkBackend,
+          supportImage: false,
+          supportAudio: false,
+        );
+        _activeLoadedModelName = modelName;
+        _activeLoadedBackend = preferredBackend;
+      }
+
+      final isSingleTurn = resolvedPreset?.isSingleTurnToolModel ?? false;
+      if (isSingleTurn ||
+          _activeChat == null ||
+          _activeChatSessionId != sessionId) {
+        await _closeActiveChat();
+        final sdkTools = toolExecutor.toolSchemas
+            .map(
+              (s) => Tool(
+                name: s.name,
+                description: s.description,
+                parameters: s.parameters,
+              ),
+            )
+            .toList();
+        final modelType =
+            spec?.modelType ??
+            _toSdkModelType(
+              resolvedPreset?.modelFamily ?? AiModelFamily.general,
+            );
+        _activeChat = await _activeModel!.openChat(
+          tools: sdkTools,
+          supportsFunctionCalls: resolvedPreset?.supportsTools ?? true,
+          enableThinking: resolvedPreset?.supportsThinking ?? false,
+          modelType: modelType,
+          systemInstruction: systemInstruction,
+          maxOutputTokens: maxOutputTokens,
+        );
+        _activeChatSessionId = sessionId;
+      }
+
+      final chat = _activeChat!;
+      await chat.addQueryChunk(Message.text(text: userPrompt, isUser: true));
+
+      const maxToolHops = 5;
+      for (var hop = 0; hop < maxToolHops; hop++) {
+        if (_stopRequested) break;
+        final pendingCalls = <FunctionCallResponse>[];
+
+        await for (final response in chat.generateChatResponseAsync()) {
+          if (_stopRequested) break;
+          switch (response) {
+            case TextResponse(:final token):
+              yield AiTurnTextDelta(token);
+            case ThinkingResponse(:final content):
+              yield AiTurnThinkingDelta(content);
+            case FunctionCallResponse():
+              pendingCalls.add(response);
+            case ParallelFunctionCallResponse(:final calls):
+              pendingCalls.addAll(calls);
+          }
+        }
+
+        if (_stopRequested || pendingCalls.isEmpty) {
+          break;
+        }
+
+        for (final call in pendingCalls) {
+          if (_stopRequested) break;
+          yield AiTurnToolRunning(call.name);
+          final result = await toolExecutor.execute(call.name, call.args);
+          yield AiTurnToolCompleted(result.uiSummary);
+          await chat.addQueryChunk(
+            Message.toolResponse(
+              toolName: call.name,
+              response: result.modelPayload,
+              toolCallId: call.id,
+            ),
+          );
+        }
+      }
+
+      if (isSingleTurn) {
+        await _closeActiveChat();
+      }
+    } catch (e) {
+      yield AiTurnFailed(e.toString());
+    }
+  }
+
+  @override
+  Future<void> stopGeneration() async {
+    _stopRequested = true;
+    try {
+      await _activeChat?.stopGeneration();
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> disposeSession() async {
+    _stopRequested = true;
+    await _closeActiveChat();
+    final model = _activeModel;
+    _activeModel = null;
+    _activeLoadedModelName = null;
+    _activeLoadedBackend = null;
+    if (model != null && !model.isClosed) {
+      try {
+        await model.close();
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _closeActiveChat() async {
+    final chat = _activeChat;
+    _activeChat = null;
+    _activeChatSessionId = null;
+    if (chat != null) {
+      try {
+        await chat.close();
+      } catch (_) {}
+    }
+  }
+
+  InstallationInfo? _findInstallation(
+    List<InstallationInfo> installations,
+    String key,
+  ) {
+    for (final info in installations) {
+      if (info.installationId == key ||
+          info.catalogVariant == key ||
+          info.displayName == key ||
+          info.files.contains(key)) {
+        return info;
+      }
+    }
+    return null;
+  }
+
+  LiteRtLmVariant? _resolveCatalogVariant(String catalogKey) {
+    switch (catalogKey) {
+      case 'functiongemma-270m-it/generic':
+        return LiteRtLmModels.functiongemma270mIt.generic;
+      case 'qwen3-0.6b/dynamic-int4':
+        return LiteRtLmModels.qwen3_0_6b.dynamicInt4;
+      case 'qwen2.5-1.5b-instruct/q8-ekv4096':
+        return LiteRtLmModels.qwen2_5_1_5bInstruct.q8Ekv4096;
+      case 'deepseek-r1-distill-qwen-1.5b/q8-ekv4096':
+        return LiteRtLmModels.deepseekR1DistillQwen1_5b.q8Ekv4096;
+      case 'gemma-4-e2b-it/generic':
+        return LiteRtLmModels.gemma4E2bIt.generic;
+      case 'gemma-4-e4b-it/generic':
+        return LiteRtLmModels.gemma4E4bIt.generic;
+      case 'phi-4-mini-instruct/q8-ekv4096':
+        return LiteRtLmModels.phi4MiniInstruct.q8Ekv4096;
+      case 'qwen2.5-1.5b-instruct/f32-ekv4096':
+        return LiteRtLmModels.qwen2_5_1_5bInstruct.f32Ekv4096;
+      case 'gemma-4-26b-a4b-it/gpu':
+        return LiteRtLmModels.gemma4_26bA4bIt.gpu;
+      default:
+        return null;
+    }
+  }
+
+  ModelType _toSdkModelType(AiModelFamily family) {
+    switch (family) {
+      case AiModelFamily.functionGemma:
+        return ModelType.functionGemma;
+      case AiModelFamily.qwen3:
+        return ModelType.qwen3;
+      case AiModelFamily.qwen:
+        return ModelType.qwen;
+      case AiModelFamily.deepSeek:
+        return ModelType.deepSeek;
+      case AiModelFamily.gemma4:
+        return ModelType.gemma4;
+      case AiModelFamily.phi:
+        return ModelType.phi;
+      case AiModelFamily.gemmaIt:
+        return ModelType.gemmaIt;
+      case AiModelFamily.general:
+        return ModelType.general;
+    }
+  }
+}
+
+AiEngineDataSource createPlatformAiEngineDataSource() =>
+    _IoAiEngineDataSource();

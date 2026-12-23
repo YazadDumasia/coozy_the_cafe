@@ -1,0 +1,13 @@
+import '../../domain/entities/ai_device_capability.dart';
+import '../../domain/services/ai_ram_catalog_service.dart';
+import 'ai_device_capability_stub.dart'
+    if (dart.library.io) 'ai_device_capability_io.dart';
+
+/// Platform abstraction for resolving device RAM and LiteRT-LM compatibility.
+abstract interface class AiDeviceCapabilityDataSource {
+  Future<AiDeviceCapability> detectCapability();
+}
+
+AiDeviceCapabilityDataSource createAiDeviceCapabilityDataSource(
+  AiRamCatalogService ramCatalogService,
+) => createPlatformDeviceCapabilityDataSource(ramCatalogService);
