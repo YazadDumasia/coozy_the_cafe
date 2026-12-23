@@ -140,6 +140,28 @@ class CafeSimulationSyncRepository implements SyncRepository {
     syncInterval = minutes;
   }
 
+  @override
+  Future<List<SyncMutationDto>> getFailedMutations({int limit = 100}) async =>
+      outboxQueue
+          .where((mutation) => mutation.status == 'FAILED')
+          .take(limit)
+          .toList();
+
+  @override
+  Future<bool> retryFailedMutation(int id) async {
+    final index = outboxQueue.indexWhere((mutation) => mutation.id == id);
+    if (index == -1) return false;
+    return true;
+  }
+
+  @override
+  Future<bool> discardFailedMutation(int id) async {
+    final index = outboxQueue.indexWhere((mutation) => mutation.id == id);
+    if (index == -1) return false;
+    outboxQueue.removeAt(index);
+    return true;
+  }
+
   void dispose() {
     _statusController.close();
   }
@@ -248,6 +270,10 @@ void main() {
               totalChunks: totalChunks,
               batchSize: batchSize,
               isLastBatch: (i + batchSize) >= allOrders.length,
+              mutationIds: List.generate(
+                chunkItems.length,
+                (index) => i + index + 1,
+              ),
               orders: chunkItems,
             ),
           );
@@ -257,6 +283,7 @@ void main() {
         expect(chunkRequests[0].chunkIndex, equals(1));
         expect(chunkRequests[0].orders.length, equals(20));
         expect(chunkRequests[0].isLastBatch, isFalse);
+        expect(chunkRequests[0].toJson()['mutationIds'], hasLength(20));
 
         // Verify Chunk 2
         expect(chunkRequests[1].chunkIndex, equals(2));

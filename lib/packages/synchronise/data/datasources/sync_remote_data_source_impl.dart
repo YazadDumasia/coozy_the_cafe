@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:uuid/uuid.dart';
 
 import '../../data/models/sync_batch_dto.dart';
 import '../../data/models/sync_chunk_dto.dart';
@@ -9,6 +10,8 @@ import 'sync_remote_data_source.dart';
 /// Live HTTP REST API Implementation of the Sync Remote Data Source.
 /// Connects to your backend when baseUrl and authToken are configured.
 class SyncRemoteDataSourceImpl implements SyncRemoteDataSource {
+  static const Duration _requestTimeout = Duration(seconds: 20);
+
   final http.Client client;
   final String baseUrl;
   final String? Function()? getAuthToken;
@@ -19,10 +22,50 @@ class SyncRemoteDataSourceImpl implements SyncRemoteDataSource {
     this.getAuthToken,
   });
 
+  Uri _validatedUri(String path, {Map<String, String>? queryParameters}) {
+    final base = Uri.parse(baseUrl);
+    final isLoopback =
+        base.host == 'localhost' ||
+        base.host == '127.0.0.1' ||
+        base.host == '::1';
+    if (base.scheme != 'https' && !(base.scheme == 'http' && isLoopback)) {
+      throw StateError(
+        'Sync requests require HTTPS except for localhost development.',
+      );
+    }
+    final resolved = Uri.parse('$baseUrl$path');
+    return queryParameters == null
+        ? resolved
+        : resolved.replace(queryParameters: queryParameters);
+  }
+
+  String _sanitizedErrorMessage(String action, http.Response response) {
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        final code = decoded['code'] ?? decoded['error_code'];
+        final message = decoded['message'];
+        if (code is String && code.isNotEmpty) {
+          return '$action failed (${response.statusCode}: $code)';
+        }
+        if (message is String && message.isNotEmpty) {
+          final clipped = message.length > 160
+              ? '${message.substring(0, 160)}...'
+              : message;
+          return '$action failed (${response.statusCode}): $clipped';
+        }
+      }
+    } catch (_) {
+      // Fall back to status-only message for non-JSON responses.
+    }
+    return '$action failed with status ${response.statusCode}.';
+  }
+
   Map<String, String> get _headers {
     final headers = <String, String>{
       'Content-Type': 'application/json',
       'Accept': 'application/json',
+      'X-Transaction-ID': const Uuid().v4(),
     };
     final token = getAuthToken?.call();
     if (token != null && token.isNotEmpty) {
@@ -33,8 +76,10 @@ class SyncRemoteDataSourceImpl implements SyncRemoteDataSource {
 
   @override
   Future<Map<String, dynamic>> fetchSnapshot() async {
-    final url = Uri.parse('$baseUrl/api/v1/sync/snapshot');
-    final response = await client.get(url, headers: _headers);
+    final url = _validatedUri('/api/v1/sync/snapshot');
+    final response = await client
+        .get(url, headers: _headers)
+        .timeout(_requestTimeout);
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       final decoded = jsonDecode(response.body);
@@ -45,30 +90,50 @@ class SyncRemoteDataSourceImpl implements SyncRemoteDataSource {
       }
       throw const FormatException('Invalid snapshot response format');
     } else {
-      throw Exception(
-        'Failed to fetch snapshot: ${response.statusCode} - ${response.body}',
-      );
+      throw Exception(_sanitizedErrorMessage('Fetch snapshot', response));
     }
+  }
+
+  @override
+  Future<Map<String, dynamic>> fetchDelta({
+    String? cursor,
+    String? entityType,
+  }) async {
+    final query = <String, String>{};
+    if (cursor != null && cursor.isNotEmpty) query['cursor'] = cursor;
+    if (entityType != null && entityType.isNotEmpty) {
+      query['entityType'] = entityType;
+    }
+    final url = _validatedUri('/api/v1/sync/pull', queryParameters: query);
+    final response = await client
+        .get(url, headers: _headers)
+        .timeout(_requestTimeout);
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        return (decoded['data'] is Map<String, dynamic>)
+            ? decoded['data'] as Map<String, dynamic>
+            : decoded;
+      }
+      throw const FormatException('Invalid delta response format');
+    }
+    throw Exception(_sanitizedErrorMessage('Fetch delta', response));
   }
 
   @override
   Future<SyncBatchMutationsResponse> pushBatchMutations(
     SyncBatchMutationsRequest request,
   ) async {
-    final url = Uri.parse('$baseUrl/api/v1/sync/batch-mutations');
-    final response = await client.post(
-      url,
-      headers: _headers,
-      body: jsonEncode(request.toJson()),
-    );
+    final url = _validatedUri('/api/v1/sync/batch-mutations');
+    final response = await client
+        .post(url, headers: _headers, body: jsonEncode(request.toJson()))
+        .timeout(_requestTimeout);
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       final decoded = jsonDecode(response.body) as Map<String, dynamic>;
       return SyncBatchMutationsResponse.fromJson(decoded);
     } else {
-      throw Exception(
-        'Failed to push batch mutations: ${response.statusCode} - ${response.body}',
-      );
+      throw Exception(_sanitizedErrorMessage('Push batch mutations', response));
     }
   }
 
@@ -76,19 +141,15 @@ class SyncRemoteDataSourceImpl implements SyncRemoteDataSource {
   Future<Map<String, dynamic>> pushOrdersChunk(
     SyncChunkedOrdersRequest request,
   ) async {
-    final url = Uri.parse('$baseUrl/api/v1/sync/orders/batch');
-    final response = await client.post(
-      url,
-      headers: _headers,
-      body: jsonEncode(request.toJson()),
-    );
+    final url = _validatedUri('/api/v1/sync/orders/batch');
+    final response = await client
+        .post(url, headers: _headers, body: jsonEncode(request.toJson()))
+        .timeout(_requestTimeout);
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return jsonDecode(response.body) as Map<String, dynamic>;
     } else {
-      throw Exception(
-        'Failed to push orders chunk: ${response.statusCode} - ${response.body}',
-      );
+      throw Exception(_sanitizedErrorMessage('Push orders chunk', response));
     }
   }
 
@@ -96,19 +157,15 @@ class SyncRemoteDataSourceImpl implements SyncRemoteDataSource {
   Future<Map<String, dynamic>> pushInvoicesChunk(
     SyncChunkedInvoicesRequest request,
   ) async {
-    final url = Uri.parse('$baseUrl/api/v1/sync/invoices/batch');
-    final response = await client.post(
-      url,
-      headers: _headers,
-      body: jsonEncode(request.toJson()),
-    );
+    final url = _validatedUri('/api/v1/sync/invoices/batch');
+    final response = await client
+        .post(url, headers: _headers, body: jsonEncode(request.toJson()))
+        .timeout(_requestTimeout);
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return jsonDecode(response.body) as Map<String, dynamic>;
     } else {
-      throw Exception(
-        'Failed to push invoices chunk: ${response.statusCode} - ${response.body}',
-      );
+      throw Exception(_sanitizedErrorMessage('Push invoices chunk', response));
     }
   }
 }

@@ -16,9 +16,13 @@ class DatabaseJsonExportService {
   DatabaseJsonExportService(this.db);
 
   /// Exports all core cafe tables into a single formatted JSON map.
+  /// Defaults to including full employee records on Web (where JSON is the
+  /// primary backup format) and redacting sensitive staff PII on native builds.
   Future<Map<String, dynamic>> exportAllTablesToJson({
+    bool? includeSensitiveStaffPii,
     void Function(double progress, String status)? onProgress,
   }) async {
+    final includeStaffPii = includeSensitiveStaffPii ?? kIsWeb;
     onProgress?.call(0.05, 'Starting JSON export...');
 
     final exportData = <String, dynamic>{
@@ -121,7 +125,17 @@ class DatabaseJsonExportService {
     exportData['expenditures'] = expenditures.map((e) => e.toJson()).toList();
 
     final employees = await db.select(db.employeesTable).get();
-    exportData['employees'] = employees.map((e) => e.toJson()).toList();
+    exportData['employees'] = employees.map((e) {
+      final map = e.toJson();
+      if (!includeStaffPii) {
+        map['idProof'] = null;
+        map['idProofNumber'] = null;
+        map['salary'] = null;
+        map['addressLine1'] = null;
+        map['addressLine2'] = null;
+      }
+      return map;
+    }).toList();
 
     final reservations = await db.select(db.reservationsTable).get();
     exportData['reservations'] = reservations.map((e) => e.toJson()).toList();
@@ -135,9 +149,13 @@ class DatabaseJsonExportService {
 
   /// Writes exported JSON to a local timestamped file (or prepares string on web) and returns its path.
   Future<String> exportToFile({
+    bool? includeSensitiveStaffPii,
     void Function(double progress, String status)? onProgress,
   }) async {
-    final data = await exportAllTablesToJson(onProgress: onProgress);
+    final data = await exportAllTablesToJson(
+      includeSensitiveStaffPii: includeSensitiveStaffPii,
+      onProgress: onProgress,
+    );
     onProgress?.call(0.95, 'Writing JSON export file...');
 
     final timestamp = DateTime.now().millisecondsSinceEpoch;

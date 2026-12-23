@@ -55,8 +55,33 @@ class ReportExportRowData {
   final String generatedPrefix;
 }
 
+final RegExp _pureNumericCsvPattern = RegExp(r'^-?\d+(?:\.\d+)?$');
+
+/// Neutralizes CSV/spreadsheet formula injection (`=`, `+`, `-`, `@`, `\t`, `\r`)
+/// on non-numeric cells while preserving plain negative numbers.
+String sanitizeCsvCell(dynamic value) {
+  final raw = value?.toString() ?? '';
+  if (raw.isEmpty) return '';
+  final trimmedLeft = raw.trimLeft();
+  if (trimmedLeft.isEmpty) return raw;
+  final first = trimmedLeft[0];
+  if ((first == '=' ||
+          first == '+' ||
+          first == '-' ||
+          first == '@' ||
+          raw[0] == '\t' ||
+          raw[0] == '\r') &&
+      !_pureNumericCsvPattern.hasMatch(raw.trim())) {
+    return "'$raw";
+  }
+  return raw;
+}
+
 Uint8List _encodeCsvBytes(List<List<dynamic>> csvContent) {
-  final csvString = csv.encode(csvContent);
+  final sanitized = csvContent
+      .map((row) => row.map(sanitizeCsvCell).toList(growable: false))
+      .toList(growable: false);
+  final csvString = csv.encode(sanitized);
   final encoded = utf8.encode(csvString);
   return Uint8List.fromList([0xEF, 0xBB, 0xBF, ...encoded]);
 }
@@ -166,6 +191,9 @@ class ReportExportService {
       return formatCellValue(val, format: fmt);
     });
   }
+
+  /// Public test/caller hook for CSV formula-injection neutralization.
+  static String sanitizeCsvValue(dynamic value) => sanitizeCsvCell(value);
 
   /// Export tabular data (and optional extra sections) to UTF-8 CSV with BOM.
   static Future<shared.PdfSaveResult> exportToCsv(

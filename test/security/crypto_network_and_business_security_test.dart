@@ -5,11 +5,13 @@ import 'package:coozy_the_cafe/packages/checkout/checkout.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
 import 'package:coozy_the_cafe/packages/database/src/utils/database_backup_crypto.dart';
+import 'package:coozy_the_cafe/packages/reports/presentation/services/report_export_service.dart';
 import 'package:coozy_the_cafe/packages/settings/data/datasources/currency_exchange_api_service.dart';
 import 'package:coozy_the_cafe/packages/settings/domain/services/esc_pos_ticket_builder.dart';
 import 'package:coozy_the_cafe/packages/settings/domain/services/local_p2p_sync_service.dart';
 import 'package:coozy_the_cafe/packages/settings/domain/services/thermal_printer_service.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
+import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -437,5 +439,117 @@ void main() {
         expect(bill.grandTotal, 0.0);
       },
     );
+  });
+
+  group('Phase 3 hardening: CZBK3 portable backup, CSV formula neutralization, printer DNS & JSON PII', () {
+    test('CZBK3 portable passphrase backup roundtrips and rejects wrong passphrase/tampering', () {
+      final crypto = DatabaseBackupCrypto();
+      final payload = Uint8List.fromList([
+        ...utf8.encode('SQLite format 3\x00'),
+        10,
+        20,
+        30,
+      ]);
+      final envelope = crypto.encryptBytesWithPassphrase(
+        payload,
+        'MyPortablePassphrase!42',
+        iterations: 1000,
+      );
+      expect(utf8.decode(envelope.sublist(0, 5)), 'CZBK3');
+      expect(
+        crypto.decryptBytesWithPassphrase(
+          envelope,
+          'MyPortablePassphrase!42',
+          iterations: 1000,
+        ),
+        equals(payload),
+      );
+      expect(
+        () => crypto.decryptBytesWithPassphrase(
+          envelope,
+          'WrongPassphrase',
+          iterations: 1000,
+        ),
+        throwsA(anything),
+      );
+      final tampered = Uint8List.fromList(envelope);
+      tampered[tampered.length - 1] ^= 0xFF;
+      expect(
+        () => crypto.decryptBytesWithPassphrase(
+          tampered,
+          'MyPortablePassphrase!42',
+          iterations: 1000,
+        ),
+        throwsA(anything),
+      );
+    });
+
+    test('neutralizes CSV formula prefixes while preserving negative numbers', () {
+      expect(ReportExportService.sanitizeCsvValue('=CMD()'), "'=CMD()");
+      expect(ReportExportService.sanitizeCsvValue('+SUM(A1)'), "'+SUM(A1)");
+      expect(ReportExportService.sanitizeCsvValue('@SUM(1,1)'), "'@SUM(1,1)");
+      expect(ReportExportService.sanitizeCsvValue('-1+1'), "'-1+1");
+      expect(ReportExportService.sanitizeCsvValue('\t=1+1'), "'\t=1+1");
+      expect(ReportExportService.sanitizeCsvValue('  =HYPERLINK()'), "'  =HYPERLINK()");
+      expect(ReportExportService.sanitizeCsvValue('-42.50'), '-42.50');
+      expect(ReportExportService.sanitizeCsvValue('Latte'), 'Latte');
+    });
+
+    test('restricts thermal printer hostnames to local LAN/.local names', () {
+      expect(
+        ThermalPrinterService.isValidPrinterTarget(
+          host: 'kitchen-printer.local',
+          port: 9100,
+        ),
+        isTrue,
+      );
+      expect(
+        ThermalPrinterService.isValidPrinterTarget(
+          host: 'receiptprinter',
+          port: 9100,
+        ),
+        isTrue,
+      );
+      expect(
+        ThermalPrinterService.isValidPrinterTarget(
+          host: 'attacker.example.com',
+          port: 9100,
+        ),
+        isFalse,
+      );
+    });
+
+    test('redacts sensitive employee PII in JSON export by default', () async {
+      final db = CoozyDatabase.withQueryExecutor(NativeDatabase.memory());
+      addTearDown(db.close);
+      await db.into(db.employeesTable).insert(
+        EmployeesTableCompanion.insert(
+          name: const drift.Value('Alex'),
+          phoneNumber: const drift.Value('9999999999'),
+          isoCode: const drift.Value('+91'),
+          idProof: const drift.Value('Aadhaar'),
+          idProofNumber: const drift.Value('1234-5678-9012'),
+          salary: const drift.Value(45000.0),
+          addressLine1: const drift.Value('123 Secret St'),
+        ),
+      );
+      final service = DatabaseJsonExportService(db);
+      final redacted = await service.exportAllTablesToJson();
+      final emp = (redacted['employees'] as List).first as Map<String, dynamic>;
+      expect(emp['idProof'], isNull);
+      expect(emp['idProofNumber'], isNull);
+      expect(emp['salary'], isNull);
+      expect(emp['addressLine1'], isNull);
+      expect(emp['addressLine2'], isNull);
+
+      final full = await service.exportAllTablesToJson(
+        includeSensitiveStaffPii: true,
+      );
+      final fullEmp = (full['employees'] as List).first as Map<String, dynamic>;
+      expect(fullEmp['idProof'], 'Aadhaar');
+      expect(fullEmp['idProofNumber'], '1234-5678-9012');
+      expect(fullEmp['salary'], 45000.0);
+      expect(fullEmp['addressLine1'], '123 Secret St');
+    });
   });
 }

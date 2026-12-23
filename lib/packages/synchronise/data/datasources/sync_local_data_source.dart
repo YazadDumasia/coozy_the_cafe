@@ -71,6 +71,30 @@ class SyncLocalDataSource {
     return db.syncQueueDao.resetPendingMutations();
   }
 
+  Future<List<SyncMutationDto>> getFailedMutations({int limit = 100}) async {
+    final entries = await db.syncQueueDao.getFailedMutations(limit: limit);
+    return entries
+        .map(
+          (e) => SyncMutationDto(
+            id: e.id,
+            entityType: e.entityType,
+            operation: SyncMutationDto.fromJson(e.toJson()).operation,
+            recordHashId: e.recordHashId,
+            payload: (jsonDecode(e.payload) as Map<String, dynamic>?) ?? {},
+            createdAt: e.createdAt,
+            retryCount: e.retryCount,
+            status: e.status,
+            lastError: e.lastError,
+            lastAttemptAt: e.lastAttemptAt,
+          ),
+        )
+        .toList();
+  }
+
+  Future<bool> retryMutation(int id) => db.syncQueueDao.retryMutation(id);
+
+  Future<bool> discardMutation(int id) => db.syncQueueDao.discardMutation(id);
+
   /// Real-time stream of pending mutation count
   Stream<int> watchPendingCount() {
     return db.syncQueueDao.watchPendingCount();

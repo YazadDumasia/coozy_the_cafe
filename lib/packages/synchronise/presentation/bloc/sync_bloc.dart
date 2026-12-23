@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/entities/sync_status.dart';
 import '../../domain/repositories/sync_repository.dart';
+import '../../data/models/sync_mutation_dto.dart';
 import '../../domain/usecases/flush_sync_queue_usecase.dart';
 import '../../domain/usecases/get_sync_status_stream_usecase.dart';
 import '../../domain/usecases/perform_full_sync_usecase.dart';
@@ -32,6 +33,9 @@ class SyncBloc extends Bloc<SyncEvent, SyncState> {
     on<TriggerFullSyncEvent>(_onTriggerFullSync);
     on<TriggerFlushQueueEvent>(_onTriggerFlushQueue);
     on<UpdateSyncTimerIntervalEvent>(_onUpdateSyncTimerInterval);
+    on<LoadSyncConflictsEvent>(_onLoadConflicts);
+    on<RetrySyncConflictEvent>(_onRetryConflict);
+    on<DiscardSyncConflictEvent>(_onDiscardConflict);
 
     add(const SyncStartedEvent());
   }
@@ -46,6 +50,7 @@ class SyncBloc extends Bloc<SyncEvent, SyncState> {
     emit(
       SyncLoadedState(status: initialStatus, timerIntervalMinutes: interval),
     );
+    add(const LoadSyncConflictsEvent());
 
     // Listen to continuous sync repository status
     await _statusSubscription?.cancel();
@@ -72,6 +77,7 @@ class SyncBloc extends Bloc<SyncEvent, SyncState> {
     Emitter<SyncState> emit,
   ) async {
     await performFullSyncUseCase();
+    add(const LoadSyncConflictsEvent());
   }
 
   Future<void> _onTriggerFlushQueue(
@@ -79,6 +85,7 @@ class SyncBloc extends Bloc<SyncEvent, SyncState> {
     Emitter<SyncState> emit,
   ) async {
     await flushSyncQueueUseCase();
+    add(const LoadSyncConflictsEvent());
   }
 
   Future<void> _onUpdateSyncTimerInterval(
@@ -94,6 +101,34 @@ class SyncBloc extends Bloc<SyncEvent, SyncState> {
       );
     }
     _resetPeriodicTimer(event.minutes);
+  }
+
+  Future<void> _onLoadConflicts(
+    LoadSyncConflictsEvent event,
+    Emitter<SyncState> emit,
+  ) async {
+    final conflicts = await syncRepository.getFailedMutations();
+    if (state is SyncLoadedState) {
+      emit((state as SyncLoadedState).copyWith(conflicts: conflicts));
+    } else {
+      emit(SyncLoadedState(status: state.status, conflicts: conflicts));
+    }
+  }
+
+  Future<void> _onRetryConflict(
+    RetrySyncConflictEvent event,
+    Emitter<SyncState> emit,
+  ) async {
+    await syncRepository.retryFailedMutation(event.mutationId);
+    add(const LoadSyncConflictsEvent());
+  }
+
+  Future<void> _onDiscardConflict(
+    DiscardSyncConflictEvent event,
+    Emitter<SyncState> emit,
+  ) async {
+    await syncRepository.discardFailedMutation(event.mutationId);
+    add(const LoadSyncConflictsEvent());
   }
 
   void _resetPeriodicTimer(int minutes) {

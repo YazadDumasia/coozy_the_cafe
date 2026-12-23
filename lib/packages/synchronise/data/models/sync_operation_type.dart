@@ -2,7 +2,9 @@ enum SyncOperationType {
   create('CREATE'),
   update('UPDATE'),
   delete('DELETE'),
-  reorder('REORDER');
+  reorder('REORDER'),
+  voidOperation('VOID'),
+  refundOperation('REFUND');
 
   final String nameString;
   const SyncOperationType(this.nameString);
@@ -17,6 +19,10 @@ enum SyncOperationType {
         return SyncOperationType.delete;
       case 'REORDER':
         return SyncOperationType.reorder;
+      case 'VOID':
+        return SyncOperationType.voidOperation;
+      case 'REFUND':
+        return SyncOperationType.refundOperation;
       default:
         return SyncOperationType.update;
     }

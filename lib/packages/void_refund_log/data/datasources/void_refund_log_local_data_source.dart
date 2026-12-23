@@ -1,4 +1,6 @@
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
+import 'package:coozy_the_cafe/packages/synchronise/coozy_synchronise.dart';
+import 'package:uuid/uuid.dart';
 import 'package:drift/drift.dart';
 
 import '../../domain/entities/void_refund_log_models.dart';
@@ -110,13 +112,13 @@ class VoidRefundLogLocalDataSourceImpl implements VoidRefundLogLocalDataSource {
     required String reasonLabel,
     String? customNotes,
     String? performedBy,
-  }) {
+  }) async {
     final trimmedNotes = customNotes?.trim();
     final trimmedTable = tableLabel?.trim();
     final trimmedItem = itemName?.trim();
     final trimmedBy = performedBy?.trim();
 
-    return database.voidRefundLogsDao.insertLog(
+    final id = await database.voidRefundLogsDao.insertLog(
       VoidRefundLogsTableCompanion.insert(
         eventType: eventType.dbValue,
         referenceType: referenceType,
@@ -143,5 +145,30 @@ class VoidRefundLogLocalDataSourceImpl implements VoidRefundLogLocalDataSource {
         isDirty: const Value(true),
       ),
     );
+    if (eventType == VoidRefundEventType.invoiceVoid ||
+        eventType == VoidRefundEventType.refund) {
+      String? invoiceHashId;
+      if (invoiceId != null) {
+        final invoice = await (database.select(
+          database.invoicesTable,
+        )..where((row) => row.id.equals(invoiceId))).getSingleOrNull();
+        invoiceHashId = invoice?.hashId;
+      }
+      if (invoiceHashId != null) {
+        await SyncDispatcher.dispatch(
+          entityType: SyncEntityType.invoices.key,
+          operation: eventType == VoidRefundEventType.invoiceVoid
+              ? SyncOperationType.voidOperation
+              : SyncOperationType.refundOperation,
+          recordHashId: invoiceHashId,
+          payload: {
+            'hashId': invoiceHashId,
+            'idempotencyKey': const Uuid().v4(),
+            'reason': customNotes,
+          },
+        );
+      }
+    }
+    return id;
   }
 }

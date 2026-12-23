@@ -2946,6 +2946,23 @@ abstract class LocaleKeys {
       'change_password_updating_btn';
 
   // sync_page
+  static const String syncConflictCenterTitle = 'sync_conflict_center_title';
+  static const String syncConflictKindTransient =
+      'sync_conflict_kind_transient';
+  static const String syncConflictKindValidation =
+      'sync_conflict_kind_validation';
+  static const String syncConflictKindConflict = 'sync_conflict_kind_conflict';
+  static const String syncConflictKindUnsupported =
+      'sync_conflict_kind_unsupported';
+  static const String syncConflictKindUnknown = 'sync_conflict_kind_unknown';
+  static const String syncConflictRejected = 'sync_conflict_rejected';
+  static const String syncConflictAttempts = 'sync_conflict_attempts';
+  static const String syncConflictRetry = 'sync_conflict_retry';
+  static const String syncConflictDiscard = 'sync_conflict_discard';
+  static const String syncConflictDiscardTitle = 'sync_conflict_discard_title';
+  static const String syncConflictDiscardContent =
+      'sync_conflict_discard_content';
+  static const String syncConflictCancel = 'sync_conflict_cancel';
   static const String settingsCloudSyncBtn = 'settings_cloud_sync_btn';
   static const String syncAllCaughtUpSubtitle = 'sync_all_caught_up_subtitle';
   static const String syncAllCaughtUpTitle = 'sync_all_caught_up_title';

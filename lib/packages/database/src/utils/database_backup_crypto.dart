@@ -27,9 +27,14 @@ class DatabaseBackupCrypto {
 
   static const String _storageKeyName = 'coozy_db_backup_aes256_key_v2';
   static final List<int> _envelopeMagic = utf8.encode('CZBK2');
+  static final List<int> _passphraseEnvelopeMagic = utf8.encode('CZBK3');
   static final Uint8List _aad = Uint8List.fromList(
     utf8.encode('coozy_backup_v2'),
   );
+  static final Uint8List _passphraseAad = Uint8List.fromList(
+    utf8.encode('coozy_backup_v3_pbkdf2'),
+  );
+  static const int _saltLength = 16;
   static const int _ivLength = 12;
   static const int _keyLength = 32;
   static final List<int> _sqliteMagic = utf8.encode('SQLite format 3\x00');
@@ -44,6 +49,15 @@ class DatabaseBackupCrypto {
     if (bytes.length < _sqliteMagic.length) return false;
     for (int i = 0; i < _sqliteMagic.length; i++) {
       if (bytes[i] != _sqliteMagic[i]) return false;
+    }
+    return true;
+  }
+
+  /// Checks whether [envelope] carries the portable `CZBK3` passphrase header.
+  static bool isPassphraseEnvelope(List<int> envelope) {
+    if (envelope.length < _passphraseEnvelopeMagic.length) return false;
+    for (int i = 0; i < _passphraseEnvelopeMagic.length; i++) {
+      if (envelope[i] != _passphraseEnvelopeMagic[i]) return false;
     }
     return true;
   }
@@ -168,6 +182,81 @@ class DatabaseBackupCrypto {
       encrypt.Encrypted(cipherBytes),
       iv: encrypt.IV(ivBytes),
       associatedData: _aad,
+    );
+    return Uint8List.fromList(decrypted);
+  }
+
+  /// Encrypts raw backup [plaintext] bytes into a portable `CZBK3` envelope
+  /// using a random 16-byte salt and PBKDF2-HMAC-SHA256 derived AES-256-GCM key.
+  Uint8List encryptBytesWithPassphrase(
+    List<int> plaintext,
+    String passphrase, {
+    int iterations = 100000,
+  }) {
+    final rng = math.Random.secure();
+    final salt = Uint8List.fromList(
+      List<int>.generate(_saltLength, (_) => rng.nextInt(256)),
+    );
+    final keyBytes = deriveKeyFromPassphrase(
+      passphrase,
+      salt,
+      iterations: iterations,
+    );
+    final key = encrypt.Key(keyBytes);
+    final iv = encrypt.IV.fromSecureRandom(_ivLength);
+    final encrypter = encrypt.Encrypter(
+      encrypt.AES(key, mode: encrypt.AESMode.gcm),
+    );
+    final encrypted = encrypter.encryptBytes(
+      plaintext,
+      iv: iv,
+      associatedData: _passphraseAad,
+    );
+    final out = BytesBuilder(copy: false)
+      ..add(_passphraseEnvelopeMagic)
+      ..add(salt)
+      ..add(iv.bytes)
+      ..add(encrypted.bytes);
+    return out.toBytes();
+  }
+
+  /// Decrypts a portable `CZBK3` passphrase-protected backup envelope.
+  Uint8List decryptBytesWithPassphrase(
+    List<int> envelope,
+    String passphrase, {
+    int iterations = 100000,
+  }) {
+    const minLen = 5 + _saltLength + _ivLength + 16;
+    if (envelope.length < minLen) {
+      throw const FormatException('Encrypted backup is truncated or corrupt.');
+    }
+    for (int i = 0; i < _passphraseEnvelopeMagic.length; i++) {
+      if (envelope[i] != _passphraseEnvelopeMagic[i]) {
+        throw const FormatException(
+          'Unsupported or tampered passphrase backup format.',
+        );
+      }
+    }
+    final saltStart = _passphraseEnvelopeMagic.length;
+    final ivStart = saltStart + _saltLength;
+    final cipherStart = ivStart + _ivLength;
+    final salt = Uint8List.fromList(envelope.sublist(saltStart, ivStart));
+    final ivBytes = Uint8List.fromList(envelope.sublist(ivStart, cipherStart));
+    final cipherBytes = Uint8List.fromList(envelope.sublist(cipherStart));
+
+    final keyBytes = deriveKeyFromPassphrase(
+      passphrase,
+      salt,
+      iterations: iterations,
+    );
+    final key = encrypt.Key(keyBytes);
+    final encrypter = encrypt.Encrypter(
+      encrypt.AES(key, mode: encrypt.AESMode.gcm),
+    );
+    final decrypted = encrypter.decryptBytes(
+      encrypt.Encrypted(cipherBytes),
+      iv: encrypt.IV(ivBytes),
+      associatedData: _passphraseAad,
     );
     return Uint8List.fromList(decrypted);
   }

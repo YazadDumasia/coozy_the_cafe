@@ -5,6 +5,9 @@ abstract class SyncRemoteDataSource {
   /// Fetches the latest global cafe database snapshot from the backend
   Future<Map<String, dynamic>> fetchSnapshot();
 
+  /// Fetches server changes after an optional ISO-8601 cursor
+  Future<Map<String, dynamic>> fetchDelta({String? cursor, String? entityType});
+
   /// Pushes a batch of queued mutations to the backend
   Future<SyncBatchMutationsResponse> pushBatchMutations(
     SyncBatchMutationsRequest request,

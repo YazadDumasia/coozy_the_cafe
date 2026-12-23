@@ -4,6 +4,7 @@ import 'package:dartz/dartz.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../domain/entities/sync_status.dart';
 import '../../domain/repositories/sync_repository.dart';
@@ -11,6 +12,7 @@ import '../datasources/sync_local_data_source.dart';
 import '../datasources/sync_remote_data_source.dart';
 import '../models/sync_batch_dto.dart';
 import '../models/sync_chunk_dto.dart';
+import '../models/sync_mutation_dto.dart';
 import '../models/sync_operation_type.dart';
 
 class SyncRepositoryImpl implements SyncRepository {
@@ -21,12 +23,15 @@ class SyncRepositoryImpl implements SyncRepository {
 
   static const String _prefSyncIntervalKey = 'sync_offline_interval_minutes';
   static const String _prefLastSyncTimeKey = 'sync_last_completed_timestamp';
+  static const String _prefSyncCursorKey = 'sync_delta_cursor';
+  static const String _prefSyncDeviceIdKey = 'sync_device_id';
 
   final BehaviorSubject<SyncStatus> _statusSubject =
       BehaviorSubject<SyncStatus>.seeded(const SyncStatus());
 
   StreamSubscription? _pendingCountSub;
   StreamSubscription? _networkSub;
+  Future<String>? _deviceIdFuture;
 
   SyncRepositoryImpl({
     required this.localDataSource,
@@ -169,6 +174,17 @@ class SyncRepositoryImpl implements SyncRepository {
         },
       );
 
+      onProgress?.call(0.96, 'Fetching incremental server changes...');
+      final cursor = sharedPreferences.getString(_prefSyncCursorKey);
+      final delta = await remoteDataSource.fetchDelta(cursor: cursor);
+      final nextCursor =
+          delta['cursor'] as String? ??
+          delta['server_time'] as String? ??
+          delta['serverTime'] as String?;
+      if (nextCursor != null && nextCursor.isNotEmpty) {
+        await sharedPreferences.setString(_prefSyncCursorKey, nextCursor);
+      }
+
       final now = DateTime.now().toUtc();
       await sharedPreferences.setString(
         _prefLastSyncTimeKey,
@@ -305,6 +321,7 @@ class SyncRepositoryImpl implements SyncRepository {
     int processed = 0;
     const chunkSize = 20;
     final totalChunks = (mutations.length / chunkSize).ceil();
+    final deviceId = await _resolveDeviceId();
 
     for (int i = 0; i < mutations.length; i += chunkSize) {
       final end = (i + chunkSize < mutations.length)
@@ -316,33 +333,26 @@ class SyncRepositoryImpl implements SyncRepository {
       await localDataSource.markMutationsProcessing(mutationIds);
 
       try {
-        final orderPayloads = chunkMutations
-            .map((m) => Map<String, dynamic>.from(m.payload as Map))
-            .toList();
+        final orderPayloads = chunkMutations.map((m) {
+          final payload = Map<String, dynamic>.from(m.payload as Map);
+          payload['syncOperation'] = m.operation.nameString;
+          return payload;
+        }).toList();
 
         final request = SyncChunkedOrdersRequest(
           cafeId: 'coozy_cafe_main',
-          deviceId: 'pos_terminal_01',
+          deviceId: deviceId,
           batchSessionId: 'ord_sync_${DateTime.now().millisecondsSinceEpoch}',
           chunkIndex: (i ~/ chunkSize) + 1,
           totalChunks: totalChunks,
           batchSize: chunkSize,
           isLastBatch: end >= mutations.length,
+          mutationIds: mutationIds,
           orders: orderPayloads,
         );
 
         final response = await remoteDataSource.pushOrdersChunk(request);
-        if (response['success'] == true) {
-          await localDataSource.markMutationsCompleted(mutationIds);
-          processed += mutationIds.length;
-        } else {
-          for (final id in mutationIds) {
-            await localDataSource.markMutationFailed(
-              id,
-              'Server returned error for chunk',
-            );
-          }
-        }
+        processed += await _applyChunkAcknowledgements(response, mutationIds);
       } catch (e) {
         for (final id in mutationIds) {
           await localDataSource.markMutationFailed(id, e.toString());
@@ -356,6 +366,7 @@ class SyncRepositoryImpl implements SyncRepository {
     int processed = 0;
     const chunkSize = 20;
     final totalChunks = (mutations.length / chunkSize).ceil();
+    final deviceId = await _resolveDeviceId();
 
     for (int i = 0; i < mutations.length; i += chunkSize) {
       final end = (i + chunkSize < mutations.length)
@@ -367,33 +378,26 @@ class SyncRepositoryImpl implements SyncRepository {
       await localDataSource.markMutationsProcessing(mutationIds);
 
       try {
-        final invoicePayloads = chunkMutations
-            .map((m) => Map<String, dynamic>.from(m.payload as Map))
-            .toList();
+        final invoicePayloads = chunkMutations.map((m) {
+          final payload = Map<String, dynamic>.from(m.payload as Map);
+          payload['syncOperation'] = m.operation.nameString;
+          return payload;
+        }).toList();
 
         final request = SyncChunkedInvoicesRequest(
           cafeId: 'coozy_cafe_main',
-          deviceId: 'pos_terminal_01',
+          deviceId: deviceId,
           batchSessionId: 'inv_sync_${DateTime.now().millisecondsSinceEpoch}',
           chunkIndex: (i ~/ chunkSize) + 1,
           totalChunks: totalChunks,
           batchSize: chunkSize,
           isLastBatch: end >= mutations.length,
+          mutationIds: mutationIds,
           invoices: invoicePayloads,
         );
 
         final response = await remoteDataSource.pushInvoicesChunk(request);
-        if (response['success'] == true) {
-          await localDataSource.markMutationsCompleted(mutationIds);
-          processed += mutationIds.length;
-        } else {
-          for (final id in mutationIds) {
-            await localDataSource.markMutationFailed(
-              id,
-              'Server returned error for chunk',
-            );
-          }
-        }
+        processed += await _applyChunkAcknowledgements(response, mutationIds);
       } catch (e) {
         for (final id in mutationIds) {
           await localDataSource.markMutationFailed(id, e.toString());
@@ -405,12 +409,13 @@ class SyncRepositoryImpl implements SyncRepository {
 
   Future<int> _flushGenericMutations(List<dynamic> mutations) async {
     final mutationIds = mutations.map((m) => m.id as int).toList();
+    final deviceId = await _resolveDeviceId();
     await localDataSource.markMutationsProcessing(mutationIds);
 
     try {
       final request = SyncBatchMutationsRequest(
         cafeId: 'coozy_cafe_main',
-        deviceId: 'pos_terminal_01',
+        deviceId: deviceId,
         batchId: 'batch_${DateTime.now().millisecondsSinceEpoch}',
         clientTimestamp: DateTime.now().toUtc().toIso8601String(),
         mutations: mutations
@@ -424,6 +429,31 @@ class SyncRepositoryImpl implements SyncRepository {
           response.processedMutationIds,
         );
       }
+      final processedIds = response.processedMutationIds.toSet();
+      for (final failure in response.failures) {
+        final id = (failure['mutationId'] as num?)?.toInt();
+        if (id != null && mutationIds.contains(id)) {
+          final code = failure['code'] as String?;
+          final message = failure['message'] as String?;
+          await localDataSource.markMutationFailed(
+            id,
+            code != null && message != null
+                ? '$code: $message'
+                : message ?? 'Server rejected this mutation.',
+          );
+        }
+      }
+      for (final id in mutationIds) {
+        if (!processedIds.contains(id) &&
+            !response.failures.any(
+              (failure) => (failure['mutationId'] as num?)?.toInt() == id,
+            )) {
+          await localDataSource.markMutationFailed(
+            id,
+            'Server did not acknowledge this mutation.',
+          );
+        }
+      }
       return response.processedMutationIds.length;
     } catch (e) {
       for (final id in mutationIds) {
@@ -432,6 +462,73 @@ class SyncRepositoryImpl implements SyncRepository {
       return 0;
     }
   }
+
+  Future<int> _applyChunkAcknowledgements(
+    Map<String, dynamic> response,
+    List<int> mutationIds,
+  ) async {
+    final data = response['data'] as Map<String, dynamic>? ?? response;
+    final processed = (data['processedMutationIds'] as List<dynamic>? ?? [])
+        .whereType<num>()
+        .map((id) => id.toInt())
+        .where(mutationIds.contains)
+        .toSet();
+    final failures = (data['failures'] as List<dynamic>? ?? [])
+        .whereType<Map>()
+        .map((failure) => Map<String, dynamic>.from(failure))
+        .toList();
+
+    if (processed.isNotEmpty) {
+      await localDataSource.markMutationsCompleted(processed.toList());
+    }
+    for (final id in mutationIds) {
+      if (processed.contains(id)) continue;
+      String? failureMessage;
+      for (final failure in failures) {
+        if ((failure['mutationId'] as num?)?.toInt() == id) {
+          final code = failure['code'] as String?;
+          final message = failure['message'] as String?;
+          failureMessage = code != null && message != null
+              ? '$code: $message'
+              : message;
+          break;
+        }
+      }
+      await localDataSource.markMutationFailed(
+        id,
+        failureMessage ?? 'Server did not acknowledge this mutation.',
+      );
+    }
+    return processed.length;
+  }
+
+  Future<String> _resolveDeviceId() {
+    return _deviceIdFuture ??= () async {
+      final existing = sharedPreferences.getString(_prefSyncDeviceIdKey);
+      if (existing != null && existing.isNotEmpty) return existing;
+      final created = const Uuid().v4();
+      await sharedPreferences.setString(_prefSyncDeviceIdKey, created);
+      return created;
+    }();
+  }
+
+  @override
+  Future<List<SyncMutationDto>> getFailedMutations({int limit = 100}) {
+    return localDataSource.getFailedMutations(limit: limit);
+  }
+
+  @override
+  Future<bool> retryFailedMutation(int id) async {
+    final retried = await localDataSource.retryMutation(id);
+    if (retried) {
+      unawaited(flushSyncQueue());
+    }
+    return retried;
+  }
+
+  @override
+  Future<bool> discardFailedMutation(int id) =>
+      localDataSource.discardMutation(id);
 
   @override
   Future<void> setSyncIntervalMinutes(int minutes) async {

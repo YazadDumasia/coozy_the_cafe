@@ -76,11 +76,41 @@ class SyncQueueDao extends DatabaseAccessor<CoozyDatabase>
     );
   }
 
-  /// Resets any stale PROCESSING or FAILED mutations back to PENDING for retry
+  /// Resets any stale PROCESSING mutations back to PENDING for retry
   Future<int> resetPendingMutations() async {
-    return (update(syncQueueTable)
-          ..where((t) => t.status.isIn(['PROCESSING', 'FAILED'])))
+    return (update(syncQueueTable)..where((t) => t.status.equals('PROCESSING')))
         .write(const SyncQueueTableCompanion(status: Value('PENDING')));
+  }
+
+  Future<List<SyncQueueEntry>> getFailedMutations({int limit = 100}) async {
+    final query = select(syncQueueTable)
+      ..where((t) => t.status.equals('FAILED'))
+      ..orderBy([
+        (t) =>
+            OrderingTerm(expression: t.lastAttemptAt, mode: OrderingMode.desc),
+      ])
+      ..limit(limit);
+    return query.get();
+  }
+
+  Future<bool> retryMutation(int id) async {
+    final updated =
+        await (update(syncQueueTable)
+              ..where((t) => t.id.equals(id) & t.status.equals('FAILED')))
+            .write(const SyncQueueTableCompanion(status: Value('PENDING')));
+    return updated == 1;
+  }
+
+  Future<bool> discardMutation(int id) async {
+    final deleted =
+        await (delete(syncQueueTable)..where(
+              (t) =>
+                  t.id.equals(id) &
+                  t.status.equals('FAILED') &
+                  t.entityType.equals('invoices').not(),
+            ))
+            .go();
+    return deleted == 1;
   }
 
   /// Stream of total pending mutations count

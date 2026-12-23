@@ -512,6 +512,7 @@ class CoozyDatabase extends _$CoozyDatabase {
 
   Future<String> backupDatabase({
     bool encryptBackup = true,
+    String? passphrase,
     void Function(double progress, String status)? onProgress,
   }) async {
     if (kIsWeb) {
@@ -555,7 +556,11 @@ class CoozyDatabase extends _$CoozyDatabase {
     String finalPath = backupFile.path;
     if (encryptBackup) {
       try {
-        final enc = await _encryptFile(backupFile, onProgress: onProgress);
+        final enc = await _encryptFile(
+          backupFile,
+          passphrase: passphrase,
+          onProgress: onProgress,
+        );
         finalPath = enc.path;
       } finally {
         if (await backupFile.exists()) {
@@ -572,6 +577,7 @@ class CoozyDatabase extends _$CoozyDatabase {
 
   Future<void> restoreDatabase(
     String backupFilePath, {
+    String? passphrase,
     void Function(double progress, String status)? onProgress,
   }) async {
     if (kIsWeb) {
@@ -608,6 +614,7 @@ class CoozyDatabase extends _$CoozyDatabase {
       final File sourceFile = isEncrypted
           ? (decryptedTempFile = await _decryptFile(
               backupFile,
+              passphrase: passphrase,
               onProgress: onProgress,
             ))
           : backupFile;
@@ -664,11 +671,14 @@ class CoozyDatabase extends _$CoozyDatabase {
 
   Future<File> _encryptFile(
     File inputFile, {
+    String? passphrase,
     void Function(double, String)? onProgress,
   }) async {
     onProgress?.call(0.55, 'Encrypting...');
     final inputBytes = await inputFile.readAsBytes();
-    final encryptedEnvelope = await _backupCrypto.encryptBytes(inputBytes);
+    final encryptedEnvelope = passphrase != null && passphrase.isNotEmpty
+        ? _backupCrypto.encryptBytesWithPassphrase(inputBytes, passphrase)
+        : await _backupCrypto.encryptBytes(inputBytes);
     final encryptedFile = File('${inputFile.path}.enc');
     await encryptedFile.writeAsBytes(encryptedEnvelope, flush: true);
     return encryptedFile;
@@ -676,11 +686,28 @@ class CoozyDatabase extends _$CoozyDatabase {
 
   Future<File> _decryptFile(
     File encryptedFile, {
+    String? passphrase,
     void Function(double, String)? onProgress,
   }) async {
     onProgress?.call(0.05, 'Decrypting...');
     final encryptedBytes = await encryptedFile.readAsBytes();
-    final decrypted = await _backupCrypto.decryptBytes(encryptedBytes);
+    final isPassphraseEnvelope = DatabaseBackupCrypto.isPassphraseEnvelope(
+      encryptedBytes,
+    );
+    final Uint8List decrypted;
+    if (isPassphraseEnvelope) {
+      if (passphrase == null || passphrase.isEmpty) {
+        throw const FormatException(
+          'A backup passphrase is required to decrypt this portable backup.',
+        );
+      }
+      decrypted = _backupCrypto.decryptBytesWithPassphrase(
+        encryptedBytes,
+        passphrase,
+      );
+    } else {
+      decrypted = await _backupCrypto.decryptBytes(encryptedBytes);
+    }
     final backupDir = await _getBackupDirectory();
     final decryptedFile = File(
       path.join(

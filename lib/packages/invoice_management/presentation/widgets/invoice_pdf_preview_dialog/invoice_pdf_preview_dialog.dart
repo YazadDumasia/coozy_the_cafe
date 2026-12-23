@@ -98,12 +98,33 @@ class _InvoicePdfPreviewDialogState extends State<InvoicePdfPreviewDialog> {
     super.dispose();
   }
 
+  Future<bool> _isAllowedPdfPath(String filePath) async {
+    if (!filePath.toLowerCase().endsWith('.pdf')) return false;
+    final candidateDirs = <Directory?>[
+      await getTemporaryDirectory(),
+      await getApplicationDocumentsDirectory(),
+      await getApplicationSupportDirectory(),
+      await getDownloadsDirectory(),
+      await getExternalStorageDirectory(),
+    ];
+    for (final dir in candidateDirs) {
+      if (dir != null &&
+          core.PathSecurityHelper.isPathWithinDirectory(
+            baseDirectory: dir.path,
+            targetPath: filePath,
+          )) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   Future<void> _preloadAllFormats() async {
     final thermalFuture = () async {
       try {
         if (!kIsWeb && widget.filePath != null && widget.filePath!.isNotEmpty) {
           final file = File(widget.filePath!);
-          if (await file.exists()) {
+          if (await _isAllowedPdfPath(file.path) && await file.exists()) {
             final bytes = await file.readAsBytes();
             return (bytes: bytes, path: file.path, tempFile: null as File?);
           }

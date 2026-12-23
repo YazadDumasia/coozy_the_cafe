@@ -34,3 +34,23 @@ class UpdateSyncTimerIntervalEvent extends SyncEvent {
   @override
   List<Object?> get props => [minutes];
 }
+
+class LoadSyncConflictsEvent extends SyncEvent {
+  const LoadSyncConflictsEvent();
+}
+
+class RetrySyncConflictEvent extends SyncEvent {
+  final int mutationId;
+  const RetrySyncConflictEvent(this.mutationId);
+
+  @override
+  List<Object?> get props => [mutationId];
+}
+
+class DiscardSyncConflictEvent extends SyncEvent {
+  final int mutationId;
+  const DiscardSyncConflictEvent(this.mutationId);
+
+  @override
+  List<Object?> get props => [mutationId];
+}

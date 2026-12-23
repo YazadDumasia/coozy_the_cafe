@@ -6,6 +6,7 @@ import 'package:coozy_the_cafe/packages/combo_engine/domain/entities/combo.dart'
 import 'package:coozy_the_cafe/packages/settings/domain/services/local_p2p_sync_service.dart';
 import 'package:coozy_the_cafe/packages/synchronise/coozy_synchronise.dart';
 import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../domain/entities/menu_catalog_data.dart';
 import '../../domain/entities/order_cart_item.dart';
@@ -161,7 +162,7 @@ class WaiterOrderPlacementLocalDataSourceImpl
     required List<OrderCartItem> cartItems,
     int? orderId,
   }) async {
-    return await db.transaction(() async {
+    return db.transaction(() async {
       final nowStr = DateTime.now().toIso8601String();
       final int targetOrderId;
 
@@ -254,14 +255,78 @@ class WaiterOrderPlacementLocalDataSourceImpl
         }
       } catch (_) {}
 
-      SyncDispatcher.dispatch(
+      final payload = await _buildOrderSyncPayload(targetOrderId);
+      final operation = orderId == null
+          ? SyncOperationType.create
+          : SyncOperationType.update;
+      payload['syncOperation'] = operation.nameString;
+      await SyncDispatcher.dispatch(
         entityType: SyncEntityType.orders.key,
-        operation: SyncOperationType.create,
-        payload: {'id': targetOrderId, 'tableId': tableId},
+        operation: operation,
+        recordHashId: payload['hashId'] as String,
+        payload: payload,
       );
-
       return targetOrderId;
     });
+  }
+
+  Future<Map<String, dynamic>> _buildOrderSyncPayload(int orderId) async {
+    final order = await (db.select(
+      db.ordersTable,
+    )..where((row) => row.id.equals(orderId))).getSingle();
+    final table = order.tableInfoId == null
+        ? null
+        : await (db.select(db.tableInfoTable)
+                ..where((row) => row.id.equals(order.tableInfoId!)))
+              .getSingleOrNull();
+    final customer = order.customerId == null
+        ? null
+        : await (db.select(db.customersTable)
+                ..where((row) => row.id.equals(order.customerId!)))
+              .getSingleOrNull();
+    final reservation = order.reservationId == null
+        ? null
+        : await (db.select(db.reservationsTable)
+                ..where((row) => row.id.equals(order.reservationId!)))
+              .getSingleOrNull();
+    final orderItems = await (db.select(
+      db.orderItemsTable,
+    )..where((row) => row.orderId.equals(orderId))).get();
+    final items = <Map<String, dynamic>>[];
+    for (final item in orderItems) {
+      final menuItemId = item.menuItemId ?? item.itemId;
+      final menuItem = menuItemId == null
+          ? null
+          : await (db.select(
+              db.menuItemsTable,
+            )..where((row) => row.id.equals(menuItemId))).getSingleOrNull();
+      final variation = item.selectedVariationId == null
+          ? null
+          : await (db.select(db.menuItemVariationsTable)
+                  ..where((row) => row.id.equals(item.selectedVariationId!)))
+                .getSingleOrNull();
+      items.add({
+        'menuItemHashId': menuItem?.hashId,
+        'variationHashId': variation?.hashId,
+        'quantity': item.quantity ?? 1,
+        'remarks': item.remarks,
+        'isParcel': item.isParcel,
+      });
+    }
+
+    return {
+      'hashId': order.hashId,
+      'idempotencyKey': const Uuid().v4(),
+      'tableHashId': table?.hashId,
+      'tableName': order.tableNameText,
+      'customerHashId': customer?.hashId,
+      'customerName': order.customerName,
+      'phoneNumber': order.phoneNumber,
+      'isoCode': order.isoCode,
+      'reservationHashId': reservation?.hashId,
+      'orderType': order.orderType,
+      'items': items,
+    };
   }
 
   @override
@@ -456,11 +521,18 @@ class WaiterOrderPlacementLocalDataSourceImpl
 
   @override
   Future<void> deleteTableOrder(int orderId) async {
-    await _ordersDao.permanentlyDeleteOrder(orderId);
-    SyncDispatcher.dispatch(
-      entityType: SyncEntityType.orders.key,
-      operation: SyncOperationType.delete,
-      payload: {'id': orderId},
-    );
+    await db.transaction(() async {
+      final order = await (db.select(
+        db.ordersTable,
+      )..where((row) => row.id.equals(orderId))).getSingleOrNull();
+      if (order == null) return;
+      await _ordersDao.permanentlyDeleteOrder(orderId);
+      await SyncDispatcher.dispatch(
+        entityType: SyncEntityType.orders.key,
+        operation: SyncOperationType.delete,
+        recordHashId: order.hashId,
+        payload: {'hashId': order.hashId},
+      );
+    });
   }
 }

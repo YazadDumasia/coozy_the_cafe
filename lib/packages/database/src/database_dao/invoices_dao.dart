@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
 
 import '../database.dart';
 import '../tables.dart';
@@ -38,6 +39,7 @@ class InvoicesDao extends DatabaseAccessor<CoozyDatabase>
     required InvoicesTableCompanion invoice,
     required List<InvoiceItemsTableCompanion> items,
     required List<PaymentTransactionsTableCompanion> payments,
+    bool queueForSync = true,
   }) async {
     return transaction(() async {
       final invoiceId = await into(invoicesTable).insert(invoice);
@@ -48,6 +50,64 @@ class InvoicesDao extends DatabaseAccessor<CoozyDatabase>
       for (final payment in payments) {
         await into(paymentTransactionsTable)
             .insert(payment.copyWith(invoiceId: Value(invoiceId)));
+      }
+      if (queueForSync) {
+        final savedInvoice = await (select(
+          invoicesTable,
+        )..where((row) => row.id.equals(invoiceId))).getSingle();
+        final orderId = savedInvoice.orderId;
+        if (orderId == null) {
+          throw StateError('An offline invoice must reference an order.');
+        }
+        final order = await (select(
+          ordersTable,
+        )..where((row) => row.id.equals(orderId))).getSingleOrNull();
+        if (order == null) {
+          throw StateError(
+            'The invoice order is missing from the local database.',
+          );
+        }
+        final savedPayments =
+            await (select(paymentTransactionsTable)
+                  ..where((row) => row.invoiceId.equals(invoiceId))
+                  ..orderBy([(row) => OrderingTerm.asc(row.id)]))
+                .get();
+        if (savedPayments.isEmpty ||
+            savedPayments.any(
+              (payment) =>
+                  (payment.paymentMethodName?.trim().isEmpty ?? true) ||
+                  (payment.amount ?? 0) <= 0,
+            )) {
+          throw StateError(
+            'An offline invoice requires valid payment tenders.',
+          );
+        }
+        final payload = {
+          'hashId': savedInvoice.hashId,
+          'idempotencyKey': const Uuid().v4(),
+          'orderHashId': order.hashId,
+          'discountAmount': savedInvoice.discountAmount.toStringAsFixed(2),
+          'taxPercentage': savedInvoice.taxPercentage.toStringAsFixed(3),
+          'tipAmount': '0.00',
+          'tipPercentage': '0.000',
+          'tenders': savedPayments
+              .map(
+                (payment) => {
+                  'paymentMethodName': payment.paymentMethodName,
+                  'amount': payment.amount!.toStringAsFixed(2),
+                  'transactionReference': payment.transactionReference,
+                },
+              )
+              .toList(),
+        };
+        await into(attachedDatabase.syncQueueTable).insert(
+          SyncQueueTableCompanion.insert(
+            entityType: 'invoices',
+            operation: 'CREATE',
+            recordHashId: Value(savedInvoice.hashId),
+            payload: jsonEncode(payload),
+          ),
+        );
       }
       return invoiceId;
     });

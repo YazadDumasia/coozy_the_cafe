@@ -7,6 +7,7 @@ import 'sync_dashboard_page_actions.dart';
 import 'widget/sync_empty_queue_view.dart';
 import 'widget/sync_pending_queue_widget.dart';
 import 'widget/sync_status_card_widget.dart';
+import 'widget/sync_conflict_center_widget.dart';
 
 class SyncDashboardPage extends StatefulWidget {
   const SyncDashboardPage({super.key});
@@ -86,6 +87,8 @@ class _SyncDashboardPageState extends State<SyncDashboardPage>
                   onFlush: () => handleFlushQueue(context),
                   isSyncing: status.isSyncing,
                 ),
+                const SizedBox(height: 16),
+                SyncConflictCenterWidget(conflicts: state.conflicts),
                 const SizedBox(height: 24),
                 if (status.pendingCount == 0 && !status.isSyncing)
                   SyncEmptyQueueView(

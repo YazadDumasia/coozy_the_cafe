@@ -172,8 +172,8 @@ class ThermalPrinterService {
     r'^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$',
   );
 
-  /// Validates that [host] is a local/private/loopback IPv4 or clean local
-  /// printer hostname (with `.local`/RFC1918 preferred) and [port] is 1..65535.
+  /// Validates that [host] is a local/private/loopback IPv4 or clean LAN
+  /// printer hostname (single-label or `.local` mDNS) and [port] is 1..65535.
   static bool isValidPrinterTarget({required String host, required int port}) {
     if (port < 1 || port > 65535) return false;
     final trimmed = host.trim();
@@ -189,7 +189,9 @@ class ThermalPrinterService {
           o[0] == 127 ||
           (o[0] == 169 && o[1] == 254);
     }
-    return _hostnameRegex.hasMatch(trimmed);
+    if (!_hostnameRegex.hasMatch(trimmed)) return false;
+    final lower = trimmed.toLowerCase();
+    return !lower.contains('.') || lower.endsWith('.local');
   }
 
   /// Validates standard colon-separated Bluetooth MAC addresses.

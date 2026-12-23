@@ -6,6 +6,7 @@ class SyncChunkedOrdersRequest {
   final int totalChunks;
   final int batchSize;
   final bool isLastBatch;
+  final List<int> mutationIds;
   final List<Map<String, dynamic>> orders;
 
   const SyncChunkedOrdersRequest({
@@ -16,6 +17,7 @@ class SyncChunkedOrdersRequest {
     required this.totalChunks,
     this.batchSize = 20,
     required this.isLastBatch,
+    required this.mutationIds,
     required this.orders,
   });
 
@@ -28,6 +30,7 @@ class SyncChunkedOrdersRequest {
       'totalChunks': totalChunks,
       'batchSize': batchSize,
       'isLastBatch': isLastBatch,
+      'mutationIds': mutationIds,
       'orders': orders,
     };
   }
@@ -41,6 +44,7 @@ class SyncChunkedInvoicesRequest {
   final int totalChunks;
   final int batchSize;
   final bool isLastBatch;
+  final List<int> mutationIds;
   final List<Map<String, dynamic>> invoices;
 
   const SyncChunkedInvoicesRequest({
@@ -51,6 +55,7 @@ class SyncChunkedInvoicesRequest {
     required this.totalChunks,
     this.batchSize = 20,
     required this.isLastBatch,
+    required this.mutationIds,
     required this.invoices,
   });
 
@@ -63,6 +68,7 @@ class SyncChunkedInvoicesRequest {
       'totalChunks': totalChunks,
       'batchSize': batchSize,
       'isLastBatch': isLastBatch,
+      'mutationIds': mutationIds,
       'invoices': invoices,
     };
   }

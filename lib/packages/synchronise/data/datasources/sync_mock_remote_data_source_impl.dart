@@ -39,6 +39,26 @@ class SyncMockRemoteDataSourceImpl implements SyncRemoteDataSource {
   }
 
   @override
+  Future<Map<String, dynamic>> fetchDelta({
+    String? cursor,
+    String? entityType,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 300));
+
+    final serverTime = DateTime.now().toUtc().toIso8601String();
+    debugPrint(
+      'SyncMockRemoteDataSource: fetchDelta called '
+      '(cursor: $cursor, entityType: $entityType).',
+    );
+
+    return {
+      'cursor': serverTime,
+      'server_time': serverTime,
+      'changes': <Map<String, dynamic>>[],
+    };
+  }
+
+  @override
   Future<SyncBatchMutationsResponse> pushBatchMutations(
     SyncBatchMutationsRequest request,
   ) async {

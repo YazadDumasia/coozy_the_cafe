@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
 
 import '../../data/models/sync_operation_type.dart';
+import '../../data/models/sync_mutation_dto.dart';
 import '../entities/sync_status.dart';
 
 abstract class SyncRepository {
@@ -26,6 +27,12 @@ abstract class SyncRepository {
 
   /// Flushes pending mutations in the outbox queue to the server (batches of 20 for orders/invoices)
   Future<Either<Failure, SyncResult>> flushSyncQueue();
+
+  Future<List<SyncMutationDto>> getFailedMutations({int limit = 100});
+
+  Future<bool> retryFailedMutation(int id);
+
+  Future<bool> discardFailedMutation(int id);
 
   /// Sets offline sync background timer interval in minutes (0 means disabled)
   Future<void> setSyncIntervalMinutes(int minutes);
