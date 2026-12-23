@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
 import 'package:dartz/dartz.dart';
@@ -14,6 +12,7 @@ import '../../domain/services/ai_ram_catalog_service.dart';
 import '../datasources/ai_chat_local_datasource.dart';
 import '../datasources/ai_device_capability_datasource.dart';
 import '../datasources/ai_engine_datasource.dart';
+import '../models/ai_chat_mappers.dart';
 import '../models/ai_model_catalog_data.dart';
 
 class AiAssistantRepositoryImpl implements AiAssistantRepository {
@@ -194,7 +193,7 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
   Stream<Either<Failure, List<AiChatSession>>> watchSessions() {
     return localDataSource.watchSessions().map(
       (rows) => Right<Failure, List<AiChatSession>>(
-        rows.map(_mapSession).toList(),
+        rows.map(AiChatMappers.sessionFromData).toList(),
       ),
     );
   }
@@ -246,7 +245,7 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
   ) async {
     try {
       final rows = await localDataSource.getSessionMessages(sessionId);
-      return Right(rows.map(_mapMessage).toList());
+      return Right(rows.map(AiChatMappers.messageFromData).toList());
     } catch (e) {
       return Left(DatabaseFailure(message: e.toString()));
     }
@@ -361,9 +360,7 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
                 ? toolSummaries.map((s) => s.title).join(' • ')
                 : '');
       final thinkingText = thinkingBuffer.toString().trim();
-      final summariesJson = toolSummaries.isNotEmpty
-          ? jsonEncode(toolSummaries.map((s) => s.toJson()).toList())
-          : null;
+      final summariesJson = AiChatMappers.encodeToolSummaries(toolSummaries);
 
       final assistantId = await localDataSource.insertMessage(
         sessionId: sessionId,
@@ -480,48 +477,5 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
       }
     }
     return buf.toString();
-  }
-
-  AiChatSession _mapSession(AiChatSessionData row) {
-    return AiChatSession(
-      id: row.id,
-      hashId: row.hashId,
-      title: row.title,
-      modelId: row.modelId,
-      userRole: row.userRole,
-      createdAt: DateTime.tryParse(row.createdAt) ?? DateTime.now().toUtc(),
-      updatedAt: DateTime.tryParse(row.updatedAt) ?? DateTime.now().toUtc(),
-    );
-  }
-
-  AiChatMessage _mapMessage(AiChatMessageData row) {
-    final parsedRole = AiMessageRole.values.firstWhere(
-      (r) => r.name == row.role,
-      orElse: () => AiMessageRole.assistant,
-    );
-    List<AiToolExecutionSummary> summaries = const [];
-    final rawJson = row.toolSummariesJson;
-    if (rawJson != null && rawJson.isNotEmpty) {
-      try {
-        final decoded = jsonDecode(rawJson);
-        if (decoded is List) {
-          summaries = decoded
-              .whereType<Map<String, dynamic>>()
-              .map(AiToolExecutionSummary.fromJson)
-              .toList();
-        }
-      } catch (_) {}
-    }
-    return AiChatMessage(
-      id: row.id,
-      hashId: row.hashId,
-      sessionId: row.sessionId,
-      role: parsedRole,
-      content: row.content,
-      toolSummaries: summaries,
-      thinkingContent: row.thinkingContent,
-      isError: row.isError,
-      createdAt: DateTime.tryParse(row.createdAt) ?? DateTime.now().toUtc(),
-    );
   }
 }
