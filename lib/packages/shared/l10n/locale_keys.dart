@@ -3501,8 +3501,7 @@ abstract class LocaleKeys {
   static const String aiAssistantOpenModelsBtn = 'ai_assistant_open_models_btn';
   static const String aiAssistantPageTitle = 'ai_assistant_page_title';
   static const String aiAssistantRamTierLabel = 'ai_assistant_ram_tier_label';
-  static const String aiAssistantReadOnlyBadge =
-      'ai_assistant_read_only_badge';
+  static const String aiAssistantReadOnlyBadge = 'ai_assistant_read_only_badge';
   static const String aiAssistantRoleAssistant = 'ai_assistant_role_assistant';
   static const String aiAssistantRoleYou = 'ai_assistant_role_you';
   static const String aiAssistantSelectModelBtn =
@@ -3512,8 +3511,7 @@ abstract class LocaleKeys {
       'ai_assistant_sessions_header';
   static const String aiAssistantStarterKitchen =
       'ai_assistant_starter_kitchen';
-  static const String aiAssistantStarterSales =
-      'ai_assistant_starter_sales';
+  static const String aiAssistantStarterSales = 'ai_assistant_starter_sales';
   static const String aiAssistantStarterStock = 'ai_assistant_starter_stock';
   static const String aiAssistantStarterTopItems =
       'ai_assistant_starter_top_items';
@@ -3532,7 +3530,8 @@ abstract class LocaleKeys {
       'ai_assistant_unsupported_cpu_abi';
   static const String aiAssistantUnsupportedPlatform =
       'ai_assistant_unsupported_platform';
-  static const String aiAssistantUnsupportedWeb = 'ai_assistant_unsupported_web';
+  static const String aiAssistantUnsupportedWeb =
+      'ai_assistant_unsupported_web';
   static const String aiAssistantUnsupportedWindowsArm64 =
       'ai_assistant_unsupported_windows_arm64';
   static const String aiAssistantWelcomePromptHint =

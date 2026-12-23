@@ -29,9 +29,7 @@ abstract interface class AiAssistantRepository {
 
   Future<Either<Failure, AiInferenceBackend>> getPreferredBackend();
 
-  Future<Either<Failure, void>> setPreferredBackend(
-    AiInferenceBackend backend,
-  );
+  Future<Either<Failure, void>> setPreferredBackend(AiInferenceBackend backend);
 
   Future<Either<Failure, AiRamTier?>> getSelectedRamTierOverride();
 
@@ -49,7 +47,9 @@ abstract interface class AiAssistantRepository {
 
   Future<Either<Failure, void>> deleteSession(int sessionId);
 
-  Future<Either<Failure, List<AiChatMessage>>> getSessionMessages(int sessionId);
+  Future<Either<Failure, List<AiChatMessage>>> getSessionMessages(
+    int sessionId,
+  );
 
   Stream<AiChatTurnEvent> sendMessage({
     required int sessionId,

@@ -221,9 +221,8 @@ class AiAssistantEmptyView extends StatelessWidget {
                         label: Text(
                           context.tr(
                                 shared.LocaleKeys.aiAssistantOpenModelsBtn,
-                                track: shared
-                                    .TrackConstants
-                                    .aiAssistantPageTrack,
+                                track:
+                                    shared.TrackConstants.aiAssistantPageTrack,
                               ) ??
                               'Download / Select Model',
                         ),
@@ -257,10 +256,7 @@ class AiAssistantEmptyView extends StatelessWidget {
                           size: 16,
                           color: colorScheme.primary,
                         ),
-                        label: Text(
-                          prompt,
-                          style: theme.textTheme.labelLarge,
-                        ),
+                        label: Text(prompt, style: theme.textTheme.labelLarge),
                         onPressed: () {
                           HapticFeedback.selectionClick();
                           if (hasModel) {

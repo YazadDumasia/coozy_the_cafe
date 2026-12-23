@@ -79,10 +79,7 @@ class _AiModelManagerModalState extends State<AiModelManagerModal> {
             context.tr(
                   shared.LocaleKeys.aiAssistantGpuArtisanWarningBody,
                   track: shared.TrackConstants.aiAssistantPageTrack,
-                  params: {
-                    'name': preset.displayName,
-                    'sizeMb': sizeFormatted,
-                  },
+                  params: {'name': preset.displayName, 'sizeMb': sizeFormatted},
                 ) ??
                 '${preset.displayName} ($sizeFormatted MB) requires a custom Flutter build compiled with gpu_artisan enabled and a compatible GPU runtime. Download anyway?',
           ),
@@ -285,9 +282,7 @@ class _AiModelManagerModalState extends State<AiModelManagerModal> {
                           const SizedBox(width: 8),
                           Text(
                             context.tr(
-                                  shared
-                                      .LocaleKeys
-                                      .aiAssistantDetectedRamBadge,
+                                  shared.LocaleKeys.aiAssistantDetectedRamBadge,
                                   track: shared
                                       .TrackConstants
                                       .aiAssistantPageTrack,
@@ -384,9 +379,7 @@ class _AiModelManagerModalState extends State<AiModelManagerModal> {
                                   ) ??
                                   'CPU',
                             ),
-                            icon: const Icon(
-                              Icons.developer_board_outlined,
-                            ),
+                            icon: const Icon(Icons.developer_board_outlined),
                           ),
                         ],
                         selected: {state.preferredBackend},
@@ -762,7 +755,9 @@ class _AiModelManagerModalState extends State<AiModelManagerModal> {
                                 _StatusPill(
                                   label:
                                       context.tr(
-                                        shared.LocaleKeys.aiAssistantModelSizeMb,
+                                        shared
+                                            .LocaleKeys
+                                            .aiAssistantModelSizeMb,
                                         track: shared
                                             .TrackConstants
                                             .aiAssistantPageTrack,
@@ -788,8 +783,9 @@ class _AiModelManagerModalState extends State<AiModelManagerModal> {
                                             .TrackConstants
                                             .aiAssistantPageTrack,
                                         params: {
-                                          'ram':
-                                              preset.minRecommendedRamTier.label,
+                                          'ram': preset
+                                              .minRecommendedRamTier
+                                              .label,
                                         },
                                       ) ??
                                       'Min RAM: ${preset.minRecommendedRamTier.label}',
@@ -846,8 +842,8 @@ class _AiModelManagerModalState extends State<AiModelManagerModal> {
                                               .aiAssistantPageTrack,
                                         ) ??
                                         'Single-Turn Tools',
-                                    backgroundColor: colorScheme
-                                        .surfaceContainerHighest,
+                                    backgroundColor:
+                                        colorScheme.surfaceContainerHighest,
                                     foregroundColor:
                                         colorScheme.onSurfaceVariant,
                                   ),
@@ -999,10 +995,7 @@ class _AiModelManagerModalState extends State<AiModelManagerModal> {
 }
 
 class _ActiveDownloadCard extends StatelessWidget {
-  const _ActiveDownloadCard({
-    required this.progress,
-    required this.onCancel,
-  });
+  const _ActiveDownloadCard({required this.progress, required this.onCancel});
 
   final AiModelDownloadProgress progress;
   final VoidCallback onCancel;
@@ -1018,7 +1011,9 @@ class _ActiveDownloadCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: colorScheme.secondaryContainer.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: colorScheme.secondary.withValues(alpha: 0.35)),
+        border: Border.all(
+          color: colorScheme.secondary.withValues(alpha: 0.35),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

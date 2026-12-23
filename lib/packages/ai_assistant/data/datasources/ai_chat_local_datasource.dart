@@ -6,10 +6,7 @@ import '../../domain/entities/ai_ram_tier.dart';
 
 /// Local persistence data source wrapping [AiAssistantDao] and [shared.LocalManager].
 class AiChatLocalDataSource {
-  AiChatLocalDataSource({
-    required this.dao,
-    required this.localManager,
-  });
+  AiChatLocalDataSource({required this.dao, required this.localManager});
 
   final AiAssistantDao dao;
   final shared.LocalManager localManager;

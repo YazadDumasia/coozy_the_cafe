@@ -41,14 +41,12 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
   List<AiToolSchema> get toolSchemas => const [
     AiToolSchema(
       name: 'get_business_overview',
-      description:
-          'Returns today vs yesterday revenue, orders, average order value, net profit, expenses, and low-stock alert count.',
+      description: 'Returns today vs yesterday revenue, orders, average order value, net profit, expenses, and low-stock alert count.',
       parameters: {'type': 'object', 'properties': {}},
     ),
     AiToolSchema(
       name: 'get_sales_and_pnl',
-      description:
-          'Returns profit & loss summary, revenue trends, and payment method breakdown for a date range (YYYY-MM-DD).',
+      description: 'Returns profit & loss summary, revenue trends, and payment method breakdown for a date range (YYYY-MM-DD).',
       parameters: {
         'type': 'object',
         'properties': {
@@ -69,8 +67,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
     ),
     AiToolSchema(
       name: 'get_top_menu_items',
-      description:
-          'Returns top selling menu items, category sales totals, and items currently marked sold out today.',
+      description: 'Returns top selling menu items, category sales totals, and items currently marked sold out today.',
       parameters: {
         'type': 'object',
         'properties': {
@@ -85,8 +82,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
     ),
     AiToolSchema(
       name: 'get_peak_hours_and_order_types',
-      description:
-          'Returns peak ordering hours and dine-in vs takeaway/delivery order breakdown for a date range.',
+      description: 'Returns peak ordering hours and dine-in vs takeaway/delivery order breakdown for a date range.',
       parameters: {
         'type': 'object',
         'properties': {
@@ -97,8 +93,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
     ),
     AiToolSchema(
       name: 'get_inventory_and_stock_alerts',
-      description:
-          'Returns active low-stock / out-of-stock deficit alerts and current inventory stock levels.',
+      description: 'Returns active low-stock / out-of-stock deficit alerts and current inventory stock levels.',
       parameters: {
         'type': 'object',
         'properties': {
@@ -111,8 +106,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
     ),
     AiToolSchema(
       name: 'get_expenditures_and_purchases',
-      description:
-          'Returns expenses, non-order income, and purchase order summaries for a date range.',
+      description: 'Returns expenses, non-order income, and purchase order summaries for a date range.',
       parameters: {
         'type': 'object',
         'properties': {
@@ -123,14 +117,12 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
     ),
     AiToolSchema(
       name: 'get_live_operations_status',
-      description:
-          'Returns live open/kitchen orders, current walk-in waitlist guests, and today or upcoming reservations.',
+      description: 'Returns live open/kitchen orders, current walk-in waitlist guests, and today or upcoming reservations.',
       parameters: {'type': 'object', 'properties': {}},
     ),
     AiToolSchema(
       name: 'get_staff_attendance',
-      description:
-          'Returns staff attendance summary (present, half-day, absent counts) for a date range.',
+      description: 'Returns staff attendance summary (present, half-day, absent counts) for a date range.',
       parameters: {
         'type': 'object',
         'properties': {
@@ -338,10 +330,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
             label: 'Net Profit',
             value: CurrencyFormatter.format(value: pnl.netProfit),
           ),
-          AiToolMetricItem(
-            label: 'Invoices',
-            value: '${pnl.totalInvoices}',
-          ),
+          AiToolMetricItem(label: 'Invoices', value: '${pnl.totalInvoices}'),
           AiToolMetricItem(
             label: 'Expenses',
             value: CurrencyFormatter.format(value: pnl.totalExpenditure),
@@ -362,7 +351,10 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
   ) async {
     final range = _parseDateRange(args, defaultDaysBack: 6);
     final rawLimit = args['limit'];
-    final limit = (rawLimit is num ? rawLimit.toInt() : 5).clamp(1, _maxListItems);
+    final limit = (rawLimit is num ? rawLimit.toInt() : 5).clamp(
+      1,
+      _maxListItems,
+    );
 
     final topRes = await reportsRepository.getTopSellingItems(
       range.startIso,
@@ -434,10 +426,12 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
           ),
         ],
         highlights: [
-          ...topItems.take(4).map(
-            (i) =>
-                '${i.itemName} • ${i.totalQuantity} sold (${CurrencyFormatter.format(value: i.totalRevenue)})',
-          ),
+          ...topItems
+              .take(4)
+              .map(
+                (i) =>
+                    '${i.itemName} • ${i.totalQuantity} sold (${CurrencyFormatter.format(value: i.totalRevenue)})',
+              ),
           if (soldOutNames.isNotEmpty)
             'Sold out: ${soldOutNames.take(3).join(', ')}',
           ...errors,
@@ -502,16 +496,15 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
                 ? '${_formatHour(sortedPeaks.first.hour)} (${sortedPeaks.first.orderCount})'
                 : 'None',
           ),
-          AiToolMetricItem(
-            label: 'Order Types',
-            value: '${types.length}',
-          ),
+          AiToolMetricItem(label: 'Order Types', value: '${types.length}'),
         ],
         highlights: [
-          ...types.take(4).map(
-            (t) =>
-                '${t.orderType}: ${t.completedOrders} orders (${CurrencyFormatter.format(value: t.totalRevenue)})',
-          ),
+          ...types
+              .take(4)
+              .map(
+                (t) =>
+                    '${t.orderType}: ${t.completedOrders} orders (${CurrencyFormatter.format(value: t.totalRevenue)})',
+              ),
           ...errors,
         ],
       ),
@@ -562,10 +555,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
         toolName: 'get_inventory_and_stock_alerts',
         title: 'Inventory & Stock Alerts',
         metrics: [
-          AiToolMetricItem(
-            label: 'Active Alerts',
-            value: '${alerts.length}',
-          ),
+          AiToolMetricItem(label: 'Active Alerts', value: '${alerts.length}'),
           AiToolMetricItem(
             label: 'Below Threshold',
             value: '${lowItems.length}',
@@ -576,10 +566,12 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
           ),
         ],
         highlights: [
-          ...alerts.take(4).map(
-            (a) =>
-                '${a.inventoryName}: ${a.currentStock} / min ${a.minThreshold} ${a.purchaseUnit ?? ''} (${a.severity})',
-          ),
+          ...alerts
+              .take(4)
+              .map(
+                (a) =>
+                    '${a.inventoryName}: ${a.currentStock} / min ${a.minThreshold} ${a.purchaseUnit ?? ''} (${a.severity})',
+              ),
           ...errors,
         ],
       ),
@@ -671,10 +663,12 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
           ),
         ],
         highlights: [
-          ...expenditures.take(3).map(
-            (e) =>
-                '${e.categoryName} (${e.type}): ${CurrencyFormatter.format(value: e.totalAmount)}',
-          ),
+          ...expenditures
+              .take(3)
+              .map(
+                (e) =>
+                    '${e.categoryName} (${e.type}): ${CurrencyFormatter.format(value: e.totalAmount)}',
+              ),
           ...errors,
         ],
       ),
@@ -706,9 +700,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
             'table': o.order.tableNameText ?? o.order.orderType ?? 'Order',
             'status': o.order.status ?? 'placed',
             'items_count': o.items.length,
-            'total': CurrencyFormatter.format(
-              value: o.order.grandTotal ?? 0.0,
-            ),
+            'total': CurrencyFormatter.format(value: o.order.grandTotal ?? 0.0),
           };
         }).toList(),
         'waiting_walk_ins_count': waitingGuests.length,
@@ -716,10 +708,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
           return {
             'guest': w.guestName,
             'party_size': w.partySize,
-            'joined_at': DateUtil.localFormat(
-              w.joinedAt,
-              DateUtil.timeFormat2,
-            ),
+            'joined_at': DateUtil.localFormat(w.joinedAt, DateUtil.timeFormat2),
           };
         }).toList(),
         'today_reservations_count': todayReservations.length,
@@ -729,10 +718,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
         toolName: 'get_live_operations_status',
         title: 'Live Floor & Kitchen Status',
         metrics: [
-          AiToolMetricItem(
-            label: 'Open Orders',
-            value: '${openOrders.length}',
-          ),
+          AiToolMetricItem(label: 'Open Orders', value: '${openOrders.length}'),
           AiToolMetricItem(
             label: 'Waiting Guests',
             value: '${waitingGuests.length}',
@@ -747,13 +733,15 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
           ),
         ],
         highlights: [
-          ...openOrders.take(3).map(
-            (o) =>
-                'Order #${o.order.id} (${o.order.tableNameText ?? o.order.orderType ?? ''}) • ${o.order.status ?? 'placed'}',
-          ),
-          ...waitingGuests.take(2).map(
-            (w) => 'Waitlist: ${w.guestName} (party of ${w.partySize})',
-          ),
+          ...openOrders
+              .take(3)
+              .map(
+                (o) =>
+                    'Order #${o.order.id} (${o.order.tableNameText ?? o.order.orderType ?? ''}) • ${o.order.status ?? 'placed'}',
+              ),
+          ...waitingGuests
+              .take(2)
+              .map((w) => 'Waitlist: ${w.guestName} (party of ${w.partySize})'),
         ],
       ),
     );
@@ -797,7 +785,10 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
             toolName: 'get_staff_attendance',
             title: 'Staff Attendance (${range.label})',
             metrics: [
-              AiToolMetricItem(label: 'Staff Count', value: '${entries.length}'),
+              AiToolMetricItem(
+                label: 'Staff Count',
+                value: '${entries.length}',
+              ),
               AiToolMetricItem(label: 'Present Days', value: '$totalPresent'),
               AiToolMetricItem(label: 'Absent Days', value: '$totalAbsent'),
             ],

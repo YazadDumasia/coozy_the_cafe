@@ -109,10 +109,8 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
       (v) => v,
     );
 
-    final presets = (await getAiModelsUseCase(overrideTier: selectedTier)).fold(
-      (_) => const <AiEvaluatedModelPreset>[],
-      (v) => v,
-    );
+    final presets = (await getAiModelsUseCase(overrideTier: selectedTier))
+        .fold((_) => const <AiEvaluatedModelPreset>[], (v) => v);
     final installed = (await getAiModelsUseCase.getInstalled()).fold(
       (_) => const <AiInstalledModelInfo>[],
       (v) => v,
@@ -135,10 +133,7 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
 
     await _sessionsSub?.cancel();
     _sessionsSub = watchAiSessionsUseCase().listen((res) {
-      res.fold(
-        (_) {},
-        (sessions) => add(_AiSessionsUpdatedEvent(sessions)),
-      );
+      res.fold((_) {}, (sessions) => add(_AiSessionsUpdatedEvent(sessions)));
     });
   }
 
@@ -150,10 +145,8 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     if (current is! AiAssistantLoaded) return;
 
     await setPreferredBackendUseCase.setRamOverride(event.tier);
-    final presets = (await getAiModelsUseCase(overrideTier: event.tier)).fold(
-      (_) => current.evaluatedPresets,
-      (v) => v,
-    );
+    final presets = (await getAiModelsUseCase(overrideTier: event.tier))
+        .fold((_) => current.evaluatedPresets, (v) => v);
     emit(
       current.copyWith(
         selectedRamTier: event.tier,
@@ -181,9 +174,8 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
       ),
     );
 
-    _downloadSub = downloadAiModelUseCase(event.preset).listen(
-      (progress) => add(_AiDownloadProgressUpdatedEvent(progress)),
-    );
+    _downloadSub = downloadAiModelUseCase(event.preset)
+        .listen((progress) => add(_AiDownloadProgressUpdatedEvent(progress)));
   }
 
   Future<void> _onDownloadProgressUpdated(
@@ -320,10 +312,8 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     if (!activeExists) {
       activeId = sessions.isNotEmpty ? sessions.first.id : null;
       if (activeId != null) {
-        messages = (await getAiMessagesUseCase(activeId)).fold(
-          (_) => const <AiChatMessage>[],
-          (list) => list,
-        );
+        messages = (await getAiMessagesUseCase(activeId))
+            .fold((_) => const <AiChatMessage>[], (list) => list);
       } else {
         messages = const <AiChatMessage>[];
       }
@@ -349,10 +339,8 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
       await sendAiMessageUseCase.stopGeneration();
       await _turnSub?.cancel();
     }
-    final msgs = (await getAiMessagesUseCase(event.sessionId)).fold(
-      (_) => const <AiChatMessage>[],
-      (v) => v,
-    );
+    final msgs = (await getAiMessagesUseCase(event.sessionId))
+        .fold((_) => const <AiChatMessage>[], (v) => v);
     emit(
       current.copyWith(
         activeSessionId: event.sessionId,
@@ -523,10 +511,8 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
         );
       case AiTurnCompleted(:final message):
         final refreshedMsgs = current.activeSessionId != null
-            ? (await getAiMessagesUseCase(current.activeSessionId!)).fold(
-                (_) => [...current.messages, message],
-                (list) => list,
-              )
+            ? (await getAiMessagesUseCase(current.activeSessionId!))
+                  .fold((_) => [...current.messages, message], (list) => list)
             : [...current.messages, message];
         emit(
           current.copyWith(
@@ -587,11 +573,9 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     Emitter<AiAssistantState> emit,
     AiAssistantLoaded base,
   ) async {
-    final presets =
-        (await getAiModelsUseCase(overrideTier: base.selectedRamTier)).fold(
-          (_) => base.evaluatedPresets,
-          (v) => v,
-        );
+    final presets = (await getAiModelsUseCase(
+      overrideTier: base.selectedRamTier,
+    )).fold((_) => base.evaluatedPresets, (v) => v);
     final installed = (await getAiModelsUseCase.getInstalled()).fold(
       (_) => base.installedModels,
       (v) => v,

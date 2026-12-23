@@ -111,9 +111,10 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
 
         final variant = _resolveCatalogVariant(preset.catalogKey);
         if (variant != null) {
-          await FlutterEdgeAi.installModelFromCatalog(
-            variant,
-          ).withProgress(onProgress).withCancelToken(cancelToken).install();
+          await FlutterEdgeAi.installModelFromCatalog(variant)
+              .withProgress(onProgress)
+              .withCancelToken(cancelToken)
+              .install();
         } else if (preset.hfRepoForResolution != null) {
           await FlutterEdgeAi.installModel(
                 modelType: _toSdkModelType(preset.modelFamily),
@@ -264,10 +265,15 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
       final modelName = spec?.name ?? '';
       final resolvedPreset =
           activePreset ?? AiModelCatalogData.findByAnyKey(modelName);
-      final maxTokens = (resolvedPreset?.recommendedMaxTokens ?? 4096)
-          .clamp(1024, 8192);
-      final maxOutputTokens = (resolvedPreset?.recommendedMaxOutputTokens ?? 768)
-          .clamp(128, maxTokens - 256);
+      final maxTokens = (resolvedPreset?.recommendedMaxTokens ?? 4096).clamp(
+        1024,
+        8192,
+      );
+      final maxOutputTokens =
+          (resolvedPreset?.recommendedMaxOutputTokens ?? 768).clamp(
+            128,
+            maxTokens - 256,
+          );
       final sdkBackend = switch (preferredBackend) {
         AiInferenceBackend.gpu => PreferredBackend.gpu,
         AiInferenceBackend.cpu => PreferredBackend.cpu,

@@ -44,10 +44,8 @@ class ImportLocalAiModelUseCase {
   Future<Either<Failure, AiInstalledModelInfo>> call({
     required String filePath,
     required AiModelFamily modelFamily,
-  }) => repository.importLocalModel(
-    filePath: filePath,
-    modelFamily: modelFamily,
-  );
+  }) =>
+      repository.importLocalModel(filePath: filePath, modelFamily: modelFamily);
 }
 
 class SelectAiModelUseCase {
@@ -136,8 +134,7 @@ class SendAiMessageUseCase {
     userRole: userRole,
   );
 
-  Future<Either<Failure, void>> stopGeneration() =>
-      repository.stopGeneration();
+  Future<Either<Failure, void>> stopGeneration() => repository.stopGeneration();
 }
 
 class ClearAiChatHistoryUseCase {

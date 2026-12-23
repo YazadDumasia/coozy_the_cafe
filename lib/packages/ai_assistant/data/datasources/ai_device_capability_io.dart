@@ -94,9 +94,8 @@ class _IoDeviceCapabilityDataSource implements AiDeviceCapabilityDataSource {
         final ramMb = info.systemMemoryInMegabytes > 0
             ? info.systemMemoryInMegabytes
             : 8192;
-        final procArch =
-            (Platform.environment['PROCESSOR_ARCHITECTURE'] ?? '')
-                .toUpperCase();
+        final procArch = (Platform.environment['PROCESSOR_ARCHITECTURE'] ?? '')
+            .toUpperCase();
         final isArm64 = procArch == 'ARM64';
         return AiDeviceCapability(
           isSupportedPlatform: !isArm64,
@@ -107,7 +106,8 @@ class _IoDeviceCapabilityDataSource implements AiDeviceCapabilityDataSource {
           physicalRamMb: ramMb,
           detectedRamTier: _ramCatalogService.snapRamMbToTier(ramMb),
           supportsGpu: !isArm64,
-          deviceSummary: 'Windows ${info.displayVersion} • ${info.computerName}',
+          deviceSummary:
+              'Windows ${info.displayVersion} • ${info.computerName}',
         );
       }
 

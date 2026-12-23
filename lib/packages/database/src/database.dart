@@ -165,8 +165,7 @@ class CoozyDatabase extends _$CoozyDatabase {
         final aiMessagesTable = await customSelect(
           "SELECT name FROM sqlite_master WHERE type='table' AND name='ai_chat_messages'",
         ).get();
-        needsAiTablesPatch =
-            aiSessionsTable.isEmpty || aiMessagesTable.isEmpty;
+        needsAiTablesPatch = aiSessionsTable.isEmpty || aiMessagesTable.isEmpty;
       }
 
       if (needsAiTablesPatch) {

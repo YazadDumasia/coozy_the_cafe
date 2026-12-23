@@ -89,9 +89,7 @@ class AiChatMessageBubble extends StatelessWidget {
               Row(
                 children: [
                   Icon(
-                    isUser
-                        ? Icons.person_outline
-                        : Icons.auto_awesome_outlined,
+                    isUser ? Icons.person_outline : Icons.auto_awesome_outlined,
                     size: 16,
                     color: isUser
                         ? colorScheme.onPrimaryContainer

@@ -194,11 +194,7 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
                       ),
                     ],
                   )
-                : _buildChatColumn(
-                    context,
-                    state,
-                    activePreset: activePreset,
-                  ),
+                : _buildChatColumn(context, state, activePreset: activePreset),
             desktop: Row(
               children: [
                 SizedBox(
@@ -244,8 +240,7 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
         !isDesktop && MediaQuery.sizeOf(context).width < 900;
 
     final rawModelName = state.activeModelLabel ?? state.activeModelId ?? '';
-    final hasModel =
-        rawModelName.trim().isNotEmpty && rawModelName != 'null';
+    final hasModel = rawModelName.trim().isNotEmpty && rawModelName != 'null';
 
     return AppBar(
       leading: IconButton(

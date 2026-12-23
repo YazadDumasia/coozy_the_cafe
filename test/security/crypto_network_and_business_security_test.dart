@@ -484,16 +484,22 @@ void main() {
       );
     });
 
-    test('neutralizes CSV formula prefixes while preserving negative numbers', () {
-      expect(ReportExportService.sanitizeCsvValue('=CMD()'), "'=CMD()");
-      expect(ReportExportService.sanitizeCsvValue('+SUM(A1)'), "'+SUM(A1)");
-      expect(ReportExportService.sanitizeCsvValue('@SUM(1,1)'), "'@SUM(1,1)");
-      expect(ReportExportService.sanitizeCsvValue('-1+1'), "'-1+1");
-      expect(ReportExportService.sanitizeCsvValue('\t=1+1'), "'\t=1+1");
-      expect(ReportExportService.sanitizeCsvValue('  =HYPERLINK()'), "'  =HYPERLINK()");
-      expect(ReportExportService.sanitizeCsvValue('-42.50'), '-42.50');
-      expect(ReportExportService.sanitizeCsvValue('Latte'), 'Latte');
-    });
+    test(
+      'neutralizes CSV formula prefixes while preserving negative numbers',
+      () {
+        expect(ReportExportService.sanitizeCsvValue('=CMD()'), "'=CMD()");
+        expect(ReportExportService.sanitizeCsvValue('+SUM(A1)'), "'+SUM(A1)");
+        expect(ReportExportService.sanitizeCsvValue('@SUM(1,1)'), "'@SUM(1,1)");
+        expect(ReportExportService.sanitizeCsvValue('-1+1'), "'-1+1");
+        expect(ReportExportService.sanitizeCsvValue('\t=1+1'), "'\t=1+1");
+        expect(
+          ReportExportService.sanitizeCsvValue('  =HYPERLINK()'),
+          "'  =HYPERLINK()",
+        );
+        expect(ReportExportService.sanitizeCsvValue('-42.50'), '-42.50');
+        expect(ReportExportService.sanitizeCsvValue('Latte'), 'Latte');
+      },
+    );
 
     test('restricts thermal printer hostnames to local LAN/.local names', () {
       expect(
@@ -522,17 +528,19 @@ void main() {
     test('redacts sensitive employee PII in JSON export by default', () async {
       final db = CoozyDatabase.withQueryExecutor(NativeDatabase.memory());
       addTearDown(db.close);
-      await db.into(db.employeesTable).insert(
-        EmployeesTableCompanion.insert(
-          name: const drift.Value('Alex'),
-          phoneNumber: const drift.Value('9999999999'),
-          isoCode: const drift.Value('+91'),
-          idProof: const drift.Value('Aadhaar'),
-          idProofNumber: const drift.Value('1234-5678-9012'),
-          salary: const drift.Value(45000.0),
-          addressLine1: const drift.Value('123 Secret St'),
-        ),
-      );
+      await db
+          .into(db.employeesTable)
+          .insert(
+            EmployeesTableCompanion.insert(
+              name: const drift.Value('Alex'),
+              phoneNumber: const drift.Value('9999999999'),
+              isoCode: const drift.Value('+91'),
+              idProof: const drift.Value('Aadhaar'),
+              idProofNumber: const drift.Value('1234-5678-9012'),
+              salary: const drift.Value(45000.0),
+              addressLine1: const drift.Value('123 Secret St'),
+            ),
+          );
       final service = DatabaseJsonExportService(db);
       final redacted = await service.exportAllTablesToJson();
       final emp = (redacted['employees'] as List).first as Map<String, dynamic>;

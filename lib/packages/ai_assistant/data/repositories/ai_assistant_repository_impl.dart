@@ -181,7 +181,9 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
       final installed = await engineDataSource.listInstalledModels();
       AiInstalledModelInfo? target;
       for (final m in installed) {
-        if (m.id == modelId || m.presetId == modelId || m.displayName == modelId) {
+        if (m.id == modelId ||
+            m.presetId == modelId ||
+            m.displayName == modelId) {
           target = m;
           break;
         }

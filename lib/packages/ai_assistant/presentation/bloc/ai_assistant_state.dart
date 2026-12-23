@@ -16,10 +16,7 @@ final class AiAssistantLoading extends AiAssistantState {
 }
 
 final class AiAssistantUnsupported extends AiAssistantState {
-  const AiAssistantUnsupported({
-    required this.reasonKey,
-    this.capability,
-  });
+  const AiAssistantUnsupported({required this.reasonKey, this.capability});
 
   final String reasonKey;
   final AiDeviceCapability? capability;
