@@ -469,11 +469,16 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     );
 
     await _turnSub?.cancel();
-    _turnSub = sendAiMessageUseCase(
-      sessionId: sessionId,
-      userPrompt: trimmed,
-      userRole: current.userRole,
-    ).listen((turnEvent) => add(_AiChatTurnEventReceived(turnEvent)));
+    final targetSessionId = sessionId;
+    _turnSub =
+        sendAiMessageUseCase(
+          sessionId: targetSessionId,
+          userPrompt: trimmed,
+          userRole: current.userRole,
+        ).listen(
+          (turnEvent) =>
+              add(_AiChatTurnEventReceived(targetSessionId, turnEvent)),
+        );
   }
 
   Future<void> _onChatTurnEvent(
@@ -481,7 +486,10 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     Emitter<AiAssistantState> emit,
   ) async {
     final current = state;
-    if (current is! AiAssistantLoaded) return;
+    if (current is! AiAssistantLoaded ||
+        wrapper.sessionId != current.activeSessionId) {
+      return;
+    }
 
     switch (wrapper.event) {
       case AiTurnTextDelta(:final token):
@@ -542,13 +550,36 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     StopAiGenerationEvent event,
     Emitter<AiAssistantState> emit,
   ) async {
-    await sendAiMessageUseCase.stopGeneration();
+    final current = state;
+    final activeSessionId = current is AiAssistantLoaded
+        ? current.activeSessionId
+        : null;
+    final partialText = current is AiAssistantLoaded
+        ? current.streamingText
+        : '';
+    final partialThinking = current is AiAssistantLoaded
+        ? current.streamingThinking
+        : '';
+    final partialSummaries = current is AiAssistantLoaded
+        ? current.streamingToolSummaries
+        : const <AiToolExecutionSummary>[];
+
     await _turnSub?.cancel();
     _turnSub = null;
-    final current = state;
+    await sendAiMessageUseCase.stopGeneration(
+      sessionId: activeSessionId,
+      partialText: partialText,
+      partialThinking: partialThinking,
+      toolSummaries: partialSummaries,
+    );
     if (current is AiAssistantLoaded && current.isGenerating) {
+      final refreshedMsgs = activeSessionId != null
+          ? (await getAiMessagesUseCase(activeSessionId))
+                .fold((_) => current.messages, (list) => list)
+          : current.messages;
       emit(
         current.copyWith(
+          messages: refreshedMsgs,
           isGenerating: false,
           streamingText: '',
           streamingThinking: '',

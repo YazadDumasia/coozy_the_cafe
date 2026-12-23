@@ -121,6 +121,10 @@ final class _AiDownloadProgressUpdatedEvent extends AiAssistantEvent {
 }
 
 final class _AiChatTurnEventReceived extends AiAssistantEvent {
-  const _AiChatTurnEventReceived(this.event);
+  const _AiChatTurnEventReceived(this.sessionId, this.event);
+  final int sessionId;
   final AiChatTurnEvent event;
+
+  @override
+  List<Object?> get props => [sessionId, event];
 }

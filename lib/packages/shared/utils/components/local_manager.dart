@@ -44,7 +44,11 @@ class LocalManager {
         key.startsWith('model_') ||
         key == 'model_index' ||
         key == 'protected_files' ||
-        key == 'external_paths';
+        key == 'external_paths' ||
+        key == 'active_inference_identity' ||
+        key == 'active_installation_id' ||
+        key == 'installed_model_file_name' ||
+        key == 'pending_copy_releases';
   }
 
   Future<void> _clearAppPreferencesKeepingAiWeights() async {

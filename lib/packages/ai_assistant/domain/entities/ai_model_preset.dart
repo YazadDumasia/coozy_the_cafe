@@ -87,6 +87,8 @@ class AiInstalledModelInfo extends Equatable {
     required this.isActive,
     this.sizeBytes,
     this.presetId,
+    this.catalogVariant,
+    this.files = const [],
     this.modelFamily = AiModelFamily.general,
   });
 
@@ -95,6 +97,8 @@ class AiInstalledModelInfo extends Equatable {
   final bool isActive;
   final int? sizeBytes;
   final String? presetId;
+  final String? catalogVariant;
+  final List<String> files;
   final AiModelFamily modelFamily;
 
   @override
@@ -104,6 +108,8 @@ class AiInstalledModelInfo extends Equatable {
     isActive,
     sizeBytes,
     presetId,
+    catalogVariant,
+    files,
     modelFamily,
   ];
 }

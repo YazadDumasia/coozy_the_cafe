@@ -34,15 +34,21 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
     super.dispose();
   }
 
-  void _scrollToBottom() {
+  void _scrollToBottom({required bool force}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_chatScrollController.hasClients) return;
-      final maxExtent = _chatScrollController.position.maxScrollExtent;
-      _chatScrollController.animateTo(
-        maxExtent,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-      );
+      final position = _chatScrollController.position;
+      final distanceFromBottom = position.maxScrollExtent - position.pixels;
+      if (!force && distanceFromBottom > 140) return;
+      if (force) {
+        _chatScrollController.animateTo(
+          position.maxScrollExtent,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      } else {
+        _chatScrollController.jumpTo(position.maxScrollExtent);
+      }
     });
   }
 
@@ -59,7 +65,9 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
       listener: (context, state) {
         if (state is AiAssistantLoaded &&
             (state.messages.isNotEmpty || state.isGenerating)) {
-          _scrollToBottom();
+          _scrollToBottom(
+            force: !state.isGenerating || state.streamingText.isEmpty,
+          );
         }
       },
       builder: (context, state) {
@@ -286,27 +294,32 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
         ],
         Padding(
           padding: const EdgeInsets.only(right: 12),
-          child: ActionChip(
-            avatar: Icon(
-              hasModel ? Icons.memory_outlined : Icons.download_outlined,
-              size: 16,
-              color: hasModel ? colorScheme.primary : colorScheme.error,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: shared.ResponsiveLayout.isMobile(context) ? 132 : 240,
             ),
-            label: Text(
-              hasModel
-                  ? rawModelName
-                  : (context.tr(
-                          shared.LocaleKeys.aiAssistantNoModelSelected,
-                          track: shared.TrackConstants.aiAssistantPageTrack,
-                        ) ??
-                        'No model active'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+            child: ActionChip(
+              avatar: Icon(
+                hasModel ? Icons.memory_outlined : Icons.download_outlined,
+                size: 16,
+                color: hasModel ? colorScheme.primary : colorScheme.error,
               ),
+              label: Text(
+                hasModel
+                    ? rawModelName
+                    : (context.tr(
+                            shared.LocaleKeys.aiAssistantNoModelSelected,
+                            track: shared.TrackConstants.aiAssistantPageTrack,
+                          ) ??
+                          'No model active'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onPressed: () => AiAssistantActions.openModelManager(context),
             ),
-            onPressed: () => AiAssistantActions.openModelManager(context),
           ),
         ),
       ],

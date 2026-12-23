@@ -365,9 +365,12 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
       range.startIso,
       range.endIso,
     );
-    final catalog = await menuItemsDao.getAllMenuItemsForCatalog();
-
     final errors = <String>[];
+    final catalog = await _runListDaoSafely(
+      label: 'Menu catalog query failed',
+      errors: errors,
+      task: menuItemsDao.getAllMenuItemsForCatalog,
+    );
     final topItems = topRes.fold((f) {
       errors.add('Top selling items query failed: ${f.message}');
       return const <TopItemEntry>[];
@@ -515,9 +518,13 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
     Map<String, dynamic> args,
   ) async {
     final onlyLowStock = _parseBoolArg(args['only_low_stock'], fallback: true);
-    final alerts = await stockAlertsDao.getActiveAlerts();
-    final stockRes = await reportsRepository.getInventoryStockReport();
     final errors = <String>[];
+    final alerts = await _runListDaoSafely(
+      label: 'Stock alerts query failed',
+      errors: errors,
+      task: stockAlertsDao.getActiveAlerts,
+    );
+    final stockRes = await reportsRepository.getInventoryStockReport();
     final stockItems = stockRes.fold((f) {
       errors.add('Inventory stock query failed: ${f.message}');
       return const <InventoryStockEntry>[];
@@ -676,19 +683,36 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
   }
 
   Future<AiToolExecutionResult> _runLiveOperations() async {
-    final allOrders = await ordersDao.getAllActiveOrders();
+    final errors = <String>[];
+    final allOrders = await _runListDaoSafely(
+      label: 'Orders query failed',
+      errors: errors,
+      task: ordersDao.getAllActiveOrders,
+    );
     final openOrders = allOrders.where((o) {
       if (o.order.isCanceled == true) return false;
       final status = OrderStatus.fromString(o.order.status);
       return status != OrderStatus.completed && status != OrderStatus.cancelled;
     }).toList();
 
-    final waitlist = await walkInWaitlistDao.getAllEntries();
+    final waitlist = await _runListDaoSafely(
+      label: 'Waitlist query failed',
+      errors: errors,
+      task: walkInWaitlistDao.getAllEntries,
+    );
     final waitingGuests = waitlist.where((w) => w.status == 'waiting').toList();
-    final todayReservations = await reservationsDao.getCurrentReservations();
-    final upcomingReservations = await reservationsDao.getUpcomingReservations(
-      limit: _maxListItems,
-      pageNo: 1,
+    final todayReservations = await _runListDaoSafely(
+      label: 'Today reservations query failed',
+      errors: errors,
+      task: reservationsDao.getCurrentReservations,
+    );
+    final upcomingReservations = await _runListDaoSafely(
+      label: 'Upcoming reservations query failed',
+      errors: errors,
+      task: () => reservationsDao.getUpcomingReservations(
+        limit: _maxListItems,
+        pageNo: 1,
+      ),
     );
 
     return AiToolExecutionResult(
@@ -713,6 +737,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
         }).toList(),
         'today_reservations_count': todayReservations.length,
         'upcoming_reservations_count': upcomingReservations.length,
+        if (errors.isNotEmpty) 'errors': errors,
       },
       uiSummary: AiToolExecutionSummary(
         toolName: 'get_live_operations_status',
@@ -742,9 +767,23 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
           ...waitingGuests
               .take(2)
               .map((w) => 'Waitlist: ${w.guestName} (party of ${w.partySize})'),
+          ...errors,
         ],
       ),
     );
+  }
+
+  Future<List<T>> _runListDaoSafely<T>({
+    required String label,
+    required List<String> errors,
+    required Future<List<T>> Function() task,
+  }) async {
+    try {
+      return await task();
+    } catch (e) {
+      errors.add('$label: $e');
+      return const [];
+    }
   }
 
   Future<AiToolExecutionResult> _runStaffAttendance(

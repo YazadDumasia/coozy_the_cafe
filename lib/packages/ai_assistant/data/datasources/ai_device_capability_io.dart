@@ -96,7 +96,9 @@ class _IoDeviceCapabilityDataSource implements AiDeviceCapabilityDataSource {
             : 8192;
         final procArch = (Platform.environment['PROCESSOR_ARCHITECTURE'] ?? '')
             .toUpperCase();
-        final isArm64 = procArch == 'ARM64';
+        final wow64Arch = (Platform.environment['PROCESSOR_ARCHITEW6432'] ?? '')
+            .toUpperCase();
+        final isArm64 = procArch == 'ARM64' || wow64Arch == 'ARM64';
         return AiDeviceCapability(
           isSupportedPlatform: !isArm64,
           isWeb: false,

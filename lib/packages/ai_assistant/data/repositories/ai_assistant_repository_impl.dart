@@ -50,12 +50,14 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
       final installed = cap.isSupportedPlatform && !cap.isWeb
           ? await engineDataSource.listInstalledModels()
           : const <AiInstalledModelInfo>[];
-      final activeId = await _resolveAndReconcileActiveModelId(installed);
+      final activeId = await _resolveActiveModelIdReadOnly(installed);
       final installedIds = <String>{};
       for (final m in installed) {
         installedIds.add(m.id);
         installedIds.add(m.displayName);
         if (m.presetId != null) installedIds.add(m.presetId!);
+        if (m.catalogVariant != null) installedIds.add(m.catalogVariant!);
+        installedIds.addAll(m.files);
       }
       final evaluated = ramCatalogService.evaluatePresets(
         presets: AiModelCatalogData.defaultPresets,
@@ -74,7 +76,7 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
   getInstalledModels() async {
     try {
       final models = await engineDataSource.listInstalledModels();
-      await _resolveAndReconcileActiveModelId(models);
+      await _resolveActiveModelIdReadOnly(models);
       return Right(models);
     } catch (e) {
       return Left(UnexpectedFailure(message: e.toString()));
@@ -183,7 +185,9 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
       for (final m in installed) {
         if (m.id == modelId ||
             m.presetId == modelId ||
-            m.displayName == modelId) {
+            m.displayName == modelId ||
+            m.catalogVariant == modelId ||
+            m.files.contains(modelId)) {
           target = m;
           break;
         }
@@ -194,7 +198,9 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
           (saved == modelId ||
               saved == target?.id ||
               saved == target?.presetId ||
-              saved == target?.displayName)) {
+              saved == target?.displayName ||
+              saved == target?.catalogVariant ||
+              (target?.files.contains(saved) ?? false))) {
         await localDataSource.saveSelectedModelId(null);
       }
       return const Right(null);
@@ -278,6 +284,23 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
     }
 
     try {
+      final installed = await engineDataSource.listInstalledModels();
+      if (installed.isEmpty) {
+        yield const AiTurnFailed(
+          'No AI model is installed. Open Models & RAM to download or import a model.',
+        );
+        return;
+      }
+
+      final activeModelId = await _ensureActiveRuntimeModel(installed);
+      if (activeModelId == null) {
+        yield const AiTurnFailed(
+          'No active AI model is selected. Please install or select a model.',
+        );
+        return;
+      }
+      final activePreset = AiModelCatalogData.findByAnyKey(activeModelId);
+
       final existingMessages = await localDataSource.getSessionMessages(
         sessionId,
       );
@@ -292,12 +315,6 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
           ? (trimmedPrompt.length > 48
                 ? '${trimmedPrompt.substring(0, 48)}...'
                 : trimmedPrompt)
-          : null;
-
-      final installed = await engineDataSource.listInstalledModels();
-      final activeModelId = await _resolveAndReconcileActiveModelId(installed);
-      final activePreset = activeModelId != null
-          ? AiModelCatalogData.findByAnyKey(activeModelId)
           : null;
 
       await localDataSource.updateSessionMeta(
@@ -387,9 +404,30 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
   }
 
   @override
-  Future<Either<Failure, void>> stopGeneration() async {
+  Future<Either<Failure, void>> stopGeneration({
+    int? sessionId,
+    String partialText = '',
+    String partialThinking = '',
+    List<AiToolExecutionSummary> toolSummaries = const [],
+  }) async {
     try {
       await engineDataSource.stopGeneration();
+      if (sessionId != null) {
+        final trimmedText = partialText.trim();
+        final trimmedThinking = partialThinking.trim();
+        final content = trimmedText.isNotEmpty
+            ? trimmedText
+            : (toolSummaries.isNotEmpty
+                  ? toolSummaries.map((s) => s.title).join(' • ')
+                  : '[Generation stopped]');
+        await localDataSource.insertMessage(
+          sessionId: sessionId,
+          role: AiMessageRole.assistant.name,
+          content: content,
+          toolSummariesJson: AiChatMappers.encodeToolSummaries(toolSummaries),
+          thinkingContent: trimmedThinking.isEmpty ? null : trimmedThinking,
+        );
+      }
       return const Right(null);
     } catch (e) {
       return Left(UnexpectedFailure(message: e.toString()));
@@ -417,7 +455,29 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
     }
   }
 
-  Future<String?> _resolveAndReconcileActiveModelId(
+  Future<String?> _resolveActiveModelIdReadOnly(
+    List<AiInstalledModelInfo> installed,
+  ) async {
+    final runtimeActive = await engineDataSource.getActiveModelIdentifier();
+    if (runtimeActive != null && runtimeActive.isNotEmpty) {
+      final preset = AiModelCatalogData.findByAnyKey(runtimeActive);
+      return preset?.id ?? runtimeActive;
+    }
+
+    final saved = localDataSource.getSavedSelectedModelId();
+    if (saved != null && installed.isNotEmpty) {
+      final matched = _findMatchingInstalledModel(installed, saved);
+      if (matched != null) return matched.presetId ?? saved;
+    }
+
+    if (installed.isNotEmpty) {
+      final first = installed.first;
+      return first.presetId ?? first.id;
+    }
+    return null;
+  }
+
+  Future<String?> _ensureActiveRuntimeModel(
     List<AiInstalledModelInfo> installed,
   ) async {
     final runtimeActive = await engineDataSource.getActiveModelIdentifier();
@@ -432,26 +492,39 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
 
     final saved = localDataSource.getSavedSelectedModelId();
     if (saved != null && installed.isNotEmpty) {
-      AiInstalledModelInfo? matched;
-      for (final m in installed) {
-        if (m.id == saved || m.presetId == saved || m.displayName == saved) {
-          matched = m;
-          break;
-        }
-      }
+      final matched = _findMatchingInstalledModel(installed, saved);
       if (matched != null) {
         await engineDataSource.activateInstalledModel(matched.id);
-        return saved;
+        final resolved = matched.presetId ?? saved;
+        if (localDataSource.getSavedSelectedModelId() != resolved) {
+          await localDataSource.saveSelectedModelId(resolved);
+        }
+        return resolved;
       }
     }
 
-    // After SharedPreferences clear_data, re-activate the first installed model on disk.
     if (installed.isNotEmpty) {
       final first = installed.first;
       await engineDataSource.activateInstalledModel(first.id);
       final resolved = first.presetId ?? first.id;
       await localDataSource.saveSelectedModelId(resolved);
       return resolved;
+    }
+    return null;
+  }
+
+  AiInstalledModelInfo? _findMatchingInstalledModel(
+    List<AiInstalledModelInfo> installed,
+    String key,
+  ) {
+    for (final m in installed) {
+      if (m.id == key ||
+          m.presetId == key ||
+          m.displayName == key ||
+          m.catalogVariant == key ||
+          m.files.contains(key)) {
+        return m;
+      }
     }
     return null;
   }

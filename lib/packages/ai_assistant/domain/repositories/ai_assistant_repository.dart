@@ -1,4 +1,4 @@
-import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
+import 'package:coozy_the_cafe/packages/core/error/failures.dart';
 import 'package:dartz/dartz.dart';
 
 import '../entities/ai_chat_models.dart';
@@ -57,7 +57,12 @@ abstract interface class AiAssistantRepository {
     required String userRole,
   });
 
-  Future<Either<Failure, void>> stopGeneration();
+  Future<Either<Failure, void>> stopGeneration({
+    int? sessionId,
+    String partialText = '',
+    String partialThinking = '',
+    List<AiToolExecutionSummary> toolSummaries = const [],
+  });
 
   Future<Either<Failure, void>> clearAllChatHistory();
 

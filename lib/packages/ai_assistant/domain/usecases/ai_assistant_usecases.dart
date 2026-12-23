@@ -1,4 +1,4 @@
-import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
+import 'package:coozy_the_cafe/packages/core/error/failures.dart';
 import 'package:dartz/dartz.dart';
 
 import '../entities/ai_chat_models.dart';
@@ -134,7 +134,17 @@ class SendAiMessageUseCase {
     userRole: userRole,
   );
 
-  Future<Either<Failure, void>> stopGeneration() => repository.stopGeneration();
+  Future<Either<Failure, void>> stopGeneration({
+    int? sessionId,
+    String partialText = '',
+    String partialThinking = '',
+    List<AiToolExecutionSummary> toolSummaries = const [],
+  }) => repository.stopGeneration(
+    sessionId: sessionId,
+    partialText: partialText,
+    partialThinking: partialThinking,
+    toolSummaries: toolSummaries,
+  );
 }
 
 class ClearAiChatHistoryUseCase {

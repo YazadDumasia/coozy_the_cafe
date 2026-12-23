@@ -65,6 +65,8 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
         isActive: info.isActive,
         sizeBytes: info.sizeBytes,
         presetId: matchedPreset?.id,
+        catalogVariant: info.catalogVariant,
+        files: info.files,
         modelFamily: matchedPreset?.modelFamily ?? AiModelFamily.general,
       );
     }).toList();
@@ -91,10 +93,16 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
   ) async* {
     await ensureInitialized();
     await disposeSession();
+    _activeCancelToken?.cancel('Replaced by new model download');
 
     final controller = StreamController<AiModelDownloadProgress>();
     final cancelToken = CancelToken();
     _activeCancelToken = cancelToken;
+    controller.onCancel = () {
+      if (!cancelToken.isCancelled) {
+        cancelToken.cancel('Subscription cancelled');
+      }
+    };
 
     Future<void>(() async {
       try {
@@ -194,6 +202,7 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
       displayName: p.basename(filePath),
       isActive: true,
       sizeBytes: sizeBytes,
+      files: [p.basename(filePath)],
       modelFamily: modelFamily,
     );
   }
@@ -287,7 +296,8 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
           _activeLoadedBackend != preferredBackend;
 
       if (needsModelReload) {
-        await disposeSession();
+        await _disposeModelAndChat();
+        if (_stopRequested) return;
         _activeModel = await FlutterEdgeAi.getActiveModel(
           maxTokens: maxTokens,
           preferredBackend: sdkBackend,
@@ -298,11 +308,13 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
         _activeLoadedBackend = preferredBackend;
       }
 
+      if (_stopRequested) return;
       final isSingleTurn = resolvedPreset?.isSingleTurnToolModel ?? false;
       if (isSingleTurn ||
           _activeChat == null ||
           _activeChatSessionId != sessionId) {
         await _closeActiveChat();
+        if (_stopRequested) return;
         final sdkTools = toolExecutor.toolSchemas
             .map(
               (s) => Tool(
@@ -328,9 +340,11 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
         _activeChatSessionId = sessionId;
       }
 
+      if (_stopRequested) return;
       final chat = _activeChat!;
       await chat.addQueryChunk(Message.text(text: userPrompt, isUser: true));
 
+      var endedWithPendingToolCalls = false;
       const maxToolHops = 5;
       for (var hop = 0; hop < maxToolHops; hop++) {
         if (_stopRequested) break;
@@ -351,6 +365,7 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
         }
 
         if (_stopRequested || pendingCalls.isEmpty) {
+          endedWithPendingToolCalls = false;
           break;
         }
 
@@ -379,6 +394,30 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
             ),
           );
         }
+        endedWithPendingToolCalls = hop == maxToolHops - 1;
+      }
+
+      if (endedWithPendingToolCalls && !_stopRequested && !isSingleTurn) {
+        var emittedFinalProse = false;
+        var sawIgnoredToolCall = false;
+        await for (final response in chat.generateChatResponseAsync()) {
+          if (_stopRequested) break;
+          switch (response) {
+            case TextResponse(:final token):
+              emittedFinalProse = true;
+              yield AiTurnTextDelta(token);
+            case ThinkingResponse(:final content):
+              yield AiTurnThinkingDelta(content);
+            case FunctionCallResponse():
+            case ParallelFunctionCallResponse():
+              sawIgnoredToolCall = true;
+          }
+        }
+        if (sawIgnoredToolCall || !emittedFinalProse) {
+          await _closeActiveChat();
+        }
+      } else if (endedWithPendingToolCalls && !isSingleTurn) {
+        await _closeActiveChat();
       }
 
       if (isSingleTurn) {
@@ -400,6 +439,10 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
   @override
   Future<void> disposeSession() async {
     _stopRequested = true;
+    await _disposeModelAndChat();
+  }
+
+  Future<void> _disposeModelAndChat() async {
     await _closeActiveChat();
     final model = _activeModel;
     _activeModel = null;
