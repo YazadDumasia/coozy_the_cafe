@@ -7,6 +7,7 @@ enum AiRamTier {
   ram8Gb(8, '8 GB'),
   ram12Gb(12, '12 GB'),
   ram16Gb(16, '16 GB'),
+  ram24Gb(24, '24 GB'),
   ram32Gb(32, '32 GB');
 
   const AiRamTier(this.gigabytes, this.label);

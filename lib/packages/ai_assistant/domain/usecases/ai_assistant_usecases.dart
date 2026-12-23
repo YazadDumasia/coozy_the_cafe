@@ -27,6 +27,7 @@ class GetAiModelsUseCase {
     Either<
       Failure,
       ({
+        AiDeviceCapability capability,
         List<AiEvaluatedModelPreset> presets,
         List<AiInstalledModelInfo> installed,
       })

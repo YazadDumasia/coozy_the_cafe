@@ -22,6 +22,7 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
     required this.localDataSource,
     required this.toolExecutor,
     required this.ramCatalogService,
+    this.gpuArtisanEnabled = const bool.fromEnvironment('ENABLE_GPU_ARTISAN'),
   });
 
   final AiDeviceCapabilityDataSource capabilityDataSource;
@@ -29,6 +30,7 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
   final AiChatLocalDataSource localDataSource;
   final AiCafeToolExecutor toolExecutor;
   final AiRamCatalogService ramCatalogService;
+  final bool gpuArtisanEnabled;
   int _sendToken = 0;
   int _stoppedToken = 0;
 
@@ -55,6 +57,7 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
     Either<
       Failure,
       ({
+        AiDeviceCapability capability,
         List<AiEvaluatedModelPreset> presets,
         List<AiInstalledModelInfo> installed,
       })
@@ -64,6 +67,8 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
     try {
       final cap = await capabilityDataSource.detectCapability();
       final targetTier = overrideTier ?? cap.detectedRamTier;
+      final applyLiveBudget =
+          overrideTier == null || overrideTier == cap.detectedRamTier;
       final installed = cap.isSupportedPlatform && !cap.isWeb
           ? await engineDataSource.listInstalledModels()
           : const <AiInstalledModelInfo>[];
@@ -81,8 +86,10 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
         targetTier: targetTier,
         installedIds: installedIds,
         activeModelId: activeId,
+        availableRamMb: applyLiveBudget ? cap.availableRamMb : null,
+        gpuArtisanEnabled: gpuArtisanEnabled,
       );
-      return Right((presets: evaluated, installed: installed));
+      return Right((capability: cap, presets: evaluated, installed: installed));
     } catch (e) {
       return Left(UnexpectedFailure(message: e.toString()));
     }

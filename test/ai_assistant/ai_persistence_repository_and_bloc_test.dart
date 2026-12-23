@@ -533,12 +533,70 @@ void main() {
         (s) => s is AiAssistantLoaded && s.capability.isLowMemoryNow,
       );
       bloc.add(const RefreshAiDeviceMetricsEvent());
-      await refreshFuture;
+      final lowMemState = await refreshFuture;
+      expect(
+        lowMemState.evaluatedPresets
+            .firstWhere((e) => e.preset.id == 'gemma-4-e2b-it')
+            .compatibility,
+        AiModelCompatibility.heavyWarning,
+      );
+      expect(
+        lowMemState.evaluatedPresets
+            .firstWhere((e) => e.preset.id == 'qwen2.5-1.5b-instruct-q8')
+            .compatibility,
+        AiModelCompatibility.heavyWarning,
+      );
 
-      // Switch RAM tier to 32 GB
+      // Update live telemetry to 8 GB phone with ~3.8 GB (3,891 MB) free
+      capDs.capability = const AiDeviceCapability(
+        isSupportedPlatform: true,
+        isWeb: false,
+        physicalRamMb: 8192,
+        detectedRamTier: AiRamTier.ram8Gb,
+        supportsGpu: true,
+        deviceSummary: 'Android 15',
+        availableRamMb: 3891,
+        freeDiskSpaceMb: 8000,
+        isLowMemoryNow: false,
+      );
+      final busy8GbFuture = waitForState<AiAssistantLoaded>(
+        bloc,
+        'refresh 8GB 3.8GB free metrics',
+        (s) => s is AiAssistantLoaded && s.capability.availableRamMb == 3891,
+      );
+      bloc.add(const RefreshAiDeviceMetricsEvent());
+      final busy8GbState = await busy8GbFuture;
+      expect(
+        busy8GbState.evaluatedPresets
+            .firstWhere((e) => e.preset.id == 'qwen2.5-1.5b-instruct-q8')
+            .compatibility,
+        AiModelCompatibility.recommended,
+      );
+      expect(
+        busy8GbState.evaluatedPresets
+            .firstWhere((e) => e.preset.id == 'gemma-4-e2b-it')
+            .compatibility,
+        AiModelCompatibility.compatible,
+      );
+
+      // Switch RAM tier to 24 GB then 32 GB
+      final tier24Future = waitForState<AiAssistantLoaded>(
+        bloc,
+        'switch RAM tier 24 GB',
+        (s) => s is AiAssistantLoaded && s.selectedRamTier == AiRamTier.ram24Gb,
+      );
+      bloc.add(const SelectAiRamTierEvent(AiRamTier.ram24Gb));
+      final tier24State = await tier24Future;
+      expect(
+        tier24State.evaluatedPresets
+            .firstWhere((e) => e.preset.id == 'gemma-4-26b-a4b-it-gpu')
+            .compatibility,
+        AiModelCompatibility.heavyWarning,
+      );
+
       final tierFuture = waitForState<AiAssistantLoaded>(
         bloc,
-        'switch RAM tier',
+        'switch RAM tier 32 GB',
         (s) => s is AiAssistantLoaded && s.selectedRamTier == AiRamTier.ram32Gb,
       );
       bloc.add(const SelectAiRamTierEvent(AiRamTier.ram32Gb));

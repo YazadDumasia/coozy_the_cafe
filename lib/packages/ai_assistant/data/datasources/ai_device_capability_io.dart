@@ -62,9 +62,10 @@ class _IoDeviceCapabilityDataSource implements AiDeviceCapabilityDataSource {
             : ((totalMemMb != null && totalMemMb > 0)
                   ? totalMemMb
                   : (info.physicalRamSize > 0 ? info.physicalRamSize : 2048));
-        final availableRamMb =
-            telemetry.memory?.freeMem?.round() ??
-            (info.availableRamSize > 0 ? info.availableRamSize : null);
+        final rawFreeMemMb = telemetry.memory?.freeMem?.round();
+        final availableRamMb = (rawFreeMemMb != null && rawFreeMemMb > 0)
+            ? rawFreeMemMb
+            : (info.availableRamSize > 0 ? info.availableRamSize : null);
         final freeDiskMb =
             telemetry.disk?.freeSpace?.round() ??
             (info.freeDiskSize > 0 ? info.freeDiskSize ~/ (1024 * 1024) : null);
@@ -93,7 +94,11 @@ class _IoDeviceCapabilityDataSource implements AiDeviceCapabilityDataSource {
           availableRamMb: availableRamMb,
           freeDiskSpaceMb: freeDiskMb,
           totalDiskSpaceMb: totalDiskMb,
-          isLowMemoryNow: telemetry.memory?.lowMemory ?? info.isLowRamDevice,
+          isLowMemoryNow:
+              (telemetry.memory?.lowMemory ?? false) ||
+              info.isLowRamDevice ||
+              (availableRamMb != null &&
+                  availableRamMb <= AiRamCatalogService.minFreeRamBufferMb),
         );
       }
 
@@ -104,10 +109,13 @@ class _IoDeviceCapabilityDataSource implements AiDeviceCapabilityDataSource {
         final ramMb = (totalMemMb != null && totalMemMb > 0)
             ? totalMemMb
             : (info.physicalRamSize > 0 ? info.physicalRamSize : 4096);
-        final availableRamMb =
-            telemetry.memory?.appAvailableMem?.round() ??
-            telemetry.memory?.freeMem?.round() ??
-            (info.availableRamSize > 0 ? info.availableRamSize : null);
+        final appAvailMb = telemetry.memory?.appAvailableMem?.round();
+        final freeMemMb = telemetry.memory?.freeMem?.round();
+        final availableRamMb = (appAvailMb != null && appAvailMb > 0)
+            ? appAvailMb
+            : ((freeMemMb != null && freeMemMb > 0)
+                  ? freeMemMb
+                  : (info.availableRamSize > 0 ? info.availableRamSize : null));
         final freeDiskMb =
             telemetry.disk?.freeSpace?.round() ??
             (info.freeDiskSize > 0 ? info.freeDiskSize ~/ (1024 * 1024) : null);
@@ -126,7 +134,10 @@ class _IoDeviceCapabilityDataSource implements AiDeviceCapabilityDataSource {
           availableRamMb: availableRamMb,
           freeDiskSpaceMb: freeDiskMb,
           totalDiskSpaceMb: totalDiskMb,
-          isLowMemoryNow: telemetry.memory?.lowMemory ?? false,
+          isLowMemoryNow:
+              (telemetry.memory?.lowMemory ?? false) ||
+              (availableRamMb != null &&
+                  availableRamMb <= AiRamCatalogService.minFreeRamBufferMb),
         );
       }
 
@@ -181,6 +192,9 @@ class _IoDeviceCapabilityDataSource implements AiDeviceCapabilityDataSource {
           supportsGpu: true,
           deviceSummary: info.prettyName,
           availableRamMb: memStats.availableMb,
+          isLowMemoryNow:
+              memStats.availableMb != null &&
+              memStats.availableMb! <= AiRamCatalogService.minFreeRamBufferMb,
         );
       }
     } catch (_) {

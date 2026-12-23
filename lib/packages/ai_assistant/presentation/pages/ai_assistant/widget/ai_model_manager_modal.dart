@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../domain/entities/ai_model_preset.dart';
 import '../../../../domain/entities/ai_ram_tier.dart';
+import '../../../../domain/services/ai_ram_catalog_service.dart';
 import '../../../bloc/ai_assistant_bloc.dart';
 import '../ai_assistant_actions.dart';
 
@@ -174,8 +175,40 @@ class _AiModelManagerModalState extends State<AiModelManagerModal> {
       if (confirmedArtisan != true || !context.mounted) return;
     }
 
-    if (evaluated.compatibility == AiModelCompatibility.heavyWarning) {
+    final usableBudgetMb = AiRamCatalogService.safeModelBudgetMb(
+      state.capability.availableRamMb,
+    );
+    final peakRamMb = AiRamCatalogService.estimatedPeakRamMb(preset);
+    final exceedsLiveRamBudget =
+        usableBudgetMb != null && preset.sizeMb > usableBudgetMb;
+
+    if (evaluated.compatibility == AiModelCompatibility.heavyWarning ||
+        state.selectedRamTier.index < preset.minRecommendedRamTier.index ||
+        exceedsLiveRamBudget) {
       FocusManager.instance.primaryFocus?.unfocus();
+      final nf = NumberFormat.decimalPattern();
+      final bodyText = exceedsLiveRamBudget
+          ? (context.tr(
+                  shared.LocaleKeys.aiAssistantLiveRamBudgetWarningBody,
+                  track: shared.TrackConstants.aiAssistantPageTrack,
+                  params: {
+                    'name': preset.displayName,
+                    'sizeMb': nf.format(preset.sizeMb),
+                    'peakMb': nf.format(peakRamMb),
+                    'budgetMb': nf.format(usableBudgetMb),
+                  },
+                ) ??
+                '${preset.displayName} requires ${nf.format(preset.sizeMb)} MB (~${nf.format(peakRamMb)} MB peak), which exceeds your current safe RAM budget of ${nf.format(usableBudgetMb)} MB (keeping a 512 MB buffer free). Loading it now may cause out-of-memory crashes. Download anyway?')
+          : (context.tr(
+                  shared.LocaleKeys.aiAssistantHeavyWarningBody,
+                  track: shared.TrackConstants.aiAssistantPageTrack,
+                  params: {
+                    'name': preset.displayName,
+                    'minRam': preset.minRecommendedRamTier.label,
+                    'targetRam': state.selectedRamTier.label,
+                  },
+                ) ??
+                '${preset.displayName} requires at least ${preset.minRecommendedRamTier.label}, which exceeds the selected ${state.selectedRamTier.label} tier and may cause out-of-memory crashes on this device. Download anyway?');
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
@@ -186,18 +219,7 @@ class _AiModelManagerModalState extends State<AiModelManagerModal> {
                 ) ??
                 'High Memory Warning',
           ),
-          content: Text(
-            context.tr(
-                  shared.LocaleKeys.aiAssistantHeavyWarningBody,
-                  track: shared.TrackConstants.aiAssistantPageTrack,
-                  params: {
-                    'name': preset.displayName,
-                    'minRam': preset.minRecommendedRamTier.label,
-                    'targetRam': state.selectedRamTier.label,
-                  },
-                ) ??
-                '${preset.displayName} requires at least ${preset.minRecommendedRamTier.label}, which exceeds the selected ${state.selectedRamTier.label} tier and may cause out-of-memory crashes on this device. Download anyway?',
-          ),
+          content: Text(bodyText),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -310,6 +332,9 @@ class _AiModelManagerModalState extends State<AiModelManagerModal> {
         final formattedRamMb = numberFormat.format(
           state.capability.physicalRamMb,
         );
+        final safeBudgetMb = AiRamCatalogService.safeModelBudgetMb(
+          state.capability.availableRamMb,
+        );
 
         return Padding(
           padding: const EdgeInsets.only(bottom: 20),
@@ -405,6 +430,29 @@ class _AiModelManagerModalState extends State<AiModelManagerModal> {
                                 foregroundColor: state.capability.isLowMemoryNow
                                     ? colorScheme.onErrorContainer
                                     : colorScheme.onSecondaryContainer,
+                                tabularNumbers: true,
+                              ),
+                            if (safeBudgetMb != null)
+                              _StatusPill(
+                                label:
+                                    context.tr(
+                                      shared
+                                          .LocaleKeys
+                                          .aiAssistantSafeBudgetBadge,
+                                      track: shared
+                                          .TrackConstants
+                                          .aiAssistantPageTrack,
+                                      params: {
+                                        'mb': numberFormat.format(safeBudgetMb),
+                                      },
+                                    ) ??
+                                    'Safe Model Budget (0.5 GB buffer): ${numberFormat.format(safeBudgetMb)} MB',
+                                backgroundColor: safeBudgetMb == 0
+                                    ? colorScheme.errorContainer
+                                    : colorScheme.tertiaryContainer,
+                                foregroundColor: safeBudgetMb == 0
+                                    ? colorScheme.onErrorContainer
+                                    : colorScheme.onTertiaryContainer,
                                 tabularNumbers: true,
                               ),
                             if (state.capability.freeDiskSpaceMb != null)
@@ -847,6 +895,9 @@ class _AiModelManagerModalState extends State<AiModelManagerModal> {
                   children: state.evaluatedPresets.map((evaluated) {
                     final preset = evaluated.preset;
                     final freeDiskMb = state.capability.freeDiskSpaceMb;
+                    final peakRamMb = AiRamCatalogService.estimatedPeakRamMb(
+                      preset,
+                    );
                     final isLowStorage =
                         !evaluated.isInstalled &&
                         freeDiskMb != null &&
@@ -924,6 +975,25 @@ class _AiModelManagerModalState extends State<AiModelManagerModal> {
                                         },
                                       ) ??
                                       '${numberFormat.format(preset.sizeMb)} MB',
+                                  backgroundColor:
+                                      colorScheme.surfaceContainerHighest,
+                                  foregroundColor: colorScheme.onSurfaceVariant,
+                                  tabularNumbers: true,
+                                ),
+                                _StatusPill(
+                                  label:
+                                      context.tr(
+                                        shared
+                                            .LocaleKeys
+                                            .aiAssistantEstPeakRamLabel,
+                                        track: shared
+                                            .TrackConstants
+                                            .aiAssistantPageTrack,
+                                        params: {
+                                          'mb': numberFormat.format(peakRamMb),
+                                        },
+                                      ) ??
+                                      'Est. Peak: ${numberFormat.format(peakRamMb)} MB',
                                   backgroundColor:
                                       colorScheme.surfaceContainerHighest,
                                   foregroundColor: colorScheme.onSurfaceVariant,

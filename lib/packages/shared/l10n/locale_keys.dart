@@ -3454,6 +3454,8 @@ abstract class LocaleKeys {
   static const String aiAssistantEmptySubtitle = 'ai_assistant_empty_subtitle';
   static const String aiAssistantEmptyTitle = 'ai_assistant_empty_title';
   static const String aiAssistantErrorDismiss = 'ai_assistant_error_dismiss';
+  static const String aiAssistantEstPeakRamLabel =
+      'ai_assistant_est_peak_ram_label';
   static const String aiAssistantFamilyDialogTitle =
       'ai_assistant_family_dialog_title';
   static const String aiAssistantFeatureUnavailableTitle =
@@ -3479,6 +3481,8 @@ abstract class LocaleKeys {
   static const String aiAssistantInputHint = 'ai_assistant_input_hint';
   static const String aiAssistantInstalledSection =
       'ai_assistant_installed_section';
+  static const String aiAssistantLiveRamBudgetWarningBody =
+      'ai_assistant_live_ram_budget_warning_body';
   static const String aiAssistantLowRamWarningBanner =
       'ai_assistant_low_ram_warning_banner';
   static const String aiAssistantLowStorageWarningBody =
@@ -3507,6 +3511,8 @@ abstract class LocaleKeys {
   static const String aiAssistantReadOnlyBadge = 'ai_assistant_read_only_badge';
   static const String aiAssistantRoleAssistant = 'ai_assistant_role_assistant';
   static const String aiAssistantRoleYou = 'ai_assistant_role_you';
+  static const String aiAssistantSafeBudgetBadge =
+      'ai_assistant_safe_budget_badge';
   static const String aiAssistantSelectModelBtn =
       'ai_assistant_select_model_btn';
   static const String aiAssistantSendTooltip = 'ai_assistant_send_tooltip';

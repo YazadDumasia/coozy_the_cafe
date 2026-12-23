@@ -18,6 +18,7 @@ abstract interface class AiAssistantRepository {
     Either<
       Failure,
       ({
+        AiDeviceCapability capability,
         List<AiEvaluatedModelPreset> presets,
         List<AiInstalledModelInfo> installed,
       })

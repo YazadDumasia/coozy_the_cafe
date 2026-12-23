@@ -139,6 +139,7 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     final snapshot =
         (await getAiModelsUseCase.getSnapshot(overrideTier: selectedTier)).fold(
           (_) => (
+            capability: capability,
             presets: const <AiEvaluatedModelPreset>[],
             installed: const <AiInstalledModelInfo>[],
           ),
@@ -150,7 +151,7 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
 
     emit(
       AiAssistantLoaded(
-        capability: capability,
+        capability: snapshot.capability,
         userRole: roleStr,
         selectedRamTier: selectedTier,
         preferredBackend: backend,
@@ -175,8 +176,23 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     final current = state;
     if (current is! AiAssistantLoaded) return;
 
-    final capRes = await detectCapabilityUseCase();
-    capRes.fold((_) {}, (cap) => emit(current.copyWith(capability: cap)));
+    final snapshotRes = await getAiModelsUseCase.getSnapshot(
+      overrideTier: current.selectedRamTier,
+    );
+    snapshotRes.fold((_) {}, (snapshot) {
+      final activeInfo = _findActiveModel(snapshot.installed);
+      emit(
+        current.copyWith(
+          capability: snapshot.capability,
+          evaluatedPresets: snapshot.presets,
+          installedModels: snapshot.installed,
+          activeModelId: activeInfo?.id,
+          activePresetId: activeInfo?.presetId,
+          activeModelLabel: activeInfo?.displayName,
+          clearActiveModel: activeInfo == null,
+        ),
+      );
+    });
   }
 
   Future<void> _onSelectRamTier(
@@ -187,13 +203,19 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     if (current is! AiAssistantLoaded) return;
 
     await setPreferredBackendUseCase.setRamOverride(event.tier);
-    final presets = (await getAiModelsUseCase(overrideTier: event.tier))
-        .fold((_) => current.evaluatedPresets, (v) => v);
-    emit(
-      current.copyWith(
-        selectedRamTier: event.tier,
-        evaluatedPresets: presets,
-        clearError: true,
+    final snapshotRes = await getAiModelsUseCase.getSnapshot(
+      overrideTier: event.tier,
+    );
+    snapshotRes.fold(
+      (_) =>
+          emit(current.copyWith(selectedRamTier: event.tier, clearError: true)),
+      (snapshot) => emit(
+        current.copyWith(
+          capability: snapshot.capability,
+          selectedRamTier: event.tier,
+          evaluatedPresets: snapshot.presets,
+          clearError: true,
+        ),
       ),
     );
   }
@@ -660,16 +682,15 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     Emitter<AiAssistantState> emit,
     AiAssistantLoaded base,
   ) async {
-    final refreshedCap = (await detectCapabilityUseCase()).fold(
-      (_) => base.capability,
-      (v) => v,
-    );
     final snapshot =
         (await getAiModelsUseCase.getSnapshot(
           overrideTier: base.selectedRamTier,
         )).fold(
-          (_) =>
-              (presets: base.evaluatedPresets, installed: base.installedModels),
+          (_) => (
+            capability: base.capability,
+            presets: base.evaluatedPresets,
+            installed: base.installedModels,
+          ),
           (v) => v,
         );
     final presets = snapshot.presets;
@@ -677,7 +698,7 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     final activeInfo = _findActiveModel(installed);
     emit(
       base.copyWith(
-        capability: refreshedCap,
+        capability: snapshot.capability,
         evaluatedPresets: presets,
         installedModels: installed,
         activeModelId: activeInfo?.id,

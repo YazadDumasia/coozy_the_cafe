@@ -6,7 +6,7 @@ void main() {
   const catalogService = AiRamCatalogService();
 
   group('AiRamCatalogService', () {
-    test('snaps physical RAM across all 8 RAM tiers (2 GB to 32 GB)', () {
+    test('snaps physical RAM across all 9 RAM tiers (2 GB to 32 GB)', () {
       expect(catalogService.snapRamMbToTier(0), AiRamTier.ram2Gb);
       expect(catalogService.snapRamMbToTier(2048), AiRamTier.ram2Gb);
       expect(catalogService.snapRamMbToTier(2500), AiRamTier.ram3Gb);
@@ -15,6 +15,9 @@ void main() {
       expect(catalogService.snapRamMbToTier(7000), AiRamTier.ram8Gb);
       expect(catalogService.snapRamMbToTier(10500), AiRamTier.ram12Gb);
       expect(catalogService.snapRamMbToTier(14000), AiRamTier.ram16Gb);
+      expect(catalogService.snapRamMbToTier(20000), AiRamTier.ram24Gb);
+      expect(catalogService.snapRamMbToTier(24576), AiRamTier.ram24Gb);
+      expect(catalogService.snapRamMbToTier(27999), AiRamTier.ram24Gb);
       expect(catalogService.snapRamMbToTier(28000), AiRamTier.ram32Gb);
       expect(catalogService.snapRamMbToTier(32768), AiRamTier.ram32Gb);
     });
@@ -78,6 +81,104 @@ void main() {
       expect(gemma26b, isNotNull);
       expect(gemma26b!.requiresGpuArtisanBuild, isTrue);
     });
+
+    test(
+      'applies 512 MB free-RAM reserve across 8 GB, 24 GB, and 32 GB tiers',
+      () {
+        // Busy 8 GB phone: ~3.8 GB (3,891 MB) free -> 3,379 MB safe budget
+        expect(AiRamCatalogService.safeModelBudgetMb(3891), 3379);
+        final busy8Gb = catalogService.evaluatePresets(
+          presets: AiModelCatalogData.defaultPresets,
+          targetTier: AiRamTier.ram8Gb,
+          installedIds: const {},
+          activeModelId: null,
+          availableRamMb: 3891,
+        );
+        final qwen15 = busy8Gb.firstWhere(
+          (e) => e.preset.id == 'qwen2.5-1.5b-instruct-q8',
+        );
+        final deepSeek = busy8Gb.firstWhere(
+          (e) => e.preset.id == 'deepseek-r1-distill-qwen-1.5b',
+        );
+        final gemmaE2bBusy = busy8Gb.firstWhere(
+          (e) => e.preset.id == 'gemma-4-e2b-it',
+        );
+        final gemmaE4bBusy = busy8Gb.firstWhere(
+          (e) => e.preset.id == 'gemma-4-e4b-it',
+        );
+        expect(qwen15.compatibility, AiModelCompatibility.recommended);
+        expect(deepSeek.compatibility, AiModelCompatibility.recommended);
+        expect(gemmaE2bBusy.compatibility, AiModelCompatibility.compatible);
+        expect(gemmaE4bBusy.compatibility, AiModelCompatibility.heavyWarning);
+
+        // Clean 8 GB phone: 4.5 GB (4,608 MB) free -> Gemma 4 E2B becomes recommended
+        final clean8Gb = catalogService.evaluatePresets(
+          presets: AiModelCatalogData.defaultPresets,
+          targetTier: AiRamTier.ram8Gb,
+          installedIds: const {},
+          activeModelId: null,
+          availableRamMb: 4608,
+        );
+        final gemmaE2bClean = clean8Gb.firstWhere(
+          (e) => e.preset.id == 'gemma-4-e2b-it',
+        );
+        expect(gemmaE2bClean.compatibility, AiModelCompatibility.recommended);
+
+        // 24 GB tier: E4B & Phi-4 Mini recommended, 26B GPU heavyWarning
+        final tier24Gb = catalogService.evaluatePresets(
+          presets: AiModelCatalogData.defaultPresets,
+          targetTier: AiRamTier.ram24Gb,
+          installedIds: const {},
+          activeModelId: null,
+          availableRamMb: 17000,
+        );
+        expect(
+          tier24Gb
+              .firstWhere((e) => e.preset.id == 'gemma-4-e4b-it')
+              .compatibility,
+          AiModelCompatibility.recommended,
+        );
+        expect(
+          tier24Gb
+              .firstWhere((e) => e.preset.id == 'phi-4-mini-instruct-q8')
+              .compatibility,
+          AiModelCompatibility.recommended,
+        );
+        expect(
+          tier24Gb
+              .firstWhere((e) => e.preset.id == 'gemma-4-26b-a4b-it-gpu')
+              .compatibility,
+          AiModelCompatibility.heavyWarning,
+        );
+
+        // 32 GB standard build vs GPU-Artisan build gating
+        final tier32Standard = catalogService.evaluatePresets(
+          presets: AiModelCatalogData.defaultPresets,
+          targetTier: AiRamTier.ram32Gb,
+          installedIds: const {},
+          activeModelId: null,
+        );
+        expect(
+          tier32Standard
+              .firstWhere((e) => e.preset.id == 'gemma-4-26b-a4b-it-gpu')
+              .compatibility,
+          AiModelCompatibility.compatible,
+        );
+        final tier32Artisan = catalogService.evaluatePresets(
+          presets: AiModelCatalogData.defaultPresets,
+          targetTier: AiRamTier.ram32Gb,
+          installedIds: const {},
+          activeModelId: null,
+          gpuArtisanEnabled: true,
+        );
+        expect(
+          tier32Artisan
+              .firstWhere((e) => e.preset.id == 'gemma-4-26b-a4b-it-gpu')
+              .compatibility,
+          AiModelCompatibility.recommended,
+        );
+      },
+    );
   });
 
   group('AiAccessPolicy & Router Guard', () {
