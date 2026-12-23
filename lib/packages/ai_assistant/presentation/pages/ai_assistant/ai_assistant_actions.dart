@@ -159,9 +159,8 @@ class AiAssistantActions {
                     track: shared.TrackConstants.aiAssistantPageTrack,
                   ) ??
                   'Custom weights run unverified third-party model files at your own discretion.',
-              style: Theme.of(dialogContext).textTheme.labelSmall?.copyWith(
-                color: Theme.of(dialogContext).colorScheme.error,
-              ),
+              style: Theme.of(dialogContext).textTheme.labelSmall
+                  ?.copyWith(color: Theme.of(dialogContext).colorScheme.error),
             ),
           ),
           for (final family in AiModelFamily.values)

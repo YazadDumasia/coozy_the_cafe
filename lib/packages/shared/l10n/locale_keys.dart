@@ -3521,33 +3521,16 @@ abstract class LocaleKeys {
       'ai_assistant_policy_close_btn';
   static const String aiAssistantPolicyDeclineBtn =
       'ai_assistant_policy_decline_btn';
+  static const String aiAssistantPolicyHtml = 'ai_assistant_policy_html';
   static const String aiAssistantPolicyLastAccepted =
       'ai_assistant_policy_last_accepted';
-  static const String aiAssistantPolicyPrivacyBody =
-      'ai_assistant_policy_privacy_body';
-  static const String aiAssistantPolicyPrivacyTitle =
-      'ai_assistant_policy_privacy_title';
-  static const String aiAssistantPolicyReadonlyBody =
-      'ai_assistant_policy_readonly_body';
-  static const String aiAssistantPolicyReadonlyTitle =
-      'ai_assistant_policy_readonly_title';
   static const String aiAssistantPolicySubtitle =
       'ai_assistant_policy_subtitle';
-  static const String aiAssistantPolicyTermsBody =
-      'ai_assistant_policy_terms_body';
-  static const String aiAssistantPolicyTermsTitle =
-      'ai_assistant_policy_terms_title';
   static const String aiAssistantPolicyTitle = 'ai_assistant_policy_title';
   static const String aiAssistantPolicyToolbarBtn =
       'ai_assistant_policy_toolbar_btn';
   static const String aiAssistantPolicyVersionBadge =
       'ai_assistant_policy_version_badge';
-  static const String aiAssistantPolicyWarningBanner =
-      'ai_assistant_policy_warning_banner';
-  static const String aiAssistantPolicyWarningBody =
-      'ai_assistant_policy_warning_body';
-  static const String aiAssistantPolicyWarningTitle =
-      'ai_assistant_policy_warning_title';
   static const String aiAssistantRamTierLabel = 'ai_assistant_ram_tier_label';
   static const String aiAssistantReadOnlyBadge = 'ai_assistant_read_only_badge';
   static const String aiAssistantRoleAssistant = 'ai_assistant_role_assistant';

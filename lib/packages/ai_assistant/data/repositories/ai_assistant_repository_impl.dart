@@ -143,8 +143,7 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
       yield AiModelDownloadProgress(
         modelId: preset.id,
         percent: 0,
-        errorMessage:
-            'Please accept the AI Assistant Terms & Conditions before downloading models.',
+        errorMessage: 'Please accept the AI Assistant Terms & Conditions before downloading models.',
       );
       return;
     }

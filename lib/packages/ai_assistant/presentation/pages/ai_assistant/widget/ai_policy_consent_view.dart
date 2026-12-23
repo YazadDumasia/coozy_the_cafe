@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../domain/entities/ai_policy_consent.dart';
+import 'ai_policy_html_view.dart';
 
 class AiPolicyConsentView extends StatefulWidget {
   const AiPolicyConsentView({
@@ -189,104 +190,24 @@ class _AiPolicyConsentViewState extends State<AiPolicyConsentView> {
             ),
           ],
           const SizedBox(height: 14),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: colorScheme.errorContainer.withValues(alpha: 0.45),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: colorScheme.error.withValues(alpha: 0.35),
-              ),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.warning_amber_rounded,
-                  size: 20,
-                  color: colorScheme.onErrorContainer,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    context.tr(
-                          shared.LocaleKeys.aiAssistantPolicyWarningBanner,
-                          track: shared.TrackConstants.aiAssistantPageTrack,
-                        ) ??
-                        'Important: Compact on-device AI models can produce false data or miscalculations. Always verify figures against official Coozy reports.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onErrorContainer,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          _PolicySectionCard(
-            icon: Icons.fact_check_outlined,
-            title:
+          AiPolicyHtmlView(
+            html:
                 context.tr(
-                  shared.LocaleKeys.aiAssistantPolicyWarningTitle,
+                  shared.LocaleKeys.aiAssistantPolicyHtml,
                   track: shared.TrackConstants.aiAssistantPageTrack,
+                  params: {
+                    'version': widget.consentStatus.currentPolicyVersion,
+                  },
                 ) ??
-                'AI Accuracy & Verification Requirement',
-            body:
-                context.tr(
-                  shared.LocaleKeys.aiAssistantPolicyWarningBody,
-                  track: shared.TrackConstants.aiAssistantPageTrack,
-                ) ??
-                'On-device language models can misread date ranges, miscalculate margins, or invent details (hallucinations). Always verify answers against the Verified Local DB cards and official Coozy reports before financial, tax, purchasing, or HR decisions.',
-          ),
-          const SizedBox(height: 10),
-          _PolicySectionCard(
-            icon: Icons.lock_outline,
-            title:
-                context.tr(
-                  shared.LocaleKeys.aiAssistantPolicyReadonlyTitle,
-                  track: shared.TrackConstants.aiAssistantPageTrack,
-                ) ??
-                'Strictly Read-Only Operational Scope',
-            body:
-                context.tr(
-                  shared.LocaleKeys.aiAssistantPolicyReadonlyBody,
-                  track: shared.TrackConstants.aiAssistantPageTrack,
-                ) ??
-                'Coozy AI runs strictly in read-only mode scoped to cafe analytics, inventory, menu, and floor operations. It cannot modify orders, prices, invoices, stock, or staff data, and must not be used for legal, tax, medical, or non-cafe tasks.',
-          ),
-          const SizedBox(height: 10),
-          _PolicySectionCard(
-            icon: Icons.privacy_tip_outlined,
-            title:
-                context.tr(
-                  shared.LocaleKeys.aiAssistantPolicyPrivacyTitle,
-                  track: shared.TrackConstants.aiAssistantPageTrack,
-                ) ??
-                '100% Offline Privacy & Shared POS Care',
-            body:
-                context.tr(
-                  shared.LocaleKeys.aiAssistantPolicyPrivacyBody,
-                  track: shared.TrackConstants.aiAssistantPageTrack,
-                ) ??
-                'Prompts, analytics tool results, and chat logs stay 100% offline on this device and are never sent to external AI cloud servers. Tool queries may read local waitlist guest names and staff attendance counts; always log out on shared POS terminals and never use AI outputs alone for employment decisions.',
-          ),
-          const SizedBox(height: 10),
-          _PolicySectionCard(
-            icon: Icons.description_outlined,
-            title:
-                context.tr(
-                  shared.LocaleKeys.aiAssistantPolicyTermsTitle,
-                  track: shared.TrackConstants.aiAssistantPageTrack,
-                ) ??
-                'Third-Party Model Licenses & Imports',
-            body:
-                context.tr(
-                  shared.LocaleKeys.aiAssistantPolicyTermsBody,
-                  track: shared.TrackConstants.aiAssistantPageTrack,
-                ) ??
-                'Downloadable weights come from third-party open-source publishers (including Google Gemma Terms of Use, Apache-2.0 Qwen models, and MIT DeepSeek/Phi models). Downloading models or importing local .litertlm files requires complying with their upstream terms.',
+                '<blockquote><strong>Important Accuracy Notice:</strong> Coozy AI runs compact on-device language models that can make mistakes, misread date ranges, miscalculate margins, or generate false data (hallucinations). Always verify figures before relying on any response.</blockquote>'
+                    '<h3>1. AI Accuracy &amp; Verification (Policy v${widget.consentStatus.currentPolicyVersion})</h3>'
+                    '<p>AI outputs are informational summaries only and <strong>must not</strong> be treated as certified accounting, financial, tax, payroll, or legal advice. Always cross-check answers against the <strong>Verified Local DB</strong> metric cards and official Coozy reports before making financial, purchasing, pricing, or staffing decisions.</p>'
+                    '<h3>2. Strictly Read-Only Scope</h3>'
+                    '<ul><li>Coozy AI operates strictly in <strong>read-only</strong> mode across cafe sales, menu items, stock alerts, floor operations, and attendance summaries.</li><li>It cannot edit orders, prices, invoices, stock quantities, or employee records.</li><li>It must not be used for legal, tax, medical, disciplinary, or non-cafe tasks.</li></ul>'
+                    '<h3>3. 100% Offline Privacy &amp; Shared POS Terminals</h3>'
+                    '<ul><li>All prompts, local tool queries, and inference stay <strong>100% offline on this device</strong> and never leave to external cloud AI servers.</li><li>Chat history is saved locally until deleted or cleared on logout, and walk-in waitlist guest names are masked inside AI context.</li><li>On shared POS tablets, always log out when finishing a shift and never rely solely on AI outputs for HR or employment actions.</li></ul>'
+                    '<h3>4. Third-Party Model Licenses &amp; Local Imports</h3>'
+                    '<p>Downloadable models originate from third-party open-source publishers under their respective terms (<code>Gemma Terms of Use</code>, <code>Apache-2.0</code> for Qwen models, and <code>MIT</code> for DeepSeek and Phi models). Downloading preset weights or importing custom <code>.litertlm</code> files requires complying with upstream terms and running custom files at your own discretion.</p>',
           ),
           if (!widget.isReadOnlyModal) ...[
             const SizedBox(height: 16),
@@ -429,64 +350,6 @@ class _AiPolicyConsentViewState extends State<AiPolicyConsentView> {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _PolicySectionCard extends StatelessWidget {
-  const _PolicySectionCard({
-    required this.icon,
-    required this.title,
-    required this.body,
-  });
-
-  final IconData icon;
-  final String title;
-  final String body;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 18, color: colorScheme.primary),
-              const SizedBox(width: 8),
-              Text(
-                title,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: colorScheme.onSurface,
-                ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ).inExpandedRow(),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            body,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-              height: 1.4,
-            ),
-          ),
-        ],
       ),
     );
   }
