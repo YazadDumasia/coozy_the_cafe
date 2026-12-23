@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:drift/drift.dart';
 
+import '../../../ai_assistant/coozy_ai_assistant.dart';
+import '../../../core/coozy_core.dart';
 import '../../../database/coozy_database.dart';
 import '../../domain/entities/user.dart';
 import '../../domain/entities/user_role.dart' as domain;
@@ -173,6 +175,9 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<void> logout() async {
+    if (sl.isRegistered<DisposeAiRuntimeUseCase>()) {
+      await sl<DisposeAiRuntimeUseCase>()();
+    }
     await localDataSource.clear();
   }
 

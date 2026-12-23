@@ -31,6 +31,7 @@ import 'package:coozy_the_cafe/packages/waste_and_shelf/coozy_waste_and_shelf.da
 import 'package:coozy_the_cafe/packages/sold_out_board/coozy_sold_out_board.dart';
 import 'package:coozy_the_cafe/packages/walk_in_waitlist/coozy_walk_in_waitlist.dart';
 import 'package:coozy_the_cafe/packages/void_refund_log/coozy_void_refund_log.dart';
+import 'package:coozy_the_cafe/packages/ai_assistant/coozy_ai_assistant.dart';
 
 Future<void> initDI() async {
   // Shared Preferences Registration
@@ -113,6 +114,9 @@ Future<void> initDI() async {
 
   // Void & Refund Log Package Dependencies
   registerVoidRefundLogDependencies(sl);
+
+  // AI Assistant Package Dependencies
+  registerAiAssistantDependencies(sl);
 
   // Synchronise Package Dependencies
   await initSynchroniseInjection();

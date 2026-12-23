@@ -1159,6 +1159,8 @@ abstract class LocaleKeys {
       'home_page_press_back_again_to_exit_msg';
   static String homePageCoozyTheCafe = 'home_page_coozy_the_cafe';
   static String homeDrawerTableInfoLabel = 'home_drawer_table_info_label';
+  static const String homeDrawerAiAssistantLabel =
+      'home_drawer_ai_assistant_label';
   static String homeDrawerCategoriesLabel = 'home_drawer_categories_label';
   static String homeDrawerCombosLabel = 'home_drawer_combos_label';
   static String homeDrawerMenuSubCategoryLabel =
@@ -3398,4 +3400,135 @@ abstract class LocaleKeys {
       'stock_alerts_threshold_updated_msg';
   static const String stockAlertsUnitDefault = 'stock_alerts_unit_default';
   static const String stockAlertsUnitLabel = 'stock_alerts_unit_label';
+
+  // ai_assistant_page
+  static const String aiAssistantBackHomeBtn = 'ai_assistant_back_home_btn';
+  static const String aiAssistantBackendAuto = 'ai_assistant_backend_auto';
+  static const String aiAssistantBackendCpu = 'ai_assistant_backend_cpu';
+  static const String aiAssistantBackendGpu = 'ai_assistant_backend_gpu';
+  static const String aiAssistantBackendLabel = 'ai_assistant_backend_label';
+  static const String aiAssistantBadgeActive = 'ai_assistant_badge_active';
+  static const String aiAssistantBadgeCompatible =
+      'ai_assistant_badge_compatible';
+  static const String aiAssistantBadgeHeavy = 'ai_assistant_badge_heavy';
+  static const String aiAssistantBadgeInstalled =
+      'ai_assistant_badge_installed';
+  static const String aiAssistantBadgeRecommended =
+      'ai_assistant_badge_recommended';
+  static const String aiAssistantBadgeSingleTurn =
+      'ai_assistant_badge_single_turn';
+  static const String aiAssistantBadgeThinking = 'ai_assistant_badge_thinking';
+  static const String aiAssistantBadgeTools = 'ai_assistant_badge_tools';
+  static const String aiAssistantCancelBtn = 'ai_assistant_cancel_btn';
+  static const String aiAssistantCancelDownloadBtn =
+      'ai_assistant_cancel_download_btn';
+  static const String aiAssistantCatalogSection =
+      'ai_assistant_catalog_section';
+  static const String aiAssistantCloseBtn = 'ai_assistant_close_btn';
+  static const String aiAssistantConfirmActionBtn =
+      'ai_assistant_confirm_action_btn';
+  static const String aiAssistantConversationsTooltip =
+      'ai_assistant_conversations_tooltip';
+  static const String aiAssistantCopiedMsg = 'ai_assistant_copied_msg';
+  static const String aiAssistantCopyTooltip = 'ai_assistant_copy_tooltip';
+  static const String aiAssistantDeleteBtn = 'ai_assistant_delete_btn';
+  static const String aiAssistantDeleteModelConfirm =
+      'ai_assistant_delete_model_confirm';
+  static const String aiAssistantDeleteModelTitle =
+      'ai_assistant_delete_model_title';
+  static const String aiAssistantDeleteModelTooltip =
+      'ai_assistant_delete_model_tooltip';
+  static const String aiAssistantDeleteSessionConfirm =
+      'ai_assistant_delete_session_confirm';
+  static const String aiAssistantDeleteSessionTitle =
+      'ai_assistant_delete_session_title';
+  static const String aiAssistantDeleteSessionTooltip =
+      'ai_assistant_delete_session_tooltip';
+  static const String aiAssistantDetectedBadge = 'ai_assistant_detected_badge';
+  static const String aiAssistantDetectedRamBadge =
+      'ai_assistant_detected_ram_badge';
+  static const String aiAssistantDownloadBtn = 'ai_assistant_download_btn';
+  static const String aiAssistantDownloadingPct =
+      'ai_assistant_downloading_pct';
+  static const String aiAssistantEmptyNoModelNote =
+      'ai_assistant_empty_no_model_note';
+  static const String aiAssistantEmptySubtitle = 'ai_assistant_empty_subtitle';
+  static const String aiAssistantEmptyTitle = 'ai_assistant_empty_title';
+  static const String aiAssistantErrorDismiss = 'ai_assistant_error_dismiss';
+  static const String aiAssistantFamilyDialogTitle =
+      'ai_assistant_family_dialog_title';
+  static const String aiAssistantFeatureUnavailableTitle =
+      'ai_assistant_feature_unavailable_title';
+  static const String aiAssistantGeneratingStatus =
+      'ai_assistant_generating_status';
+  static const String aiAssistantHeavyWarningBody =
+      'ai_assistant_heavy_warning_body';
+  static const String aiAssistantHeavyWarningTitle =
+      'ai_assistant_heavy_warning_title';
+  static const String aiAssistantHistoryTooltip =
+      'ai_assistant_history_tooltip';
+  static const String aiAssistantImportFamilyHint =
+      'ai_assistant_import_family_hint';
+  static const String aiAssistantImportLocalBtn =
+      'ai_assistant_import_local_btn';
+  static const String aiAssistantInputHint = 'ai_assistant_input_hint';
+  static const String aiAssistantInstalledSection =
+      'ai_assistant_installed_section';
+  static const String aiAssistantMinRamLabel = 'ai_assistant_min_ram_label';
+  static const String aiAssistantMissingModelBanner =
+      'ai_assistant_missing_model_banner';
+  static const String aiAssistantModelActiveChip =
+      'ai_assistant_model_active_chip';
+  static const String aiAssistantModelManagerBtn =
+      'ai_assistant_model_manager_btn';
+  static const String aiAssistantModelManagerTitle =
+      'ai_assistant_model_manager_title';
+  static const String aiAssistantModelReadyBanner =
+      'ai_assistant_model_ready_banner';
+  static const String aiAssistantModelSingleTurnHint =
+      'ai_assistant_model_single_turn_hint';
+  static const String aiAssistantModelSizeMb = 'ai_assistant_model_size_mb';
+  static const String aiAssistantNewChatBtn = 'ai_assistant_new_chat_btn';
+  static const String aiAssistantNoModelSelected =
+      'ai_assistant_no_model_selected';
+  static const String aiAssistantNoSessions = 'ai_assistant_no_sessions';
+  static const String aiAssistantOpenModelsBtn = 'ai_assistant_open_models_btn';
+  static const String aiAssistantPageTitle = 'ai_assistant_page_title';
+  static const String aiAssistantRamTierLabel = 'ai_assistant_ram_tier_label';
+  static const String aiAssistantReadOnlyBadge =
+      'ai_assistant_read_only_badge';
+  static const String aiAssistantRoleAssistant = 'ai_assistant_role_assistant';
+  static const String aiAssistantRoleYou = 'ai_assistant_role_you';
+  static const String aiAssistantSelectModelBtn =
+      'ai_assistant_select_model_btn';
+  static const String aiAssistantSendTooltip = 'ai_assistant_send_tooltip';
+  static const String aiAssistantSessionsHeader =
+      'ai_assistant_sessions_header';
+  static const String aiAssistantStarterKitchen =
+      'ai_assistant_starter_kitchen';
+  static const String aiAssistantStarterSales =
+      'ai_assistant_starter_sales';
+  static const String aiAssistantStarterStock = 'ai_assistant_starter_stock';
+  static const String aiAssistantStarterTopItems =
+      'ai_assistant_starter_top_items';
+  static const String aiAssistantStopTooltip = 'ai_assistant_stop_tooltip';
+  static const String aiAssistantThinkingLabel = 'ai_assistant_thinking_label';
+  static const String aiAssistantThinkingStreaming =
+      'ai_assistant_thinking_streaming';
+  static const String aiAssistantToolRunning = 'ai_assistant_tool_running';
+  static const String aiAssistantToolVerifiedBadge =
+      'ai_assistant_tool_verified_badge';
+  static const String aiAssistantUnauthorizedMsg =
+      'ai_assistant_unauthorized_msg';
+  static const String aiAssistantUnsupportedAndroidSdk =
+      'ai_assistant_unsupported_android_sdk';
+  static const String aiAssistantUnsupportedCpuAbi =
+      'ai_assistant_unsupported_cpu_abi';
+  static const String aiAssistantUnsupportedPlatform =
+      'ai_assistant_unsupported_platform';
+  static const String aiAssistantUnsupportedWeb = 'ai_assistant_unsupported_web';
+  static const String aiAssistantUnsupportedWindowsArm64 =
+      'ai_assistant_unsupported_windows_arm64';
+  static const String aiAssistantWelcomePromptHint =
+      'ai_assistant_welcome_prompt_hint';
 }

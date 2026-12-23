@@ -1,0 +1,607 @@
+import 'dart:async';
+
+import 'package:coozy_the_cafe/packages/auth/data/datasources/auth_local_data_source.dart';
+import 'package:dartz/dartz.dart';
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../domain/entities/ai_chat_models.dart';
+import '../../domain/entities/ai_device_capability.dart';
+import '../../domain/entities/ai_model_preset.dart';
+import '../../domain/entities/ai_ram_tier.dart';
+import '../../domain/services/ai_access_policy.dart';
+import '../../domain/usecases/ai_assistant_usecases.dart';
+
+part 'ai_assistant_event.dart';
+part 'ai_assistant_state.dart';
+
+class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
+  AiAssistantBloc({
+    required this.detectCapabilityUseCase,
+    required this.getAiModelsUseCase,
+    required this.downloadAiModelUseCase,
+    required this.importLocalAiModelUseCase,
+    required this.selectAiModelUseCase,
+    required this.setPreferredBackendUseCase,
+    required this.deleteAiModelUseCase,
+    required this.watchAiSessionsUseCase,
+    required this.createAiSessionUseCase,
+    required this.deleteAiSessionUseCase,
+    required this.getAiMessagesUseCase,
+    required this.sendAiMessageUseCase,
+    required this.authLocalDataSource,
+  }) : super(const AiAssistantInitial()) {
+    on<InitializeAiAssistantEvent>(_onInitialize);
+    on<SelectAiRamTierEvent>(_onSelectRamTier);
+    on<DownloadPresetModelEvent>(_onDownloadPresetModel);
+    on<CancelModelDownloadEvent>(_onCancelModelDownload);
+    on<ImportLocalModelEvent>(_onImportLocalModel);
+    on<SelectActiveModelEvent>(_onSelectActiveModel);
+    on<ChangePreferredBackendEvent>(_onChangePreferredBackend);
+    on<DeleteInstalledModelEvent>(_onDeleteInstalledModel);
+    on<SelectAiSessionEvent>(_onSelectSession);
+    on<CreateNewAiSessionEvent>(_onCreateNewSession);
+    on<DeleteAiSessionEvent>(_onDeleteSession);
+    on<SendAiPromptEvent>(_onSendPrompt);
+    on<StopAiGenerationEvent>(_onStopGeneration);
+    on<DismissAiErrorEvent>(_onDismissError);
+    on<_AiSessionsUpdatedEvent>(_onSessionsUpdated);
+    on<_AiDownloadProgressUpdatedEvent>(_onDownloadProgressUpdated);
+    on<_AiChatTurnEventReceived>(_onChatTurnEvent);
+  }
+
+  final DetectAiDeviceCapabilityUseCase detectCapabilityUseCase;
+  final GetAiModelsUseCase getAiModelsUseCase;
+  final DownloadAiModelUseCase downloadAiModelUseCase;
+  final ImportLocalAiModelUseCase importLocalAiModelUseCase;
+  final SelectAiModelUseCase selectAiModelUseCase;
+  final SetAiPreferredBackendUseCase setPreferredBackendUseCase;
+  final DeleteAiModelUseCase deleteAiModelUseCase;
+  final WatchAiSessionsUseCase watchAiSessionsUseCase;
+  final CreateAiSessionUseCase createAiSessionUseCase;
+  final DeleteAiSessionUseCase deleteAiSessionUseCase;
+  final GetAiMessagesUseCase getAiMessagesUseCase;
+  final SendAiMessageUseCase sendAiMessageUseCase;
+  final AuthLocalDataSource authLocalDataSource;
+
+  StreamSubscription<Either<dynamic, List<AiChatSession>>>? _sessionsSub;
+  StreamSubscription<AiModelDownloadProgress>? _downloadSub;
+  StreamSubscription<AiChatTurnEvent>? _turnSub;
+
+  Future<void> _onInitialize(
+    InitializeAiAssistantEvent event,
+    Emitter<AiAssistantState> emit,
+  ) async {
+    emit(const AiAssistantLoading());
+    final capRes = await detectCapabilityUseCase();
+    final capability = capRes.fold((_) => null, (c) => c);
+    if (capability == null) {
+      emit(
+        const AiAssistantUnsupported(
+          reasonKey: 'ai_assistant_unsupported_platform',
+        ),
+      );
+      return;
+    }
+
+    final roleStr = authLocalDataSource.getUserRole() ?? 'staff';
+    final isSuperUser = authLocalDataSource.getSuperUserFlag();
+    final allowed = AiAccessPolicy.canAccess(
+      capability: capability,
+      userRole: roleStr,
+      isSuperUser: isSuperUser,
+    );
+    if (!allowed) {
+      final reason = (!capability.isSupportedPlatform || capability.isWeb)
+          ? (capability.unsupportedReasonKey ??
+                'ai_assistant_unsupported_platform')
+          : 'ai_assistant_unauthorized_msg';
+      emit(AiAssistantUnsupported(reasonKey: reason, capability: capability));
+      return;
+    }
+
+    final ramOverride = (await setPreferredBackendUseCase.getRamOverride())
+        .fold((_) => null, (v) => v);
+    final selectedTier = ramOverride ?? capability.detectedRamTier;
+    final backend = (await setPreferredBackendUseCase.getBackend()).fold(
+      (_) => AiInferenceBackend.auto,
+      (v) => v,
+    );
+
+    final presets = (await getAiModelsUseCase(overrideTier: selectedTier)).fold(
+      (_) => const <AiEvaluatedModelPreset>[],
+      (v) => v,
+    );
+    final installed = (await getAiModelsUseCase.getInstalled()).fold(
+      (_) => const <AiInstalledModelInfo>[],
+      (v) => v,
+    );
+    final activeInfo = _findActiveModel(installed);
+
+    emit(
+      AiAssistantLoaded(
+        capability: capability,
+        userRole: roleStr,
+        selectedRamTier: selectedTier,
+        preferredBackend: backend,
+        evaluatedPresets: presets,
+        installedModels: installed,
+        activeModelId: activeInfo?.id,
+        activeModelLabel: activeInfo?.displayName,
+      ),
+    );
+
+    await _sessionsSub?.cancel();
+    _sessionsSub = watchAiSessionsUseCase().listen((res) {
+      res.fold(
+        (_) {},
+        (sessions) => add(_AiSessionsUpdatedEvent(sessions)),
+      );
+    });
+  }
+
+  Future<void> _onSelectRamTier(
+    SelectAiRamTierEvent event,
+    Emitter<AiAssistantState> emit,
+  ) async {
+    final current = state;
+    if (current is! AiAssistantLoaded) return;
+
+    await setPreferredBackendUseCase.setRamOverride(event.tier);
+    final presets = (await getAiModelsUseCase(overrideTier: event.tier)).fold(
+      (_) => current.evaluatedPresets,
+      (v) => v,
+    );
+    emit(
+      current.copyWith(
+        selectedRamTier: event.tier,
+        evaluatedPresets: presets,
+        clearError: true,
+      ),
+    );
+  }
+
+  Future<void> _onDownloadPresetModel(
+    DownloadPresetModelEvent event,
+    Emitter<AiAssistantState> emit,
+  ) async {
+    final current = state;
+    if (current is! AiAssistantLoaded) return;
+
+    await _downloadSub?.cancel();
+    emit(
+      current.copyWith(
+        downloadProgress: AiModelDownloadProgress(
+          modelId: event.preset.id,
+          percent: 0,
+        ),
+        clearError: true,
+      ),
+    );
+
+    _downloadSub = downloadAiModelUseCase(event.preset).listen(
+      (progress) => add(_AiDownloadProgressUpdatedEvent(progress)),
+    );
+  }
+
+  Future<void> _onDownloadProgressUpdated(
+    _AiDownloadProgressUpdatedEvent event,
+    Emitter<AiAssistantState> emit,
+  ) async {
+    final current = state;
+    if (current is! AiAssistantLoaded) return;
+
+    final progress = event.progress;
+    if (progress.errorMessage != null) {
+      emit(
+        current.copyWith(
+          clearDownloadProgress: true,
+          errorMessage: progress.errorMessage,
+        ),
+      );
+      return;
+    }
+    if (progress.isCancelled) {
+      emit(current.copyWith(clearDownloadProgress: true));
+      return;
+    }
+    if (progress.isCompleted) {
+      await _refreshModels(
+        emit,
+        current.copyWith(clearDownloadProgress: true, clearError: true),
+      );
+      return;
+    }
+    emit(current.copyWith(downloadProgress: progress));
+  }
+
+  Future<void> _onCancelModelDownload(
+    CancelModelDownloadEvent event,
+    Emitter<AiAssistantState> emit,
+  ) async {
+    await downloadAiModelUseCase.cancel();
+  }
+
+  Future<void> _onImportLocalModel(
+    ImportLocalModelEvent event,
+    Emitter<AiAssistantState> emit,
+  ) async {
+    final current = state;
+    if (current is! AiAssistantLoaded) return;
+
+    final res = await importLocalAiModelUseCase(
+      filePath: event.filePath,
+      modelFamily: event.modelFamily,
+    );
+    await res.fold(
+      (failure) async {
+        emit(current.copyWith(errorMessage: failure.message));
+      },
+      (_) async {
+        await _refreshModels(emit, current.copyWith(clearError: true));
+      },
+    );
+  }
+
+  Future<void> _onSelectActiveModel(
+    SelectActiveModelEvent event,
+    Emitter<AiAssistantState> emit,
+  ) async {
+    final current = state;
+    if (current is! AiAssistantLoaded) return;
+
+    if (current.isGenerating) {
+      await sendAiMessageUseCase.stopGeneration();
+      await _turnSub?.cancel();
+    }
+
+    final res = await selectAiModelUseCase(event.modelId);
+    await res.fold(
+      (failure) async => emit(current.copyWith(errorMessage: failure.message)),
+      (_) async => _refreshModels(emit, current.copyWith(clearError: true)),
+    );
+  }
+
+  Future<void> _onChangePreferredBackend(
+    ChangePreferredBackendEvent event,
+    Emitter<AiAssistantState> emit,
+  ) async {
+    final current = state;
+    if (current is! AiAssistantLoaded) return;
+
+    final res = await setPreferredBackendUseCase(event.backend);
+    res.fold(
+      (failure) => emit(current.copyWith(errorMessage: failure.message)),
+      (_) => emit(
+        current.copyWith(preferredBackend: event.backend, clearError: true),
+      ),
+    );
+  }
+
+  Future<void> _onDeleteInstalledModel(
+    DeleteInstalledModelEvent event,
+    Emitter<AiAssistantState> emit,
+  ) async {
+    final current = state;
+    if (current is! AiAssistantLoaded) return;
+
+    if (current.isGenerating) {
+      await sendAiMessageUseCase.stopGeneration();
+      await _turnSub?.cancel();
+    }
+
+    final res = await deleteAiModelUseCase(event.modelId);
+    await res.fold(
+      (failure) async => emit(current.copyWith(errorMessage: failure.message)),
+      (_) async => _refreshModels(emit, current.copyWith(clearError: true)),
+    );
+  }
+
+  Future<void> _onSessionsUpdated(
+    _AiSessionsUpdatedEvent event,
+    Emitter<AiAssistantState> emit,
+  ) async {
+    final current = state;
+    if (current is! AiAssistantLoaded) return;
+
+    final sessions = event.sessions;
+    int? activeId = current.activeSessionId;
+    var messages = current.messages;
+
+    final activeExists =
+        activeId != null && sessions.any((s) => s.id == activeId);
+    if (!activeExists) {
+      activeId = sessions.isNotEmpty ? sessions.first.id : null;
+      if (activeId != null) {
+        messages = (await getAiMessagesUseCase(activeId)).fold(
+          (_) => const <AiChatMessage>[],
+          (list) => list,
+        );
+      } else {
+        messages = const <AiChatMessage>[];
+      }
+    }
+
+    emit(
+      current.copyWith(
+        sessions: sessions,
+        activeSessionId: activeId,
+        clearActiveSession: activeId == null,
+        messages: messages,
+      ),
+    );
+  }
+
+  Future<void> _onSelectSession(
+    SelectAiSessionEvent event,
+    Emitter<AiAssistantState> emit,
+  ) async {
+    final current = state;
+    if (current is! AiAssistantLoaded) return;
+    if (current.isGenerating) {
+      await sendAiMessageUseCase.stopGeneration();
+      await _turnSub?.cancel();
+    }
+    final msgs = (await getAiMessagesUseCase(event.sessionId)).fold(
+      (_) => const <AiChatMessage>[],
+      (v) => v,
+    );
+    emit(
+      current.copyWith(
+        activeSessionId: event.sessionId,
+        messages: msgs,
+        isGenerating: false,
+        streamingText: '',
+        streamingThinking: '',
+        clearRunningTool: true,
+        streamingToolSummaries: const [],
+        clearError: true,
+      ),
+    );
+  }
+
+  Future<void> _onCreateNewSession(
+    CreateNewAiSessionEvent event,
+    Emitter<AiAssistantState> emit,
+  ) async {
+    final current = state;
+    if (current is! AiAssistantLoaded) return;
+    if (current.isGenerating) {
+      await sendAiMessageUseCase.stopGeneration();
+      await _turnSub?.cancel();
+    }
+    final created = await createAiSessionUseCase(
+      title: 'New Chat',
+      userRole: current.userRole,
+      modelId: current.activeModelLabel ?? current.activeModelId,
+    );
+    created.fold(
+      (failure) => emit(current.copyWith(errorMessage: failure.message)),
+      (session) => emit(
+        current.copyWith(
+          activeSessionId: session.id,
+          messages: const [],
+          isGenerating: false,
+          streamingText: '',
+          streamingThinking: '',
+          clearRunningTool: true,
+          streamingToolSummaries: const [],
+          clearError: true,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onDeleteSession(
+    DeleteAiSessionEvent event,
+    Emitter<AiAssistantState> emit,
+  ) async {
+    final current = state;
+    if (current is! AiAssistantLoaded) return;
+    if (current.activeSessionId == event.sessionId && current.isGenerating) {
+      await sendAiMessageUseCase.stopGeneration();
+      await _turnSub?.cancel();
+    }
+    await deleteAiSessionUseCase(event.sessionId);
+    if (current.activeSessionId == event.sessionId) {
+      emit(
+        current.copyWith(
+          clearActiveSession: true,
+          messages: const [],
+          isGenerating: false,
+          streamingText: '',
+          streamingThinking: '',
+          clearRunningTool: true,
+          streamingToolSummaries: const [],
+        ),
+      );
+    }
+  }
+
+  Future<void> _onSendPrompt(
+    SendAiPromptEvent event,
+    Emitter<AiAssistantState> emit,
+  ) async {
+    final current = state;
+    if (current is! AiAssistantLoaded || current.isGenerating) return;
+    final trimmed = event.prompt.trim();
+    if (trimmed.isEmpty) return;
+
+    int? sessionId = current.activeSessionId;
+    if (sessionId == null) {
+      final title = trimmed.length > 48
+          ? '${trimmed.substring(0, 48)}...'
+          : trimmed;
+      final created = await createAiSessionUseCase(
+        title: title,
+        userRole: current.userRole,
+        modelId: current.activeModelLabel ?? current.activeModelId,
+      );
+      final newSession = created.fold((_) => null, (s) => s);
+      if (newSession == null) {
+        emit(current.copyWith(errorMessage: 'Failed to create chat session.'));
+        return;
+      }
+      sessionId = newSession.id;
+    }
+
+    final optimisticUserMessage = AiChatMessage(
+      id: -DateTime.now().millisecondsSinceEpoch,
+      hashId: 'pending_${DateTime.now().microsecondsSinceEpoch}',
+      sessionId: sessionId,
+      role: AiMessageRole.user,
+      content: trimmed,
+      createdAt: DateTime.now().toUtc(),
+    );
+
+    emit(
+      current.copyWith(
+        activeSessionId: sessionId,
+        messages: [...current.messages, optimisticUserMessage],
+        isGenerating: true,
+        streamingText: '',
+        streamingThinking: '',
+        clearRunningTool: true,
+        streamingToolSummaries: const [],
+        clearError: true,
+      ),
+    );
+
+    await _turnSub?.cancel();
+    _turnSub = sendAiMessageUseCase(
+      sessionId: sessionId,
+      userPrompt: trimmed,
+      userRole: current.userRole,
+    ).listen((turnEvent) => add(_AiChatTurnEventReceived(turnEvent)));
+  }
+
+  Future<void> _onChatTurnEvent(
+    _AiChatTurnEventReceived wrapper,
+    Emitter<AiAssistantState> emit,
+  ) async {
+    final current = state;
+    if (current is! AiAssistantLoaded) return;
+
+    switch (wrapper.event) {
+      case AiTurnTextDelta(:final token):
+        emit(
+          current.copyWith(
+            streamingText: '${current.streamingText}$token',
+            clearRunningTool: true,
+          ),
+        );
+      case AiTurnThinkingDelta(:final token):
+        emit(
+          current.copyWith(
+            streamingThinking: '${current.streamingThinking}$token',
+          ),
+        );
+      case AiTurnToolRunning(:final toolName):
+        emit(current.copyWith(runningToolName: toolName));
+      case AiTurnToolCompleted(:final summary):
+        emit(
+          current.copyWith(
+            clearRunningTool: true,
+            streamingToolSummaries: [
+              ...current.streamingToolSummaries,
+              summary,
+            ],
+          ),
+        );
+      case AiTurnCompleted(:final message):
+        final refreshedMsgs = current.activeSessionId != null
+            ? (await getAiMessagesUseCase(current.activeSessionId!)).fold(
+                (_) => [...current.messages, message],
+                (list) => list,
+              )
+            : [...current.messages, message];
+        emit(
+          current.copyWith(
+            messages: refreshedMsgs,
+            isGenerating: false,
+            streamingText: '',
+            streamingThinking: '',
+            clearRunningTool: true,
+            streamingToolSummaries: const [],
+          ),
+        );
+      case AiTurnFailed(:final message):
+        emit(
+          current.copyWith(
+            isGenerating: false,
+            streamingText: '',
+            streamingThinking: '',
+            clearRunningTool: true,
+            streamingToolSummaries: const [],
+            errorMessage: message,
+          ),
+        );
+    }
+  }
+
+  Future<void> _onStopGeneration(
+    StopAiGenerationEvent event,
+    Emitter<AiAssistantState> emit,
+  ) async {
+    await sendAiMessageUseCase.stopGeneration();
+    final current = state;
+    if (current is AiAssistantLoaded && current.isGenerating) {
+      emit(
+        current.copyWith(
+          isGenerating: false,
+          clearRunningTool: true,
+        ),
+      );
+    }
+  }
+
+  void _onDismissError(
+    DismissAiErrorEvent event,
+    Emitter<AiAssistantState> emit,
+  ) {
+    final current = state;
+    if (current is AiAssistantLoaded) {
+      emit(current.copyWith(clearError: true));
+    }
+  }
+
+  Future<void> _refreshModels(
+    Emitter<AiAssistantState> emit,
+    AiAssistantLoaded base,
+  ) async {
+    final presets =
+        (await getAiModelsUseCase(overrideTier: base.selectedRamTier)).fold(
+          (_) => base.evaluatedPresets,
+          (v) => v,
+        );
+    final installed = (await getAiModelsUseCase.getInstalled()).fold(
+      (_) => base.installedModels,
+      (v) => v,
+    );
+    final activeInfo = _findActiveModel(installed);
+    emit(
+      base.copyWith(
+        evaluatedPresets: presets,
+        installedModels: installed,
+        activeModelId: activeInfo?.id,
+        activeModelLabel: activeInfo?.displayName,
+        clearActiveModel: activeInfo == null,
+      ),
+    );
+  }
+
+  AiInstalledModelInfo? _findActiveModel(List<AiInstalledModelInfo> models) {
+    for (final m in models) {
+      if (m.isActive) return m;
+    }
+    return models.firstOrNull;
+  }
+
+  @override
+  Future<void> close() async {
+    await _sessionsSub?.cancel();
+    await _downloadSub?.cancel();
+    await _turnSub?.cancel();
+    return super.close();
+  }
+}

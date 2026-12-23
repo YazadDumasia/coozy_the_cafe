@@ -43,4 +43,5 @@ class TrackConstants {
   static const String walkInWaitlistPageTrack = 'walk_in_waitlist_page';
   static const String voidRefundLogPageTrack = 'void_refund_log_page';
   static const String stockAlertsPageTrack = 'stock_alerts_page';
+  static const String aiAssistantPageTrack = 'ai_assistant_page';
 }

@@ -1,3 +1,4 @@
+import 'package:coozy_the_cafe/packages/ai_assistant/coozy_ai_assistant.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/home_page/presentation/widgets/database_backup_helper.dart';
 import 'package:coozy_the_cafe/packages/shared/config/app_extensions.dart';
@@ -27,6 +28,12 @@ class HomeScreenPopupMenu extends StatelessWidget {
               await DatabaseBackupHelper.showRestoreOptionsDialog(context);
               break;
             case 'clear_data':
+              if (core.sl.isRegistered<DisposeAiRuntimeUseCase>()) {
+                await core.sl<DisposeAiRuntimeUseCase>()();
+              }
+              if (core.sl.isRegistered<ClearAiChatHistoryUseCase>()) {
+                await core.sl<ClearAiChatHistoryUseCase>()();
+              }
               await LocalManager.instance.clearAll();
               if (context.mounted) {
                 context.go(core.AppRoutePath.loginRoute);
