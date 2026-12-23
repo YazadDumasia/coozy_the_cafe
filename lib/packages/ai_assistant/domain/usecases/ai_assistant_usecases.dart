@@ -1,0 +1,155 @@
+import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
+import 'package:dartz/dartz.dart';
+
+import '../entities/ai_chat_models.dart';
+import '../entities/ai_device_capability.dart';
+import '../entities/ai_model_preset.dart';
+import '../entities/ai_ram_tier.dart';
+import '../repositories/ai_assistant_repository.dart';
+
+class DetectAiDeviceCapabilityUseCase {
+  const DetectAiDeviceCapabilityUseCase(this.repository);
+  final AiAssistantRepository repository;
+
+  Future<Either<Failure, AiDeviceCapability>> call() =>
+      repository.detectDeviceCapability();
+}
+
+class GetAiModelsUseCase {
+  const GetAiModelsUseCase(this.repository);
+  final AiAssistantRepository repository;
+
+  Future<Either<Failure, List<AiEvaluatedModelPreset>>> call({
+    AiRamTier? overrideTier,
+  }) => repository.getCatalogModels(overrideTier: overrideTier);
+
+  Future<Either<Failure, List<AiInstalledModelInfo>>> getInstalled() =>
+      repository.getInstalledModels();
+}
+
+class DownloadAiModelUseCase {
+  const DownloadAiModelUseCase(this.repository);
+  final AiAssistantRepository repository;
+
+  Stream<AiModelDownloadProgress> call(AiModelPreset preset) =>
+      repository.downloadPresetModel(preset);
+
+  Future<Either<Failure, void>> cancel() => repository.cancelActiveDownload();
+}
+
+class ImportLocalAiModelUseCase {
+  const ImportLocalAiModelUseCase(this.repository);
+  final AiAssistantRepository repository;
+
+  Future<Either<Failure, AiInstalledModelInfo>> call({
+    required String filePath,
+    required AiModelFamily modelFamily,
+  }) => repository.importLocalModel(
+    filePath: filePath,
+    modelFamily: modelFamily,
+  );
+}
+
+class SelectAiModelUseCase {
+  const SelectAiModelUseCase(this.repository);
+  final AiAssistantRepository repository;
+
+  Future<Either<Failure, void>> call(String modelId) =>
+      repository.selectActiveModel(modelId);
+}
+
+class SetAiPreferredBackendUseCase {
+  const SetAiPreferredBackendUseCase(this.repository);
+  final AiAssistantRepository repository;
+
+  Future<Either<Failure, AiInferenceBackend>> getBackend() =>
+      repository.getPreferredBackend();
+
+  Future<Either<Failure, void>> call(AiInferenceBackend backend) =>
+      repository.setPreferredBackend(backend);
+
+  Future<Either<Failure, AiRamTier?>> getRamOverride() =>
+      repository.getSelectedRamTierOverride();
+
+  Future<Either<Failure, void>> setRamOverride(AiRamTier? tier) =>
+      repository.setSelectedRamTierOverride(tier);
+}
+
+class DeleteAiModelUseCase {
+  const DeleteAiModelUseCase(this.repository);
+  final AiAssistantRepository repository;
+
+  Future<Either<Failure, void>> call(String modelId) =>
+      repository.deleteInstalledModel(modelId);
+}
+
+class WatchAiSessionsUseCase {
+  const WatchAiSessionsUseCase(this.repository);
+  final AiAssistantRepository repository;
+
+  Stream<Either<Failure, List<AiChatSession>>> call() =>
+      repository.watchSessions();
+}
+
+class CreateAiSessionUseCase {
+  const CreateAiSessionUseCase(this.repository);
+  final AiAssistantRepository repository;
+
+  Future<Either<Failure, AiChatSession>> call({
+    required String title,
+    required String userRole,
+    String? modelId,
+  }) => repository.createSession(
+    title: title,
+    userRole: userRole,
+    modelId: modelId,
+  );
+}
+
+class DeleteAiSessionUseCase {
+  const DeleteAiSessionUseCase(this.repository);
+  final AiAssistantRepository repository;
+
+  Future<Either<Failure, void>> call(int sessionId) =>
+      repository.deleteSession(sessionId);
+}
+
+class GetAiMessagesUseCase {
+  const GetAiMessagesUseCase(this.repository);
+  final AiAssistantRepository repository;
+
+  Future<Either<Failure, List<AiChatMessage>>> call(int sessionId) =>
+      repository.getSessionMessages(sessionId);
+}
+
+class SendAiMessageUseCase {
+  const SendAiMessageUseCase(this.repository);
+  final AiAssistantRepository repository;
+
+  Stream<AiChatTurnEvent> call({
+    required int sessionId,
+    required String userPrompt,
+    required String userRole,
+  }) => repository.sendMessage(
+    sessionId: sessionId,
+    userPrompt: userPrompt,
+    userRole: userRole,
+  );
+
+  Future<Either<Failure, void>> stopGeneration() =>
+      repository.stopGeneration();
+}
+
+class ClearAiChatHistoryUseCase {
+  const ClearAiChatHistoryUseCase(this.repository);
+  final AiAssistantRepository repository;
+
+  Future<Either<Failure, void>> call() => repository.clearAllChatHistory();
+}
+
+class DisposeAiRuntimeUseCase {
+  const DisposeAiRuntimeUseCase(this.repository);
+  final AiAssistantRepository repository;
+
+  Future<Either<Failure, void>> call() => repository.disposeRuntime();
+}

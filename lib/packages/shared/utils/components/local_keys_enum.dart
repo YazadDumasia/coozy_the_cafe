@@ -35,4 +35,7 @@ enum PreferencesKeys {
   enableMultiTenderPayment,
   enableSplitBill,
   navigateToMenuOnWaitlistSeat,
+  aiSelectedModelId,
+  aiPreferredBackend,
+  aiSelectedRamTierOverride,
 }

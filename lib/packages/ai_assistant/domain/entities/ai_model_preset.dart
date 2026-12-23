@@ -1,0 +1,135 @@
+import 'package:equatable/equatable.dart';
+
+import 'ai_ram_tier.dart';
+
+/// Catalog definition for an ungated `.litertlm` model preset.
+class AiModelPreset extends Equatable {
+  const AiModelPreset({
+    required this.id,
+    required this.displayName,
+    required this.fileName,
+    required this.downloadUrl,
+    required this.catalogKey,
+    required this.modelFamily,
+    required this.sizeMb,
+    required this.minRecommendedRamTier,
+    required this.optimalRamTiers,
+    required this.recommendedMaxTokens,
+    required this.recommendedMaxOutputTokens,
+    required this.supportsTools,
+    required this.supportsThinking,
+    required this.isSingleTurnToolModel,
+    this.requiresGpuArtisanBuild = false,
+    this.hfRepoForResolution,
+  });
+
+  final String id;
+  final String displayName;
+  final String fileName;
+  final String downloadUrl;
+  final String catalogKey;
+  final AiModelFamily modelFamily;
+  final int sizeMb;
+  final AiRamTier minRecommendedRamTier;
+  final List<AiRamTier> optimalRamTiers;
+  final int recommendedMaxTokens;
+  final int recommendedMaxOutputTokens;
+  final bool supportsTools;
+  final bool supportsThinking;
+  final bool isSingleTurnToolModel;
+  final bool requiresGpuArtisanBuild;
+  final String? hfRepoForResolution;
+
+  @override
+  List<Object?> get props => [
+    id,
+    displayName,
+    fileName,
+    downloadUrl,
+    catalogKey,
+    modelFamily,
+    sizeMb,
+    minRecommendedRamTier,
+    optimalRamTiers,
+    recommendedMaxTokens,
+    recommendedMaxOutputTokens,
+    supportsTools,
+    supportsThinking,
+    isSingleTurnToolModel,
+    requiresGpuArtisanBuild,
+    hfRepoForResolution,
+  ];
+}
+
+/// Catalog preset paired with device RAM compatibility and installation status.
+class AiEvaluatedModelPreset extends Equatable {
+  const AiEvaluatedModelPreset({
+    required this.preset,
+    required this.compatibility,
+    required this.isInstalled,
+    required this.isActive,
+  });
+
+  final AiModelPreset preset;
+  final AiModelCompatibility compatibility;
+  final bool isInstalled;
+  final bool isActive;
+
+  @override
+  List<Object?> get props => [preset, compatibility, isInstalled, isActive];
+}
+
+/// Installed `.litertlm` model entry reported by the local inference runtime.
+class AiInstalledModelInfo extends Equatable {
+  const AiInstalledModelInfo({
+    required this.id,
+    required this.displayName,
+    required this.isActive,
+    this.sizeBytes,
+    this.presetId,
+    this.modelFamily = AiModelFamily.general,
+  });
+
+  final String id;
+  final String displayName;
+  final bool isActive;
+  final int? sizeBytes;
+  final String? presetId;
+  final AiModelFamily modelFamily;
+
+  @override
+  List<Object?> get props => [
+    id,
+    displayName,
+    isActive,
+    sizeBytes,
+    presetId,
+    modelFamily,
+  ];
+}
+
+/// Streaming progress update while installing a preset `.litertlm` model.
+class AiModelDownloadProgress extends Equatable {
+  const AiModelDownloadProgress({
+    required this.modelId,
+    required this.percent,
+    this.isCompleted = false,
+    this.isCancelled = false,
+    this.errorMessage,
+  });
+
+  final String modelId;
+  final int percent;
+  final bool isCompleted;
+  final bool isCancelled;
+  final String? errorMessage;
+
+  @override
+  List<Object?> get props => [
+    modelId,
+    percent,
+    isCompleted,
+    isCancelled,
+    errorMessage,
+  ];
+}

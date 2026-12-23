@@ -1,0 +1,65 @@
+import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
+import 'package:dartz/dartz.dart';
+
+import '../entities/ai_chat_models.dart';
+import '../entities/ai_device_capability.dart';
+import '../entities/ai_model_preset.dart';
+import '../entities/ai_ram_tier.dart';
+
+/// Contract for local `.litertlm` model management, RAM evaluation, and chat.
+abstract interface class AiAssistantRepository {
+  Future<Either<Failure, AiDeviceCapability>> detectDeviceCapability();
+
+  Future<Either<Failure, List<AiEvaluatedModelPreset>>> getCatalogModels({
+    AiRamTier? overrideTier,
+  });
+
+  Future<Either<Failure, List<AiInstalledModelInfo>>> getInstalledModels();
+
+  Stream<AiModelDownloadProgress> downloadPresetModel(AiModelPreset preset);
+
+  Future<Either<Failure, void>> cancelActiveDownload();
+
+  Future<Either<Failure, AiInstalledModelInfo>> importLocalModel({
+    required String filePath,
+    required AiModelFamily modelFamily,
+  });
+
+  Future<Either<Failure, void>> selectActiveModel(String modelId);
+
+  Future<Either<Failure, AiInferenceBackend>> getPreferredBackend();
+
+  Future<Either<Failure, void>> setPreferredBackend(
+    AiInferenceBackend backend,
+  );
+
+  Future<Either<Failure, AiRamTier?>> getSelectedRamTierOverride();
+
+  Future<Either<Failure, void>> setSelectedRamTierOverride(AiRamTier? tier);
+
+  Future<Either<Failure, void>> deleteInstalledModel(String modelId);
+
+  Stream<Either<Failure, List<AiChatSession>>> watchSessions();
+
+  Future<Either<Failure, AiChatSession>> createSession({
+    required String title,
+    required String userRole,
+    String? modelId,
+  });
+
+  Future<Either<Failure, void>> deleteSession(int sessionId);
+
+  Future<Either<Failure, List<AiChatMessage>>> getSessionMessages(int sessionId);
+
+  Stream<AiChatTurnEvent> sendMessage({
+    required int sessionId,
+    required String userPrompt,
+    required String userRole,
+  });
+
+  Future<Either<Failure, void>> stopGeneration();
+
+  Future<Either<Failure, void>> clearAllChatHistory();
+
+  Future<Either<Failure, void>> disposeRuntime();
+}
