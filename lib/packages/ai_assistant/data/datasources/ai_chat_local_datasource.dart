@@ -124,4 +124,33 @@ class AiChatLocalDataSource {
       value: tier?.name ?? '',
     );
   }
+
+  String? getAcceptedPolicyVersion() {
+    final raw = localManager.getLocaleKeys(
+      key: shared.PreferencesKeys.aiPolicyConsentVersion,
+    );
+    return (raw != null && raw.trim().isNotEmpty) ? raw.trim() : null;
+  }
+
+  DateTime? getAcceptedPolicyTimestamp() {
+    final raw = localManager.getLocaleKeys(
+      key: shared.PreferencesKeys.aiPolicyConsentedAt,
+    );
+    if (raw == null || raw.trim().isEmpty) return null;
+    return DateTime.tryParse(raw.trim());
+  }
+
+  Future<void> savePolicyConsent({
+    required String version,
+    required DateTime acceptedAt,
+  }) async {
+    await localManager.setLocaleKeys(
+      key: shared.PreferencesKeys.aiPolicyConsentVersion,
+      value: version,
+    );
+    await localManager.setLocaleKeys(
+      key: shared.PreferencesKeys.aiPolicyConsentedAt,
+      value: acceptedAt.toUtc().toIso8601String(),
+    );
+  }
 }

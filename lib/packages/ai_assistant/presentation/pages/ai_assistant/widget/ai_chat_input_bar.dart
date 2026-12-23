@@ -10,6 +10,7 @@ class AiChatInputBar extends StatefulWidget {
     required this.onSend,
     required this.onStop,
     required this.onOpenModels,
+    this.onOpenPolicy,
   });
 
   final bool isGenerating;
@@ -17,6 +18,7 @@ class AiChatInputBar extends StatefulWidget {
   final ValueChanged<String> onSend;
   final VoidCallback onStop;
   final VoidCallback onOpenModels;
+  final VoidCallback? onOpenPolicy;
 
   @override
   State<AiChatInputBar> createState() => _AiChatInputBarState();
@@ -81,108 +83,170 @@ class _AiChatInputBarState extends State<AiChatInputBar> {
           constraints: const BoxConstraints(maxWidth: 880),
           child: Form(
             key: _formKey,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _promptController,
-                    focusNode: _promptFocusNode,
-                    autofocus: false,
-                    enabled: !widget.isGenerating,
-                    textInputAction: TextInputAction.send,
-                    keyboardType: TextInputType.text,
-                    minLines: 1,
-                    maxLines: 4,
-                    onFieldSubmitted: (_) => _handleSubmit(),
-                    decoration: InputDecoration(
-                      hintText:
-                          context.tr(
-                            shared.LocaleKeys.aiAssistantInputHint,
-                            track: shared.TrackConstants.aiAssistantPageTrack,
-                          ) ??
-                          'Ask about sales, stock alerts, menu, or orders...',
-                      filled: true,
-                      fillColor: colorScheme.surfaceContainerLow,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(24),
-                        borderSide: BorderSide(
-                          color: colorScheme.outlineVariant,
-                        ),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(24),
-                        borderSide: BorderSide(
-                          color: colorScheme.outlineVariant.withValues(
-                            alpha: 0.7,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _promptController,
+                        focusNode: _promptFocusNode,
+                        autofocus: false,
+                        enabled: !widget.isGenerating,
+                        textInputAction: TextInputAction.send,
+                        keyboardType: TextInputType.text,
+                        minLines: 1,
+                        maxLines: 4,
+                        maxLength: 1000,
+                        buildCounter: (
+                          _, {
+                          required currentLength,
+                          required isFocused,
+                          required maxLength,
+                        }) => null,
+                        onFieldSubmitted: (_) => _handleSubmit(),
+                        decoration: InputDecoration(
+                          hintText:
+                              context.tr(
+                                shared.LocaleKeys.aiAssistantInputHint,
+                                track:
+                                    shared.TrackConstants.aiAssistantPageTrack,
+                              ) ??
+                              'Ask about sales, stock alerts, menu, or orders...',
+                          filled: true,
+                          fillColor: colorScheme.surfaceContainerLow,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(24),
+                            borderSide: BorderSide(
+                              color: colorScheme.outlineVariant,
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(24),
+                            borderSide: BorderSide(
+                              color: colorScheme.outlineVariant.withValues(
+                                alpha: 0.7,
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                if (widget.isGenerating)
-                  IconButton.filled(
-                    style: IconButton.styleFrom(
-                      backgroundColor: colorScheme.errorContainer,
-                      foregroundColor: colorScheme.onErrorContainer,
-                      minimumSize: const Size(48, 48),
-                    ),
-                    tooltip:
-                        context.tr(
-                          shared.LocaleKeys.aiAssistantStopTooltip,
-                          track: shared.TrackConstants.aiAssistantPageTrack,
-                        ) ??
-                        'Stop generating',
-                    onPressed: () {
-                      HapticFeedback.mediumImpact();
-                      widget.onStop();
-                    },
-                    icon: const Icon(Icons.stop_rounded),
-                  )
-                else if (!widget.hasActiveModel)
-                  FilledButton.tonalIcon(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                    ),
-                    onPressed: () {
-                      FocusManager.instance.primaryFocus?.unfocus();
-                      widget.onOpenModels();
-                    },
-                    icon: const Icon(Icons.download_outlined),
-                    label: Text(
-                      context.tr(
-                            shared.LocaleKeys.aiAssistantModelManagerBtn,
-                            track: shared.TrackConstants.aiAssistantPageTrack,
-                          ) ??
-                          'Models & RAM',
-                    ),
-                  )
-                else
-                  ValueListenableBuilder<TextEditingValue>(
-                    valueListenable: _promptController,
-                    builder: (context, value, _) {
-                      final canSend = value.text.trim().isNotEmpty;
-                      return IconButton.filled(
+                    const SizedBox(width: 10),
+                    if (widget.isGenerating)
+                      IconButton.filled(
                         style: IconButton.styleFrom(
+                          backgroundColor: colorScheme.errorContainer,
+                          foregroundColor: colorScheme.onErrorContainer,
                           minimumSize: const Size(48, 48),
                         ),
                         tooltip:
                             context.tr(
-                              shared.LocaleKeys.aiAssistantSendTooltip,
+                              shared.LocaleKeys.aiAssistantStopTooltip,
                               track: shared.TrackConstants.aiAssistantPageTrack,
                             ) ??
-                            'Send message',
-                        onPressed: canSend ? _handleSubmit : null,
-                        icon: const Icon(Icons.send_rounded),
-                      );
-                    },
-                  ),
+                            'Stop generating',
+                        onPressed: () {
+                          HapticFeedback.mediumImpact();
+                          widget.onStop();
+                        },
+                        icon: const Icon(Icons.stop_rounded),
+                      )
+                    else if (!widget.hasActiveModel)
+                      FilledButton.tonalIcon(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                        ),
+                        onPressed: () {
+                          FocusManager.instance.primaryFocus?.unfocus();
+                          widget.onOpenModels();
+                        },
+                        icon: const Icon(Icons.download_outlined),
+                        label: Text(
+                          context.tr(
+                                shared.LocaleKeys.aiAssistantModelManagerBtn,
+                                track:
+                                    shared.TrackConstants.aiAssistantPageTrack,
+                              ) ??
+                              'Models & RAM',
+                        ),
+                      )
+                    else
+                      ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: _promptController,
+                        builder: (context, value, _) {
+                          final canSend = value.text.trim().isNotEmpty;
+                          return IconButton.filled(
+                            style: IconButton.styleFrom(
+                              minimumSize: const Size(48, 48),
+                            ),
+                            tooltip:
+                                context.tr(
+                                  shared.LocaleKeys.aiAssistantSendTooltip,
+                                  track: shared
+                                      .TrackConstants
+                                      .aiAssistantPageTrack,
+                                ) ??
+                                'Send message',
+                            onPressed: canSend ? _handleSubmit : null,
+                            icon: const Icon(Icons.send_rounded),
+                          );
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        context.tr(
+                              shared.LocaleKeys.aiAssistantChatDisclaimerShort,
+                              track: shared.TrackConstants.aiAssistantPageTrack,
+                            ) ??
+                            'AI can make mistakes or give false figures. Verify with Verified Local DB cards and official Coozy reports.',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    if (widget.onOpenPolicy != null) ...[
+                      const SizedBox(width: 6),
+                      InkWell(
+                        onTap: widget.onOpenPolicy,
+                        borderRadius: BorderRadius.circular(6),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          child: Text(
+                            context.tr(
+                                  shared.LocaleKeys.aiAssistantPolicyToolbarBtn,
+                                  track: shared
+                                      .TrackConstants
+                                      .aiAssistantPageTrack,
+                                ) ??
+                                'AI Policy',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: colorScheme.primary,
+                              fontWeight: FontWeight.w600,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ],
             ),
           ),

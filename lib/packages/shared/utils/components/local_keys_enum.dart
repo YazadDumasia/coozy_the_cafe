@@ -38,4 +38,6 @@ enum PreferencesKeys {
   aiSelectedModelId,
   aiPreferredBackend,
   aiSelectedRamTierOverride,
+  aiPolicyConsentVersion,
+  aiPolicyConsentedAt,
 }

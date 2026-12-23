@@ -25,6 +25,28 @@ final class AiAssistantUnsupported extends AiAssistantState {
   List<Object?> get props => [reasonKey, capability];
 }
 
+final class AiAssistantConsentRequired extends AiAssistantState {
+  const AiAssistantConsentRequired({
+    required this.capability,
+    required this.userRole,
+    required this.consentStatus,
+    this.errorMessage,
+  });
+
+  final AiDeviceCapability capability;
+  final String userRole;
+  final AiPolicyConsentStatus consentStatus;
+  final String? errorMessage;
+
+  @override
+  List<Object?> get props => [
+    capability,
+    userRole,
+    consentStatus,
+    errorMessage,
+  ];
+}
+
 final class AiAssistantLoaded extends AiAssistantState {
   const AiAssistantLoaded({
     required this.capability,
@@ -33,6 +55,7 @@ final class AiAssistantLoaded extends AiAssistantState {
     required this.preferredBackend,
     required this.evaluatedPresets,
     required this.installedModels,
+    this.consentStatus,
     this.activeModelId,
     this.activePresetId,
     this.activeModelLabel,
@@ -54,6 +77,7 @@ final class AiAssistantLoaded extends AiAssistantState {
   final AiInferenceBackend preferredBackend;
   final List<AiEvaluatedModelPreset> evaluatedPresets;
   final List<AiInstalledModelInfo> installedModels;
+  final AiPolicyConsentStatus? consentStatus;
   final String? activeModelId;
   final String? activePresetId;
   final String? activeModelLabel;
@@ -77,6 +101,7 @@ final class AiAssistantLoaded extends AiAssistantState {
     AiInferenceBackend? preferredBackend,
     List<AiEvaluatedModelPreset>? evaluatedPresets,
     List<AiInstalledModelInfo>? installedModels,
+    AiPolicyConsentStatus? consentStatus,
     String? activeModelId,
     String? activePresetId,
     bool clearActiveModel = false,
@@ -103,6 +128,7 @@ final class AiAssistantLoaded extends AiAssistantState {
       preferredBackend: preferredBackend ?? this.preferredBackend,
       evaluatedPresets: evaluatedPresets ?? this.evaluatedPresets,
       installedModels: installedModels ?? this.installedModels,
+      consentStatus: consentStatus ?? this.consentStatus,
       activeModelId: clearActiveModel
           ? null
           : (activeModelId ?? this.activeModelId),
@@ -140,6 +166,7 @@ final class AiAssistantLoaded extends AiAssistantState {
     preferredBackend,
     evaluatedPresets,
     installedModels,
+    consentStatus,
     activeModelId,
     activePresetId,
     activeModelLabel,

@@ -4,8 +4,19 @@ import 'package:dartz/dartz.dart';
 import '../entities/ai_chat_models.dart';
 import '../entities/ai_device_capability.dart';
 import '../entities/ai_model_preset.dart';
+import '../entities/ai_policy_consent.dart';
 import '../entities/ai_ram_tier.dart';
 import '../repositories/ai_assistant_repository.dart';
+
+class ManageAiPolicyConsentUseCase {
+  const ManageAiPolicyConsentUseCase(this.repository);
+  final AiAssistantRepository repository;
+
+  AiPolicyConsentStatus getStatus() => repository.getPolicyConsentStatus();
+
+  Future<Either<Failure, AiPolicyConsentStatus>> accept() =>
+      repository.acceptPolicyConsent();
+}
 
 class DetectAiDeviceCapabilityUseCase {
   const DetectAiDeviceCapabilityUseCase(this.repository);

@@ -5,6 +5,7 @@ export 'ai_assistant_injection.dart';
 export 'domain/entities/ai_chat_models.dart';
 export 'domain/entities/ai_device_capability.dart';
 export 'domain/entities/ai_model_preset.dart';
+export 'domain/entities/ai_policy_consent.dart';
 export 'domain/entities/ai_ram_tier.dart';
 export 'domain/repositories/ai_assistant_repository.dart';
 export 'domain/services/ai_access_policy.dart';

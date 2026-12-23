@@ -21,6 +21,7 @@ class AiModelPreset extends Equatable {
     required this.isSingleTurnToolModel,
     this.requiresGpuArtisanBuild = false,
     this.hfRepoForResolution,
+    this.licenseLabel = '',
   });
 
   final String id;
@@ -39,6 +40,7 @@ class AiModelPreset extends Equatable {
   final bool isSingleTurnToolModel;
   final bool requiresGpuArtisanBuild;
   final String? hfRepoForResolution;
+  final String licenseLabel;
 
   @override
   List<Object?> get props => [
@@ -58,6 +60,7 @@ class AiModelPreset extends Equatable {
     isSingleTurnToolModel,
     requiresGpuArtisanBuild,
     hfRepoForResolution,
+    licenseLabel,
   ];
 }
 

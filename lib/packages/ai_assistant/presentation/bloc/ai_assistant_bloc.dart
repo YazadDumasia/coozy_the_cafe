@@ -8,6 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/entities/ai_chat_models.dart';
 import '../../domain/entities/ai_device_capability.dart';
 import '../../domain/entities/ai_model_preset.dart';
+import '../../domain/entities/ai_policy_consent.dart';
 import '../../domain/entities/ai_ram_tier.dart';
 import '../../domain/services/ai_access_policy.dart';
 import '../../domain/usecases/ai_assistant_usecases.dart';
@@ -17,6 +18,7 @@ part 'ai_assistant_state.dart';
 
 class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
   AiAssistantBloc({
+    required this.manageAiPolicyConsentUseCase,
     required this.detectCapabilityUseCase,
     required this.getAiModelsUseCase,
     required this.downloadAiModelUseCase,
@@ -32,6 +34,7 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     required this.authLocalDataSource,
   }) : super(const AiAssistantInitial()) {
     on<InitializeAiAssistantEvent>(_onInitialize);
+    on<AcceptAiPolicyConsentEvent>(_onAcceptPolicyConsent);
     on<RefreshAiDeviceMetricsEvent>(_onRefreshDeviceMetrics);
     on<SelectAiRamTierEvent>(_onSelectRamTier);
     on<DownloadPresetModelEvent>(_onDownloadPresetModel);
@@ -51,6 +54,7 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     on<_AiChatTurnEventReceived>(_onChatTurnEvent);
   }
 
+  final ManageAiPolicyConsentUseCase manageAiPolicyConsentUseCase;
   final DetectAiDeviceCapabilityUseCase detectCapabilityUseCase;
   final GetAiModelsUseCase getAiModelsUseCase;
   final DownloadAiModelUseCase downloadAiModelUseCase;
@@ -128,6 +132,59 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
       return;
     }
 
+    final consentStatus = manageAiPolicyConsentUseCase.getStatus();
+    if (!consentStatus.hasAcceptedCurrentVersion) {
+      emit(
+        AiAssistantConsentRequired(
+          capability: capability,
+          userRole: roleStr,
+          consentStatus: consentStatus,
+        ),
+      );
+      return;
+    }
+
+    await _loadAuthorizedWorkspace(
+      emit,
+      capability: capability,
+      userRole: roleStr,
+      consentStatus: consentStatus,
+    );
+  }
+
+  Future<void> _onAcceptPolicyConsent(
+    AcceptAiPolicyConsentEvent event,
+    Emitter<AiAssistantState> emit,
+  ) async {
+    final current = state;
+    if (current is! AiAssistantConsentRequired) return;
+
+    final res = await manageAiPolicyConsentUseCase.accept();
+    await res.fold(
+      (failure) async => emit(
+        AiAssistantConsentRequired(
+          capability: current.capability,
+          userRole: current.userRole,
+          consentStatus: current.consentStatus,
+          errorMessage: failure.message,
+        ),
+      ),
+      (consentStatus) => _loadAuthorizedWorkspace(
+        emit,
+        capability: current.capability,
+        userRole: current.userRole,
+        consentStatus: consentStatus,
+      ),
+    );
+  }
+
+  Future<void> _loadAuthorizedWorkspace(
+    Emitter<AiAssistantState> emit, {
+    required AiDeviceCapability capability,
+    required String userRole,
+    required AiPolicyConsentStatus consentStatus,
+  }) async {
+    emit(const AiAssistantLoading());
     final ramOverride = (await setPreferredBackendUseCase.getRamOverride())
         .fold((_) => null, (v) => v);
     final selectedTier = ramOverride ?? capability.detectedRamTier;
@@ -152,11 +209,12 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     emit(
       AiAssistantLoaded(
         capability: snapshot.capability,
-        userRole: roleStr,
+        userRole: userRole,
         selectedRamTier: selectedTier,
         preferredBackend: backend,
         evaluatedPresets: presets,
         installedModels: installed,
+        consentStatus: consentStatus,
         activeModelId: activeInfo?.id,
         activePresetId: activeInfo?.presetId,
         activeModelLabel: activeInfo?.displayName,

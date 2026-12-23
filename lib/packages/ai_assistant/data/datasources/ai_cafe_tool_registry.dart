@@ -296,7 +296,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
 
     final cappedPayments = payments.take(_maxListItems).map((p) {
       return {
-        'method': p.paymentMethodName,
+        'method': _sanitizeText(p.paymentMethodName),
         'count': p.transactionCount,
         'amount': CurrencyFormatter.format(value: p.totalAmount),
       };
@@ -382,12 +382,14 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
 
     final soldOutNames = <String>[];
     for (final entry in catalog) {
+      final safeItemName = _sanitizeText(entry.item.name);
       if (entry.item.isTodayAvailable == false) {
-        soldOutNames.add(entry.item.name);
+        soldOutNames.add(safeItemName);
       } else {
         for (final v in entry.variations) {
           if (v.isTodayAvailable == false) {
-            soldOutNames.add('${entry.item.name} (${v.name ?? 'Variant'})');
+            final safeVariant = _sanitizeText(v.name ?? 'Variant');
+            soldOutNames.add('$safeItemName ($safeVariant)');
           }
         }
       }
@@ -398,7 +400,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
         'range': range.label,
         'top_items': topItems.take(limit).map((i) {
           return {
-            'name': i.itemName,
+            'name': _sanitizeText(i.itemName),
             'qty_sold': i.totalQuantity,
             'revenue': CurrencyFormatter.format(value: i.totalRevenue),
           };
@@ -406,7 +408,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
         'categories_total_count': categories.length,
         'categories': categories.take(_maxListItems).map((c) {
           return {
-            'category': c.categoryName,
+            'category': _sanitizeText(c.categoryName),
             'qty': c.quantitySold,
             'revenue': CurrencyFormatter.format(value: c.totalAmount),
           };
@@ -433,7 +435,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
               .take(4)
               .map(
                 (i) =>
-                    '${i.itemName} • ${i.totalQuantity} sold (${CurrencyFormatter.format(value: i.totalRevenue)})',
+                    '${_sanitizeText(i.itemName)} • ${i.totalQuantity} sold (${CurrencyFormatter.format(value: i.totalRevenue)})',
               ),
           if (soldOutNames.isNotEmpty)
             'Sold out: ${soldOutNames.take(3).join(', ')}',
@@ -540,20 +542,20 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
         'active_alerts_count': alerts.length,
         'active_alerts': alerts.take(_maxListItems).map((a) {
           return {
-            'name': a.inventoryName,
+            'name': _sanitizeText(a.inventoryName),
             'current_stock': a.currentStock,
             'min_threshold': a.minThreshold,
-            'unit': a.purchaseUnit ?? '',
-            'severity': a.severity,
+            'unit': _sanitizeText(a.purchaseUnit),
+            'severity': _sanitizeText(a.severity),
           };
         }).toList(),
         'inventory_items_total_count': shownStock.length,
         'inventory_items': shownStock.take(_maxListItems).map((s) {
           return {
-            'name': s.name,
+            'name': _sanitizeText(s.name),
             'current_stock': s.currentStock,
             'min_threshold': s.minThreshold,
-            'unit': s.purchaseUnit,
+            'unit': _sanitizeText(s.purchaseUnit),
           };
         }).toList(),
         if (errors.isNotEmpty) 'errors': errors,
@@ -577,7 +579,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
               .take(4)
               .map(
                 (a) =>
-                    '${a.inventoryName}: ${a.currentStock} / min ${a.minThreshold} ${a.purchaseUnit ?? ''} (${a.severity})',
+                    '${_sanitizeText(a.inventoryName)}: ${a.currentStock} / min ${a.minThreshold} ${_sanitizeText(a.purchaseUnit)} (${_sanitizeText(a.severity)})',
               ),
           ...errors,
         ],
@@ -636,8 +638,8 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
         'expenditure_entries_count': expenditures.length,
         'expenditures': expenditures.take(_maxListItems).map((e) {
           return {
-            'type': e.type,
-            'category': e.categoryName,
+            'type': _sanitizeText(e.type),
+            'category': _sanitizeText(e.categoryName),
             'amount': CurrencyFormatter.format(value: e.totalAmount),
             'count': e.transactionCount,
           };
@@ -645,8 +647,8 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
         'purchases_count': purchases.length,
         'purchases': purchases.take(_maxListItems).map((p) {
           return {
-            'item': p.itemName,
-            'qty': '${p.totalQty} ${p.purchaseUnit}',
+            'item': _sanitizeText(p.itemName),
+            'qty': '${p.totalQty} ${_sanitizeText(p.purchaseUnit)}',
             'cost': CurrencyFormatter.format(value: p.totalCost),
           };
         }).toList(),
@@ -721,8 +723,10 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
         'open_orders': openOrders.take(_maxListItems).map((o) {
           return {
             'id': o.order.id,
-            'table': o.order.tableNameText ?? o.order.orderType ?? 'Order',
-            'status': o.order.status ?? 'placed',
+            'table': _sanitizeText(
+              o.order.tableNameText ?? o.order.orderType ?? 'Order',
+            ),
+            'status': _sanitizeText(o.order.status ?? 'placed'),
             'items_count': o.items.length,
             'total': CurrencyFormatter.format(value: o.order.grandTotal ?? 0.0),
           };
@@ -730,7 +734,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
         'waiting_walk_ins_count': waitingGuests.length,
         'waiting_walk_ins': waitingGuests.take(_maxListItems).map((w) {
           return {
-            'guest': w.guestName,
+            'guest': _maskGuestName(w.guestName),
             'party_size': w.partySize,
             'joined_at': DateUtil.localFormat(w.joinedAt, DateUtil.timeFormat2),
           };
@@ -762,11 +766,14 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
               .take(3)
               .map(
                 (o) =>
-                    'Order #${o.order.id} (${o.order.tableNameText ?? o.order.orderType ?? ''}) • ${o.order.status ?? 'placed'}',
+                    'Order #${o.order.id} (${_sanitizeText(o.order.tableNameText ?? o.order.orderType ?? '')}) • ${_sanitizeText(o.order.status ?? 'placed')}',
               ),
           ...waitingGuests
               .take(2)
-              .map((w) => 'Waitlist: ${w.guestName} (party of ${w.partySize})'),
+              .map(
+                (w) =>
+                    'Waitlist: ${_maskGuestName(w.guestName)} (party of ${w.partySize})',
+              ),
           ...errors,
         ],
       ),
@@ -812,8 +819,8 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
             'staff_total_count': entries.length,
             'staff': entries.take(_maxListItems).map((e) {
               return {
-                'name': e.employeeName,
-                'position': e.position,
+                'name': _sanitizeText(e.employeeName),
+                'position': _sanitizeText(e.position),
                 'present_days': e.presentDays,
                 'half_days': e.halfDays,
                 'absent_days': e.absentDays,
@@ -835,7 +842,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
                 .take(4)
                 .map(
                   (e) =>
-                      '${e.employeeName}: ${e.presentDays} present, ${e.absentDays} absent',
+                      '${_sanitizeText(e.employeeName)}: ${e.presentDays} present, ${e.absentDays} absent',
                 )
                 .toList(),
           ),
@@ -897,5 +904,25 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
     final hour12 = normalized % 12 == 0 ? 12 : normalized % 12;
     final suffix = normalized < 12 ? 'AM' : 'PM';
     return '$hour12:00 $suffix';
+  }
+
+  static String _sanitizeText(String? raw, {int maxLen = 64}) {
+    if (raw == null) return '';
+    final compact = raw
+        .replaceAll(RegExp(r'[\r\n\x00-\x1F\x7F]+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (compact.length <= maxLen) return compact;
+    return '${compact.substring(0, maxLen)}...';
+  }
+
+  static String _maskGuestName(String? raw) {
+    final clean = _sanitizeText(raw, maxLen: 40);
+    if (clean.isEmpty) return 'Guest';
+    return clean
+        .split(' ')
+        .where((w) => w.isNotEmpty)
+        .map((w) => w.length <= 1 ? '*' : '${w[0]}***')
+        .join(' ');
   }
 }

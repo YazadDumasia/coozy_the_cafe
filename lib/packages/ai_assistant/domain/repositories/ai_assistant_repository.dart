@@ -4,10 +4,15 @@ import 'package:dartz/dartz.dart';
 import '../entities/ai_chat_models.dart';
 import '../entities/ai_device_capability.dart';
 import '../entities/ai_model_preset.dart';
+import '../entities/ai_policy_consent.dart';
 import '../entities/ai_ram_tier.dart';
 
 /// Contract for local `.litertlm` model management, RAM evaluation, and chat.
 abstract interface class AiAssistantRepository {
+  AiPolicyConsentStatus getPolicyConsentStatus();
+
+  Future<Either<Failure, AiPolicyConsentStatus>> acceptPolicyConsent();
+
   Future<Either<Failure, AiDeviceCapability>> detectDeviceCapability();
 
   Future<Either<Failure, List<AiEvaluatedModelPreset>>> getCatalogModels({

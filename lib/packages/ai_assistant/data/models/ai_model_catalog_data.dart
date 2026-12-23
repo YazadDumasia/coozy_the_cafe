@@ -21,6 +21,7 @@ class AiModelCatalogData {
       supportsTools: true,
       supportsThinking: false,
       isSingleTurnToolModel: true,
+      licenseLabel: 'Gemma Terms of Use',
     ),
     AiModelPreset(
       id: 'qwen3-0.6b-dynamic-int4',
@@ -37,6 +38,7 @@ class AiModelCatalogData {
       supportsTools: true,
       supportsThinking: true,
       isSingleTurnToolModel: false,
+      licenseLabel: 'Apache-2.0',
     ),
     AiModelPreset(
       id: 'qwen2.5-1.5b-instruct-q8',
@@ -53,6 +55,7 @@ class AiModelCatalogData {
       supportsTools: true,
       supportsThinking: false,
       isSingleTurnToolModel: false,
+      licenseLabel: 'Apache-2.0',
     ),
     AiModelPreset(
       id: 'deepseek-r1-distill-qwen-1.5b',
@@ -70,6 +73,7 @@ class AiModelCatalogData {
       supportsTools: true,
       supportsThinking: true,
       isSingleTurnToolModel: false,
+      licenseLabel: 'MIT',
     ),
     AiModelPreset(
       id: 'gemma-4-e2b-it',
@@ -86,6 +90,7 @@ class AiModelCatalogData {
       supportsTools: true,
       supportsThinking: true,
       isSingleTurnToolModel: false,
+      licenseLabel: 'Gemma Terms of Use',
     ),
     AiModelPreset(
       id: 'gemma-4-e4b-it',
@@ -107,6 +112,7 @@ class AiModelCatalogData {
       supportsTools: true,
       supportsThinking: true,
       isSingleTurnToolModel: false,
+      licenseLabel: 'Gemma Terms of Use',
     ),
     AiModelPreset(
       id: 'phi-4-mini-instruct-q8',
@@ -127,6 +133,7 @@ class AiModelCatalogData {
       supportsTools: true,
       supportsThinking: false,
       isSingleTurnToolModel: false,
+      licenseLabel: 'MIT',
     ),
     AiModelPreset(
       id: 'qwen3-4b-instruct-2507',
@@ -145,6 +152,7 @@ class AiModelCatalogData {
       supportsThinking: false,
       isSingleTurnToolModel: false,
       hfRepoForResolution: 'litert-community/Qwen3-4B-Instruct-2507',
+      licenseLabel: 'Apache-2.0',
     ),
     AiModelPreset(
       id: 'qwen2.5-1.5b-instruct-f32',
@@ -161,6 +169,7 @@ class AiModelCatalogData {
       supportsTools: true,
       supportsThinking: false,
       isSingleTurnToolModel: false,
+      licenseLabel: 'Apache-2.0',
     ),
     AiModelPreset(
       id: 'gemma-4-26b-a4b-it-gpu',
@@ -178,6 +187,7 @@ class AiModelCatalogData {
       supportsThinking: true,
       isSingleTurnToolModel: false,
       requiresGpuArtisanBuild: true,
+      licenseLabel: 'Gemma Terms of Use',
     ),
   ];
 

@@ -5,11 +5,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../domain/entities/ai_chat_models.dart';
 import '../../../domain/entities/ai_model_preset.dart';
+import '../../../domain/entities/ai_policy_consent.dart';
 import '../../bloc/ai_assistant_bloc.dart';
 import 'ai_assistant_actions.dart';
 import 'widget/ai_assistant_empty_view.dart';
 import 'widget/ai_chat_input_bar.dart';
 import 'widget/ai_chat_message_bubble.dart';
+import 'widget/ai_policy_consent_view.dart';
 import 'widget/ai_sessions_sidebar.dart';
 
 class AiAssistantPage extends StatefulWidget {
@@ -149,6 +151,34 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
                     ],
                   ),
                 ),
+              ),
+            ),
+          );
+        }
+
+        if (state is AiAssistantConsentRequired) {
+          return Scaffold(
+            appBar: AppBar(
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => AiAssistantActions.handleBack(context),
+              ),
+              title: Text(
+                context.tr(
+                      shared.LocaleKeys.aiAssistantPolicyTitle,
+                      track: shared.TrackConstants.aiAssistantPageTrack,
+                    ) ??
+                    'AI Assistant Policy & Consent',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            body: AiPolicyConsentView(
+              consentStatus: state.consentStatus,
+              errorMessage: state.errorMessage,
+              onDecline: () => AiAssistantActions.handleBack(context),
+              onAccept: () => context.read<AiAssistantBloc>().add(
+                const AcceptAiPolicyConsentEvent(),
               ),
             ),
           );
@@ -475,6 +505,15 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
               const StopAiGenerationEvent(),
             ),
             onOpenModels: () => AiAssistantActions.openModelManager(context),
+            onOpenPolicy: () => AiAssistantActions.openPolicyModal(
+              context,
+              state.consentStatus ??
+                  const AiPolicyConsentStatus(
+                    hasAcceptedCurrentVersion: true,
+                    currentPolicyVersion:
+                        AiPolicyConstants.currentPolicyVersion,
+                  ),
+            ),
           ),
         ],
       ),

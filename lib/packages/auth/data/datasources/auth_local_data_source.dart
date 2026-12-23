@@ -159,5 +159,13 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
       key: shared.PreferencesKeys.isSuperUser,
       value: false,
     );
+    await shared.LocalManager.instance.setLocaleKeys(
+      key: shared.PreferencesKeys.aiPolicyConsentVersion,
+      value: '',
+    );
+    await shared.LocalManager.instance.setLocaleKeys(
+      key: shared.PreferencesKeys.aiPolicyConsentedAt,
+      value: '',
+    );
   }
 }

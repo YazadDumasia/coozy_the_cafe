@@ -215,23 +215,35 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
     required AiModelFamily modelFamily,
   }) async {
     await ensureInitialized();
-    final file = File(filePath);
+    final trimmedPath = filePath.trim();
+    if (!trimmedPath.toLowerCase().endsWith('.litertlm')) {
+      throw const FormatException(
+        'Selected file must have a .litertlm extension.',
+      );
+    }
+    final file = File(trimmedPath);
     if (!await file.exists()) {
-      throw FileSystemException('Selected model file does not exist', filePath);
+      throw FileSystemException(
+        'Selected model file does not exist',
+        trimmedPath,
+      );
+    }
+    final sizeBytes = await file.length();
+    if (sizeBytes <= 0) {
+      throw FileSystemException('Selected model file is empty', trimmedPath);
     }
     await disposeSession();
     final installation = await FlutterEdgeAi.installModel(
       modelType: _toSdkModelType(modelFamily),
       fileType: ModelFileType.litertlm,
-    ).fromFile(filePath).install();
+    ).fromFile(trimmedPath).install();
 
-    final sizeBytes = await file.length();
     return AiInstalledModelInfo(
       id: installation.installationId,
-      displayName: p.basename(filePath),
+      displayName: p.basename(trimmedPath),
       isActive: true,
       sizeBytes: sizeBytes,
-      files: [p.basename(filePath)],
+      files: [p.basename(trimmedPath)],
       modelFamily: modelFamily,
     );
   }

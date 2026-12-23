@@ -98,6 +98,7 @@ void registerAiAssistantDependencies(GetIt sl) {
   }
 
   // Use cases
+  sl.registerLazySingleton(() => ManageAiPolicyConsentUseCase(sl()));
   sl.registerLazySingleton(() => DetectAiDeviceCapabilityUseCase(sl()));
   sl.registerLazySingleton(() => GetAiModelsUseCase(sl()));
   sl.registerLazySingleton(() => DownloadAiModelUseCase(sl()));
@@ -116,6 +117,7 @@ void registerAiAssistantDependencies(GetIt sl) {
   // BLoC
   sl.registerFactory<AiAssistantBloc>(
     () => AiAssistantBloc(
+      manageAiPolicyConsentUseCase: sl(),
       detectCapabilityUseCase: sl(),
       getAiModelsUseCase: sl(),
       downloadAiModelUseCase: sl(),

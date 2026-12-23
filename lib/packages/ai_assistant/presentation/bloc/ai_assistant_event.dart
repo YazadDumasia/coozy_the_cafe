@@ -11,6 +11,10 @@ final class InitializeAiAssistantEvent extends AiAssistantEvent {
   const InitializeAiAssistantEvent();
 }
 
+final class AcceptAiPolicyConsentEvent extends AiAssistantEvent {
+  const AcceptAiPolicyConsentEvent();
+}
+
 final class RefreshAiDeviceMetricsEvent extends AiAssistantEvent {
   const RefreshAiDeviceMetricsEvent();
 }

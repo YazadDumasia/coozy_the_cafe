@@ -1073,6 +1073,14 @@ class _AiModelManagerModalState extends State<AiModelManagerModal> {
                                     foregroundColor:
                                         colorScheme.onSurfaceVariant,
                                   ),
+                                if (preset.licenseLabel.isNotEmpty)
+                                  _StatusPill(
+                                    label: preset.licenseLabel,
+                                    backgroundColor:
+                                        colorScheme.surfaceContainerHighest,
+                                    foregroundColor:
+                                        colorScheme.onSurfaceVariant,
+                                  ),
                                 if (isLowStorage)
                                   _StatusPill(
                                     label:

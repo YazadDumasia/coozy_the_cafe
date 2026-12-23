@@ -227,6 +227,8 @@ void main() {
     SharedPreferences.setMockInitialValues({
       shared.PreferencesKeys.token.toString(): 'secret_token_value',
       shared.PreferencesKeys.isLoggedIn.toString(): true,
+      shared.PreferencesKeys.aiPolicyConsentVersion.toString():
+          AiPolicyConstants.currentPolicyVersion,
       'fea_v2_manifest_1': '{"id":"inst_1"}',
       'model_index': '["m1"]',
       'model_m1': 'meta',
@@ -262,6 +264,7 @@ void main() {
 
   AiAssistantBloc createBloc() {
     return AiAssistantBloc(
+      manageAiPolicyConsentUseCase: ManageAiPolicyConsentUseCase(repository),
       detectCapabilityUseCase: DetectAiDeviceCapabilityUseCase(repository),
       getAiModelsUseCase: GetAiModelsUseCase(repository),
       downloadAiModelUseCase: DownloadAiModelUseCase(repository),
