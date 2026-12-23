@@ -22,3 +22,5 @@ export 'data/repositories/ai_assistant_repository_impl.dart';
 
 // Presentation
 export 'presentation/bloc/ai_assistant_bloc.dart';
+export 'presentation/navigation/ai_assistant_routes.dart';
+export 'presentation/pages/ai_assistant/ai_assistant_page.dart';

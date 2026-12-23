@@ -1,6 +1,9 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../ai_assistant/coozy_ai_assistant.dart';
+import '../../../../auth/data/datasources/auth_local_data_source.dart';
 import '../../../../core/coozy_core.dart' as core;
 
 import '../../../../shared/coozy_shared.dart' as shared;
@@ -18,6 +21,9 @@ class HomeScreenDrawer extends StatefulWidget {
 
 class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
   late final ScrollController _scrollController;
+  final ValueNotifier<bool> _aiAssistantVisibleNotifier = ValueNotifier<bool>(
+    false,
+  );
   final ValueNotifier<PackageInfo> _packageInfoNotifier = ValueNotifier(
     PackageInfo(
       appName: 'Unknown',
@@ -38,11 +44,41 @@ class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
         _packageInfoNotifier.value = info;
       }
     });
+    _resolveAiAssistantVisibility();
+  }
+
+  Future<void> _resolveAiAssistantVisibility() async {
+    if (kIsWeb) return;
+    if (!core.sl.isRegistered<AuthLocalDataSource>() ||
+        !core.sl.isRegistered<DetectAiDeviceCapabilityUseCase>()) {
+      return;
+    }
+    final authLocal = core.sl<AuthLocalDataSource>();
+    final userRole = authLocal.getUserRole();
+    final isSuperUser = authLocal.getSuperUserFlag();
+    if (!AiAccessPolicy.isPrivilegedRole(
+      userRole: userRole,
+      isSuperUser: isSuperUser,
+    )) {
+      return;
+    }
+    final res = await core.sl<DetectAiDeviceCapabilityUseCase>()();
+    res.fold((_) {}, (cap) {
+      if (mounted &&
+          AiAccessPolicy.canAccess(
+            capability: cap,
+            userRole: userRole,
+            isSuperUser: isSuperUser,
+          )) {
+        _aiAssistantVisibleNotifier.value = true;
+      }
+    });
   }
 
   @override
   void dispose() {
     _scrollController.dispose();
+    _aiAssistantVisibleNotifier.dispose();
     _packageInfoNotifier.dispose();
     super.dispose();
   }
@@ -451,6 +487,31 @@ class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
                         currentLocation,
                         core.AppRoutePath.reportScreenRoute,
                       ),
+                    ),
+                    ValueListenableBuilder<bool>(
+                      valueListenable: _aiAssistantVisibleNotifier,
+                      builder: (context, isVisible, _) {
+                        if (!isVisible) return const SizedBox.shrink();
+                        return _buildDrawerItem(
+                          context,
+                          icon: Icons.auto_awesome_outlined,
+                          title:
+                              context.tr(
+                                shared.LocaleKeys.homeDrawerAiAssistantLabel,
+                                track: shared.TrackConstants.homePageTrack,
+                              ) ??
+                              'AI Assistant',
+                          isSelected: _isRouteActive(
+                            currentLocation,
+                            core.AppRoutePath.aiAssistantScreenRoute,
+                          ),
+                          onTap: () => _navigateToRoute(
+                            context,
+                            currentLocation,
+                            core.AppRoutePath.aiAssistantScreenRoute,
+                          ),
+                        );
+                      },
                     ),
 
                     // _buildDrawerItem(

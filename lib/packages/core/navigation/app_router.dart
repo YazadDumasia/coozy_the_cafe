@@ -31,6 +31,9 @@ import '../../waste_and_shelf/presentation/navigation/waste_and_shelf_routes.dar
 import '../../sold_out_board/presentation/navigation/sold_out_board_routes.dart';
 import '../../walk_in_waitlist/presentation/navigation/walk_in_waitlist_routes.dart';
 import '../../void_refund_log/presentation/navigation/void_refund_log_routes.dart';
+import '../../../packages/ai_assistant/coozy_ai_assistant.dart';
+import '../../auth/data/datasources/auth_local_data_source.dart';
+import '../di/injection_container.dart';
 import 'app_routes.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = shared.navigatorKey;
@@ -93,10 +96,24 @@ class AppRouter {
   static String? evaluateRedirect({
     required String matchedLocation,
     required bool isLoggedIn,
+    bool isWebPlatform = kIsWeb,
+    String? userRole,
+    bool isSuperUser = false,
   }) {
-    if (isLoggedIn) return null;
-    if (_publicRoutes.contains(matchedLocation)) return null;
-    return AppRoutePath.loginRoute;
+    if (!isLoggedIn) {
+      if (_publicRoutes.contains(matchedLocation)) return null;
+      return AppRoutePath.loginRoute;
+    }
+    if (matchedLocation == AppRoutePath.aiAssistantScreenRoute) {
+      if (isWebPlatform ||
+          !AiAccessPolicy.isPrivilegedRole(
+            userRole: userRole,
+            isSuperUser: isSuperUser,
+          )) {
+        return AppRoutePath.homeRoute;
+      }
+    }
+    return null;
   }
 
   static final GoRouter router = GoRouter(
@@ -104,10 +121,18 @@ class AppRouter {
     navigatorKey: _rootNavigatorKey,
     debugLogDiagnostics: kDebugMode,
     observers: [AppWebTitleObserver()],
-    redirect: (context, state) => evaluateRedirect(
-      matchedLocation: state.matchedLocation,
-      isLoggedIn: shared.LocalManager.instance.isLoggedIn,
-    ),
+    redirect: (context, state) {
+      final authLocal = sl.isRegistered<AuthLocalDataSource>()
+          ? sl<AuthLocalDataSource>()
+          : null;
+      return evaluateRedirect(
+        matchedLocation: state.matchedLocation,
+        isLoggedIn: shared.LocalManager.instance.isLoggedIn,
+        isWebPlatform: kIsWeb,
+        userRole: authLocal?.getUserRole(),
+        isSuperUser: authLocal?.getSuperUserFlag() ?? false,
+      );
+    },
     routes: [
       ...AuthRoutes.routes,
       ...HomeRoutes.routes,
@@ -136,6 +161,7 @@ class AppRouter {
       ...SoldOutBoardRoutes.routes,
       ...WalkInWaitlistRoutes.routes,
       ...VoidRefundLogRoutes.routes,
+      ...AiAssistantRoutes.routes,
     ],
 
     errorBuilder: (context, state) => Scaffold(

@@ -1,0 +1,449 @@
+import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../domain/entities/ai_chat_models.dart';
+import '../../../domain/entities/ai_model_preset.dart';
+import '../../bloc/ai_assistant_bloc.dart';
+import 'ai_assistant_actions.dart';
+import 'widget/ai_assistant_empty_view.dart';
+import 'widget/ai_chat_input_bar.dart';
+import 'widget/ai_chat_message_bubble.dart';
+import 'widget/ai_sessions_sidebar.dart';
+
+class AiAssistantPage extends StatefulWidget {
+  const AiAssistantPage({super.key});
+
+  @override
+  State<AiAssistantPage> createState() => _AiAssistantPageState();
+}
+
+class _AiAssistantPageState extends State<AiAssistantPage> {
+  late final ScrollController _chatScrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _chatScrollController = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _chatScrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_chatScrollController.hasClients) return;
+      final maxExtent = _chatScrollController.position.maxScrollExtent;
+      _chatScrollController.animateTo(
+        maxExtent,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<AiAssistantBloc, AiAssistantState>(
+      listenWhen: (previous, current) {
+        if (current is! AiAssistantLoaded) return false;
+        if (previous is! AiAssistantLoaded) return true;
+        return previous.messages.length != current.messages.length ||
+            previous.streamingText.length != current.streamingText.length ||
+            previous.isGenerating != current.isGenerating;
+      },
+      listener: (context, state) {
+        if (state is AiAssistantLoaded &&
+            (state.messages.isNotEmpty || state.isGenerating)) {
+          _scrollToBottom();
+        }
+      },
+      builder: (context, state) {
+        if (state is AiAssistantInitial || state is AiAssistantLoading) {
+          return const shared.LoadingPage();
+        }
+
+        if (state is AiAssistantUnsupported) {
+          final reason =
+              context.tr(
+                state.reasonKey,
+                track: shared.TrackConstants.aiAssistantPageTrack,
+              ) ??
+              (context.tr(
+                    shared.LocaleKeys.aiAssistantUnsupportedPlatform,
+                    track: shared.TrackConstants.aiAssistantPageTrack,
+                  ) ??
+                  'Local AI Assistant is not supported on this device or platform.');
+
+          return Stack(
+            children: [
+              shared.ErrorPage(
+                errorMsg: reason,
+                onPressedRetryButton: () => context
+                    .read<AiAssistantBloc>()
+                    .add(const InitializeAiAssistantEvent()),
+              ),
+              PositionedDirectional(
+                top: 8,
+                start: 8,
+                child: SafeArea(
+                  child: IconButton.filledTonal(
+                    tooltip:
+                        context.tr(
+                          shared.LocaleKeys.aiAssistantBackHomeBtn,
+                          track: shared.TrackConstants.aiAssistantPageTrack,
+                        ) ??
+                        'Back to Dashboard',
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: () => AiAssistantActions.handleBack(context),
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
+
+        if (state is! AiAssistantLoaded) {
+          return shared.ErrorPage(
+            onPressedRetryButton: () => context.read<AiAssistantBloc>().add(
+              const InitializeAiAssistantEvent(),
+            ),
+          );
+        }
+
+        final isDesktop = shared.ResponsiveLayout.isDesktop(context);
+        final activePreset = _resolveActivePreset(state);
+
+        return Scaffold(
+          appBar: _buildAppBar(context, state, isDesktop: isDesktop),
+          body: shared.ResponsiveLayout(
+            mobile: _buildChatColumn(
+              context,
+              state,
+              activePreset: activePreset,
+            ),
+            tablet: MediaQuery.sizeOf(context).width >= 900
+                ? Row(
+                    children: [
+                      SizedBox(
+                        width: 256,
+                        child: AiSessionsSidebar(
+                          sessions: state.sessions,
+                          activeSessionId: state.activeSessionId,
+                          onSelectSession: (id) => context
+                              .read<AiAssistantBloc>()
+                              .add(SelectAiSessionEvent(id)),
+                          onCreateNewSession: () => context
+                              .read<AiAssistantBloc>()
+                              .add(const CreateNewAiSessionEvent()),
+                          onDeleteSession: (id) => context
+                              .read<AiAssistantBloc>()
+                              .add(DeleteAiSessionEvent(id)),
+                        ),
+                      ),
+                      const VerticalDivider(width: 1),
+                      Expanded(
+                        child: _buildChatColumn(
+                          context,
+                          state,
+                          activePreset: activePreset,
+                        ),
+                      ),
+                    ],
+                  )
+                : _buildChatColumn(
+                    context,
+                    state,
+                    activePreset: activePreset,
+                  ),
+            desktop: Row(
+              children: [
+                SizedBox(
+                  width: 296,
+                  child: AiSessionsSidebar(
+                    sessions: state.sessions,
+                    activeSessionId: state.activeSessionId,
+                    onSelectSession: (id) => context
+                        .read<AiAssistantBloc>()
+                        .add(SelectAiSessionEvent(id)),
+                    onCreateNewSession: () => context
+                        .read<AiAssistantBloc>()
+                        .add(const CreateNewAiSessionEvent()),
+                    onDeleteSession: (id) => context
+                        .read<AiAssistantBloc>()
+                        .add(DeleteAiSessionEvent(id)),
+                  ),
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(
+                  child: _buildChatColumn(
+                    context,
+                    state,
+                    activePreset: activePreset,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  PreferredSizeWidget _buildAppBar(
+    BuildContext context,
+    AiAssistantLoaded state, {
+    required bool isDesktop,
+  }) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final showHistoryIcon =
+        !isDesktop && MediaQuery.sizeOf(context).width < 900;
+
+    final rawModelName = state.activeModelLabel ?? state.activeModelId ?? '';
+    final hasModel =
+        rawModelName.trim().isNotEmpty && rawModelName != 'null';
+
+    return AppBar(
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back),
+        onPressed: () => AiAssistantActions.handleBack(context),
+      ),
+      title: Text(
+        context.tr(
+              shared.LocaleKeys.aiAssistantPageTitle,
+              track: shared.TrackConstants.aiAssistantPageTrack,
+            ) ??
+            'AI Assistant',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      actions: [
+        if (showHistoryIcon) ...[
+          IconButton(
+            tooltip:
+                context.tr(
+                  shared.LocaleKeys.aiAssistantHistoryTooltip,
+                  track: shared.TrackConstants.aiAssistantPageTrack,
+                ) ??
+                'Chat History',
+            icon: const Icon(Icons.history_outlined),
+            onPressed: () => AiAssistantActions.openSessionsSheet(context),
+          ),
+          IconButton(
+            tooltip:
+                context.tr(
+                  shared.LocaleKeys.aiAssistantNewChatBtn,
+                  track: shared.TrackConstants.aiAssistantPageTrack,
+                ) ??
+                'New Chat',
+            icon: const Icon(Icons.add_comment_outlined),
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              context.read<AiAssistantBloc>().add(
+                const CreateNewAiSessionEvent(),
+              );
+            },
+          ),
+        ],
+        Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: ActionChip(
+            avatar: Icon(
+              hasModel ? Icons.memory_outlined : Icons.download_outlined,
+              size: 16,
+              color: hasModel ? colorScheme.primary : colorScheme.error,
+            ),
+            label: Text(
+              hasModel
+                  ? rawModelName
+                  : (context.tr(
+                          shared.LocaleKeys.aiAssistantNoModelSelected,
+                          track: shared.TrackConstants.aiAssistantPageTrack,
+                        ) ??
+                        'No model active'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            onPressed: () => AiAssistantActions.openModelManager(context),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildChatColumn(
+    BuildContext context,
+    AiAssistantLoaded state, {
+    required AiModelPreset? activePreset,
+  }) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final hasActiveModel =
+        state.hasInstalledModel && state.activeModelId != null;
+
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        children: [
+          if (state.errorMessage != null &&
+              state.errorMessage!.trim().isNotEmpty)
+            Container(
+              width: double.infinity,
+              color: colorScheme.errorContainer,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.error_outline,
+                    size: 18,
+                    color: colorScheme.onErrorContainer,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      state.errorMessage!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onErrorContainer,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => context.read<AiAssistantBloc>().add(
+                      const DismissAiErrorEvent(),
+                    ),
+                    child: Text(
+                      context.tr(
+                            shared.LocaleKeys.aiAssistantErrorDismiss,
+                            track: shared.TrackConstants.aiAssistantPageTrack,
+                          ) ??
+                          'Dismiss',
+                      style: TextStyle(color: colorScheme.onErrorContainer),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (activePreset != null && activePreset.isSingleTurnToolModel)
+            Container(
+              width: double.infinity,
+              color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.info_outline,
+                    size: 15,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      context.tr(
+                            shared.LocaleKeys.aiAssistantModelSingleTurnHint,
+                            track: shared.TrackConstants.aiAssistantPageTrack,
+                          ) ??
+                          'Single-turn tool model: context resets automatically on new questions.',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          Expanded(
+            child: state.messages.isEmpty && !state.isGenerating
+                ? AiAssistantEmptyView(
+                    state: state,
+                    onSelectStarterPrompt: (prompt) => context
+                        .read<AiAssistantBloc>()
+                        .add(SendAiPromptEvent(prompt)),
+                    onOpenModelManager: () =>
+                        AiAssistantActions.openModelManager(context),
+                  )
+                : PrimaryScrollController(
+                    controller: _chatScrollController,
+                    child: Scrollbar(
+                      controller: _chatScrollController,
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 920),
+                          child: ListView.builder(
+                            controller: _chatScrollController,
+                            addAutomaticKeepAlives: false,
+                            addRepaintBoundaries: true,
+                            keyboardDismissBehavior:
+                                ScrollViewKeyboardDismissBehavior.onDrag,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
+                            itemCount:
+                                state.messages.length +
+                                (state.isGenerating ? 1 : 0),
+                            itemBuilder: (context, index) {
+                              if (index < state.messages.length) {
+                                final message = state.messages[index];
+                                return AiChatMessageBubble(
+                                  key: ValueKey<String>(message.hashId),
+                                  role: message.role,
+                                  content: message.content,
+                                  createdAt: message.createdAt,
+                                  toolSummaries: message.toolSummaries,
+                                  thinkingContent: message.thinkingContent,
+                                  isError: message.isError,
+                                );
+                              }
+                              return AiChatMessageBubble(
+                                key: const ValueKey<String>('streaming_turn'),
+                                role: AiMessageRole.assistant,
+                                content: state.streamingText,
+                                createdAt: DateTime.now(),
+                                toolSummaries: state.streamingToolSummaries,
+                                thinkingContent: state.streamingThinking,
+                                isStreaming: true,
+                                runningToolName: state.runningToolName,
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+          ),
+          AiChatInputBar(
+            isGenerating: state.isGenerating,
+            hasActiveModel: hasActiveModel,
+            onSend: (prompt) =>
+                context.read<AiAssistantBloc>().add(SendAiPromptEvent(prompt)),
+            onStop: () => context.read<AiAssistantBloc>().add(
+              const StopAiGenerationEvent(),
+            ),
+            onOpenModels: () => AiAssistantActions.openModelManager(context),
+          ),
+        ],
+      ),
+    );
+  }
+
+  AiModelPreset? _resolveActivePreset(AiAssistantLoaded state) {
+    final activeId = state.activeModelId;
+    if (activeId == null) return null;
+    for (final item in state.evaluatedPresets) {
+      if (item.preset.id == activeId ||
+          item.preset.catalogKey == activeId ||
+          item.preset.displayName == activeId) {
+        return item.preset;
+      }
+    }
+    return null;
+  }
+}

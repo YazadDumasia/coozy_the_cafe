@@ -40,6 +40,7 @@ class AppRoutePath {
       '/invoice-payment-methods';
   static const String expenditureListScreenRoute = '/expenditures';
   static const String reportScreenRoute = '/reports';
+  static const String aiAssistantScreenRoute = '/ai-assistant';
   static const String staffManagementScreenRoute = '/staff';
   static const String settingsScreenRoute = '/settings';
   static const String currencyExchangeScreenRoute =
@@ -334,6 +335,7 @@ class AppRouteName {
 
   static const String reportScreen = 'reports';
   static const String reportDetail = 'report-detail';
+  static const String aiAssistant = 'ai-assistant';
 
   static const String settings = 'settings';
   static const String currencyExchange = 'currency-exchange';
@@ -440,6 +442,8 @@ class AppRouteName {
         return 'Reports';
       case reportDetail:
         return 'Report Details';
+      case aiAssistant:
+        return 'AI Assistant';
 
       case businessOnboarding:
         return 'Business Onboarding';
