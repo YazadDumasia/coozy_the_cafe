@@ -2,7 +2,7 @@
 
 > **Document Type**: Comprehensive API Specification, Screen-to-Click Mapping, and Production Roadmap  
 > **Target Framework**: Go (Golang 1.22+), Chi / Gin / Fiber, PostgreSQL 15+ (pgx / sqlc / GORM), Redis (Pub/Sub & Cache), WebSocket / SSE  
-> **Version**: 2.4.0-PROD  
+> **Version**: 2.5.0-PROD  
 > **Authors**: Senior API Architect & Backend Engineering Lead
 
 ---
@@ -51,8 +51,14 @@
    - Run aggregated BI analytics across all 21 report dimensions: Sales Trends, Daily/Monthly Sales, Top Selling Items, Menu Item Sales, Payment Modes, Sales Dashboard, Business Overview KPIs, Profit & Loss (P&L), BCG Menu Engineering (`star`, `plowhorse`, `puzzle`, `dog`), Peak Hours, Category Sales, Order Types, Customer & Loyalty Insights, Table Performance, Discount & Tax Summaries, Staff Attendance Summaries, Inventory Stock, Purchases, Expenditures, Stock Adjustments, and AI Demand Insights (Holt-Winters seasonal forecasting & burn-rate projections).
    - Serve 9 bounded, ledger-backed interactive drill-down endpoints (`/api/v1/reports/drill-down/*`) resolving exact invoice lines, multi-tender payment splits, direct POS checkout items (`order_item_id IS NULL` fallback to `menu_items`/`menu_item_variations` cost & category), staff shift/leave ledgers, stock movement ledgers, and expenditure vouchers.
 
-8. **Offline/Online Edge Synchronization**:
-   - Handle full hydration snapshots (`GET /sync/snapshot`), offline mutation batches (`POST /sync/batch-mutations`), chunked high-volume order/invoice uploads (`POST /sync/orders/batch`, `POST /sync/invoices/batch`), and incremental delta syncs (`GET /sync/pull?since=...`, `POST /sync/push`) across all 31 synced entity types.
+8. **Offline/Online Edge Synchronization & Conflict Resolution**:
+   - Handle full hydration snapshots (`GET /sync/snapshot`), offline mutation batches (`POST /sync/batch-mutations`), chunked high-volume order/invoice uploads (`POST /sync/orders/batch`, `POST /sync/invoices/batch` carrying `mutationIds` and returning `{ processedMutationIds, failures }`), and incremental delta syncs (`GET /sync/pull?cursor=...&entityType=...` returning `cursor` / `server_time` / `serverTime`, plus legacy `POST /sync/push`) across all 31 synced entity types and 6 mutation operations (`CREATE`, `UPDATE`, `DELETE`, `REORDER`, `VOID`, `REFUND`).
+   - Emit structured error codes in `failures` (`code` + `message`) so the client's **Sync Conflict Center** (`SyncConflictCenterWidget`) can classify entries as `transient` (retryable), `validation`, `conflict`, `unsupported`, or `unknown` while protecting non-discardable financial `invoices` mutations.
+   - Require HTTPS (except loopback development hosts), return `X-Transaction-ID` on every response, and keep request payloads idempotent (`idempotencyKey` embedded on offline invoice/order `CREATE`, `VOID`, and `REFUND` mutations).
+
+9. **Strictly On-Device Local AI Assistant Boundary (`ai_assistant` — No Backend Endpoints)**:
+   - The Flutter client includes a native mobile/desktop on-device AI assistant (`/ai-assistant`, disabled on Web) powered by `flutter_edge_ai` (`^2.9.5`), `flutter_edge_ai_litertlm` (`^1.25.1`), and `memory_info` (`^0.1.0`), gated to `Owner`, `Manager`, `Admin`, and `SuperUser` accounts.
+   - **No REST, WebSocket, or Sync endpoints are required for `ai_assistant`**: inference, 9-tier RAM preset scoring (2 GB–32 GB with 512 MB free-RAM reserve), 10 curated ungated `.litertlm` downloads/local imports, 8 read-only local Drift/report tools, policy consent (`v1.0`), and the 2 Drift tables (`ai_chat_sessions`, `ai_chat_messages`) stay **100% device-local** and are intentionally excluded from PostgreSQL DDL and `sync_queue`.
 
 ---
 
@@ -177,9 +183,9 @@ The following matrix provides a complete reference for every endpoint in the sys
 | **`business_profile`** | `PUT /api/v1/settings/business-profile` | `X-Transaction-ID`, `Authorization` (Admin), `Content-Type` | `cafe_name`, `address_line1`, `city`, `state`, `pincode`, `phone`, `gst_number`, `fssai_license` | `200 OK` $\rightarrow$ updated business profile |
 | **`synchronise`** | `GET /api/v1/sync/snapshot` | `X-Transaction-ID`, `Authorization` | None (or optional `?cafe_id=`) | `200 OK` $\rightarrow$ full authoritative multi-table snapshot across all 31 entity keys |
 | **`synchronise`** | `POST /api/v1/sync/batch-mutations` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `cafeId`, `deviceId`, `batchId`, `clientTimestamp`, `mutations` array | `200 OK` $\rightarrow$ `processedMutationIds`, `successCount`, `failureCount`, `failures` |
-| **`synchronise`** | `POST /api/v1/sync/orders/batch` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `cafeId`, `deviceId`, `batchSessionId`, `chunkIndex`, `totalChunks`, `batchSize`, `isLastBatch`, `orders` | `200 OK` $\rightarrow$ chunk acknowledgment & server sync timestamp |
-| **`synchronise`** | `POST /api/v1/sync/invoices/batch` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `cafeId`, `deviceId`, `batchSessionId`, `chunkIndex`, `totalChunks`, `batchSize`, `isLastBatch`, `invoices` | `200 OK` $\rightarrow$ chunk acknowledgment & server sync timestamp |
-| **`synchronise`** | `GET /api/v1/sync/pull` | `X-Transaction-ID`, `Authorization` | Query: `?since=2026-10-18T20:00:00Z` | `200 OK` $\rightarrow$ delta changes across synced tables since timestamp |
+| **`synchronise`** | `POST /api/v1/sync/orders/batch` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `cafeId`, `deviceId`, `batchSessionId`, `chunkIndex`, `totalChunks`, `batchSize`, `isLastBatch`, `mutationIds`, `orders` | `200 OK` $\rightarrow$ `processedMutationIds`, `failures`, & server sync timestamp |
+| **`synchronise`** | `POST /api/v1/sync/invoices/batch` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `cafeId`, `deviceId`, `batchSessionId`, `chunkIndex`, `totalChunks`, `batchSize`, `isLastBatch`, `mutationIds`, `invoices` | `200 OK` $\rightarrow$ `processedMutationIds`, `failures`, & server sync timestamp |
+| **`synchronise`** | `GET /api/v1/sync/pull` | `X-Transaction-ID`, `Authorization` | Query: `?cursor=2026-10-18T20:00:00Z&entityType=` (both optional) | `200 OK` $\rightarrow$ delta changes across synced tables + next `cursor` (`server_time` / `serverTime`) |
 | **`synchronise`** | `POST /api/v1/sync/push` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `device_id`, `mutations` array (`table`, `action`, `hash_id`, `data`, `created_at`) | `200 OK` $\rightarrow$ applied mutation acknowledgments |
 
 ---
@@ -565,6 +571,8 @@ const (
     SyncOpUpdate  SyncOperationType = "UPDATE"
     SyncOpDelete  SyncOperationType = "DELETE"
     SyncOpReorder SyncOperationType = "REORDER"
+    SyncOpVoid    SyncOperationType = "VOID"
+    SyncOpRefund  SyncOperationType = "REFUND"
 )
 
 type SyncQueueStatus string
@@ -1384,7 +1392,7 @@ CREATE INDEX idx_void_refund_invoice_id ON void_refund_logs(invoice_id);
 CREATE TABLE sync_queue (
     id SERIAL PRIMARY KEY,
     entity_type VARCHAR(80) NOT NULL, -- 31 SyncEntityType keys (orders, invoices, walk_in_waitlist, void_refund_logs, etc.)
-    operation VARCHAR(30) NOT NULL,   -- 'CREATE', 'UPDATE', 'DELETE', 'REORDER'
+    operation VARCHAR(30) NOT NULL,   -- 'CREATE', 'UPDATE', 'DELETE', 'REORDER', 'VOID', 'REFUND'
     record_hash_id UUID,
     payload JSONB NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -1398,6 +1406,10 @@ CREATE TABLE sync_queue (
 CREATE INDEX idx_sync_queue_status ON sync_queue(status);
 CREATE INDEX idx_sync_queue_entity_type ON sync_queue(entity_type);
 CREATE INDEX idx_sync_queue_created_at ON sync_queue(created_at);
+
+-- NOTE: Client-only Drift tables `ai_chat_sessions` and `ai_chat_messages`
+-- (used by the native on-device `ai_assistant` package) do not extend
+-- `BaseTable` and are intentionally excluded from PostgreSQL DDL and cloud sync.
 ```
 
 ---
@@ -2806,7 +2818,7 @@ graph TD
   - Correlation ID Middleware (`X-Transaction-ID` generator & logger injector).
   - Recovery middleware capturing panics into standard `500` JSON errors.
   - CORS middleware supporting Flutter Web, Desktop, and Mobile clients.
-- [ ] Implement `golang-migrate` scripts for all 43 tables defined in Section 3 (including loyalty, combos, stock alerts, waitlist, void/refund logs, and sync queue).
+- [ ] Implement `golang-migrate` scripts for all 43 operational/server tables defined in Section 3 (including loyalty, combos, stock alerts, waitlist, void/refund logs, and sync queue; client-only AI tables `ai_chat_sessions` and `ai_chat_messages` stay strictly on-device).
 - [ ] Establish connection pooling via `jackc/pgx/v5/pgxpool` with health checks (`/healthz`, `/readyz`).
 
 ### Phase 2: Authentication & RBAC Service
@@ -2840,7 +2852,7 @@ graph TD
 ### Phase 7: Expanded BI Analytics, Deep Drill-Downs, Offline Sync & Production Deployment
 - [ ] Implement optimized analytical SQL queries (with multi-source COGS/category CTE resolution supporting direct Checkout `order_item_id IS NULL` lines) covering all 21 `ReportType` dimensions (P&L, BCG Menu Engineering, Peak Hours, Customer Loyalty Insights, Table Performance, AI Demand Insights, etc.).
 - [ ] Implement all 9 bounded ledger drill-down endpoints (`/api/v1/reports/drill-down/*`) with strict row caps (`LIMIT 100`/`200`) and full-period summary CTEs.
-- [ ] Implement full snapshot hydration (`GET /sync/snapshot`), offline mutation batching (`POST /sync/batch-mutations`), and chunked order/invoice sync (`POST /sync/orders/batch`, `POST /sync/invoices/batch`) for all 31 `SyncEntityType` keys.
+- [ ] Implement full snapshot hydration (`GET /sync/snapshot`), incremental delta pull (`GET /sync/pull?cursor=&entityType=`), offline mutation batching (`POST /sync/batch-mutations`), and chunked order/invoice sync (`POST /sync/orders/batch`, `POST /sync/invoices/batch`) returning per-mutation `{ processedMutationIds, failures }` acknowledgments across all 31 `SyncEntityType` keys and 6 operations (`CREATE`, `UPDATE`, `DELETE`, `REORDER`, `VOID`, `REFUND`), with structured `code`/`message` errors compatible with the client's Sync Conflict Center.
 - [ ] Write integration test suites using `testcontainers-go` and real PostgreSQL.
 - [ ] Dockerize the service with multi-stage build (`scratch` / `distroless` image ~20MB).
 - [ ] Configure GitHub Actions CI/CD pipeline and Prometheus metrics endpoint (`/metrics`).
@@ -3753,6 +3765,7 @@ curl -X POST "${BASE_URL}/sync/orders/batch" \
     "totalChunks": 1,
     "batchSize": 20,
     "isLastBatch": true,
+    "mutationIds": [101, 102],
     "orders": []
   }'
 
@@ -3768,13 +3781,14 @@ curl -X POST "${BASE_URL}/sync/invoices/batch" \
     "totalChunks": 1,
     "batchSize": 20,
     "isLastBatch": true,
+    "mutationIds": [201],
     "invoices": []
   }'
 ```
 
-#### 6.17.4 Pull Delta Changes Since Timestamp
+#### 6.17.4 Pull Delta Changes Since Cursor
 ```bash
-curl -X GET "${BASE_URL}/sync/pull?since=2026-10-18T20:00:00Z" \
+curl -X GET "${BASE_URL}/sync/pull?cursor=2026-10-18T20:00:00Z&entityType=orders" \
   -H "Authorization: Bearer ${TOKEN}" \
   -H "X-Transaction-ID: $(uuidgen)"
 ```
@@ -4130,9 +4144,15 @@ The Flutter POS client enforces strict trust-boundary defenses that the Go backe
 
 3. **Financial, Backup, Path & Hardware Input Guards**:
    - **Deterministic Monetary Sanitization**: Both `CheckoutCalculator` and the Go backend must clamp/reject negative, `NaN`/`Infinity`, or > 100% discount/tax/fee/tip inputs and never allow discounts to exceed `subtotal`.
-   - **Encrypted Backups & JSON Import Validation**: Binary `.enc` SQLite backups use authenticated **AES-256-GCM** (`CZBK2` envelope, 96-bit IV, AAD `coozy_backup_v2`) with SQLite 3 magic-header verification (`DatabaseBackupCrypto`), and JSON imports validate finite non-negative amounts, positive IDs, and bounded tax rates.
-   - **Path, URI & Printer Sanitization**: File operations enforce directory containment (`PathSecurityHelper`), external links allow only `http`/`https` (without embedded `userInfo`) and `tel:` URIs (`UrlLaunchValidator`), and thermal printing strips C0/C1/ESC/GS/DLE control bytes (`EscPosTicketBuilder.sanitizeEscPosText`) while validating private/local printer targets and Bluetooth MAC addresses.
-   - **Web CSP & Route Auth Guards**: Flutter Web (`web/index.html`) enforces `Content-Security-Policy` (`wasm-unsafe-eval`, `object-src 'none'`, `base-uri 'self'`) and `strict-origin-when-cross-origin`, and deep-linked routes require authenticated sessions via `AppRouter.evaluateRedirect`.
+   - **Encrypted Backups, PII Redaction & Export Validation**: Binary `.enc` SQLite backups use authenticated **AES-256-GCM** supporting both device-bound **`CZBK2`** keys (`FlutterSecureStorage`, 96-bit IV, AAD `coozy_backup_v2`) and portable passphrase-protected **`CZBK3`** envelopes (16-byte random salt, RFC 2898 PBKDF2-HMAC-SHA256 `100,000` iterations, 96-bit IV, AAD `coozy_backup_v3_pbkdf2`) with SQLite 3 magic-header verification (`DatabaseBackupCrypto`). JSON exports validate finite non-negative amounts, positive IDs, and bounded tax rates on import, and redact sensitive employee PII (`idProof`, `idProofNumber`, `salary`, `addressLine1`, `addressLine2`) by default on native builds while retaining full employee records on Web (`DatabaseJsonExportService`). CSV exports neutralize formula-injection prefixes (`=`, `+`, `-`, `@`, `\t`, `\r`) on non-numeric cells (`ReportExportService.sanitizeCsvValue`).
+   - **Sync Transport & Conflict Protection**: `SyncRemoteDataSourceImpl` enforces HTTPS (except loopback `localhost`/`127.0.0.1`/`::1`), applies a `20s` request timeout, attaches `X-Transaction-ID` UUIDv4 headers, and sanitizes HTTP error messages. `SyncQueueDao.resetPendingMutations()` only resets stale `PROCESSING` rows (preserving `FAILED` conflicts for operator triage) and `discardMutation()` blocks deletion of financial `invoices` mutations. Offline `InvoicesDao.createInvoice()` atomically enqueues `invoices` `CREATE` mutations with `idempotencyKey`, `orderHashId`, decimal-string totals, and `tenders`, while `VoidRefundLogLocalDataSourceImpl` dispatches `VOID` / `REFUND` mutations for voided or refunded invoices.
+   - **Path, URI & Printer Sanitization**: File operations enforce directory containment (`PathSecurityHelper`, including `InvoicePdfPreviewScreen`), external links allow only `http`/`https` (without embedded `userInfo`) and `tel:` URIs (`UrlLaunchValidator`), and thermal printing strips C0/C1/ESC/GS/DLE control bytes (`EscPosTicketBuilder.sanitizeEscPosText`) while restricting printer hostnames to private/local/loopback IPv4, single-label, or `.local` mDNS targets plus valid Bluetooth MAC addresses (`ThermalPrinterService.isValidPrinterTarget`).
+   - **Web CSP & Route Auth Guards**: Flutter Web (`web/index.html`) enforces `Content-Security-Policy` (`wasm-unsafe-eval`, `form-action 'self'`, `object-src 'none'`, `base-uri 'self'`) and `strict-origin-when-cross-origin`, and deep-linked routes require authenticated sessions via `AppRouter.evaluateRedirect`.
+
+4. **On-Device Local AI Assistant Security & Privacy Boundary (`ai_assistant`)**:
+   - **Role & Platform Gating**: Restricted exclusively to native mobile/desktop builds (disabled on Web) and privileged roles (`Owner`, `Manager`, `Admin`, `SuperUser`) via `AiAccessPolicy` and `AppRouter.evaluateRedirect`.
+   - **Policy Consent & Logout Hygiene**: Model downloads, `.litertlm` imports, and chat turns require accepting versioned Terms & Accuracy Consent (`AiPolicyConstants.currentPolicyVersion = '1.0'`), which surfaces third-party model license notices and resets on logout in `AuthLocalDataSourceImpl`.
+   - **Prompt, Tool & PII Guardrails**: Prompts are capped at `1,000` characters, tools are strictly read-only (`8` scoped Drift/report executors), system instructions treat database strings strictly as untrusted data and refuse legal/tax/medical/HR-disciplinary decisions, free-text fields strip control characters with length caps, and walk-in waitlist guest names are masked (`_maskGuestName`) before entering model context. Mobile builds listen to `MemoryInfoPlugin().onMemoryPressure` to unload models under memory pressure.
 
 
 

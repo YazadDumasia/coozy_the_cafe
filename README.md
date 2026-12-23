@@ -33,9 +33,9 @@
 
 **Coozy The Cafe** is a feature-rich cafe management and hospitality operations application designed for managing dining floors, taking tableside orders, running kitchen queues, controlling inventory & waste, and supporting multi-device staff workflows — built on a modular Flutter Clean Architecture.
 
-Bridging front-of-house hospitality with back-of-house supply chain logistics, Coozy delivers an end-to-end POS, walk-in waitlist, daily sold-out board, Kitchen Display System (KDS), split-bill & multi-tender checkout, void/refund audit trail, inventory & waste intelligence, dynamic loyalty rewards, peer-to-peer (P2P) LAN synchronization, and an offline-first outbox sync engine (`synchronise`).
+Bridging front-of-house hospitality with back-of-house supply chain logistics, Coozy delivers an end-to-end POS, walk-in waitlist, daily sold-out board, Kitchen Display System (KDS), split-bill & multi-tender checkout, void/refund audit trail, inventory & waste intelligence, dynamic loyalty rewards, peer-to-peer (P2P) LAN synchronization, an offline-first outbox sync engine with Conflict Center (`synchronise`), and a native on-device local AI operations assistant (`ai_assistant`).
 
-Engineered with **Strict Modular Clean Architecture (28 feature packages + 3 core packages)**, **Drift ORM (40 tables & 18 DAOs across native SQLite & WebAssembly)**, and **BLoC/Cubit State Management**, this codebase serves as a comprehensive reference for cross-platform Flutter engineering, zero-cloud-lock-in operations, and AI-augmented developer workflows.
+Engineered with **Strict Modular Clean Architecture (29 feature packages + 3 core packages)**, **Drift ORM (42 tables & 19 DAOs across native SQLite & WebAssembly)**, and **BLoC/Cubit State Management**, this codebase serves as a comprehensive reference for cross-platform Flutter engineering, zero-cloud-lock-in operations, and AI-augmented developer workflows.
 
 ---
 
@@ -75,16 +75,17 @@ Explore the app online here (compiled to WebAssembly / CanvasKit via [GitHub Act
 - **Staff & Shift Management**: Employee directory, attendance logs, leave request tracking, and role-based permissions.
 - **Business Profile & Dual Currency**: Dedicated configuration for cafe branding, legal registration/tax IDs, contact information, social links, locale-aware default currency detection (`WorldCountry`) with non-blocking background IP geolocation (`IpLocationRepositoryImpl` 5-min TTL cache), primary/secondary currency formatting (`CurrencyFormatter`), and exchange rate caching.
 - **Local Wi-Fi P2P Multi-Device Sync**: Decentralized peer-to-peer LAN sync (`LocalP2pSyncService`) between a primary POS Hub and client waitstaff/kitchen terminals with constant-time pairing token WebSocket authentication (`x-coozy-sync-token`), private LAN/loopback host & port validation, UDP beacon sender-IP verification, and strict payload/client/outbox bounds (`256 KB` payload, `64` clients, `500` outbox entries) — completely offline without cloud lock-in.
-- **Offline-First Edge Sync Engine** (`synchronise`): Persistent mutation outbox queue (`SyncQueueTable` & `SyncDispatcher`), automatic/manual queue flush and full sync across **31 synced entity types**, configurable sync interval, live Sync Indicator, and Sync Dashboard (`SyncDashboardPage`).
+- **Offline-First Edge Sync Engine & Conflict Center** (`synchronise`): Persistent mutation outbox queue (`SyncQueueTable` & `SyncDispatcher`), automatic/manual queue flush and full sync across **31 synced entity types** supporting `CREATE`, `UPDATE`, `DELETE`, `REORDER`, `VOID`, and `REFUND` operations, delta cursor pull (`GET /api/v1/sync/pull?cursor=...&entityType=...`), per-mutation `mutationIds` chunk acknowledgments, transactional offline invoice/order enqueueing (`InvoicesDao.createInvoice`, `WaiterOrderPlacementLocalDataSourceImpl`), HTTPS-enforced `SyncRemoteDataSourceImpl` (20s timeout, `X-Transaction-ID`, sanitized errors), configurable sync interval, live Sync Indicator, and **Sync Conflict Center** (`SyncConflictCenterWidget` inside `SyncDashboardPage`, classifying failures as `transient`, `validation`, `conflict`, `unsupported`, or `unknown` with retry for transient errors and discard protection blocking removal of financial `invoices` mutations).
 - **Hardware & Thermal Printing**: ESC/POS customer receipt and KOT printing support via Bluetooth, USB, and network thermal printers (`esc_pos_utils_plus`, `print_bluetooth_thermal`, `flutter_thermal_printer`), plus barcode generation.
 
 ### 📊 Analytics, Reliability & Developer Experience
 - **21 BI Report Dimensions & Interactive Deep Drill-Downs** (`reports`): Syncfusion charts, Holt-Winters demand forecasting (`OfflineForecastingEngine`), BCG Menu Engineering Matrix (*Stars, Plowhorses, Puzzles, Dogs*), Business Pulse overview KPIs, P&L, Peak Hours, Customer & Loyalty Insights, Table Performance, Staff Attendance, and Inventory/Purchases/Expenditure/Stock Adjustments — with **interactive multi-level drill-down modals** (`ReportDrillDownCubit` across 9 SQLite ledger queries), **Excel (XLSX), UTF-8 BOM CSV (`compute` isolate), and PDF exports**, debounced search, memoized charts, and 25-row / 20-row paginated tables.
-- **Data Safety, Security Hardening & High-Speed Seeders**: Built-in full database JSON export with strict bounds validation on import (`DatabaseJsonExportService`), **authenticated AES-256-GCM** encrypted database backups (`CZBK2` envelope via `DatabaseBackupCrypto` with SQLite 3 magic-header checks & PBKDF2-HMAC-SHA256 passphrase derivation), salted PBKDF2-HMAC-SHA256 credential hashing (`SecurityStorageService` via WebCrypto `SubtleCrypto` / isolate helpers), expiring single-use OTP & password-reset challenges (`OtpChallengeVerifier`), protected `GoRouter` auth redirects (`AppRouter.evaluateRedirect`), strict Web CSP (`web/index.html`), path-traversal/URL/ESC-POS/printer target sanitization, and transactional chunk-batched demo seeders (`FakeDataHelper`, `FakeReportDataSeeder`, `FakeFeatureDataSeeder`) populating 20 operational datasets (~9,700+ multi-horizon orders, direct POS & split-bill invoices, 35-day rolling staff shifts, waste/shelf logs, waitlist, and void logs).
+- **On-Device Local AI Operations Assistant** (`ai_assistant`): Strictly offline native mobile/desktop AI chatbot (disabled on Web) powered by `flutter_edge_ai` (`^2.9.5`), `flutter_edge_ai_litertlm` (`^1.25.1`), and `memory_info` (`^0.1.0`), gated to `Owner`, `Manager`, `Admin`, and `SuperUser` accounts via `AiAccessPolicy` and `AppRouter.evaluateRedirect`. Features **9 RAM tiers** (2 GB to 32 GB) with a 512 MB free-RAM headroom budget and Android/iOS memory-pressure unloading, **10 curated ungated `.litertlm` model presets** plus local `.litertlm` import, **8 read-only Drift & report tools** (`AiCafeToolRegistry`), a mandatory versioned **Terms & Accuracy Policy Consent Gate** (`v1.0`, HTML rendered with third-party model license notices and reset on logout), 1,000-character prompt limit, untrusted-data prompt guardrails, control-character sanitization, and waitlist guest-name masking. Chat sessions & messages persist solely in local-only Drift tables (`ai_chat_sessions`, `ai_chat_messages`) and are never synced to the cloud.
+- **Data Safety, Security Hardening & High-Speed Seeders**: Built-in full database JSON export with strict bounds validation on import and native-default sensitive staff PII redaction (`DatabaseJsonExportService`), **authenticated AES-256-GCM** encrypted database backups supporting both device-bound **`CZBK2`** keys (`FlutterSecureStorage`) and portable passphrase-protected **`CZBK3`** envelopes (16-byte random salt + PBKDF2-HMAC-SHA256 100,000 iterations, AAD `coozy_backup_v3_pbkdf2` via `DatabaseBackupCrypto`) with SQLite 3 magic-header checks, salted PBKDF2-HMAC-SHA256 credential hashing (`SecurityStorageService` via WebCrypto `SubtleCrypto` / isolate helpers), expiring single-use OTP & password-reset challenges (`OtpChallengeVerifier`), protected `GoRouter` auth redirects (`AppRouter.evaluateRedirect`), strict Web CSP incl. `form-action 'self'` (`web/index.html`), CSV formula-injection neutralization (`ReportExportService.sanitizeCsvValue`), PDF preview directory containment (`PathSecurityHelper`), URL/ESC-POS/LAN-or-`.local` printer target sanitization (`ThermalPrinterService`), and transactional chunk-batched demo seeders (`FakeDataHelper`, `FakeReportDataSeeder`, `FakeFeatureDataSeeder`) populating 20 operational datasets (~9,700+ multi-horizon orders, direct POS & split-bill invoices, 35-day rolling staff shifts, waste/shelf logs, waitlist, and void logs).
 - **Adaptive UI & Theming**: Dynamic particle animations, soft neumorphic elements, responsive layouts (mobile, tablet, desktop, web/WASM), and light/dark/high-contrast theme switching.
 - **Multi-Language Localization**: JSON-backed UI translation (`assets/locale/locale_en.json`, `LocaleKeys`, `TrackConstants`, and `LocaleCubit`).
-- **Companion Backend Specification**: Ships with [`BACKEND_API_SPECIFICATION.md`](BACKEND_API_SPECIFICATION.md) (`v2.4.0-PROD`), a full Go / PostgreSQL / Redis / WebSocket API contract aligned with all client modules including all 21 BI reports, 9 deep drill-down ledger endpoints, 6-state waitlist/table integration, and security/P2P hardening.
-- **AI-Assisted Development**: Workspace rules (`.agents/AGENTS.md`, `.agents/rules/security-rules.md`), project & security skills (`.agents/skills/` & `.config/dart_skills/skills_config.json`), and Marionette `1.0.0` MCP integration (`marionette_flutter`) for live UI inspection, hot reloads, and agentic pair programming.
+- **Companion Backend Specification**: Ships with [`BACKEND_API_SPECIFICATION.md`](BACKEND_API_SPECIFICATION.md) (`v2.5.0-PROD`), a full Go / PostgreSQL / Redis / WebSocket API contract aligned with all client modules including all 21 BI reports, 9 deep drill-down ledger endpoints, 6-state waitlist/table integration, hardened delta/chunk sync + `VOID`/`REFUND` mutations, `CZBK2`/`CZBK3` backup & Phase 3 security hardening, and the strictly device-local `ai_assistant` boundary.
+- **AI-Assisted Development**: Workspace rules (`.agents/AGENTS.md`, `.agents/rules/security-rules.md`), project & security skills (`.agents/skills/` & `.config/dart_skills/skills_config.json`), and Marionette `1.1.0` MCP integration (`marionette_flutter`) for live UI inspection, hot reloads, and agentic pair programming.
 
 ---
 
@@ -105,11 +106,11 @@ lib/
 ├── injection.dart               # Central Service Locator (GetIt) coordinator
 └── packages/
     ├── core/                    # Shared utilities, failure types, DateUtil, CurrencyFormatter, GoRouter, DI (sl)
-    ├── database/                # Drift ORM (40 tables, 18 DAOs), web WASM sync, backup, JSON export & seeders
+    ├── database/                # Drift ORM (42 tables, 19 DAOs), web WASM sync, backup, JSON export & seeders
     └── shared/                  # Design tokens, MaterialTheme, AppThemeExtension, i18n & shared widgets
 ```
 
-### 2. Complete Inventory of Feature Packages (28 Feature Modules)
+### 2. Complete Inventory of Feature Packages (29 Feature Modules)
 
 ```
 lib/packages/
@@ -148,9 +149,12 @@ lib/packages/
 │   ├── home_page/               # Central dashboard, KPI cards & drawer/bottom navigation
 │   └── synchronise/             # Offline mutation outbox queue, SyncDispatcher & Sync Dashboard
 │
-└── 📊 Reporting & Audit Intelligence (2)
-    ├── reports/                 # 21 BI reports, 9 interactive ledger drill-downs, BCG matrix, demand insights & Excel/CSV/PDF export
-    └── void_refund_log/         # Immutable void, cancellation, refund & invoice-edit audit log
+├── 📊 Reporting & Audit Intelligence (2)
+│   ├── reports/                 # 21 BI reports, 9 interactive ledger drill-downs, BCG matrix, demand insights & Excel/CSV/PDF export
+│   └── void_refund_log/         # Immutable void, cancellation, refund & invoice-edit audit log
+│
+└── 🤖 On-Device Local AI (1)
+    └── ai_assistant/            # Native-only LiteRT-LM chatbox, 9 RAM tiers, 10 presets, 8 read-only DB tools & policy consent gate
 ```
 
 ### 3. Anatomical Structure of Each Feature Package
@@ -213,7 +217,7 @@ lib/packages/<feature_name>/
   - BLoC `copyWith` supports explicit clearing flags (`bool clearFilter = false`) for nullable filters and types filter states as enums rather than raw strings.
   - Lightweight UI state uses `ValueNotifier` / `ValueListenableBuilder`.
 - **Type-Safe Persistence (Drift ORM & SQLite)**:
-  - **40 tables** and **18 DAOs** in `CoozyDatabase` with reactive SQL queries, indexed lookups, and pagination (`LIMIT` / `OFFSET`).
+  - **42 tables** and **19 DAOs** in `CoozyDatabase` (40 operational/syncable tables plus 2 local-only AI chat tables: `ai_chat_sessions`, `ai_chat_messages`) with reactive SQL queries, indexed lookups, and pagination (`LIMIT` / `OFFSET`).
   - Multi-platform support: native SQLite on Mobile/Desktop, and OPFS / Web Workers (`sqlite3.wasm` + `drift_worker.js`) on WebAssembly.
   - Synchronized web database assets via `dart run scripts/sync_drift_web_assets.dart`.
   - Built-in full database JSON export, snapshot restore, and transactional chunk-batched seeders (`FakeDataHelper`, `FakeReportDataSeeder`, `FakeFeatureDataSeeder`) with single-query dataset counts and parameterized cleanup.
@@ -247,9 +251,10 @@ lib/packages/<feature_name>/
 | **Notifications & Sync** | `flutter_local_notifications` (`^23.2.0`, incl. Web), `flutter_timezone`, `timezone`, Local P2P (`x-coozy-sync-token`) & `SyncDispatcher` |
 | **Geolocation** | `geolocator`, `geocoding` |
 | **Networking & Connectivity** | `http`, `internet_connection_checker_plus`, `url_launcher` (validated via `UrlLaunchValidator`) |
-| **Security & Storage** | `flutter_secure_storage` (`^11.2.0`), `encrypt` (`AES-256-GCM`), `crypto` (`PBKDF2-HMAC-SHA256`), `shared_preferences` |
+| **Security & Storage** | `flutter_secure_storage` (`^11.2.0`), `encrypt` (`AES-256-GCM` `CZBK2`/`CZBK3` backups), `crypto` (`PBKDF2-HMAC-SHA256`), `shared_preferences` |
+| **On-Device Local AI** | `flutter_edge_ai` (`^2.9.5`), `flutter_edge_ai_litertlm` (`^1.25.1`), `memory_info` (`^0.1.0`) (native mobile/desktop via conditional imports) |
 | **Codegen & Linting** | `build_runner` (`^2.17.2`), `drift_dev` (`^2.36.0`), `flutter_gen_runner` (`^5.15.1`), `flutter_lints` (`^6.0.0`) |
-| **AI Dev & MCP Tooling** | Google Antigravity IDE, `marionette_flutter` (`^1.0.0`), `marionette_mcp` (`^1.0.0`), `marionette_logging` (`^1.0.0`) |
+| **AI Dev & MCP Tooling** | Google Antigravity IDE, `marionette_flutter` (`^1.1.0`), `marionette_mcp` (`^1.1.0`), `marionette_logging` (`^1.1.0`) |
 
 ---
 
@@ -304,7 +309,7 @@ The [`.agents/AGENTS.md`](.agents/AGENTS.md) file defines **strict rules** acros
 ### Agent Skills — `.agents/skills/`
 
 - **[`.agents/skills/coozy-the-cafe/SKILL.md`](.agents/skills/coozy-the-cafe/SKILL.md)** provides structured knowledge of the project internals:
-  - **Full module map** of all packages under `lib/packages/` (3 core foundation packages + 28 modular feature packages)
+  - **Full module map** of the packages under `lib/packages/` (3 core foundation packages + 29 modular feature packages in the repository)
   - **Feature package scaffold** with exact directory and file naming conventions per layer
   - **Dependency injection patterns** using `get_it` with `register<Feature>Dependencies(sl)`
   - **Drift ORM standards** for table definitions, DAO patterns, and web WASM synchronization
@@ -316,7 +321,7 @@ The [`.agents/AGENTS.md`](.agents/AGENTS.md) file defines **strict rules** acros
 
 ---
 
-### MCP Integration (Marionette `1.0.0`)
+### MCP Integration (Marionette `1.1.0`)
 
 The project includes **MCP (Model Context Protocol)** support via `marionette_flutter`, `marionette_mcp`, and `marionette_logging` (initialized behind `kDebugMode` in `lib/main.dart`). This enables the Antigravity agent to:
 
@@ -339,7 +344,7 @@ To update the AI agent's behavior for this project:
 
 ## 🔌 Backend API Specification
 
-For teams building or connecting a cloud/edge server backend, [`BACKEND_API_SPECIFICATION.md`](BACKEND_API_SPECIFICATION.md) (`v2.4.0-PROD`) documents the complete REST & WebSocket contract (Go / PostgreSQL / Redis stack), including request/response envelopes, idempotency headers, KDS WebSockets, checkout & split-bill calculation endpoints, 6-state walk-in waitlist & table occupancy integration, 21 BI report endpoints + 9 bounded drill-down ledgers, security/P2P hardening alignment, and batch/delta sync endpoints matching the Flutter client's `synchronise` module.
+For teams building or connecting a cloud/edge server backend, [`BACKEND_API_SPECIFICATION.md`](BACKEND_API_SPECIFICATION.md) (`v2.5.0-PROD`) documents the complete REST & WebSocket contract (Go / PostgreSQL / Redis stack), including request/response envelopes, idempotency headers, KDS WebSockets, checkout & split-bill calculation endpoints, 6-state walk-in waitlist & table occupancy integration, 21 BI report endpoints + 9 bounded drill-down ledgers, hardened delta-cursor/chunk sync (`GET /sync/pull?cursor=&entityType=`, `mutationIds`, `VOID`/`REFUND` ops, Sync Conflict Center error semantics), `CZBK2`/`CZBK3` backup & Phase 3 security hardening, and the explicit device-local boundary for `ai_assistant` (excluded from cloud APIs and sync).
 
 ---
 
@@ -424,12 +429,13 @@ flutter test
 ```
 
 ### Existing Unit Test Coverage (`test/`)
+- `test/ai_assistant/` — Local AI domain, 9-tier RAM catalog & 512 MB headroom scoring, 8 read-only tool executors, policy/PII guardrails, persistence, repository & BLoC tests
 - `test/checkout/` — Checkout BLoC, calculator & split-bill allocation tests
 - `test/core/` — Routing & checkout settings tests
 - `test/inventory_intelligence/` — Stock threshold & alert intelligence business-logic tests
 - `test/reports/` — Analytics & BI report business-logic tests
-- `test/security/` — Auth/PBKDF2/OTP/router redirect, AES-256-GCM backup crypto, P2P sync, ESC/POS, path/URL, and checkout guard security tests
-- `test/synchronise/` — Sync queue, dispatcher & Drift real-record sync tests
+- `test/security/` — Auth/PBKDF2/OTP/router redirect, AES-256-GCM `CZBK2`/`CZBK3` backup crypto, CSV formula neutralization, JSON PII redaction, P2P sync, ESC/POS, path/URL, printer hostname & checkout guard security tests
+- `test/synchronise/` — Sync queue, Conflict Center retry/discard rules, delta cursor, dispatcher & Drift real-record sync tests
 - `test/waste_and_shelf_count/` — Food waste & batch shelf count business-logic tests
 
 ---
