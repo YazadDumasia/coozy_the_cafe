@@ -12,6 +12,10 @@ class AiDeviceCapability extends Equatable {
     required this.detectedRamTier,
     required this.supportsGpu,
     required this.deviceSummary,
+    this.availableRamMb,
+    this.freeDiskSpaceMb,
+    this.totalDiskSpaceMb,
+    this.isLowMemoryNow = false,
   });
 
   final bool isSupportedPlatform;
@@ -21,6 +25,10 @@ class AiDeviceCapability extends Equatable {
   final AiRamTier detectedRamTier;
   final bool supportsGpu;
   final String deviceSummary;
+  final int? availableRamMb;
+  final int? freeDiskSpaceMb;
+  final int? totalDiskSpaceMb;
+  final bool isLowMemoryNow;
 
   @override
   List<Object?> get props => [
@@ -31,5 +39,9 @@ class AiDeviceCapability extends Equatable {
     detectedRamTier,
     supportsGpu,
     deviceSummary,
+    availableRamMb,
+    freeDiskSpaceMb,
+    totalDiskSpaceMb,
+    isLowMemoryNow,
   ];
 }

@@ -23,7 +23,8 @@ class AiAssistantActions {
 
   static void openModelManager(BuildContext context) {
     FocusManager.instance.primaryFocus?.unfocus();
-    final bloc = context.read<AiAssistantBloc>();
+    final bloc = context.read<AiAssistantBloc>()
+      ..add(const RefreshAiDeviceMetricsEvent());
     shared.showResponsiveModal<void>(
       context: context,
       title:

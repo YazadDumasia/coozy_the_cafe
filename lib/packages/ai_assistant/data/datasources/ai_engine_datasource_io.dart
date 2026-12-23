@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
+import 'package:memory_info/memory_info.dart';
 import 'package:path/path.dart' as p;
 
 import '../../domain/entities/ai_chat_models.dart';
@@ -16,6 +17,7 @@ import 'ai_engine_datasource.dart';
 class _IoAiEngineDataSource implements AiEngineDataSource {
   Completer<void>? _initCompleter;
   CancelToken? _activeCancelToken;
+  StreamSubscription<MemoryPressureEvent>? _pressureSub;
 
   InferenceModel? _activeModel;
   InferenceChat? _activeChat;
@@ -23,6 +25,7 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
   String? _activeLoadedModelName;
   AiInferenceBackend? _activeLoadedBackend;
   bool _stopRequested = false;
+  bool _isGenerating = false;
 
   @override
   Future<void> ensureInitialized() async {
@@ -35,11 +38,37 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
       await FlutterEdgeAi.initialize(
         inferenceEngines: const [LiteRtLmEngine(backendFallback: true)],
       );
+      _attachMobileMemoryPressureListener();
       completer.complete();
     } catch (e, st) {
       _initCompleter = null;
       completer.completeError(e, st);
       rethrow;
+    }
+  }
+
+  void _attachMobileMemoryPressureListener() {
+    if (!(Platform.isAndroid || Platform.isIOS) || _pressureSub != null) {
+      return;
+    }
+    try {
+      _pressureSub = MemoryInfoPlugin().onMemoryPressure.listen((event) {
+        unawaited(_handleMemoryPressure(event.level));
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _handleMemoryPressure(MemoryPressureLevel level) async {
+    switch (level) {
+      case MemoryPressureLevel.critical:
+        await disposeSession();
+      case MemoryPressureLevel.warning:
+      case MemoryPressureLevel.background:
+        if (!_isGenerating &&
+            _activeCancelToken == null &&
+            _activeModel != null) {
+          await _disposeModelAndChat();
+        }
     }
   }
 
@@ -261,6 +290,7 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
     required AiModelPreset? activePreset,
   }) async* {
     _stopRequested = false;
+    _isGenerating = true;
     try {
       await ensureInitialized();
       if (!FlutterEdgeAi.hasActiveModel()) {
@@ -425,6 +455,8 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
       }
     } catch (e) {
       yield AiTurnFailed(e.toString());
+    } finally {
+      _isGenerating = false;
     }
   }
 

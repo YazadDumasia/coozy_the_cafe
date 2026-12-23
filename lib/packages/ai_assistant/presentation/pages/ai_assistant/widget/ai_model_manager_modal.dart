@@ -56,12 +56,72 @@ class _AiModelManagerModalState extends State<AiModelManagerModal> {
     }
   }
 
+  static const int _storageHeadroomMb = 150;
+
   Future<void> _handleDownloadPreset(
     BuildContext context,
     AiAssistantLoaded state,
     AiEvaluatedModelPreset evaluated,
   ) async {
     final preset = evaluated.preset;
+    final freeDiskMb = state.capability.freeDiskSpaceMb;
+    final requiredDiskMb = preset.sizeMb + _storageHeadroomMb;
+    if (freeDiskMb != null && freeDiskMb < requiredDiskMb) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      final numberFormat = NumberFormat.decimalPattern();
+      final confirmedStorage = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(
+            context.tr(
+                  shared.LocaleKeys.aiAssistantLowStorageWarningTitle,
+                  track: shared.TrackConstants.aiAssistantPageTrack,
+                ) ??
+                'Low Device Storage',
+          ),
+          content: Text(
+            context.tr(
+                  shared.LocaleKeys.aiAssistantLowStorageWarningBody,
+                  track: shared.TrackConstants.aiAssistantPageTrack,
+                  params: {
+                    'name': preset.displayName,
+                    'needMb': numberFormat.format(requiredDiskMb),
+                    'freeMb': numberFormat.format(freeDiskMb),
+                  },
+                ) ??
+                '${preset.displayName} needs ~${numberFormat.format(requiredDiskMb)} MB free (including temporary space), while only ${numberFormat.format(freeDiskMb)} MB is available on this device. Free up space or continue anyway?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(
+                context.tr(
+                      shared.LocaleKeys.aiAssistantCancelBtn,
+                      track: shared.TrackConstants.aiAssistantPageTrack,
+                    ) ??
+                    'Cancel',
+              ),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(dialogContext).colorScheme.error,
+                foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(
+                context.tr(
+                      shared.LocaleKeys.aiAssistantConfirmActionBtn,
+                      track: shared.TrackConstants.aiAssistantPageTrack,
+                    ) ??
+                    'Continue',
+              ),
+            ),
+          ],
+        ),
+      );
+      if (confirmedStorage != true || !context.mounted) return;
+    }
+
     if (preset.requiresGpuArtisanBuild && !_gpuArtisanEnabled) {
       FocusManager.instance.primaryFocus?.unfocus();
       final sizeFormatted = NumberFormat.decimalPattern().format(preset.sizeMb);
@@ -315,10 +375,101 @@ class _AiModelManagerModalState extends State<AiModelManagerModal> {
                           ),
                         ),
                       ],
+                      if (state.capability.availableRamMb != null ||
+                          state.capability.freeDiskSpaceMb != null) ...[
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            if (state.capability.availableRamMb != null)
+                              _StatusPill(
+                                label:
+                                    context.tr(
+                                      shared
+                                          .LocaleKeys
+                                          .aiAssistantAvailableRamBadge,
+                                      track: shared
+                                          .TrackConstants
+                                          .aiAssistantPageTrack,
+                                      params: {
+                                        'mb': numberFormat.format(
+                                          state.capability.availableRamMb!,
+                                        ),
+                                      },
+                                    ) ??
+                                    'Available RAM: ${numberFormat.format(state.capability.availableRamMb!)} MB',
+                                backgroundColor: state.capability.isLowMemoryNow
+                                    ? colorScheme.errorContainer
+                                    : colorScheme.secondaryContainer,
+                                foregroundColor: state.capability.isLowMemoryNow
+                                    ? colorScheme.onErrorContainer
+                                    : colorScheme.onSecondaryContainer,
+                                tabularNumbers: true,
+                              ),
+                            if (state.capability.freeDiskSpaceMb != null)
+                              _StatusPill(
+                                label: _formatStorageLabel(
+                                  context,
+                                  state.capability.freeDiskSpaceMb!,
+                                  numberFormat,
+                                ),
+                                backgroundColor:
+                                    colorScheme.surfaceContainerHighest,
+                                foregroundColor: colorScheme.onSurfaceVariant,
+                                tabularNumbers: true,
+                              ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
               ),
+              if (state.capability.isLowMemoryNow) ...[
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: colorScheme.errorContainer.withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: colorScheme.error.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.warning_amber_rounded,
+                          size: 18,
+                          color: colorScheme.onErrorContainer,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            context.tr(
+                                  shared
+                                      .LocaleKeys
+                                      .aiAssistantLowRamWarningBanner,
+                                  track: shared
+                                      .TrackConstants
+                                      .aiAssistantPageTrack,
+                                ) ??
+                                'Device memory is currently low. Close other apps or pick a smaller model tier.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onErrorContainer,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -695,6 +846,11 @@ class _AiModelManagerModalState extends State<AiModelManagerModal> {
                 child: Column(
                   children: state.evaluatedPresets.map((evaluated) {
                     final preset = evaluated.preset;
+                    final freeDiskMb = state.capability.freeDiskSpaceMb;
+                    final isLowStorage =
+                        !evaluated.isInstalled &&
+                        freeDiskMb != null &&
+                        freeDiskMb < (preset.sizeMb + _storageHeadroomMb);
                     final compatColors = _compatibilityColors(
                       colorScheme,
                       evaluated.compatibility,
@@ -847,6 +1003,22 @@ class _AiModelManagerModalState extends State<AiModelManagerModal> {
                                     foregroundColor:
                                         colorScheme.onSurfaceVariant,
                                   ),
+                                if (isLowStorage)
+                                  _StatusPill(
+                                    label:
+                                        context.tr(
+                                          shared
+                                              .LocaleKeys
+                                              .aiAssistantBadgeLowStorage,
+                                          track: shared
+                                              .TrackConstants
+                                              .aiAssistantPageTrack,
+                                        ) ??
+                                        'Low Storage',
+                                    backgroundColor: colorScheme.errorContainer,
+                                    foregroundColor:
+                                        colorScheme.onErrorContainer,
+                                  ),
                                 if (preset.requiresGpuArtisanBuild &&
                                     !_gpuArtisanEnabled)
                                   _StatusPill(
@@ -948,6 +1120,29 @@ class _AiModelManagerModalState extends State<AiModelManagerModal> {
         );
       },
     );
+  }
+
+  String _formatStorageLabel(
+    BuildContext context,
+    int freeMb,
+    NumberFormat numberFormat,
+  ) {
+    if (freeMb >= 1024) {
+      final gbStr = (freeMb / 1024).toStringAsFixed(1);
+      return context.tr(
+            shared.LocaleKeys.aiAssistantFreeStorageGb,
+            track: shared.TrackConstants.aiAssistantPageTrack,
+            params: {'gb': gbStr},
+          ) ??
+          'Free Storage: $gbStr GB';
+    }
+    final mbStr = numberFormat.format(freeMb);
+    return context.tr(
+          shared.LocaleKeys.aiAssistantFreeStorageMb,
+          track: shared.TrackConstants.aiAssistantPageTrack,
+          params: {'mb': mbStr},
+        ) ??
+        'Free Storage: $mbStr MB';
   }
 
   (Color, Color) _compatibilityColors(

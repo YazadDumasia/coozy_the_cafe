@@ -3402,6 +3402,8 @@ abstract class LocaleKeys {
   static const String stockAlertsUnitLabel = 'stock_alerts_unit_label';
 
   // ai_assistant_page
+  static const String aiAssistantAvailableRamBadge =
+      'ai_assistant_available_ram_badge';
   static const String aiAssistantBackHomeBtn = 'ai_assistant_back_home_btn';
   static const String aiAssistantBackendAuto = 'ai_assistant_backend_auto';
   static const String aiAssistantBackendCpu = 'ai_assistant_backend_cpu';
@@ -3415,6 +3417,8 @@ abstract class LocaleKeys {
   static const String aiAssistantBadgeHeavy = 'ai_assistant_badge_heavy';
   static const String aiAssistantBadgeInstalled =
       'ai_assistant_badge_installed';
+  static const String aiAssistantBadgeLowStorage =
+      'ai_assistant_badge_low_storage';
   static const String aiAssistantBadgeRecommended =
       'ai_assistant_badge_recommended';
   static const String aiAssistantBadgeSingleTurn =
@@ -3461,6 +3465,10 @@ abstract class LocaleKeys {
       'ai_assistant_family_dialog_title';
   static const String aiAssistantFeatureUnavailableTitle =
       'ai_assistant_feature_unavailable_title';
+  static const String aiAssistantFreeStorageGb =
+      'ai_assistant_free_storage_gb';
+  static const String aiAssistantFreeStorageMb =
+      'ai_assistant_free_storage_mb';
   static const String aiAssistantGeneratingStatus =
       'ai_assistant_generating_status';
   static const String aiAssistantGpuArtisanWarningBody =
@@ -3480,6 +3488,12 @@ abstract class LocaleKeys {
   static const String aiAssistantInputHint = 'ai_assistant_input_hint';
   static const String aiAssistantInstalledSection =
       'ai_assistant_installed_section';
+  static const String aiAssistantLowRamWarningBanner =
+      'ai_assistant_low_ram_warning_banner';
+  static const String aiAssistantLowStorageWarningBody =
+      'ai_assistant_low_storage_warning_body';
+  static const String aiAssistantLowStorageWarningTitle =
+      'ai_assistant_low_storage_warning_title';
   static const String aiAssistantMinRamLabel = 'ai_assistant_min_ram_label';
   static const String aiAssistantMissingModelBanner =
       'ai_assistant_missing_model_banner';

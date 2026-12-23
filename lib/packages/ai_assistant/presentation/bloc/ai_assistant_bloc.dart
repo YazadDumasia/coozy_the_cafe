@@ -32,6 +32,7 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     required this.authLocalDataSource,
   }) : super(const AiAssistantInitial()) {
     on<InitializeAiAssistantEvent>(_onInitialize);
+    on<RefreshAiDeviceMetricsEvent>(_onRefreshDeviceMetrics);
     on<SelectAiRamTierEvent>(_onSelectRamTier);
     on<DownloadPresetModelEvent>(_onDownloadPresetModel);
     on<CancelModelDownloadEvent>(_onCancelModelDownload);
@@ -135,6 +136,17 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     _sessionsSub = watchAiSessionsUseCase().listen((res) {
       res.fold((_) {}, (sessions) => add(_AiSessionsUpdatedEvent(sessions)));
     });
+  }
+
+  Future<void> _onRefreshDeviceMetrics(
+    RefreshAiDeviceMetricsEvent event,
+    Emitter<AiAssistantState> emit,
+  ) async {
+    final current = state;
+    if (current is! AiAssistantLoaded) return;
+
+    final capRes = await detectCapabilityUseCase();
+    capRes.fold((_) {}, (cap) => emit(current.copyWith(capability: cap)));
   }
 
   Future<void> _onSelectRamTier(
@@ -604,6 +616,10 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     Emitter<AiAssistantState> emit,
     AiAssistantLoaded base,
   ) async {
+    final refreshedCap = (await detectCapabilityUseCase()).fold(
+      (_) => base.capability,
+      (v) => v,
+    );
     final presets = (await getAiModelsUseCase(
       overrideTier: base.selectedRamTier,
     )).fold((_) => base.evaluatedPresets, (v) => v);
@@ -614,6 +630,7 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     final activeInfo = _findActiveModel(installed);
     emit(
       base.copyWith(
+        capability: refreshedCap,
         evaluatedPresets: presets,
         installedModels: installed,
         activeModelId: activeInfo?.id,

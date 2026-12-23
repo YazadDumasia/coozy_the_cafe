@@ -11,6 +11,10 @@ final class InitializeAiAssistantEvent extends AiAssistantEvent {
   const InitializeAiAssistantEvent();
 }
 
+final class RefreshAiDeviceMetricsEvent extends AiAssistantEvent {
+  const RefreshAiDeviceMetricsEvent();
+}
+
 final class SelectAiRamTierEvent extends AiAssistantEvent {
   const SelectAiRamTierEvent(this.tier);
   final AiRamTier tier;
