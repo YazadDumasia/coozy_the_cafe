@@ -63,7 +63,7 @@ dependencies {
     implementation("androidx.multidex:multidex:2.0.1")
     implementation("androidx.window:window:1.5.1")
     implementation("androidx.window:window-java:1.5.1")
-    implementation("androidx.lifecycle:lifecycle-service:2.11.0")
+    implementation("androidx.lifecycle:lifecycle-service:2.11.1")
     //keep the desugaring library in the dependencies as you have it.
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 
