@@ -165,6 +165,9 @@ dependencies:
   #
   file_picker: ^13.6.2
   desktop_drop: ^0.8.4
+  # On-device local AI (native platforms via conditional import)
+  flutter_edge_ai: ^2.9.5
+  flutter_edge_ai_litertlm: ^1.25.1
   
 
 
