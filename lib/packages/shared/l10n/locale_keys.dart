@@ -3465,10 +3465,8 @@ abstract class LocaleKeys {
       'ai_assistant_family_dialog_title';
   static const String aiAssistantFeatureUnavailableTitle =
       'ai_assistant_feature_unavailable_title';
-  static const String aiAssistantFreeStorageGb =
-      'ai_assistant_free_storage_gb';
-  static const String aiAssistantFreeStorageMb =
-      'ai_assistant_free_storage_mb';
+  static const String aiAssistantFreeStorageGb = 'ai_assistant_free_storage_gb';
+  static const String aiAssistantFreeStorageMb = 'ai_assistant_free_storage_mb';
   static const String aiAssistantGeneratingStatus =
       'ai_assistant_generating_status';
   static const String aiAssistantGpuArtisanWarningBody =
