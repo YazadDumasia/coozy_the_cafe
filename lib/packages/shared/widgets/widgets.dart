@@ -14,6 +14,9 @@ export '../../shared/widgets/azlistview/src/suspension_view.dart';
 // blur_widget
 export '../../shared/widgets/blur_widget/blur_widget.dart';
 
+// bottom_padding
+export '../../shared/widgets/bottom_padding/bottom_padding.dart';
+
 // count_down_timer
 export '../../shared/widgets/count_down_timer/count_down_timer.dart';
 

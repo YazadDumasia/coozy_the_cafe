@@ -57,57 +57,63 @@ class LoginCarouselWidget extends StatelessWidget {
                             child: Image.asset(image, fit: BoxFit.fill),
                           ),
                           if (index == 0)
-                            PositionedDirectional(
-                              top: MediaQuery.of(context).size.height * 0.45,
-                              start: 50.0,
-                              end: 50.0,
-                              child: Center(
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(10.0),
-                                  child: BackdropFilter(
-                                    filter: ImageFilter.blur(
-                                      sigmaX: 10.0,
-                                      sigmaY: 10.0,
-                                    ),
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        color: Colors.grey.shade200.withValues(
-                                          alpha: 0.5,
-                                        ),
+                            Positioned.fill(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20.0,
+                                ),
+                                child: Center(
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(10.0),
+                                    child: BackdropFilter(
+                                      filter: ImageFilter.blur(
+                                        sigmaX: 10.0,
+                                        sigmaY: 10.0,
                                       ),
-                                      child: IntrinsicWidth(
-                                        child: IntrinsicHeight(
-                                          child: Center(
-                                            child: Padding(
-                                              padding: EdgeInsets.all(20.0),
-                                              child: Column(
-                                                children: [
-                                                  appLogoLight,
-                                                  FittedBox(
-                                                    fit: BoxFit.scaleDown,
-                                                    alignment: AlignmentGeometry
-                                                        .center,
-                                                    child: Text(
-                                                      "Coozy The Cafe",
-                                                      maxLines: 1,
-                                                      textAlign:
-                                                          TextAlign.center,
-                                                      style: Theme.of(context)
-                                                          .textTheme
-                                                          .titleLarge
-                                                          ?.copyWith(
-                                                            fontWeight:
-                                                                FontWeight.w600,
-                                                            color:
-                                                                Theme.of(
-                                                                      context,
-                                                                    )
-                                                                    .colorScheme
-                                                                    .secondary,
-                                                          ),
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: Colors.grey.shade200
+                                              .withValues(alpha: 0.5),
+                                        ),
+                                        child: IntrinsicWidth(
+                                          child: IntrinsicHeight(
+                                            child: Center(
+                                              child: Padding(
+                                                padding: const EdgeInsets.all(
+                                                  20.0,
+                                                ),
+                                                child: Column(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    appLogoLight,
+                                                    FittedBox(
+                                                      fit: BoxFit.scaleDown,
+                                                      alignment:
+                                                          Alignment.center,
+                                                      child: Text(
+                                                        "Coozy The Cafe",
+                                                        maxLines: 1,
+                                                        textAlign:
+                                                            TextAlign.center,
+                                                        style: Theme.of(context)
+                                                            .textTheme
+                                                            .titleLarge
+                                                            ?.copyWith(
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w600,
+                                                              color:
+                                                                  Theme.of(
+                                                                        context,
+                                                                      )
+                                                                      .colorScheme
+                                                                      .secondary,
+                                                            ),
+                                                      ),
                                                     ),
-                                                  ),
-                                                ],
+                                                  ],
+                                                ),
                                               ),
                                             ),
                                           ),

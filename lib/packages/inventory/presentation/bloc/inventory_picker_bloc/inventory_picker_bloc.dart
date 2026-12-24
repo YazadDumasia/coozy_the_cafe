@@ -31,26 +31,28 @@ class InventoryPickerBloc
       if (event.isRefresh ||
           (event.searchQuery != null &&
               event.searchQuery != state.searchQuery)) {
+        final nextQuery = event.searchQuery ?? state.searchQuery;
+        final isUnfiltered = nextQuery.trim().isEmpty;
         emit(
           state.copyWith(
             isLoading: true,
             items: [],
             hasReachedMax: false,
             errorMessage: null,
-            searchQuery: event.searchQuery ?? '',
+            searchQuery: nextQuery,
           ),
         );
-        final items = await getInventoryItemsPagedUseCase(
-          _limit,
-          0,
-          event.searchQuery,
-        );
+        final items = await getInventoryItemsPagedUseCase(_limit, 0, nextQuery);
         emit(
           state.copyWith(
             isLoading: false,
             items: items,
             hasReachedMax: items.length < _limit,
-            searchQuery: event.searchQuery ?? '',
+            searchQuery: nextQuery,
+            hasLoadedInitial: true,
+            hasAnyItems: isUnfiltered
+                ? items.isNotEmpty
+                : (state.hasAnyItems || items.isNotEmpty),
           ),
         );
       } else {
@@ -65,11 +67,19 @@ class InventoryPickerBloc
             isLoading: false,
             items: List.of(state.items)..addAll(items),
             hasReachedMax: items.length < _limit,
+            hasLoadedInitial: true,
+            hasAnyItems: state.hasAnyItems || items.isNotEmpty,
           ),
         );
       }
     } catch (e) {
-      emit(state.copyWith(isLoading: false, errorMessage: e.toString()));
+      emit(
+        state.copyWith(
+          isLoading: false,
+          errorMessage: e.toString(),
+          hasLoadedInitial: true,
+        ),
+      );
     }
   }
 }

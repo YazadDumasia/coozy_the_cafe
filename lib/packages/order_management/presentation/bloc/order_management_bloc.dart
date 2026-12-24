@@ -27,6 +27,7 @@ class OrderManagementBloc
     on<LoadMoreOrdersEvent>(_onLoadMoreOrders);
     on<SelectDateRangeEvent>(_onSelectDateRange);
     on<ChangeStatusFilterEvent>(_onChangeStatusFilter);
+    on<ClearOrderFiltersEvent>(_onClearOrderFilters);
     on<LoadOrderDetailsEvent>(_onLoadOrderDetails);
     on<UpdateOrderStatusEvent>(_onUpdateOrderStatus);
   }
@@ -37,16 +38,20 @@ class OrderManagementBloc
   ) async {
     final currentState = state;
     String query = event.searchQuery ?? '';
-    DateTimeRange? range = event.dateRange;
+    DateTimeRange? range = event.clearDateRange ? null : event.dateRange;
     String status = event.statusFilter ?? 'all';
 
-    if (!event.isRefresh && currentState is OrderManagementLoadedState) {
+    if ((!event.isRefresh || event.preserveFilters) &&
+        currentState is OrderManagementLoadedState) {
       query = event.searchQuery ?? currentState.searchQuery;
-      range = event.dateRange ?? currentState.dateRange;
+      range = event.clearDateRange
+          ? null
+          : (event.dateRange ?? currentState.dateRange);
       status = event.statusFilter ?? currentState.selectedStatus;
     }
 
-    if (currentState is! OrderManagementLoadedState || event.isRefresh) {
+    if (currentState is! OrderManagementLoadedState ||
+        (event.isRefresh && !event.preserveFilters)) {
       emit(const OrderManagementLoadingState());
     }
 
@@ -69,6 +74,7 @@ class OrderManagementBloc
         OrderManagementLoadedState(
           orders: paginated.orders,
           totalCount: paginated.totalCount,
+          unfilteredTotalCount: paginated.unfilteredTotalCount,
           currentPage: 1,
           hasReachedMax: hasReachedMax,
           searchQuery: query,
@@ -116,6 +122,7 @@ class OrderManagementBloc
           currentState.copyWith(
             orders: updatedOrders,
             totalCount: paginated.totalCount,
+            unfilteredTotalCount: paginated.unfilteredTotalCount,
             currentPage: nextPage,
             hasReachedMax: hasReachedMax,
             isFetchingMore: false,
@@ -129,14 +136,41 @@ class OrderManagementBloc
     SelectDateRangeEvent event,
     Emitter<OrderManagementState> emit,
   ) async {
-    add(LoadOrdersEvent(isRefresh: true, dateRange: event.dateRange));
+    add(
+      LoadOrdersEvent(
+        isRefresh: true,
+        preserveFilters: true,
+        dateRange: event.dateRange,
+        clearDateRange: event.dateRange == null,
+      ),
+    );
   }
 
   Future<void> _onChangeStatusFilter(
     ChangeStatusFilterEvent event,
     Emitter<OrderManagementState> emit,
   ) async {
-    add(LoadOrdersEvent(isRefresh: true, statusFilter: event.status));
+    add(
+      LoadOrdersEvent(
+        isRefresh: true,
+        preserveFilters: true,
+        statusFilter: event.status,
+      ),
+    );
+  }
+
+  Future<void> _onClearOrderFilters(
+    ClearOrderFiltersEvent event,
+    Emitter<OrderManagementState> emit,
+  ) async {
+    add(
+      const LoadOrdersEvent(
+        isRefresh: true,
+        searchQuery: '',
+        statusFilter: 'all',
+        clearDateRange: true,
+      ),
+    );
   }
 
   Future<void> _onLoadOrderDetails(
@@ -183,7 +217,7 @@ class OrderManagementBloc
         }
       },
       (_) {
-        add(const LoadOrdersEvent(isRefresh: true));
+        add(const LoadOrdersEvent(isRefresh: true, preserveFilters: true));
       },
     );
   }

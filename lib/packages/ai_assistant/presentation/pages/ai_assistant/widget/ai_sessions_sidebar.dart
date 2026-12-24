@@ -108,19 +108,21 @@ class _AiSessionsSidebarState extends State<AiSessionsSidebar> {
             padding: const EdgeInsets.fromLTRB(16, 14, 12, 10),
             child: Row(
               children: [
-                Text(
-                  context.tr(
-                        shared.LocaleKeys.aiAssistantSessionsHeader,
-                        track: shared.TrackConstants.aiAssistantPageTrack,
-                      ) ??
-                      'Conversations',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.onSurface,
+                Expanded(
+                  child: Text(
+                    context.tr(
+                          shared.LocaleKeys.aiAssistantSessionsHeader,
+                          track: shared.TrackConstants.aiAssistantPageTrack,
+                        ) ??
+                        'Conversations',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: colorScheme.onSurface,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ).inExpandedRow(),
+                ),
                 const SizedBox(width: 8),
                 FilledButton.tonalIcon(
                   onPressed: () {

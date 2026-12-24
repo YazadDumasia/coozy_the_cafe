@@ -58,8 +58,9 @@ class AiAssistantActions {
             track: shared.TrackConstants.aiAssistantPageTrack,
           ) ??
           'Local AI Model Manager',
-      maxWidth: 740,
+      maxWidth: 760,
       fullScreenOnMobile: true,
+      useAppBarStyleHeader: true,
       child: BlocProvider<AiAssistantBloc>.value(
         value: bloc,
         child: const AiModelManagerModal(),
@@ -167,7 +168,7 @@ class AiAssistantActions {
           for (final family in AiModelFamily.values)
             SimpleDialogOption(
               onPressed: () => Navigator.of(dialogContext).pop(family),
-              child: Text(_familyDisplayName(family)),
+              child: Text(familyDisplayName(family)),
             ),
         ],
       ),
@@ -179,7 +180,8 @@ class AiAssistantActions {
     );
   }
 
-  static String _familyDisplayName(AiModelFamily family) {
+  /// Returns a human-readable prompt-family display label.
+  static String familyDisplayName(AiModelFamily family) {
     switch (family) {
       case AiModelFamily.functionGemma:
         return 'FunctionGemma (270M)';

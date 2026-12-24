@@ -41,7 +41,11 @@ class OrderListScreenActions {
 
   static void onSearchQueryChanged(BuildContext context, String query) {
     context.read<OrderManagementBloc>().add(
-      LoadOrdersEvent(isRefresh: true, searchQuery: query),
+      LoadOrdersEvent(
+        isRefresh: true,
+        preserveFilters: true,
+        searchQuery: query,
+      ),
     );
   }
 

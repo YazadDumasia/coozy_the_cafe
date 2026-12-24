@@ -123,25 +123,39 @@ class _MenuItemListScreenState extends State<MenuItemListScreen> {
               onPressed: () =>
                   MenuItemListScreenActions.handleAddMenuItem(context),
             ),
-            ValueListenableBuilder<List<shared.AppliedFilterModel>>(
-              valueListenable: _appliedFiltersNotifier,
-              builder: (context, appliedFilters, _) {
-                final hasFilters = appliedFilters.isNotEmpty;
-                return IconButton(
-                  icon: Badge(
-                    isLabelVisible: hasFilters,
-                    child: const Icon(Icons.filter_list),
-                  ),
-                  tooltip:
-                      context.tr(
-                        shared.LocaleKeys.commonFilter,
-                        track: shared.TrackConstants.commonTrack,
-                      ) ??
-                      'Filter',
-                  onPressed: () {
-                    showMenuItemFilterBottomSheet(
-                      context: context,
-                      appliedFiltersNotifier: _appliedFiltersNotifier,
+            BlocBuilder<MenuItemBloc, MenuItemState>(
+              builder: (context, state) {
+                final bool hasRecords =
+                    state is MenuItemLoaded &&
+                    (state.items.isNotEmpty ||
+                        state.categoryIdFilter != null ||
+                        state.subcategoryIdFilter != null);
+                if (!hasRecords) {
+                  return const SizedBox.shrink();
+                }
+
+                return ValueListenableBuilder<List<shared.AppliedFilterModel>>(
+                  valueListenable: _appliedFiltersNotifier,
+                  builder: (context, appliedFilters, _) {
+                    final hasFilters = appliedFilters.isNotEmpty;
+                    return IconButton(
+                      icon: Badge(
+                        isLabelVisible: hasFilters,
+                        child: const Icon(Icons.filter_list),
+                      ),
+                      tooltip:
+                          context.tr(
+                            shared.LocaleKeys.commonFilter,
+                            track: shared.TrackConstants.commonTrack,
+                          ) ??
+                          'Filter',
+                      onPressed: () {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        showMenuItemFilterBottomSheet(
+                          context: context,
+                          appliedFiltersNotifier: _appliedFiltersNotifier,
+                        );
+                      },
                     );
                   },
                 );
@@ -149,7 +163,58 @@ class _MenuItemListScreenState extends State<MenuItemListScreen> {
             ),
           ],
         ),
-        body: ListenableBuilder(
+        body: _buildBody(context),
+      ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
+    return BlocConsumer<MenuItemBloc, MenuItemState>(
+      listener: (context, state) {
+        if (state is MenuItemLoaded &&
+            state.items.isEmpty &&
+            state.categoryIdFilter == null &&
+            state.subcategoryIdFilter == null) {
+          if (_selectedCategoryIdNotifier.value != null) {
+            _selectedCategoryIdNotifier.value = null;
+          }
+          if (_selectedSubcategoryIdNotifier.value != null) {
+            _selectedSubcategoryIdNotifier.value = null;
+          }
+          if (_searchController.text.isNotEmpty) {
+            _searchController.clear();
+          }
+          if (_searchQueryNotifier.value.isNotEmpty) {
+            _searchQueryNotifier.value = '';
+          }
+          if (_appliedFiltersNotifier.value.isNotEmpty) {
+            _appliedFiltersNotifier.value = [];
+          }
+        }
+      },
+      builder: (context, state) {
+        if (state is MenuItemLoading || state is MenuItemInitial) {
+          return const shared.LoadingPage();
+        } else if (state is MenuItemError) {
+          return shared.ErrorPage(
+            onPressedRetryButton: () {
+              context.read<MenuItemBloc>().add(LoadMenuItems());
+            },
+          );
+        } else if (state is! MenuItemLoaded) {
+          return const SizedBox.shrink();
+        }
+
+        final bool hasRecords =
+            state.items.isNotEmpty ||
+            state.categoryIdFilter != null ||
+            state.subcategoryIdFilter != null;
+
+        if (!hasRecords) {
+          return const MenuItemEmptyView();
+        }
+
+        return ListenableBuilder(
           listenable: Listenable.merge([
             _selectedCategoryIdNotifier,
             _selectedSubcategoryIdNotifier,
@@ -157,159 +222,136 @@ class _MenuItemListScreenState extends State<MenuItemListScreen> {
             _appliedFiltersNotifier,
           ]),
           builder: (context, _) {
-            return _buildBody(context);
-          },
-        ),
-      ),
-    );
-  }
+            var filteredItems = state.items.where((item) {
+              if (_selectedCategoryIdNotifier.value != null &&
+                  item.categoryId != _selectedCategoryIdNotifier.value) {
+                return false;
+              }
+              if (_selectedSubcategoryIdNotifier.value != null &&
+                  item.subcategoryId != _selectedSubcategoryIdNotifier.value) {
+                return false;
+              }
+              if (_searchQueryNotifier.value.isNotEmpty &&
+                  !(item.name).toLowerCase().contains(
+                    _searchQueryNotifier.value,
+                  )) {
+                return false;
+              }
 
-  Widget _buildBody(BuildContext context) {
-    return Column(
-      children: [
-        MenuItemCategoryFilterHeader(
-          selectedCategoryId: _selectedCategoryIdNotifier.value,
-          selectedSubcategoryId: _selectedSubcategoryIdNotifier.value,
-          onCategoryChanged: (val) {
-            _selectedCategoryIdNotifier.value = val;
-            _selectedSubcategoryIdNotifier.value = null;
-          },
-          onSubcategoryChanged: (val) {
-            _selectedSubcategoryIdNotifier.value = val;
-          },
-        ),
-        MenuItemListSearchBar(
-          controller: _searchController,
-          onChanged: (val) {
-            _searchQueryNotifier.value = val.toLowerCase();
-          },
-          onClear: () {
-            _searchController.clear();
-            _searchQueryNotifier.value = '';
-          },
-        ),
-        MenuItemListActiveFiltersRow(
-          selectedCategoryId: _selectedCategoryIdNotifier.value,
-          selectedSubcategoryId: _selectedSubcategoryIdNotifier.value,
-          searchQuery: _searchQueryNotifier.value,
-          appliedFilters: _appliedFiltersNotifier.value,
-          onClearCategory: () {
-            _selectedCategoryIdNotifier.value = null;
-            _selectedSubcategoryIdNotifier.value = null;
-          },
-          onClearSubcategory: () {
-            _selectedSubcategoryIdNotifier.value = null;
-          },
-          onClearSearch: () {
-            _searchController.clear();
-            _searchQueryNotifier.value = '';
-          },
-          onRemoveAppliedFilterKey: (filterKey) {
-            final current = List<shared.AppliedFilterModel>.from(
-              _appliedFiltersNotifier.value,
-            );
-            current.removeWhere((f) => f.filterKey == filterKey);
-            _appliedFiltersNotifier.value = current;
-          },
-          onClearAll: () {
-            _selectedCategoryIdNotifier.value = null;
-            _selectedSubcategoryIdNotifier.value = null;
-            _searchController.clear();
-            _searchQueryNotifier.value = '';
-            _appliedFiltersNotifier.value = [];
-          },
-        ),
-        Expanded(
-          child: BlocBuilder<MenuItemBloc, MenuItemState>(
-            builder: (context, state) {
-              if (state is MenuItemLoading || state is MenuItemInitial) {
-                return const shared.LoadingPage();
-              } else if (state is MenuItemLoaded) {
-                var filteredItems = state.items.where((item) {
-                  if (_selectedCategoryIdNotifier.value != null &&
-                      item.categoryId != _selectedCategoryIdNotifier.value) {
-                    return false;
-                  }
-                  if (_selectedSubcategoryIdNotifier.value != null &&
-                      item.subcategoryId !=
-                          _selectedSubcategoryIdNotifier.value) {
-                    return false;
-                  }
-                  if (_searchQueryNotifier.value.isNotEmpty &&
-                      !(item.name).toLowerCase().contains(
-                        _searchQueryNotifier.value,
-                      )) {
-                    return false;
-                  }
-
-                  if (_appliedFiltersNotifier.value.isNotEmpty) {
-                    for (var appliedFilter in _appliedFiltersNotifier.value) {
-                      if (appliedFilter.filterKey == 'food_type' &&
-                          appliedFilter.applied.isNotEmpty) {
-                        var types = appliedFilter.applied
-                            .map((e) => e.filterKey.toLowerCase())
-                            .toList();
-                        final itemFoodType = (item.foodType ?? '')
-                            .toLowerCase();
-                        bool matches = types.any((t) {
-                          if (t == itemFoodType) return true;
-                          if (t == 'veg' &&
-                              (itemFoodType == 'vegetarian' ||
-                                  itemFoodType == 'veg')) {
-                            return true;
-                          }
-                          if (t == 'non-veg' &&
-                              (itemFoodType == 'non-vegetarian' ||
-                                  itemFoodType == 'non_vegetarian' ||
-                                  itemFoodType == 'non-veg')) {
-                            return true;
-                          }
-                          if (t == 'egg' &&
-                              (itemFoodType == 'egg' ||
-                                  itemFoodType == 'ovo-vegetarian')) {
-                            return true;
-                          }
-                          return false;
-                        });
-                        if (!matches) {
-                          return false;
-                        }
+              if (_appliedFiltersNotifier.value.isNotEmpty) {
+                for (var appliedFilter in _appliedFiltersNotifier.value) {
+                  if (appliedFilter.filterKey == 'food_type' &&
+                      appliedFilter.applied.isNotEmpty) {
+                    var types = appliedFilter.applied
+                        .map((e) => e.filterKey.toLowerCase())
+                        .toList();
+                    final itemFoodType = (item.foodType ?? '').toLowerCase();
+                    bool matches = types.any((t) {
+                      if (t == itemFoodType) return true;
+                      if (t == 'veg' &&
+                          (itemFoodType == 'vegetarian' ||
+                              itemFoodType == 'veg')) {
+                        return true;
                       }
-                      if (appliedFilter.filterKey == 'availability' &&
-                          appliedFilter.applied.isNotEmpty) {
-                        var keys = appliedFilter.applied
-                            .map((e) => e.filterKey)
-                            .toList();
-                        if (keys.contains('true') && keys.contains('false')) {
-                          // both selected, ignore
-                        } else if (keys.contains('true')) {
-                          if (item.isTodayAvailable != true) return false;
-                        } else if (keys.contains('false')) {
-                          if (item.isTodayAvailable == true) return false;
-                        }
+                      if (t == 'non-veg' &&
+                          (itemFoodType == 'non-vegetarian' ||
+                              itemFoodType == 'non_vegetarian' ||
+                              itemFoodType == 'non-veg')) {
+                        return true;
                       }
+                      if (t == 'egg' &&
+                          (itemFoodType == 'egg' ||
+                              itemFoodType == 'ovo-vegetarian')) {
+                        return true;
+                      }
+                      return false;
+                    });
+                    if (!matches) {
+                      return false;
                     }
                   }
-                  return true;
-                }).toList();
-
-                if (filteredItems.isEmpty) {
-                  return const MenuItemEmptyView();
+                  if (appliedFilter.filterKey == 'availability' &&
+                      appliedFilter.applied.isNotEmpty) {
+                    var keys = appliedFilter.applied
+                        .map((e) => e.filterKey)
+                        .toList();
+                    if (keys.contains('true') && keys.contains('false')) {
+                      // both selected, ignore
+                    } else if (keys.contains('true')) {
+                      if (item.isTodayAvailable != true) return false;
+                    } else if (keys.contains('false')) {
+                      if (item.isTodayAvailable == true) return false;
+                    }
+                  }
                 }
-
-                return MenuItemListContentView(filteredItems: filteredItems);
-              } else if (state is MenuItemError) {
-                return shared.ErrorPage(
-                  onPressedRetryButton: () {
-                    context.read<MenuItemBloc>().add(LoadMenuItems());
-                  },
-                );
               }
-              return const SizedBox.shrink();
-            },
-          ),
-        ),
-      ],
+              return true;
+            }).toList();
+
+            return Column(
+              children: [
+                MenuItemCategoryFilterHeader(
+                  selectedCategoryId: _selectedCategoryIdNotifier.value,
+                  selectedSubcategoryId: _selectedSubcategoryIdNotifier.value,
+                  onCategoryChanged: (val) {
+                    _selectedCategoryIdNotifier.value = val;
+                    _selectedSubcategoryIdNotifier.value = null;
+                  },
+                  onSubcategoryChanged: (val) {
+                    _selectedSubcategoryIdNotifier.value = val;
+                  },
+                ),
+                MenuItemListSearchBar(
+                  controller: _searchController,
+                  onChanged: (val) {
+                    _searchQueryNotifier.value = val.toLowerCase();
+                  },
+                  onClear: () {
+                    _searchController.clear();
+                    _searchQueryNotifier.value = '';
+                  },
+                ),
+                MenuItemListActiveFiltersRow(
+                  selectedCategoryId: _selectedCategoryIdNotifier.value,
+                  selectedSubcategoryId: _selectedSubcategoryIdNotifier.value,
+                  searchQuery: _searchQueryNotifier.value,
+                  appliedFilters: _appliedFiltersNotifier.value,
+                  onClearCategory: () {
+                    _selectedCategoryIdNotifier.value = null;
+                    _selectedSubcategoryIdNotifier.value = null;
+                  },
+                  onClearSubcategory: () {
+                    _selectedSubcategoryIdNotifier.value = null;
+                  },
+                  onClearSearch: () {
+                    _searchController.clear();
+                    _searchQueryNotifier.value = '';
+                  },
+                  onRemoveAppliedFilterKey: (filterKey) {
+                    final current = List<shared.AppliedFilterModel>.from(
+                      _appliedFiltersNotifier.value,
+                    );
+                    current.removeWhere((f) => f.filterKey == filterKey);
+                    _appliedFiltersNotifier.value = current;
+                  },
+                  onClearAll: () {
+                    _selectedCategoryIdNotifier.value = null;
+                    _selectedSubcategoryIdNotifier.value = null;
+                    _searchController.clear();
+                    _searchQueryNotifier.value = '';
+                    _appliedFiltersNotifier.value = [];
+                  },
+                ),
+                Expanded(
+                  child: filteredItems.isEmpty
+                      ? const MenuItemEmptyView()
+                      : MenuItemListContentView(filteredItems: filteredItems),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 }

@@ -20,15 +20,22 @@ class OrderManagementRepositoryImpl implements OrderManagementRepository {
     String? status,
   }) async {
     try {
-      final (models, count) = await localDataSource.getPaginatedOrders(
-        limit: limit,
-        pageNo: pageNo,
-        startDate: startDate,
-        endDate: endDate,
-        searchQuery: searchQuery,
-        status: status,
+      final (models, count, unfilteredCount) = await localDataSource
+          .getPaginatedOrders(
+            limit: limit,
+            pageNo: pageNo,
+            startDate: startDate,
+            endDate: endDate,
+            searchQuery: searchQuery,
+            status: status,
+          );
+      return Right(
+        PaginatedOrdersResult(
+          orders: models,
+          totalCount: count,
+          unfilteredTotalCount: unfilteredCount,
+        ),
       );
-      return Right(PaginatedOrdersResult(orders: models, totalCount: count));
     } catch (e) {
       return Left(CacheFailure(message: e.toString()));
     }

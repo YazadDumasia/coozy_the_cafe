@@ -2,6 +2,8 @@ import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+/// Floating stadium-capsule message composer paired with quick model-manager
+/// access and a contextual send / setup / stop action button.
 class AiChatInputBar extends StatefulWidget {
   const AiChatInputBar({
     super.key,
@@ -59,147 +61,191 @@ class _AiChatInputBarState extends State<AiChatInputBar> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final bottomPadding = MediaQuery.viewPaddingOf(context).bottom;
+    final isDark = theme.brightness == Brightness.dark;
+    final isMobile = shared.ResponsiveLayout.isMobile(context);
+
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return Container(
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        border: Border(
-          top: BorderSide(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-          ),
-        ),
-      ),
+      color: colorScheme.surface,
       padding: EdgeInsets.fromLTRB(
-        16,
-        10,
-        16,
-        10 + (bottomPadding > 0 ? bottomPadding : 4),
+        isMobile ? 12 : 20,
+        8,
+        isMobile ? 12 : 20,
+        bottomInset > 10 ? bottomInset : 10,
       ),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 880),
           child: Form(
             key: _formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _promptController,
-                        focusNode: _promptFocusNode,
-                        autofocus: false,
-                        enabled: !widget.isGenerating,
-                        textInputAction: TextInputAction.send,
-                        keyboardType: TextInputType.text,
-                        minLines: 1,
-                        maxLines: 4,
-                        maxLength: 1000,
-                        buildCounter: (
-                          _, {
-                          required currentLength,
-                          required isFocused,
-                          required maxLength,
-                        }) => null,
-                        onFieldSubmitted: (_) => _handleSubmit(),
-                        decoration: InputDecoration(
-                          hintText:
-                              context.tr(
-                                shared.LocaleKeys.aiAssistantInputHint,
-                                track:
-                                    shared.TrackConstants.aiAssistantPageTrack,
-                              ) ??
-                              'Ask about sales, stock alerts, menu, or orders...',
-                          filled: true,
-                          fillColor: colorScheme.surfaceContainerLow,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(24),
-                            borderSide: BorderSide(
-                              color: colorScheme.outlineVariant,
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(24),
-                            borderSide: BorderSide(
-                              color: colorScheme.outlineVariant.withValues(
-                                alpha: 0.7,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(6, 5, 6, 5),
+              decoration: BoxDecoration(
+                color: colorScheme.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.85),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: colorScheme.shadow.withValues(
+                      alpha: isDark ? 0.28 : 0.06,
                     ),
-                    const SizedBox(width: 10),
-                    if (widget.isGenerating)
-                      IconButton.filled(
-                        style: IconButton.styleFrom(
-                          backgroundColor: colorScheme.errorContainer,
-                          foregroundColor: colorScheme.onErrorContainer,
-                          minimumSize: const Size(48, 48),
-                        ),
-                        tooltip:
+                    blurRadius: 12,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  IconButton.filledTonal(
+                    style: IconButton.styleFrom(
+                      backgroundColor: colorScheme.surfaceContainerHigh,
+                      foregroundColor: colorScheme.onSurfaceVariant,
+                      minimumSize: const Size(40, 40),
+                      padding: EdgeInsets.zero,
+                    ),
+                    tooltip:
+                        context.tr(
+                          shared.LocaleKeys.aiAssistantModelManagerBtn,
+                          track: shared.TrackConstants.aiAssistantPageTrack,
+                        ) ??
+                        'Models & RAM',
+                    onPressed: () {
+                      FocusManager.instance.primaryFocus?.unfocus();
+                      HapticFeedback.selectionClick();
+                      widget.onOpenModels();
+                    },
+                    icon: const Icon(Icons.tune_rounded, size: 20),
+                  ),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _promptController,
+                      focusNode: _promptFocusNode,
+                      autofocus: false,
+                      enabled: !widget.isGenerating,
+                      textInputAction: TextInputAction.send,
+                      keyboardType: TextInputType.text,
+                      minLines: 1,
+                      maxLines: 4,
+                      maxLength: 1000,
+                      buildCounter: (
+                        _, {
+                        required currentLength,
+                        required isFocused,
+                        required maxLength,
+                      }) => null,
+                      onFieldSubmitted: (_) => _handleSubmit(),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurface,
+                      ),
+                      decoration: InputDecoration(
+                        hintText:
                             context.tr(
-                              shared.LocaleKeys.aiAssistantStopTooltip,
+                              shared.LocaleKeys.aiAssistantComposerHint,
                               track: shared.TrackConstants.aiAssistantPageTrack,
                             ) ??
-                            'Stop generating',
-                        onPressed: () {
-                          HapticFeedback.mediumImpact();
-                          widget.onStop();
-                        },
-                        icon: const Icon(Icons.stop_rounded),
-                      )
-                    else if (!widget.hasActiveModel)
-                      FilledButton.tonalIcon(
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(48, 48),
+                            'Message Coozy AI...',
+                        hintMaxLines: 1,
+                        hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
                         ),
-                        onPressed: () {
-                          FocusManager.instance.primaryFocus?.unfocus();
-                          widget.onOpenModels();
-                        },
-                        icon: const Icon(Icons.download_outlined),
-                        label: Text(
+                        filled: false,
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 10,
+                        ),
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
+                        errorBorder: InputBorder.none,
+                        focusedErrorBorder: InputBorder.none,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  if (widget.isGenerating)
+                    IconButton.filled(
+                      style: IconButton.styleFrom(
+                        backgroundColor: colorScheme.errorContainer,
+                        foregroundColor: colorScheme.onErrorContainer,
+                        minimumSize: const Size(40, 40),
+                        padding: EdgeInsets.zero,
+                      ),
+                      tooltip:
                           context.tr(
-                                shared.LocaleKeys.aiAssistantModelManagerBtn,
+                            shared.LocaleKeys.aiAssistantStopTooltip,
+                            track: shared.TrackConstants.aiAssistantPageTrack,
+                          ) ??
+                          'Stop generating',
+                      onPressed: () {
+                        HapticFeedback.mediumImpact();
+                        widget.onStop();
+                      },
+                      icon: const Icon(Icons.stop_rounded, size: 20),
+                    )
+                  else if (!widget.hasActiveModel)
+                    IconButton.filledTonal(
+                      style: IconButton.styleFrom(
+                        backgroundColor: colorScheme.surfaceContainerHighest,
+                        foregroundColor: colorScheme.primary,
+                        minimumSize: const Size(40, 40),
+                        padding: EdgeInsets.zero,
+                      ),
+                      tooltip:
+                          context.tr(
+                            shared.LocaleKeys.aiAssistantModelManagerBtn,
+                            track: shared.TrackConstants.aiAssistantPageTrack,
+                          ) ??
+                          'Models & RAM',
+                      onPressed: () {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        HapticFeedback.lightImpact();
+                        widget.onOpenModels();
+                      },
+                      icon: const Icon(Icons.download_outlined, size: 20),
+                    )
+                  else
+                    ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _promptController,
+                      builder: (context, value, _) {
+                        final canSend = value.text.trim().isNotEmpty;
+                        return IconButton.filled(
+                          style: IconButton.styleFrom(
+                            backgroundColor: canSend
+                                ? colorScheme.primary
+                                : colorScheme.surfaceContainerHighest,
+                            foregroundColor: canSend
+                                ? colorScheme.onPrimary
+                                : colorScheme.onSurfaceVariant,
+                            disabledBackgroundColor:
+                                colorScheme.surfaceContainerHighest,
+                            disabledForegroundColor:
+                                colorScheme.onSurfaceVariant,
+                            minimumSize: const Size(40, 40),
+                            padding: EdgeInsets.zero,
+                          ),
+                          tooltip:
+                              context.tr(
+                                shared.LocaleKeys.aiAssistantSendTooltip,
                                 track:
                                     shared.TrackConstants.aiAssistantPageTrack,
                               ) ??
-                              'Models & RAM',
-                        ),
-                      )
-                    else
-                      ValueListenableBuilder<TextEditingValue>(
-                        valueListenable: _promptController,
-                        builder: (context, value, _) {
-                          final canSend = value.text.trim().isNotEmpty;
-                          return IconButton.filled(
-                            style: IconButton.styleFrom(
-                              minimumSize: const Size(48, 48),
-                            ),
-                            tooltip:
-                                context.tr(
-                                  shared.LocaleKeys.aiAssistantSendTooltip,
-                                  track: shared
-                                      .TrackConstants
-                                      .aiAssistantPageTrack,
-                                ) ??
-                                'Send message',
-                            onPressed: canSend ? _handleSubmit : null,
-                            icon: const Icon(Icons.send_rounded),
-                          );
-                        },
-                      ),
-                  ],
-                ),
-              ],
+                              'Send message',
+                          onPressed: canSend ? _handleSubmit : null,
+                          icon: const Icon(
+                            Icons.arrow_upward_rounded,
+                            size: 20,
+                          ),
+                        );
+                      },
+                    ),
+                ],
+              ),
             ),
           ),
         ),

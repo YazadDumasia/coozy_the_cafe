@@ -6,6 +6,8 @@ class InventoryPickerState extends Equatable {
   final bool isLoading;
   final String? errorMessage;
   final String searchQuery;
+  final bool hasLoadedInitial;
+  final bool hasAnyItems;
 
   const InventoryPickerState({
     this.items = const <InventoryItem>[],
@@ -13,6 +15,8 @@ class InventoryPickerState extends Equatable {
     this.isLoading = false,
     this.errorMessage,
     this.searchQuery = '',
+    this.hasLoadedInitial = false,
+    this.hasAnyItems = false,
   });
 
   InventoryPickerState copyWith({
@@ -21,6 +25,8 @@ class InventoryPickerState extends Equatable {
     bool? isLoading,
     String? errorMessage,
     String? searchQuery,
+    bool? hasLoadedInitial,
+    bool? hasAnyItems,
   }) {
     return InventoryPickerState(
       items: items ?? this.items,
@@ -28,6 +34,8 @@ class InventoryPickerState extends Equatable {
       isLoading: isLoading ?? this.isLoading,
       errorMessage: errorMessage ?? this.errorMessage,
       searchQuery: searchQuery ?? this.searchQuery,
+      hasLoadedInitial: hasLoadedInitial ?? this.hasLoadedInitial,
+      hasAnyItems: hasAnyItems ?? this.hasAnyItems,
     );
   }
 
@@ -38,5 +46,7 @@ class InventoryPickerState extends Equatable {
     isLoading,
     errorMessage,
     searchQuery,
+    hasLoadedInitial,
+    hasAnyItems,
   ];
 }

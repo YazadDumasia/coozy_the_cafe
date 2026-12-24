@@ -8,6 +8,7 @@ import '../../../domain/usecases/get_expenditure_categories_usecase.dart';
 import '../../../domain/usecases/expenditure_mutation_usecases.dart';
 import 'widget/add_custom_category_dialog.dart';
 import 'widget/category_grid_item.dart';
+import 'widget/category_selection_empty_view.dart';
 import '../../widgets/add_entry_bottom_sheet/add_entry_bottom_sheet.dart';
 
 class CategorySelectionScreen extends StatefulWidget {
@@ -243,53 +244,80 @@ class _CategorySelectionScreenState extends State<CategorySelectionScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final appBarForeground =
+        theme.appBarTheme.foregroundColor ?? colorScheme.onPrimary;
 
     return Scaffold(
-      appBar: AppBar(
-        title: ValueListenableBuilder<bool>(
-          valueListenable: _isSearchingNotifier,
-          builder: (context, isSearching, _) {
-            if (!isSearching) {
-              return Text(
-                context.tr(
-                      shared.LocaleKeys.expenditureSelectCategory,
-                      track: shared.TrackConstants.expenditurePageTrack,
-                    ) ??
-                    'Select Category',
-              );
-            }
-            return TextField(
-              controller: _searchController,
-              focusNode: _searchFocusNode,
-              autofocus: true,
-              decoration: InputDecoration(
-                hintText:
+      body: NestedScrollView(
+        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+          SliverAppBar(
+            floating: true,
+            snap: true,
+            pinned: false,
+            forceElevated: innerBoxIsScrolled,
+            title: ValueListenableBuilder<bool>(
+              valueListenable: _isSearchingNotifier,
+              builder: (context, isSearching, _) {
+                if (!isSearching) {
+                  return Text(
                     context.tr(
-                      shared.LocaleKeys.expenditureSearchCategory,
-                      track: shared.TrackConstants.expenditurePageTrack,
-                    ) ??
-                    'Search category...',
-                border: InputBorder.none,
-              ),
-              onChanged: (val) {
-                _searchQueryNotifier.value = val;
+                          shared.LocaleKeys.expenditureSelectCategory,
+                          track: shared.TrackConstants.expenditurePageTrack,
+                        ) ??
+                        'Select Category',
+                  );
+                }
+                return TextField(
+                  controller: _searchController,
+                  focusNode: _searchFocusNode,
+                  autofocus: true,
+                  style: TextStyle(color: appBarForeground),
+                  cursorColor: appBarForeground,
+                  decoration: InputDecoration(
+                    hintText:
+                        context.tr(
+                          shared.LocaleKeys.expenditureSearchCategory,
+                          track: shared.TrackConstants.expenditurePageTrack,
+                        ) ??
+                        'Search category...',
+                    hintStyle: TextStyle(
+                      color: appBarForeground.withValues(alpha: 0.7),
+                    ),
+                    border: InputBorder.none,
+                  ),
+                  onChanged: (val) {
+                    _searchQueryNotifier.value = val;
+                  },
+                );
               },
-            );
-          },
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(48),
-          child: Container(
-            color: theme.scaffoldBackgroundColor,
-            child: TabBar(
+            ),
+            actions: [
+              ValueListenableBuilder<bool>(
+                valueListenable: _isSearchingNotifier,
+                builder: (context, isSearching, _) {
+                  return IconButton(
+                    icon: Icon(isSearching ? Icons.close : Icons.search),
+                    onPressed: () {
+                      _isSearchingNotifier.value = !isSearching;
+                      if (isSearching) {
+                        _searchController.clear();
+                        _searchQueryNotifier.value = '';
+                      }
+                    },
+                  );
+                },
+              ),
+            ],
+            bottom: TabBar(
               controller: _tabController,
-              indicatorColor: colorScheme.primary,
+              indicatorColor: appBarForeground,
               indicatorWeight: 3,
-              labelColor: colorScheme.primary,
-              unselectedLabelColor: colorScheme.onSurfaceVariant,
-              labelStyle: const TextStyle(
+              indicatorSize: TabBarIndicatorSize.tab,
+              labelColor: appBarForeground,
+              unselectedLabelColor: appBarForeground.withValues(alpha: 0.7),
+              dividerColor: Colors.transparent,
+              labelStyle: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.bold,
-                fontSize: 16,
               ),
               tabs: [
                 Tab(
@@ -315,31 +343,14 @@ class _CategorySelectionScreenState extends State<CategorySelectionScreen>
               ],
             ),
           ),
+        ],
+        body: TabBarView(
+          controller: _tabController,
+          children: [
+            _buildCategoryGrid('EXPENSE', _expenseCategoriesNotifier),
+            _buildCategoryGrid('INCOME', _incomeCategoriesNotifier),
+          ],
         ),
-        actions: [
-          ValueListenableBuilder<bool>(
-            valueListenable: _isSearchingNotifier,
-            builder: (context, isSearching, _) {
-              return IconButton(
-                icon: Icon(isSearching ? Icons.close : Icons.search),
-                onPressed: () {
-                  _isSearchingNotifier.value = !isSearching;
-                  if (isSearching) {
-                    _searchController.clear();
-                    _searchQueryNotifier.value = '';
-                  }
-                },
-              );
-            },
-          ),
-        ],
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _buildCategoryGrid('EXPENSE', _expenseCategoriesNotifier),
-          _buildCategoryGrid('INCOME', _incomeCategoriesNotifier),
-        ],
       ),
     );
   }
@@ -364,6 +375,21 @@ class _CategorySelectionScreenState extends State<CategorySelectionScreen>
                           (c) => c.name.toLowerCase().contains(trimmedQuery),
                         )
                         .toList();
+
+              if (filtered.isEmpty) {
+                return CategorySelectionEmptyView(
+                  type: type,
+                  isSearching: trimmedQuery.isNotEmpty,
+                  onAddCustomCategory: () => _handleAddCustomCategory(type),
+                  onClearSearch: trimmedQuery.isNotEmpty
+                      ? () {
+                          _searchController.clear();
+                          _searchQueryNotifier.value = '';
+                          _isSearchingNotifier.value = false;
+                        }
+                      : null,
+                );
+              }
 
               return GridView.builder(
                 physics: const AlwaysScrollableScrollPhysics(),

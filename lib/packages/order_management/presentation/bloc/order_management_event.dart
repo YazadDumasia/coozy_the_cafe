@@ -9,19 +9,34 @@ sealed class OrderManagementEvent extends Equatable {
 
 class LoadOrdersEvent extends OrderManagementEvent {
   final bool isRefresh;
+  final bool preserveFilters;
+  final bool clearDateRange;
   final String? searchQuery;
   final DateTimeRange? dateRange;
   final String? statusFilter;
 
   const LoadOrdersEvent({
     this.isRefresh = false,
+    this.preserveFilters = false,
+    this.clearDateRange = false,
     this.searchQuery,
     this.dateRange,
     this.statusFilter,
   });
 
   @override
-  List<Object?> get props => [isRefresh, searchQuery, dateRange, statusFilter];
+  List<Object?> get props => [
+    isRefresh,
+    preserveFilters,
+    clearDateRange,
+    searchQuery,
+    dateRange,
+    statusFilter,
+  ];
+}
+
+class ClearOrderFiltersEvent extends OrderManagementEvent {
+  const ClearOrderFiltersEvent();
 }
 
 class LoadMoreOrdersEvent extends OrderManagementEvent {

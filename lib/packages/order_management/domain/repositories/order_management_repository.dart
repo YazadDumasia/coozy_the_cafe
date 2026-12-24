@@ -6,8 +6,13 @@ import '../entities/order_management_entity.dart';
 class PaginatedOrdersResult {
   final List<OrderManagementEntity> orders;
   final int totalCount;
+  final int unfilteredTotalCount;
 
-  const PaginatedOrdersResult({required this.orders, required this.totalCount});
+  const PaginatedOrdersResult({
+    required this.orders,
+    required this.totalCount,
+    this.unfilteredTotalCount = 0,
+  });
 }
 
 abstract class OrderManagementRepository {

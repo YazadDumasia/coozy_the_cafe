@@ -18,6 +18,7 @@ class OrderManagementLoadingState extends OrderManagementState {
 class OrderManagementLoadedState extends OrderManagementState {
   final List<OrderManagementEntity> orders;
   final int totalCount;
+  final int unfilteredTotalCount;
   final int currentPage;
   final bool hasReachedMax;
   final bool isFetchingMore;
@@ -31,6 +32,7 @@ class OrderManagementLoadedState extends OrderManagementState {
   const OrderManagementLoadedState({
     required this.orders,
     required this.totalCount,
+    this.unfilteredTotalCount = 0,
     required this.currentPage,
     required this.hasReachedMax,
     this.isFetchingMore = false,
@@ -45,6 +47,7 @@ class OrderManagementLoadedState extends OrderManagementState {
   OrderManagementLoadedState copyWith({
     List<OrderManagementEntity>? orders,
     int? totalCount,
+    int? unfilteredTotalCount,
     int? currentPage,
     bool? hasReachedMax,
     bool? isFetchingMore,
@@ -60,6 +63,7 @@ class OrderManagementLoadedState extends OrderManagementState {
     return OrderManagementLoadedState(
       orders: orders ?? this.orders,
       totalCount: totalCount ?? this.totalCount,
+      unfilteredTotalCount: unfilteredTotalCount ?? this.unfilteredTotalCount,
       currentPage: currentPage ?? this.currentPage,
       hasReachedMax: hasReachedMax ?? this.hasReachedMax,
       isFetchingMore: isFetchingMore ?? this.isFetchingMore,
@@ -78,6 +82,7 @@ class OrderManagementLoadedState extends OrderManagementState {
   List<Object?> get props => [
     orders,
     totalCount,
+    unfilteredTotalCount,
     currentPage,
     hasReachedMax,
     isFetchingMore,

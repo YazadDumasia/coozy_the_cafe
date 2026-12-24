@@ -203,33 +203,37 @@ class _MenuSubcategoryFullListScreenState
                   );
                 }
 
+                final bool hasRecords =
+                    state is MenuSubcategoryLoaded && state.totalCount > 0;
+
                 return Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    ValueListenableBuilder<int?>(
-                      valueListenable: _selectedCategoryIdNotifier,
-                      builder: (context, selectedCategoryId, _) {
-                        if (selectedCategoryId == null) {
-                          return const SizedBox.shrink();
-                        }
-                        return IconButton(
-                          icon: const Icon(Icons.swap_vert),
-                          tooltip:
-                              context.tr(
-                                shared.LocaleKeys.reorderModeTooltip,
-                                track: shared
-                                    .TrackConstants
-                                    .staffManagementPageTrack,
-                              ) ??
-                              'Reorder mode',
-                          onPressed: () {
-                            context.read<MenuSubcategoryBloc>().add(
-                              const ToggleSubcategoryReorderMode(),
-                            );
-                          },
-                        );
-                      },
-                    ),
+                    if (hasRecords)
+                      ValueListenableBuilder<int?>(
+                        valueListenable: _selectedCategoryIdNotifier,
+                        builder: (context, selectedCategoryId, _) {
+                          if (selectedCategoryId == null) {
+                            return const SizedBox.shrink();
+                          }
+                          return IconButton(
+                            icon: const Icon(Icons.swap_vert),
+                            tooltip:
+                                context.tr(
+                                  shared.LocaleKeys.reorderModeTooltip,
+                                  track: shared
+                                      .TrackConstants
+                                      .staffManagementPageTrack,
+                                ) ??
+                                'Reorder mode',
+                            onPressed: () {
+                              context.read<MenuSubcategoryBloc>().add(
+                                const ToggleSubcategoryReorderMode(),
+                              );
+                            },
+                          );
+                        },
+                      ),
                     ValueListenableBuilder<bool>(
                       valueListenable: _isGridViewNotifier,
                       builder: (context, isGridView, _) {
@@ -266,140 +270,121 @@ class _MenuSubcategoryFullListScreenState
             ),
           ],
         ),
-        body: Column(
-          children: [
-            BlocBuilder<MenuSubcategoryBloc, MenuSubcategoryState>(
-              builder: (context, state) {
-                if (state is MenuSubcategoryLoaded) {
-                  return ValueListenableBuilder<List<MenuCategory>>(
-                    valueListenable: _categoriesNotifier,
-                    builder: (context, categories, _) {
-                      return SubcategorySearchAnchor(
-                        searchController: _searchController,
-                        searchFocusNode: _searchFocusNode,
-                        subcategories: context
-                            .read<MenuSubcategoryBloc>()
-                            .allSubcategories,
-                        categories: categories,
-                        onResultSelected: _onSearchResultSelected,
-                      );
-                    },
-                  );
-                }
-                return const SizedBox.shrink();
-              },
-            ),
-            if (isMobile) ...[
-              ValueListenableBuilder<List<MenuCategory>>(
-                valueListenable: _categoriesNotifier,
-                builder: (context, categories, _) {
-                  return ValueListenableBuilder<int?>(
-                    valueListenable: _selectedCategoryIdNotifier,
-                    builder: (context, selectedCategoryId, _) {
-                      return SubcategoryCategoryHorizontalBar(
-                        categories: categories,
-                        selectedCategoryId: selectedCategoryId,
-                        onCategorySelected: _onCategorySelected,
-                      );
-                    },
+        body: BlocConsumer<MenuSubcategoryBloc, MenuSubcategoryState>(
+          listener: (context, state) {
+            if (state is MenuSubcategoryError) {
+              core.PlatformUtils.debugLog(
+                MenuSubcategoryFullListScreen,
+                'MenuSubcategoryError:${state.message}',
+              );
+            } else if (state is MenuSubcategoryLoaded &&
+                state.totalCount == 0) {
+              if (_selectedCategoryIdNotifier.value != null) {
+                _selectedCategoryIdNotifier.value = null;
+              }
+              if (_searchController.text.isNotEmpty) {
+                _searchController.clear();
+              }
+            }
+          },
+          builder: (context, state) {
+            if (state is MenuSubcategoryLoading ||
+                state is MenuSubcategoryInitial) {
+              return const shared.LoadingPage();
+            } else if (state is MenuSubcategoryError) {
+              return shared.ErrorPage(
+                onPressedRetryButton: () async {
+                  context.read<MenuSubcategoryBloc>().add(
+                    const LoadMenuSubcategories(),
                   );
                 },
-              ),
-              Expanded(
-                child: BlocConsumer<MenuSubcategoryBloc, MenuSubcategoryState>(
-                  listener: (context, state) {
-                    if (state is MenuSubcategoryError) {
-                      core.PlatformUtils.debugLog(
-                        MenuSubcategoryFullListScreen,
-                        'MenuSubcategoryError:${state.message}',
-                      );
-                    }
+              );
+            } else if (state is! MenuSubcategoryLoaded) {
+              return const SizedBox.shrink();
+            }
+
+            if (state.totalCount == 0) {
+              return SubcategoryEmptyView(
+                onAddSubcategory: () =>
+                    MenuSubcategoryFullListScreenActions.handleAddSubcategory(
+                      context,
+                      mounted,
+                      onRefreshCategories: _fetchCategories,
+                    ),
+              );
+            }
+
+            return Column(
+              children: [
+                ValueListenableBuilder<List<MenuCategory>>(
+                  valueListenable: _categoriesNotifier,
+                  builder: (context, categories, _) {
+                    return SubcategorySearchAnchor(
+                      searchController: _searchController,
+                      searchFocusNode: _searchFocusNode,
+                      subcategories: context
+                          .read<MenuSubcategoryBloc>()
+                          .allSubcategories,
+                      categories: categories,
+                      onResultSelected: _onSearchResultSelected,
+                    );
                   },
-                  builder: (context, state) {
-                    if (state is MenuSubcategoryLoading ||
-                        state is MenuSubcategoryInitial) {
-                      return const shared.LoadingPage();
-                    } else if (state is MenuSubcategoryLoaded) {
-                      return _buildSubcategoryContent(state, isMobile: true);
-                    } else if (state is MenuSubcategoryError) {
-                      return shared.ErrorPage(
-                        onPressedRetryButton: () async {
-                          context.read<MenuSubcategoryBloc>().add(
-                            const LoadMenuSubcategories(),
+                ),
+                if (isMobile) ...[
+                  ValueListenableBuilder<List<MenuCategory>>(
+                    valueListenable: _categoriesNotifier,
+                    builder: (context, categories, _) {
+                      return ValueListenableBuilder<int?>(
+                        valueListenable: _selectedCategoryIdNotifier,
+                        builder: (context, selectedCategoryId, _) {
+                          return SubcategoryCategoryHorizontalBar(
+                            categories: categories,
+                            selectedCategoryId: selectedCategoryId,
+                            onCategorySelected: _onCategorySelected,
                           );
                         },
                       );
-                    } else {
-                      return const SizedBox.shrink();
-                    }
-                  },
-                ),
-              ),
-            ] else ...[
-              Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ValueListenableBuilder<List<MenuCategory>>(
-                      valueListenable: _categoriesNotifier,
-                      builder: (context, categories, _) {
-                        return ValueListenableBuilder<int?>(
-                          valueListenable: _selectedCategoryIdNotifier,
-                          builder: (context, selectedCategoryId, _) {
-                            return SubcategoryCategorySidebar(
-                              categories: categories,
-                              selectedCategoryId: selectedCategoryId,
-                              scrollController:
-                                  _categorySidebarScrollController,
-                              onCategorySelected: _onCategorySelected,
+                    },
+                  ),
+                  Expanded(
+                    child: _buildSubcategoryContent(state, isMobile: true),
+                  ),
+                ] else ...[
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ValueListenableBuilder<List<MenuCategory>>(
+                          valueListenable: _categoriesNotifier,
+                          builder: (context, categories, _) {
+                            return ValueListenableBuilder<int?>(
+                              valueListenable: _selectedCategoryIdNotifier,
+                              builder: (context, selectedCategoryId, _) {
+                                return SubcategoryCategorySidebar(
+                                  categories: categories,
+                                  selectedCategoryId: selectedCategoryId,
+                                  scrollController:
+                                      _categorySidebarScrollController,
+                                  onCategorySelected: _onCategorySelected,
+                                );
+                              },
                             );
                           },
-                        );
-                      },
-                    ),
-                    const VerticalDivider(width: 1, thickness: 1),
-                    Expanded(
-                      child:
-                          BlocConsumer<
-                            MenuSubcategoryBloc,
-                            MenuSubcategoryState
-                          >(
-                            listener: (context, state) {
-                              if (state is MenuSubcategoryError) {
-                                core.PlatformUtils.debugLog(
-                                  MenuSubcategoryFullListScreen,
-                                  'MenuSubcategoryError:${state.message}',
-                                );
-                              }
-                            },
-                            builder: (context, state) {
-                              if (state is MenuSubcategoryLoading ||
-                                  state is MenuSubcategoryInitial) {
-                                return const shared.LoadingPage();
-                              } else if (state is MenuSubcategoryLoaded) {
-                                return _buildSubcategoryContent(
-                                  state,
-                                  isMobile: false,
-                                );
-                              } else if (state is MenuSubcategoryError) {
-                                return shared.ErrorPage(
-                                  onPressedRetryButton: () async {
-                                    context.read<MenuSubcategoryBloc>().add(
-                                      const LoadMenuSubcategories(),
-                                    );
-                                  },
-                                );
-                              } else {
-                                return const SizedBox.shrink();
-                              }
-                            },
+                        ),
+                        const VerticalDivider(width: 1, thickness: 1),
+                        Expanded(
+                          child: _buildSubcategoryContent(
+                            state,
+                            isMobile: false,
                           ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
-            ],
-          ],
+                  ),
+                ],
+              ],
+            );
+          },
         ),
       ),
     );

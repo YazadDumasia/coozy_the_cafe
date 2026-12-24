@@ -2190,6 +2190,16 @@ abstract class LocaleKeys {
       'expenditure_category_hint_income';
   static const String expenditureLoadMore = 'expenditure_load_more';
   static const String expenditureLoadingEarlier = 'expenditure_loading_earlier';
+  static const String expenditureCategoriesEmptyTitle =
+      'expenditure_categories_empty_title';
+  static const String expenditureCategoriesEmptySubtitle =
+      'expenditure_categories_empty_subtitle';
+  static const String expenditureCategoriesSearchEmptyTitle =
+      'expenditure_categories_search_empty_title';
+  static const String expenditureCategoriesSearchEmptySubtitle =
+      'expenditure_categories_search_empty_subtitle';
+  static const String expenditureCategoriesClearSearch =
+      'expenditure_categories_clear_search';
 
   // reports
   static const String reportPageReportsAndAnalytics =
@@ -3402,6 +3412,8 @@ abstract class LocaleKeys {
   // ai_assistant_page
   static const String aiAssistantAvailableRamBadge =
       'ai_assistant_available_ram_badge';
+  static const String aiAssistantAvailableRamLabel =
+      'ai_assistant_available_ram_label';
   static const String aiAssistantBackHomeBtn = 'ai_assistant_back_home_btn';
   static const String aiAssistantBackendAuto = 'ai_assistant_backend_auto';
   static const String aiAssistantBackendCpu = 'ai_assistant_backend_cpu';
@@ -3421,17 +3433,25 @@ abstract class LocaleKeys {
       'ai_assistant_badge_single_turn';
   static const String aiAssistantBadgeThinking = 'ai_assistant_badge_thinking';
   static const String aiAssistantBadgeTools = 'ai_assistant_badge_tools';
+  static const String aiAssistantBrowseCatalogBtn =
+      'ai_assistant_browse_catalog_btn';
+  static const String aiAssistantBrowseModelsBtn =
+      'ai_assistant_browse_models_btn';
   static const String aiAssistantCancelBtn = 'ai_assistant_cancel_btn';
   static const String aiAssistantCancelDownloadBtn =
       'ai_assistant_cancel_download_btn';
   static const String aiAssistantCatalogSection =
       'ai_assistant_catalog_section';
+  static const String aiAssistantCatalogTab = 'ai_assistant_catalog_tab';
   static const String aiAssistantChatDisclaimerShort =
       'ai_assistant_chat_disclaimer_short';
+  static const String aiAssistantComposerHint = 'ai_assistant_composer_hint';
   static const String aiAssistantConfirmActionBtn =
       'ai_assistant_confirm_action_btn';
   static const String aiAssistantCopiedMsg = 'ai_assistant_copied_msg';
   static const String aiAssistantCopyTooltip = 'ai_assistant_copy_tooltip';
+  static const String aiAssistantCpuFallbackLabel =
+      'ai_assistant_cpu_fallback_label';
   static const String aiAssistantDeleteBtn = 'ai_assistant_delete_btn';
   static const String aiAssistantDeleteModelConfirm =
       'ai_assistant_delete_model_confirm';
@@ -3448,11 +3468,19 @@ abstract class LocaleKeys {
   static const String aiAssistantDetectedBadge = 'ai_assistant_detected_badge';
   static const String aiAssistantDetectedRamBadge =
       'ai_assistant_detected_ram_badge';
+  static const String aiAssistantDetectedRamSummary =
+      'ai_assistant_detected_ram_summary';
+  static const String aiAssistantDeviceHardwareLabel =
+      'ai_assistant_device_hardware_label';
   static const String aiAssistantDisclaimerWarningLabel =
       'ai_assistant_disclaimer_warning_label';
   static const String aiAssistantDownloadBtn = 'ai_assistant_download_btn';
+  static const String aiAssistantDownloadingEyebrow =
+      'ai_assistant_downloading_eyebrow';
   static const String aiAssistantDownloadingPct =
       'ai_assistant_downloading_pct';
+  static const String aiAssistantDownloadingTitle =
+      'ai_assistant_downloading_title';
   static const String aiAssistantEmptySubtitle = 'ai_assistant_empty_subtitle';
   static const String aiAssistantDownloadBackgroundHint =
       'ai_assistant_download_background_hint';
@@ -3468,6 +3496,8 @@ abstract class LocaleKeys {
       'ai_assistant_download_failed_body';
   static const String aiAssistantDownloadFailedTitle =
       'ai_assistant_download_failed_title';
+  static const String aiAssistantDownloadMbProgress =
+      'ai_assistant_download_mb_progress';
   static const String aiAssistantDownloadNotifBody =
       'ai_assistant_download_notif_body';
   static const String aiAssistantDownloadNotifChannel =
@@ -3485,19 +3515,25 @@ abstract class LocaleKeys {
   static const String aiAssistantFeatureUnavailableTitle =
       'ai_assistant_feature_unavailable_title';
   static const String aiAssistantFreeStorageGb = 'ai_assistant_free_storage_gb';
+  static const String aiAssistantFreeStorageLabel =
+      'ai_assistant_free_storage_label';
   static const String aiAssistantFreeStorageMb = 'ai_assistant_free_storage_mb';
   static const String aiAssistantGeneratingStatus =
       'ai_assistant_generating_status';
+  static const String aiAssistantGetModelBtn = 'ai_assistant_get_model_btn';
   static const String aiAssistantGpuArtisanWarningBody =
       'ai_assistant_gpu_artisan_warning_body';
   static const String aiAssistantGpuArtisanWarningTitle =
       'ai_assistant_gpu_artisan_warning_title';
+  static const String aiAssistantGpuReadyLabel = 'ai_assistant_gpu_ready_label';
   static const String aiAssistantHeavyWarningBody =
       'ai_assistant_heavy_warning_body';
   static const String aiAssistantHeavyWarningTitle =
       'ai_assistant_heavy_warning_title';
   static const String aiAssistantHistoryTooltip =
       'ai_assistant_history_tooltip';
+  static const String aiAssistantImportDropzoneSubtitle =
+      'ai_assistant_import_dropzone_subtitle';
   static const String aiAssistantImportFamilyHint =
       'ai_assistant_import_family_hint';
   static const String aiAssistantImportInvalidExt =
@@ -3511,6 +3547,8 @@ abstract class LocaleKeys {
       'ai_assistant_installed_section';
   static const String aiAssistantLiveRamBudgetWarningBody =
       'ai_assistant_live_ram_budget_warning_body';
+  static const String aiAssistantLocalImportLabel =
+      'ai_assistant_local_import_label';
   static const String aiAssistantLowRamWarningBanner =
       'ai_assistant_low_ram_warning_banner';
   static const String aiAssistantLowStorageWarningBody =
@@ -3518,6 +3556,7 @@ abstract class LocaleKeys {
   static const String aiAssistantLowStorageWarningTitle =
       'ai_assistant_low_storage_warning_title';
   static const String aiAssistantMinRamLabel = 'ai_assistant_min_ram_label';
+  static const String aiAssistantMinRamShort = 'ai_assistant_min_ram_short';
   static const String aiAssistantMissingModelBanner =
       'ai_assistant_missing_model_banner';
   static const String aiAssistantModelManagerBtn =
@@ -3529,12 +3568,19 @@ abstract class LocaleKeys {
   static const String aiAssistantModelSingleTurnHint =
       'ai_assistant_model_single_turn_hint';
   static const String aiAssistantModelSizeMb = 'ai_assistant_model_size_mb';
+  static const String aiAssistantMyModelsTab = 'ai_assistant_my_models_tab';
   static const String aiAssistantNewChatBtn = 'ai_assistant_new_chat_btn';
+  static const String aiAssistantNoInstalledModelsBody =
+      'ai_assistant_no_installed_models_body';
+  static const String aiAssistantNoInstalledModelsTitle =
+      'ai_assistant_no_installed_models_title';
+  static const String aiAssistantNoModelPill = 'ai_assistant_no_model_pill';
   static const String aiAssistantNoModelSelected =
       'ai_assistant_no_model_selected';
   static const String aiAssistantNoSessions = 'ai_assistant_no_sessions';
   static const String aiAssistantOpenModelsBtn = 'ai_assistant_open_models_btn';
   static const String aiAssistantPageTitle = 'ai_assistant_page_title';
+  static const String aiAssistantPeakRamShort = 'ai_assistant_peak_ram_short';
   static const String aiAssistantPolicyAcceptBtn =
       'ai_assistant_policy_accept_btn';
   static const String aiAssistantPolicyAgreeCheckbox =
@@ -3553,17 +3599,26 @@ abstract class LocaleKeys {
       'ai_assistant_policy_toolbar_btn';
   static const String aiAssistantPolicyVersionBadge =
       'ai_assistant_policy_version_badge';
+  static const String aiAssistantRamMbValue = 'ai_assistant_ram_mb_value';
   static const String aiAssistantRamTierLabel = 'ai_assistant_ram_tier_label';
   static const String aiAssistantReadOnlyBadge = 'ai_assistant_read_only_badge';
+  static const String aiAssistantRemainingMbLabel =
+      'ai_assistant_remaining_mb_label';
   static const String aiAssistantRoleAssistant = 'ai_assistant_role_assistant';
   static const String aiAssistantRoleYou = 'ai_assistant_role_you';
   static const String aiAssistantSafeBudgetBadge =
       'ai_assistant_safe_budget_badge';
+  static const String aiAssistantSafeBudgetLabel =
+      'ai_assistant_safe_budget_label';
   static const String aiAssistantSelectModelBtn =
       'ai_assistant_select_model_btn';
   static const String aiAssistantSendTooltip = 'ai_assistant_send_tooltip';
   static const String aiAssistantSessionsHeader =
       'ai_assistant_sessions_header';
+  static const String aiAssistantSetupBannerTitle =
+      'ai_assistant_setup_banner_title';
+  static const String aiAssistantSizePeakMetric =
+      'ai_assistant_size_peak_metric';
   static const String aiAssistantStarterKitchen =
       'ai_assistant_starter_kitchen';
   static const String aiAssistantStarterSales = 'ai_assistant_starter_sales';
@@ -3571,12 +3626,23 @@ abstract class LocaleKeys {
   static const String aiAssistantStarterTopItems =
       'ai_assistant_starter_top_items';
   static const String aiAssistantStopTooltip = 'ai_assistant_stop_tooltip';
+  static const String aiAssistantStorageGbValue =
+      'ai_assistant_storage_gb_value';
+  static const String aiAssistantStorageMbValue =
+      'ai_assistant_storage_mb_value';
+  static const String aiAssistantStudioEyebrow = 'ai_assistant_studio_eyebrow';
+  static const String aiAssistantStudioGreeting =
+      'ai_assistant_studio_greeting';
+  static const String aiAssistantStudioSubtitle =
+      'ai_assistant_studio_subtitle';
   static const String aiAssistantThinkingLabel = 'ai_assistant_thinking_label';
   static const String aiAssistantThinkingStreaming =
       'ai_assistant_thinking_streaming';
   static const String aiAssistantToolRunning = 'ai_assistant_tool_running';
   static const String aiAssistantToolVerifiedBadge =
       'ai_assistant_tool_verified_badge';
+  static const String aiAssistantTotalRamLabel = 'ai_assistant_total_ram_label';
+  static const String aiAssistantTotalRamValue = 'ai_assistant_total_ram_value';
   static const String aiAssistantUnauthorizedMsg =
       'ai_assistant_unauthorized_msg';
   static const String aiAssistantUnsupportedAndroidSdk =

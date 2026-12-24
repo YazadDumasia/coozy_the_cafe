@@ -4,7 +4,7 @@ import 'package:coozy_the_cafe/packages/synchronise/coozy_synchronise.dart';
 import '../models/order_management_model.dart';
 
 abstract class OrderManagementLocalDataSource {
-  Future<(List<OrderManagementModel>, int)> getPaginatedOrders({
+  Future<(List<OrderManagementModel>, int, int)> getPaginatedOrders({
     required int limit,
     required int pageNo,
     DateTime? startDate,
@@ -28,7 +28,7 @@ class OrderManagementLocalDataSourceImpl
   OrderManagementLocalDataSourceImpl({required this.ordersDao});
 
   @override
-  Future<(List<OrderManagementModel>, int)> getPaginatedOrders({
+  Future<(List<OrderManagementModel>, int, int)> getPaginatedOrders({
     required int limit,
     required int pageNo,
     DateTime? startDate,
@@ -50,6 +50,7 @@ class OrderManagementLocalDataSourceImpl
       searchQuery: searchQuery,
       status: status,
     );
+    final unfilteredCount = await ordersDao.getOrdersCountWithFilters();
 
     final allItems = rawOrders.expand((o) => o.items).toList();
     final itemNamesMap = await _getItemNamesMap(allItems);
@@ -59,7 +60,7 @@ class OrderManagementLocalDataSourceImpl
         )
         .toList();
 
-    return (models, count);
+    return (models, count, unfilteredCount);
   }
 
   @override

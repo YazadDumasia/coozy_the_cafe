@@ -27,10 +27,7 @@ class AiChatMessageBubble extends StatelessWidget {
   final bool isStreaming;
   final String? runningToolName;
 
-  bool get _hasThinking =>
-      thinkingContent != null &&
-      thinkingContent!.trim().isNotEmpty &&
-      thinkingContent != 'null';
+  bool get _hasThinking => thinkingContent.isUsable;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +54,7 @@ class AiChatMessageBubble extends StatelessWidget {
     final formattedTime =
         core.DateUtil.localFormatDateTime(createdAt, 'hh:mm a') ?? '';
 
-    final displayContent = (content == 'null') ? '' : content.trim();
+    final displayContent = content.isUsable ? content.trim() : '';
 
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
@@ -90,7 +87,7 @@ class AiChatMessageBubble extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Icon(
-                    isUser ? Icons.person_outline : Icons.forum_outlined,
+                    isUser ? Icons.person_outline : Icons.auto_awesome_outlined,
                     size: 16,
                     color: isUser
                         ? colorScheme.onPrimaryContainer
@@ -371,9 +368,7 @@ class _ToolSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final title = (summary.title.trim().isNotEmpty && summary.title != 'null')
-        ? summary.title
-        : summary.toolName;
+    final title = summary.title.isUsable ? summary.title : summary.toolName;
 
     return Container(
       width: double.infinity,
@@ -420,12 +415,7 @@ class _ToolSummaryCard extends StatelessWidget {
               spacing: 10,
               runSpacing: 8,
               children: summary.metrics
-                  .where(
-                    (m) =>
-                        m.label.trim().isNotEmpty &&
-                        m.value.trim().isNotEmpty &&
-                        m.value != 'null',
-                  )
+                  .where((m) => m.label.isUsable && m.value.isUsable)
                   .map(
                     (metric) => Container(
                       padding: const EdgeInsets.symmetric(
@@ -472,7 +462,7 @@ class _ToolSummaryCard extends StatelessWidget {
           if (summary.highlights.isNotEmpty) ...[
             const SizedBox(height: 8),
             ...summary.highlights
-                .where((h) => h.trim().isNotEmpty && h != 'null')
+                .where((h) => h.isUsable)
                 .map(
                   (line) => Padding(
                     padding: const EdgeInsets.only(top: 3),

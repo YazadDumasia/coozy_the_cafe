@@ -7,11 +7,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../domain/entities/ai_chat_models.dart';
 import '../../../domain/entities/ai_model_preset.dart';
 import '../../../domain/entities/ai_policy_consent.dart';
+import '../../../domain/entities/ai_ram_tier.dart';
 import '../../bloc/ai_assistant_bloc.dart';
 import 'ai_assistant_actions.dart';
 import 'widget/ai_assistant_empty_view.dart';
 import 'widget/ai_chat_input_bar.dart';
 import 'widget/ai_chat_message_bubble.dart';
+import 'widget/ai_context_strip.dart';
 import 'widget/ai_disclaimer_banner.dart';
 import 'widget/ai_policy_consent_view.dart';
 import 'widget/ai_sessions_sidebar.dart';
@@ -283,13 +285,8 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
     AiAssistantLoaded state, {
     required bool isDesktop,
   }) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final showHistoryIcon =
         !isDesktop && MediaQuery.sizeOf(context).width < 900;
-
-    final rawModelName = state.activeModelLabel ?? state.activeModelId ?? '';
-    final hasModel = rawModelName.trim().isNotEmpty && rawModelName != 'null';
 
     return AppBar(
       leading: IconButton(
@@ -317,52 +314,26 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
             icon: const Icon(Icons.history_outlined),
             onPressed: () => AiAssistantActions.openSessionsSheet(context),
           ),
-          IconButton(
-            tooltip:
-                context.tr(
-                  shared.LocaleKeys.aiAssistantNewChatBtn,
-                  track: shared.TrackConstants.aiAssistantPageTrack,
-                ) ??
-                'New Chat',
-            icon: const Icon(Icons.add_comment_outlined),
-            onPressed: () {
-              HapticFeedback.lightImpact();
-              context.read<AiAssistantBloc>().add(
-                const CreateNewAiSessionEvent(),
-              );
-            },
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: IconButton(
+              tooltip:
+                  context.tr(
+                    shared.LocaleKeys.aiAssistantNewChatBtn,
+                    track: shared.TrackConstants.aiAssistantPageTrack,
+                  ) ??
+                  'New Chat',
+              icon: const Icon(Icons.add_comment_outlined),
+              onPressed: () {
+                FocusManager.instance.primaryFocus?.unfocus();
+                HapticFeedback.lightImpact();
+                context.read<AiAssistantBloc>().add(
+                  const CreateNewAiSessionEvent(),
+                );
+              },
+            ),
           ),
         ],
-        Padding(
-          padding: const EdgeInsets.only(right: 12),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: shared.ResponsiveLayout.isMobile(context) ? 132 : 240,
-            ),
-            child: ActionChip(
-              avatar: Icon(
-                hasModel ? Icons.memory_outlined : Icons.download_outlined,
-                size: 16,
-                color: hasModel ? colorScheme.primary : colorScheme.error,
-              ),
-              label: Text(
-                hasModel
-                    ? rawModelName
-                    : (context.tr(
-                            shared.LocaleKeys.aiAssistantNoModelSelected,
-                            track: shared.TrackConstants.aiAssistantPageTrack,
-                          ) ??
-                          'No model active'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              onPressed: () => AiAssistantActions.openModelManager(context),
-            ),
-          ),
-        ),
       ],
     );
   }
@@ -376,13 +347,33 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
     final colorScheme = theme.colorScheme;
     final hasActiveModel =
         state.hasInstalledModel && state.activeModelId != null;
+    final activeModelLabel = state.activeModelLabel.isUsable
+        ? state.activeModelLabel
+        : state.activeModelId;
+    final backendLabel = _localizedBackendLabel(
+      context,
+      state.preferredBackend,
+    );
+    final consentStatus =
+        state.consentStatus ??
+        const AiPolicyConsentStatus(
+          hasAcceptedCurrentVersion: true,
+          currentPolicyVersion: AiPolicyConstants.currentPolicyVersion,
+        );
 
     return SafeArea(
       bottom: false,
       child: Column(
         children: [
-          if (state.errorMessage != null &&
-              state.errorMessage!.trim().isNotEmpty)
+          AiContextStrip(
+            hasActiveModel: hasActiveModel,
+            modelLabel: activeModelLabel,
+            backendLabel: backendLabel,
+            onOpenModels: () => AiAssistantActions.openModelManager(context),
+            onOpenPolicy: () =>
+                AiAssistantActions.openPolicyModal(context, consentStatus),
+          ),
+          if (state.errorMessage.isUsable)
             Container(
               width: double.infinity,
               color: colorScheme.errorContainer,
@@ -422,47 +413,53 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
           if (activePreset != null && activePreset.isSingleTurnToolModel)
             Container(
               width: double.infinity,
-              color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+              color: colorScheme.surfaceContainerHighest.withValues(
+                alpha: 0.45,
+              ),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.info_outline,
-                    size: 15,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      context.tr(
-                            shared.LocaleKeys.aiAssistantModelSingleTurnHint,
-                            track: shared.TrackConstants.aiAssistantPageTrack,
-                          ) ??
-                          'Single-turn tool model: context resets automatically on new questions.',
-                      style: theme.textTheme.labelSmall?.copyWith(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 920),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.info_outline,
+                        size: 15,
                         color: colorScheme.onSurfaceVariant,
                       ),
-                    ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          context.tr(
+                                shared
+                                    .LocaleKeys
+                                    .aiAssistantModelSingleTurnHint,
+                                track:
+                                    shared.TrackConstants.aiAssistantPageTrack,
+                              ) ??
+                              'Single-turn tool model: context resets automatically on new questions.',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ValueListenableBuilder<bool>(
             valueListenable: _showInitialDisclaimerBanner,
             builder: (context, showBanner, _) {
+              final shouldShow = showBanner && state.messages.isNotEmpty;
               return AnimatedSize(
                 duration: const Duration(milliseconds: 220),
                 curve: Curves.easeOut,
-                child: showBanner
+                child: shouldShow
                     ? AiDisclaimerBanner(
                         onOpenPolicy: () => AiAssistantActions.openPolicyModal(
                           context,
-                          state.consentStatus ??
-                              const AiPolicyConsentStatus(
-                                hasAcceptedCurrentVersion: true,
-                                currentPolicyVersion:
-                                    AiPolicyConstants.currentPolicyVersion,
-                              ),
+                          consentStatus,
                         ),
                         onDismiss: _dismissDisclaimerBanner,
                       )
@@ -500,8 +497,6 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
                                 controller: _chatScrollController,
                                 addAutomaticKeepAlives: false,
                                 addRepaintBoundaries: true,
-                                keyboardDismissBehavior:
-                                    ScrollViewKeyboardDismissBehavior.onDrag,
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 16,
                                   vertical: 14,
@@ -556,6 +551,32 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
         ],
       ),
     );
+  }
+
+  String _localizedBackendLabel(
+    BuildContext context,
+    AiInferenceBackend backend,
+  ) {
+    switch (backend) {
+      case AiInferenceBackend.auto:
+        return context.tr(
+              shared.LocaleKeys.aiAssistantBackendAuto,
+              track: shared.TrackConstants.aiAssistantPageTrack,
+            ) ??
+            'Auto';
+      case AiInferenceBackend.gpu:
+        return context.tr(
+              shared.LocaleKeys.aiAssistantBackendGpu,
+              track: shared.TrackConstants.aiAssistantPageTrack,
+            ) ??
+            'GPU';
+      case AiInferenceBackend.cpu:
+        return context.tr(
+              shared.LocaleKeys.aiAssistantBackendCpu,
+              track: shared.TrackConstants.aiAssistantPageTrack,
+            ) ??
+            'CPU';
+    }
   }
 
   AiModelPreset? _resolveActivePreset(AiAssistantLoaded state) {

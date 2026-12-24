@@ -190,3 +190,19 @@ extension StringLocalizationExt on String {
         this;
   }
 }
+
+extension StringUsableExt on String? {
+  /// Returns `true` when this string is non-null, non-empty, and not `'null'`.
+  bool get isUsable {
+    final trimmed = this?.trim();
+    return trimmed != null &&
+        trimmed.isNotEmpty &&
+        trimmed.toLowerCase() != 'null';
+  }
+
+  /// Returns this string when [isUsable], or [placeholder] otherwise.
+  String orPlaceholder([String placeholder = '-']) {
+    if (!isUsable) return placeholder;
+    return this!;
+  }
+}

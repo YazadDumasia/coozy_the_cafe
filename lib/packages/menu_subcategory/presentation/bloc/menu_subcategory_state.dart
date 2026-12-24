@@ -17,6 +17,7 @@ class MenuSubcategoryLoaded extends MenuSubcategoryState {
   final bool isReorderAllowed;
   final int? categoryIdFilter;
   final bool isSearchActive;
+  final int totalCount;
 
   const MenuSubcategoryLoaded({
     required this.subcategories,
@@ -24,6 +25,7 @@ class MenuSubcategoryLoaded extends MenuSubcategoryState {
     this.isReorderAllowed = false,
     this.categoryIdFilter,
     this.isSearchActive = false,
+    this.totalCount = 0,
   });
 
   MenuSubcategoryLoaded copyWith({
@@ -33,6 +35,7 @@ class MenuSubcategoryLoaded extends MenuSubcategoryState {
     int? categoryIdFilter,
     bool clearCategoryIdFilter = false,
     bool? isSearchActive,
+    int? totalCount,
   }) {
     return MenuSubcategoryLoaded(
       subcategories: subcategories ?? this.subcategories,
@@ -42,6 +45,7 @@ class MenuSubcategoryLoaded extends MenuSubcategoryState {
           ? categoryIdFilter
           : (categoryIdFilter ?? this.categoryIdFilter),
       isSearchActive: isSearchActive ?? this.isSearchActive,
+      totalCount: totalCount ?? this.totalCount,
     );
   }
 
@@ -52,6 +56,7 @@ class MenuSubcategoryLoaded extends MenuSubcategoryState {
     isReorderAllowed,
     categoryIdFilter,
     isSearchActive,
+    totalCount,
   ];
 }
 

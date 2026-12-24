@@ -57,6 +57,7 @@ class MenuSubcategoryBloc
         MenuSubcategoryLoaded(
           subcategories: subcategories,
           isSearchActive: false,
+          totalCount: _allSubcategories.length,
         ),
       );
       event.onSuccess?.call();
@@ -82,6 +83,7 @@ class MenuSubcategoryBloc
           subcategories: subcategories,
           categoryIdFilter: event.categoryId,
           isSearchActive: false,
+          totalCount: _allSubcategories.length,
         ),
       );
       event.onSuccess?.call();
@@ -132,11 +134,17 @@ class MenuSubcategoryBloc
         }
 
         if (index != -1) {
-          emit(currentState.copyWith(subcategories: list));
+          emit(
+            currentState.copyWith(
+              subcategories: list,
+              totalCount: _allSubcategories.length,
+            ),
+          );
         } else if (currentState.categoryIdFilter == null) {
           emit(
             currentState.copyWith(
               subcategories: List<MenuSubcategory>.from(_allSubcategories),
+              totalCount: _allSubcategories.length,
             ),
           );
         }
@@ -204,7 +212,23 @@ class MenuSubcategoryBloc
           updateSubcategoryPositionsUseCase(updatedPositionsList);
         }
 
-        emit(currentState.copyWith(subcategories: list));
+        final bool isDatasetEmpty = _allSubcategories.isEmpty;
+        emit(
+          currentState.copyWith(
+            subcategories: list,
+            totalCount: _allSubcategories.length,
+            clearCategoryIdFilter: isDatasetEmpty,
+            categoryIdFilter: isDatasetEmpty
+                ? null
+                : currentState.categoryIdFilter,
+            isReorderAllowed: isDatasetEmpty
+                ? false
+                : currentState.isReorderAllowed,
+            isSearchActive: isDatasetEmpty
+                ? false
+                : currentState.isSearchActive,
+          ),
+        );
       }
     } catch (e) {
       event.onError?.call(e.toString());
@@ -355,6 +379,7 @@ class MenuSubcategoryBloc
               categoryIdFilter: categoryId,
               isReorderAllowed: false,
               isSearchActive: false,
+              totalCount: _allSubcategories.length,
             ),
           );
           event.onSuccess?.call();
@@ -401,6 +426,7 @@ class MenuSubcategoryBloc
         current.copyWith(
           subcategories: filtered,
           isSearchActive: isSearchActive,
+          totalCount: _allSubcategories.length,
         ),
       );
     } else {
@@ -408,6 +434,7 @@ class MenuSubcategoryBloc
         MenuSubcategoryLoaded(
           subcategories: filtered,
           isSearchActive: isSearchActive,
+          totalCount: _allSubcategories.length,
         ),
       );
     }
@@ -440,6 +467,7 @@ class MenuSubcategoryBloc
           clearCategoryIdFilter: true,
           isSearchActive: false,
           isReorderAllowed: false,
+          totalCount: _allSubcategories.length,
         ),
       );
     } else {
@@ -448,6 +476,7 @@ class MenuSubcategoryBloc
           subcategories: filtered,
           categoryIdFilter: categoryId,
           isSearchActive: false,
+          totalCount: _allSubcategories.length,
         ),
       );
     }
