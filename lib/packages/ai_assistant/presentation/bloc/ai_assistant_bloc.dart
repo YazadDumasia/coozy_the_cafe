@@ -218,7 +218,13 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
         activeModelId: activeInfo?.id,
         activePresetId: activeInfo?.presetId,
         activeModelLabel: activeInfo?.displayName,
+        downloadProgress: downloadAiModelUseCase.currentProgress,
       ),
+    );
+
+    await _downloadSub?.cancel();
+    _downloadSub = downloadAiModelUseCase.progressStream.listen(
+      (progress) => add(_AiDownloadProgressUpdatedEvent(progress)),
     );
 
     await _sessionsSub?.cancel();
@@ -296,8 +302,10 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
       ),
     );
 
-    _downloadSub = downloadAiModelUseCase(event.preset)
-        .listen((progress) => add(_AiDownloadProgressUpdatedEvent(progress)));
+    _downloadSub = downloadAiModelUseCase(
+      event.preset,
+      notificationLabels: event.notificationLabels,
+    ).listen((progress) => add(_AiDownloadProgressUpdatedEvent(progress)));
   }
 
   Future<void> _onDownloadProgressUpdated(
@@ -496,9 +504,7 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
   ) async {
     final current = state;
     if (current is! AiAssistantLoaded) return;
-    if (current.isGenerating) {
-      await _cancelActiveTurn();
-    }
+    await _cancelActiveTurn(stopEngine: current.isGenerating);
     final created = await createAiSessionUseCase(
       title: 'New Chat',
       userRole: current.userRole,

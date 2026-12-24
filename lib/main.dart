@@ -31,8 +31,9 @@ void main() async {
           // await DatabaseHelper.instance.backupDatabase();
 
           break;
-        // case '':
-        //   break;
+        case core.NotificationApi.aiModelDownloadPayload:
+          core.AppRouter.router.go(core.AppRoutePath.aiAssistantScreenRoute);
+          break;
         default:
           // Constants.debugLog(
           //   MyApp,

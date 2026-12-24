@@ -33,7 +33,14 @@ abstract interface class AiAssistantRepository {
 
   Future<Either<Failure, List<AiInstalledModelInfo>>> getInstalledModels();
 
-  Stream<AiModelDownloadProgress> downloadPresetModel(AiModelPreset preset);
+  AiModelDownloadProgress? get activeDownloadProgress;
+
+  Stream<AiModelDownloadProgress> get downloadProgressStream;
+
+  Stream<AiModelDownloadProgress> downloadPresetModel(
+    AiModelPreset preset, {
+    AiModelDownloadNotificationLabels? notificationLabels,
+  });
 
   Future<Either<Failure, void>> cancelActiveDownload();
 

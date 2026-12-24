@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
 import 'package:dartz/dartz.dart';
@@ -13,6 +15,7 @@ import '../../domain/services/ai_ram_catalog_service.dart';
 import '../datasources/ai_chat_local_datasource.dart';
 import '../datasources/ai_device_capability_datasource.dart';
 import '../datasources/ai_engine_datasource.dart';
+import '../datasources/ai_model_download_notifier.dart';
 import '../models/ai_chat_mappers.dart';
 import '../models/ai_model_catalog_data.dart';
 
@@ -23,17 +26,39 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
     required this.localDataSource,
     required this.toolExecutor,
     required this.ramCatalogService,
+    this.downloadNotifier,
     this.gpuArtisanEnabled = const bool.fromEnvironment('ENABLE_GPU_ARTISAN'),
-  });
+  }) {
+    _cancelActionSub = downloadNotifier?.onCancelRequested.listen((_) {
+      unawaited(cancelActiveDownload());
+    });
+  }
 
   final AiDeviceCapabilityDataSource capabilityDataSource;
   final AiEngineDataSource engineDataSource;
   final AiChatLocalDataSource localDataSource;
   final AiCafeToolExecutor toolExecutor;
   final AiRamCatalogService ramCatalogService;
+  final AiModelDownloadNotifier? downloadNotifier;
   final bool gpuArtisanEnabled;
+  final StreamController<AiModelDownloadProgress> _downloadProgressController =
+      StreamController<AiModelDownloadProgress>.broadcast();
+  StreamSubscription<AiModelDownloadProgress>? _activeDownloadSub;
+  StreamSubscription<String?>? _cancelActionSub;
+  AiModelDownloadProgress? _activeDownloadProgress;
+  int _lastNotifiedDownloadPct = -1;
+  bool _downloadForegroundStarted = false;
+  int _downloadRunToken = 0;
   int _sendToken = 0;
   int _stoppedToken = 0;
+  Future<void> _notificationQueue = Future<void>.value();
+
+  Future<void> _enqueueNotification(Future<void> Function() task) {
+    _notificationQueue = _notificationQueue
+        .then((_) => task())
+        .catchError((_) {});
+    return _notificationQueue;
+  }
 
   @override
   AiPolicyConsentStatus getPolicyConsentStatus() {
@@ -136,23 +161,191 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
   }
 
   @override
+  AiModelDownloadProgress? get activeDownloadProgress =>
+      _activeDownloadProgress;
+
+  @override
+  Stream<AiModelDownloadProgress> get downloadProgressStream =>
+      _downloadProgressController.stream;
+
+  @override
   Stream<AiModelDownloadProgress> downloadPresetModel(
-    AiModelPreset preset,
-  ) async* {
+    AiModelPreset preset, {
+    AiModelDownloadNotificationLabels? notificationLabels,
+  }) {
     if (!getPolicyConsentStatus().hasAcceptedCurrentVersion) {
-      yield AiModelDownloadProgress(
-        modelId: preset.id,
-        percent: 0,
-        errorMessage: 'Please accept the AI Assistant Terms & Conditions before downloading models.',
+      return Stream<AiModelDownloadProgress>.value(
+        AiModelDownloadProgress(
+          modelId: preset.id,
+          percent: 0,
+          errorMessage: 'Please accept the AI Assistant Terms & Conditions before downloading models.',
+        ),
       );
-      return;
     }
-    await for (final progress in engineDataSource.installPresetModel(preset)) {
-      if (progress.isCompleted) {
-        await localDataSource.saveSelectedModelId(preset.id);
-      }
-      yield progress;
+
+    final labels =
+        notificationLabels ?? const AiModelDownloadNotificationLabels();
+    final runToken = ++_downloadRunToken;
+    unawaited(_startManagedDownload(preset, labels, runToken));
+    return _downloadProgressController.stream;
+  }
+
+  Future<void> _startManagedDownload(
+    AiModelPreset preset,
+    AiModelDownloadNotificationLabels labels,
+    int runToken,
+  ) async {
+    await _activeDownloadSub?.cancel();
+    if (runToken != _downloadRunToken) return;
+
+    _lastNotifiedDownloadPct = 0;
+    _downloadForegroundStarted = false;
+    final initial = AiModelDownloadProgress(modelId: preset.id, percent: 0);
+    _activeDownloadProgress = initial;
+    if (!_downloadProgressController.isClosed) {
+      _downloadProgressController.add(initial);
     }
+
+    final notifier = downloadNotifier;
+    if (notifier != null) {
+      try {
+        await notifier.ensureReady();
+        if (runToken != _downloadRunToken) return;
+        await notifier.showProgress(
+          modelName: preset.displayName,
+          percent: 0,
+          startForeground: true,
+          labels: labels,
+        );
+        _downloadForegroundStarted = true;
+      } catch (_) {}
+    }
+
+    if (runToken != _downloadRunToken) return;
+
+    var receivedTerminal = false;
+    _activeDownloadSub = engineDataSource
+        .installPresetModel(preset)
+        .listen(
+          (progress) async {
+            if (runToken != _downloadRunToken) return;
+            try {
+              if (progress.isCompleted) {
+                receivedTerminal = true;
+                await localDataSource.saveSelectedModelId(preset.id);
+                _clearActiveDownloadState();
+                if (!_downloadProgressController.isClosed) {
+                  _downloadProgressController.add(progress);
+                }
+                if (notifier != null) {
+                  await _enqueueNotification(
+                    () => notifier.showCompleted(
+                      modelName: preset.displayName,
+                      labels: labels,
+                    ),
+                  );
+                }
+                return;
+              }
+              if (progress.isCancelled) {
+                receivedTerminal = true;
+                _clearActiveDownloadState();
+                if (!_downloadProgressController.isClosed) {
+                  _downloadProgressController.add(progress);
+                }
+                if (notifier != null) {
+                  await _enqueueNotification(
+                    () => notifier.showCancelled(
+                      modelName: preset.displayName,
+                      labels: labels,
+                    ),
+                  );
+                }
+                return;
+              }
+              if (progress.errorMessage != null) {
+                receivedTerminal = true;
+                _clearActiveDownloadState();
+                if (!_downloadProgressController.isClosed) {
+                  _downloadProgressController.add(progress);
+                }
+                if (notifier != null) {
+                  await _enqueueNotification(
+                    () => notifier.showFailed(
+                      modelName: preset.displayName,
+                      labels: labels,
+                    ),
+                  );
+                }
+                return;
+              }
+
+              _activeDownloadProgress = progress;
+              if (!_downloadProgressController.isClosed) {
+                _downloadProgressController.add(progress);
+              }
+              final pct = progress.percent.clamp(0, 100);
+              if (notifier != null && pct != _lastNotifiedDownloadPct) {
+                _lastNotifiedDownloadPct = pct;
+                final shouldStartForeground = !_downloadForegroundStarted;
+                _downloadForegroundStarted = true;
+                unawaited(
+                  _enqueueNotification(() {
+                    if (runToken != _downloadRunToken || receivedTerminal) {
+                      return Future<void>.value();
+                    }
+                    return notifier.showProgress(
+                      modelName: preset.displayName,
+                      percent: pct,
+                      startForeground: shouldStartForeground,
+                      labels: labels,
+                    );
+                  }),
+                );
+              }
+            } catch (_) {}
+          },
+          onError: (Object error) async {
+            if (runToken != _downloadRunToken) return;
+            receivedTerminal = true;
+            _clearActiveDownloadState();
+            if (!_downloadProgressController.isClosed) {
+              _downloadProgressController.add(
+                AiModelDownloadProgress(
+                  modelId: preset.id,
+                  percent: 0,
+                  errorMessage: error.toString(),
+                ),
+              );
+            }
+            if (notifier != null) {
+              await notifier.showFailed(
+                modelName: preset.displayName,
+                labels: labels,
+              );
+            }
+          },
+          onDone: () async {
+            if (runToken != _downloadRunToken || receivedTerminal) return;
+            _clearActiveDownloadState();
+            if (_downloadForegroundStarted && notifier != null) {
+              await notifier.stopForeground();
+            }
+          },
+        );
+  }
+
+  void _clearActiveDownloadState() {
+    _activeDownloadProgress = null;
+    _activeDownloadSub = null;
+    _downloadForegroundStarted = false;
+    _lastNotifiedDownloadPct = -1;
+  }
+
+  Future<void> dispose() async {
+    await _cancelActionSub?.cancel();
+    await _activeDownloadSub?.cancel();
+    await _downloadProgressController.close();
   }
 
   @override
@@ -300,6 +493,11 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
     String? modelId,
   }) async {
     try {
+      // Clear any stale turn token without unloading the warm native model.
+      // Session switching automatically opens a fresh chat in runChatTurn,
+      // and poisoned handles are cleared on TimeoutException in the datasource.
+      _stoppedToken = ++_sendToken;
+
       final resolvedModelId =
           modelId ?? localDataSource.getSavedSelectedModelId();
       final id = await localDataSource.createSession(

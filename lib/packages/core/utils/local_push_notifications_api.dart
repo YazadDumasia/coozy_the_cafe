@@ -1,3 +1,6 @@
+import 'dart:isolate';
+import 'dart:ui';
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -11,11 +14,35 @@ class NotificationApi {
   static final FlutterLocalNotificationsPlugin _notifications =
       FlutterLocalNotificationsPlugin();
 
+  static const int aiModelDownloadNotificationId = 81001;
+  static const int aiModelDownloadResultNotificationId = 81002;
+  static const String aiModelDownloadPayload = 'ai_model_download';
+  static const String aiModelDownloadCancelActionId =
+      'ai_model_download_cancel';
+  static const String _aiModelDownloadChannelId = 'coozy_ai_model_download';
+  static const String _actionPortName = 'coozy_notification_action_port';
+
   static final BehaviorSubject<String?> onNotification =
       BehaviorSubject<String?>();
+  static final BehaviorSubject<String?> onNotificationAction =
+      BehaviorSubject<String?>();
 
+  static ReceivePort? _actionReceivePort;
   static bool _initialized = false;
   static bool _timezoneInitialized = false;
+
+  static void _registerActionPort() {
+    if (PlatformUtils.isWeb() || _actionReceivePort != null) return;
+    final port = ReceivePort();
+    IsolateNameServer.removePortNameMapping(_actionPortName);
+    IsolateNameServer.registerPortWithName(port.sendPort, _actionPortName);
+    port.listen((message) {
+      if (message is String && message.isNotEmpty) {
+        onNotificationAction.add(message);
+      }
+    });
+    _actionReceivePort = port;
+  }
 
   static WebFlutterLocalNotificationsPlugin? _resolveWebPlugin() {
     if (!WebFlutterLocalNotificationsPlugin.isSupported) {
@@ -37,6 +64,10 @@ class NotificationApi {
                 web: WebInitializationSettings(),
               ),
               onDidReceiveNotificationResponse: (details) async {
+                if (details.actionId != null && details.actionId!.isNotEmpty) {
+                  onNotificationAction.add(details.actionId);
+                  return;
+                }
                 onNotification.add(details.payload);
               },
             );
@@ -76,9 +107,14 @@ class NotificationApi {
         );
 
         try {
+          _registerActionPort();
           await _notifications.initialize(
             settings: settings,
             onDidReceiveNotificationResponse: (details) async {
+              if (details.actionId != null && details.actionId!.isNotEmpty) {
+                onNotificationAction.add(details.actionId);
+                return;
+              }
               onNotification.add(details.payload);
             },
             onDidReceiveBackgroundNotificationResponse:
@@ -513,6 +549,167 @@ class NotificationApi {
     }
   }
 
+  static Future<void> showModelDownloadProgressNotification({
+    required String title,
+    required String body,
+    required int progress,
+    required bool startForeground,
+    String channelName = 'AI Model Downloads',
+    String channelDescription =
+        'Shows progress for background local AI model downloads',
+    String cancelLabel = 'Cancel',
+  }) async {
+    if (PlatformUtils.isWeb()) return;
+    final clamped = progress.clamp(0, 100);
+    final androidDetails = AndroidNotificationDetails(
+      _aiModelDownloadChannelId,
+      channelName,
+      channelDescription: channelDescription,
+      importance: Importance.low,
+      priority: Priority.low,
+      category: AndroidNotificationCategory.progress,
+      showProgress: true,
+      maxProgress: 100,
+      progress: clamped,
+      ongoing: true,
+      autoCancel: false,
+      onlyAlertOnce: true,
+      playSound: false,
+      enableVibration: false,
+      actions: <AndroidNotificationAction>[
+        AndroidNotificationAction(
+          aiModelDownloadCancelActionId,
+          cancelLabel,
+          showsUserInterface: false,
+          cancelNotification: true,
+        ),
+      ],
+    );
+
+    try {
+      if (PlatformUtils.isAndroid() && startForeground) {
+        final androidPlugin = _notifications
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >();
+        if (androidPlugin != null) {
+          await androidPlugin.startForegroundService(
+            id: aiModelDownloadNotificationId,
+            title: title,
+            body: body,
+            notificationDetails: androidDetails,
+            payload: aiModelDownloadPayload,
+            startType: AndroidServiceStartType.startNotSticky,
+            foregroundServiceTypes: const <AndroidServiceForegroundType>{
+              AndroidServiceForegroundType.foregroundServiceTypeDataSync,
+            },
+          );
+          return;
+        }
+      }
+
+      await _notifications.show(
+        id: aiModelDownloadNotificationId,
+        title: title,
+        body: body,
+        notificationDetails: NotificationDetails(
+          android: androidDetails,
+          iOS: const DarwinNotificationDetails(
+            presentAlert: false,
+            presentBadge: false,
+            presentSound: false,
+            threadIdentifier: _aiModelDownloadChannelId,
+          ),
+          macOS: const DarwinNotificationDetails(
+            presentAlert: false,
+            presentBadge: false,
+            presentSound: false,
+            threadIdentifier: _aiModelDownloadChannelId,
+          ),
+        ),
+        payload: aiModelDownloadPayload,
+      );
+    } catch (e) {
+      if (!e.toString().contains('permissions first')) {
+        PlatformUtils.debugLog(
+          NotificationApi,
+          'Failed to show model download progress notification: $e',
+        );
+      }
+    }
+  }
+
+  static Future<void> stopModelDownloadForegroundService() async {
+    if (!PlatformUtils.isAndroid()) return;
+    try {
+      final androidPlugin = _notifications
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      await androidPlugin?.stopForegroundService();
+    } catch (e) {
+      PlatformUtils.debugLog(
+        NotificationApi,
+        'Failed to stop model download foreground service: $e',
+      );
+    }
+  }
+
+  static Future<void> finishModelDownloadNotification({
+    required String title,
+    required String body,
+    bool isCancelled = false,
+    String channelName = 'AI Model Downloads',
+    String channelDescription =
+        'Shows progress for background local AI model downloads',
+  }) async {
+    if (PlatformUtils.isWeb()) return;
+    await stopModelDownloadForegroundService();
+    await cancel(aiModelDownloadNotificationId);
+    try {
+      await _notifications.show(
+        id: aiModelDownloadResultNotificationId,
+        title: title,
+        body: body,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            _aiModelDownloadChannelId,
+            channelName,
+            channelDescription: channelDescription,
+            importance: isCancelled
+                ? Importance.low
+                : Importance.defaultImportance,
+            priority: isCancelled ? Priority.low : Priority.defaultPriority,
+            category: AndroidNotificationCategory.status,
+            ongoing: false,
+            autoCancel: true,
+            playSound: !isCancelled,
+          ),
+          iOS: DarwinNotificationDetails(
+            presentAlert: true,
+            presentBadge: false,
+            presentSound: !isCancelled,
+            threadIdentifier: _aiModelDownloadChannelId,
+          ),
+          macOS: DarwinNotificationDetails(
+            presentAlert: true,
+            presentBadge: false,
+            presentSound: !isCancelled,
+            threadIdentifier: _aiModelDownloadChannelId,
+          ),
+        ),
+        payload: aiModelDownloadPayload,
+      );
+    } catch (e) {
+      if (!e.toString().contains('permissions first')) {
+        PlatformUtils.debugLog(
+          NotificationApi,
+          'Failed to show model download completion notification: $e',
+        );
+      }
+    }
+  }
+
   static Future<void> cancel(int id) async {
     try {
       await _notifications.cancel(id: id);
@@ -528,5 +725,16 @@ class NotificationApi {
 
 @pragma('vm:entry-point')
 void notificationTapBackground(NotificationResponse details) {
+  if (details.actionId != null && details.actionId!.isNotEmpty) {
+    final sendPort = IsolateNameServer.lookupPortByName(
+      NotificationApi._actionPortName,
+    );
+    if (sendPort != null) {
+      sendPort.send(details.actionId);
+    } else {
+      NotificationApi.onNotificationAction.add(details.actionId);
+    }
+    return;
+  }
   NotificationApi.onNotification.add(details.payload);
 }

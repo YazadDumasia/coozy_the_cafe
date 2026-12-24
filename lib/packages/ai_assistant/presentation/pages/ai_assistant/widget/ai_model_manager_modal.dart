@@ -252,7 +252,82 @@ class _AiModelManagerModalState extends State<AiModelManagerModal> {
     }
 
     HapticFeedback.mediumImpact();
-    context.read<AiAssistantBloc>().add(DownloadPresetModelEvent(preset));
+    final labels = AiModelDownloadNotificationLabels(
+      channelName:
+          context.tr(
+            shared.LocaleKeys.aiAssistantDownloadNotifChannel,
+            track: shared.TrackConstants.aiAssistantPageTrack,
+          ) ??
+          'AI Model Downloads',
+      channelDescription:
+          context.tr(
+            shared.LocaleKeys.aiAssistantDownloadNotifChannelDesc,
+            track: shared.TrackConstants.aiAssistantPageTrack,
+          ) ??
+          'Shows progress for background local AI model downloads',
+      cancelLabel:
+          context.tr(
+            shared.LocaleKeys.aiAssistantCancelBtn,
+            track: shared.TrackConstants.aiAssistantPageTrack,
+          ) ??
+          'Cancel',
+      downloadingTitle:
+          context.tr(
+            shared.LocaleKeys.aiAssistantDownloadNotifTitle,
+            track: shared.TrackConstants.aiAssistantPageTrack,
+            params: {'name': '{name}'},
+          ) ??
+          'Downloading {name}',
+      downloadingBody:
+          context.tr(
+            shared.LocaleKeys.aiAssistantDownloadNotifBody,
+            track: shared.TrackConstants.aiAssistantPageTrack,
+            params: {'pct': '{pct}'},
+          ) ??
+          '{pct}% complete',
+      completedTitle:
+          context.tr(
+            shared.LocaleKeys.aiAssistantDownloadCompleteTitle,
+            track: shared.TrackConstants.aiAssistantPageTrack,
+          ) ??
+          'Model Ready',
+      completedBody:
+          context.tr(
+            shared.LocaleKeys.aiAssistantDownloadCompleteBody,
+            track: shared.TrackConstants.aiAssistantPageTrack,
+            params: {'name': '{name}'},
+          ) ??
+          '{name} finished downloading and is ready to use.',
+      cancelledTitle:
+          context.tr(
+            shared.LocaleKeys.aiAssistantDownloadCancelledTitle,
+            track: shared.TrackConstants.aiAssistantPageTrack,
+          ) ??
+          'Download Cancelled',
+      cancelledBody:
+          context.tr(
+            shared.LocaleKeys.aiAssistantDownloadCancelledBody,
+            track: shared.TrackConstants.aiAssistantPageTrack,
+            params: {'name': '{name}'},
+          ) ??
+          'Cancelled downloading {name}.',
+      failedTitle:
+          context.tr(
+            shared.LocaleKeys.aiAssistantDownloadFailedTitle,
+            track: shared.TrackConstants.aiAssistantPageTrack,
+          ) ??
+          'Download Failed',
+      failedBody:
+          context.tr(
+            shared.LocaleKeys.aiAssistantDownloadFailedBody,
+            track: shared.TrackConstants.aiAssistantPageTrack,
+            params: {'name': '{name}'},
+          ) ??
+          'Could not download {name}. Please try again.',
+    );
+    context.read<AiAssistantBloc>().add(
+      DownloadPresetModelEvent(preset, notificationLabels: labels),
+    );
   }
 
   Future<void> _confirmDeleteModel(
@@ -1326,6 +1401,17 @@ class _ActiveDownloadCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: clampedPct / 100.0,
               minHeight: 8,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            context.tr(
+                  shared.LocaleKeys.aiAssistantDownloadBackgroundHint,
+                  track: shared.TrackConstants.aiAssistantPageTrack,
+                ) ??
+                'Continues in the background if you close this window.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSecondaryContainer.withValues(alpha: 0.8),
             ),
           ),
         ],

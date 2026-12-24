@@ -38,6 +38,7 @@ class AiAssistantActions {
           'AI Assistant Policy & Consent',
       maxWidth: 720,
       fullScreenOnMobile: true,
+      useAppBarStyleHeader: true,
       child: AiPolicyConsentView(
         consentStatus: consentStatus,
         isReadOnlyModal: true,

@@ -55,8 +55,19 @@ class DownloadAiModelUseCase {
   const DownloadAiModelUseCase(this.repository);
   final AiAssistantRepository repository;
 
-  Stream<AiModelDownloadProgress> call(AiModelPreset preset) =>
-      repository.downloadPresetModel(preset);
+  AiModelDownloadProgress? get currentProgress =>
+      repository.activeDownloadProgress;
+
+  Stream<AiModelDownloadProgress> get progressStream =>
+      repository.downloadProgressStream;
+
+  Stream<AiModelDownloadProgress> call(
+    AiModelPreset preset, {
+    AiModelDownloadNotificationLabels? notificationLabels,
+  }) => repository.downloadPresetModel(
+    preset,
+    notificationLabels: notificationLabels,
+  );
 
   Future<Either<Failure, void>> cancel() => repository.cancelActiveDownload();
 }

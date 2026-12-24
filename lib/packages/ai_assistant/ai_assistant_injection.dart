@@ -9,6 +9,7 @@ import 'data/datasources/ai_chat_local_datasource.dart';
 import 'data/datasources/ai_device_capability_datasource.dart';
 import 'data/datasources/ai_engine_datasource.dart';
 import 'data/datasources/ai_engine_datasource_factory.dart';
+import 'data/datasources/ai_model_download_notifier.dart';
 import 'data/repositories/ai_assistant_repository_impl.dart';
 import 'domain/repositories/ai_assistant_repository.dart';
 import 'domain/services/ai_cafe_tool_executor.dart';
@@ -85,6 +86,11 @@ void registerAiAssistantDependencies(GetIt sl) {
   }
 
   // Repository
+  if (!sl.isRegistered<AiModelDownloadNotifier>()) {
+    sl.registerLazySingleton<AiModelDownloadNotifier>(
+      () => const LocalAiModelDownloadNotifier(),
+    );
+  }
   if (!sl.isRegistered<AiAssistantRepository>()) {
     sl.registerLazySingleton<AiAssistantRepository>(
       () => AiAssistantRepositoryImpl(
@@ -93,7 +99,13 @@ void registerAiAssistantDependencies(GetIt sl) {
         localDataSource: sl<AiChatLocalDataSource>(),
         toolExecutor: sl<AiCafeToolExecutor>(),
         ramCatalogService: sl<AiRamCatalogService>(),
+        downloadNotifier: sl<AiModelDownloadNotifier>(),
       ),
+      dispose: (repo) async {
+        if (repo is AiAssistantRepositoryImpl) {
+          await repo.dispose();
+        }
+      },
     );
   }
 

@@ -87,6 +87,7 @@ class AiChatMessageBubble extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Icon(
                     isUser ? Icons.person_outline : Icons.forum_outlined,
@@ -96,55 +97,37 @@ class AiChatMessageBubble extends StatelessWidget {
                         : (isError ? colorScheme.error : colorScheme.primary),
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    isUser
-                        ? (context.tr(
-                                shared.LocaleKeys.aiAssistantRoleYou,
-                                track:
-                                    shared.TrackConstants.aiAssistantPageTrack,
-                              ) ??
-                              'You')
-                        : (context.tr(
-                                shared.LocaleKeys.aiAssistantRoleAssistant,
-                                track:
-                                    shared.TrackConstants.aiAssistantPageTrack,
-                              ) ??
-                              'Coozy AI'),
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: textColor,
+                  Expanded(
+                    child: Text(
+                      isUser
+                          ? (context.tr(
+                                  shared.LocaleKeys.aiAssistantRoleYou,
+                                  track: shared
+                                      .TrackConstants
+                                      .aiAssistantPageTrack,
+                                ) ??
+                                'You')
+                          : (context.tr(
+                                  shared.LocaleKeys.aiAssistantRoleAssistant,
+                                  track: shared
+                                      .TrackConstants
+                                      .aiAssistantPageTrack,
+                                ) ??
+                                'Coozy AI'),
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: textColor,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ).inExpandedRow(),
-                  if (!isUser && toolSummaries.isNotEmpty) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colorScheme.primary.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        context.tr(
-                              shared.LocaleKeys.aiAssistantToolVerifiedBadge,
-                              track: shared.TrackConstants.aiAssistantPageTrack,
-                            ) ??
-                            'Verified Local DB',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: colorScheme.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                   if (formattedTime.isNotEmpty) ...[
                     const SizedBox(width: 8),
                     Text(
                       formattedTime,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: textColor.withValues(alpha: 0.7),
                         fontFeatures: const [FontFeature.tabularFigures()],
@@ -193,6 +176,38 @@ class AiChatMessageBubble extends StatelessWidget {
                   ],
                 ],
               ),
+              if (!isUser && toolSummaries.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colorScheme.primary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        context.tr(
+                              shared.LocaleKeys.aiAssistantToolVerifiedBadge,
+                              track: shared.TrackConstants.aiAssistantPageTrack,
+                            ) ??
+                            'Verified Local DB',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               if (isStreaming &&
                   runningToolName != null &&
                   runningToolName!.trim().isNotEmpty) ...[
@@ -290,7 +305,7 @@ class AiChatMessageBubble extends StatelessWidget {
                           ),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: SelectableText(
+                        child: Text(
                           thinkingContent!.trim(),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colorScheme.onSurfaceVariant,
@@ -303,7 +318,7 @@ class AiChatMessageBubble extends StatelessWidget {
               ],
               if (displayContent.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                SelectableText(
+                Text(
                   displayContent,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: textColor,
@@ -375,22 +390,28 @@ class _ToolSummaryCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                Icons.analytics_outlined,
-                size: 16,
-                color: colorScheme.primary,
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(
+                  Icons.analytics_outlined,
+                  size: 16,
+                  color: colorScheme.primary,
+                ),
               ),
               const SizedBox(width: 6),
-              Text(
-                title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: colorScheme.onSurface,
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.onSurface,
+                  ),
                 ),
-              ).inExpandedRow(),
+              ),
             ],
           ),
           if (summary.metrics.isNotEmpty) ...[

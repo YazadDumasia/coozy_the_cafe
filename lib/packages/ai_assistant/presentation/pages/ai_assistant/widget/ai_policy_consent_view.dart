@@ -81,19 +81,21 @@ class _AiPolicyConsentViewState extends State<AiPolicyConsentView> {
                 ),
               ),
               const SizedBox(width: 12),
-              Text(
-                context.tr(
-                      shared.LocaleKeys.aiAssistantPolicyTitle,
-                      track: shared.TrackConstants.aiAssistantPageTrack,
-                    ) ??
-                    'AI Assistant Policy & Consent',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: colorScheme.onSurface,
+              Expanded(
+                child: Text(
+                  context.tr(
+                        shared.LocaleKeys.aiAssistantPolicyTitle,
+                        track: shared.TrackConstants.aiAssistantPageTrack,
+                      ) ??
+                      'AI Assistant Policy & Consent',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.onSurface,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ).inExpandedRow(),
+              ),
             ],
           ),
           const SizedBox(height: 10),

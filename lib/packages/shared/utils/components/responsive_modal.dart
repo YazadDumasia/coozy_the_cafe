@@ -6,6 +6,7 @@ Future<T?> showResponsiveModal<T>({
   String? title,
   double maxWidth = 600.0,
   bool fullScreenOnMobile = false,
+  bool useAppBarStyleHeader = false,
 }) {
   final width = MediaQuery.of(context).size.width;
 
@@ -13,27 +14,50 @@ Future<T?> showResponsiveModal<T>({
     return showDialog<T>(
       context: context,
       useSafeArea: false,
-      builder: (dialogContext) => Dialog.fullscreen(
-        child: Scaffold(
-          appBar: AppBar(
-            leading: IconButton(
-              icon: const Icon(Icons.close),
-              onPressed: () => Navigator.of(dialogContext).pop(),
-            ),
-            title: title != null ? Text(title) : null,
-            elevation: 0,
-          ),
-          body: SafeArea(
-            child: SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(dialogContext).viewInsets.bottom + 16,
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        final appBarTheme = theme.appBarTheme;
+        final appBarFg =
+            appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary;
+        final appBarBg =
+            appBarTheme.backgroundColor ?? theme.colorScheme.primary;
+
+        return Dialog.fullscreen(
+          child: Scaffold(
+            appBar: AppBar(
+              backgroundColor: appBarBg,
+              foregroundColor: appBarFg,
+              iconTheme: IconThemeData(color: appBarFg, size: 24.0),
+              leading: IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.of(dialogContext).pop(),
               ),
-              child: child,
+              title: title != null
+                  ? Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style:
+                          (appBarTheme.titleTextStyle ??
+                                  theme.textTheme.titleMedium)
+                              ?.copyWith(color: appBarFg),
+                    )
+                  : null,
+              elevation: 0,
+            ),
+            body: SafeArea(
+              child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.of(dialogContext).viewInsets.bottom + 16,
+                ),
+                child: child,
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -87,28 +111,51 @@ Future<T?> showResponsiveModal<T>({
             mainAxisSize: MainAxisSize.min,
             children: [
               if (title != null) ...[
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(dialogContext).textTheme.titleLarge
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                        ),
+                Builder(
+                  builder: (headerContext) {
+                    final theme = Theme.of(headerContext);
+                    final appBarTheme = theme.appBarTheme;
+                    final appBarFg =
+                        appBarTheme.foregroundColor ??
+                        theme.colorScheme.onPrimary;
+                    final appBarBg =
+                        appBarTheme.backgroundColor ??
+                        theme.colorScheme.primary;
+                    final titleStyle = useAppBarStyleHeader
+                        ? (appBarTheme.titleTextStyle ??
+                                  theme.textTheme.titleMedium)
+                              ?.copyWith(color: appBarFg)
+                        : theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          );
+
+                    return Container(
+                      color: useAppBarStyleHeader ? appBarBg : null,
+                      padding: const EdgeInsets.all(16.0),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: titleStyle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton(
+                            icon: Icon(
+                              Icons.close,
+                              color: useAppBarStyleHeader ? appBarFg : null,
+                            ),
+                            onPressed: () => Navigator.of(dialogContext).pop(),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      IconButton(
-                        icon: const Icon(Icons.close),
-                        onPressed: () => Navigator.of(dialogContext).pop(),
-                      ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
-                const Divider(height: 1),
+                if (!useAppBarStyleHeader) const Divider(height: 1),
               ],
               Flexible(
                 child: SingleChildScrollView(

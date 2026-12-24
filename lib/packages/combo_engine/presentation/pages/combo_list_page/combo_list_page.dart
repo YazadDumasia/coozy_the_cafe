@@ -163,24 +163,16 @@ class _ComboListPageState extends State<ComboListPage> {
             icon: const Icon(Icons.reorder_rounded),
             onPressed: () => context.pushNamed(AppRouteName.combosReorder),
           ),
-          const SizedBox(width: 8),
-          FilledButton.icon(
-            onPressed: () => _openComboDialog(),
+          IconButton(
+            tooltip:
+                context.tr(
+                  shared.LocaleKeys.comboListPageBtnNewCombo,
+                  track: shared.TrackConstants.comboPageTrack,
+                ) ??
+                'New Combo',
             icon: const Icon(Icons.add_rounded),
-            label: Text(
-              context.tr(
-                    shared.LocaleKeys.comboListPageBtnNewCombo,
-                    track: shared.TrackConstants.comboPageTrack,
-                  ) ??
-                  'New Combo',
-            ),
-            style: FilledButton.styleFrom(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
+            onPressed: () => _openComboDialog(),
           ),
-          const SizedBox(width: 16),
         ],
       ),
       body: BlocConsumer<ComboBloc, ComboState>(

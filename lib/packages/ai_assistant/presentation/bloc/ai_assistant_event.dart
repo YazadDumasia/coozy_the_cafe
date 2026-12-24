@@ -28,11 +28,12 @@ final class SelectAiRamTierEvent extends AiAssistantEvent {
 }
 
 final class DownloadPresetModelEvent extends AiAssistantEvent {
-  const DownloadPresetModelEvent(this.preset);
+  const DownloadPresetModelEvent(this.preset, {this.notificationLabels});
   final AiModelPreset preset;
+  final AiModelDownloadNotificationLabels? notificationLabels;
 
   @override
-  List<Object?> get props => [preset];
+  List<Object?> get props => [preset, notificationLabels];
 }
 
 final class CancelModelDownloadEvent extends AiAssistantEvent {

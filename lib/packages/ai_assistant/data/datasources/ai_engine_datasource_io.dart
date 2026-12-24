@@ -468,7 +468,19 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
         await _closeActiveChat();
       }
     } catch (e) {
-      yield AiTurnFailed(e.toString());
+      final errorText = e.toString();
+      if (e is TimeoutException ||
+          errorText.contains('did not end a cancelled generation') ||
+          errorText.contains('remains locked')) {
+        // Drop cached chat/model handles so the next turn or new chat opens a
+        // fresh session instead of reusing a poisoned handle.
+        _activeChat = null;
+        _activeChatSessionId = null;
+        _activeModel = null;
+        _activeLoadedModelName = null;
+        _activeLoadedBackend = null;
+      }
+      yield AiTurnFailed(errorText);
     } finally {
       _isGenerating = false;
     }

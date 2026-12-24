@@ -3448,10 +3448,34 @@ abstract class LocaleKeys {
   static const String aiAssistantDetectedBadge = 'ai_assistant_detected_badge';
   static const String aiAssistantDetectedRamBadge =
       'ai_assistant_detected_ram_badge';
+  static const String aiAssistantDisclaimerWarningLabel =
+      'ai_assistant_disclaimer_warning_label';
   static const String aiAssistantDownloadBtn = 'ai_assistant_download_btn';
   static const String aiAssistantDownloadingPct =
       'ai_assistant_downloading_pct';
   static const String aiAssistantEmptySubtitle = 'ai_assistant_empty_subtitle';
+  static const String aiAssistantDownloadBackgroundHint =
+      'ai_assistant_download_background_hint';
+  static const String aiAssistantDownloadCancelledBody =
+      'ai_assistant_download_cancelled_body';
+  static const String aiAssistantDownloadCancelledTitle =
+      'ai_assistant_download_cancelled_title';
+  static const String aiAssistantDownloadCompleteBody =
+      'ai_assistant_download_complete_body';
+  static const String aiAssistantDownloadCompleteTitle =
+      'ai_assistant_download_complete_title';
+  static const String aiAssistantDownloadFailedBody =
+      'ai_assistant_download_failed_body';
+  static const String aiAssistantDownloadFailedTitle =
+      'ai_assistant_download_failed_title';
+  static const String aiAssistantDownloadNotifBody =
+      'ai_assistant_download_notif_body';
+  static const String aiAssistantDownloadNotifChannel =
+      'ai_assistant_download_notif_channel';
+  static const String aiAssistantDownloadNotifChannelDesc =
+      'ai_assistant_download_notif_channel_desc';
+  static const String aiAssistantDownloadNotifTitle =
+      'ai_assistant_download_notif_title';
   static const String aiAssistantEmptyTitle = 'ai_assistant_empty_title';
   static const String aiAssistantErrorDismiss = 'ai_assistant_error_dismiss';
   static const String aiAssistantEstPeakRamLabel =

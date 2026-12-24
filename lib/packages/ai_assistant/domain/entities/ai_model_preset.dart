@@ -142,3 +142,63 @@ class AiModelDownloadProgress extends Equatable {
     errorMessage,
   ];
 }
+
+/// Optional localized text templates used for background download notifications.
+class AiModelDownloadNotificationLabels extends Equatable {
+  const AiModelDownloadNotificationLabels({
+    this.channelName = 'AI Model Downloads',
+    this.channelDescription =
+        'Shows progress for background local AI model downloads',
+    this.cancelLabel = 'Cancel',
+    this.downloadingTitle = 'Downloading {name}',
+    this.downloadingBody = '{pct}% complete',
+    this.completedTitle = 'Model Ready',
+    this.completedBody = '{name} finished downloading and is ready to use.',
+    this.cancelledTitle = 'Download Cancelled',
+    this.cancelledBody = 'Cancelled downloading {name}.',
+    this.failedTitle = 'Download Failed',
+    this.failedBody = 'Could not download {name}. Please try again.',
+  });
+
+  final String channelName;
+  final String channelDescription;
+  final String cancelLabel;
+  final String downloadingTitle;
+  final String downloadingBody;
+  final String completedTitle;
+  final String completedBody;
+  final String cancelledTitle;
+  final String cancelledBody;
+  final String failedTitle;
+  final String failedBody;
+
+  String formatTitle(String modelName) =>
+      downloadingTitle.replaceAll('{name}', modelName);
+
+  String formatProgressBody(int pct) =>
+      downloadingBody.replaceAll('{pct}', '$pct');
+
+  String formatCompletedBody(String modelName) =>
+      completedBody.replaceAll('{name}', modelName);
+
+  String formatCancelledBody(String modelName) =>
+      cancelledBody.replaceAll('{name}', modelName);
+
+  String formatFailedBody(String modelName) =>
+      failedBody.replaceAll('{name}', modelName);
+
+  @override
+  List<Object?> get props => [
+    channelName,
+    channelDescription,
+    cancelLabel,
+    downloadingTitle,
+    downloadingBody,
+    completedTitle,
+    completedBody,
+    cancelledTitle,
+    cancelledBody,
+    failedTitle,
+    failedBody,
+  ];
+}

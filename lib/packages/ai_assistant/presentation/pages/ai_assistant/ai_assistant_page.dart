@@ -1,5 +1,6 @@
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -11,6 +12,7 @@ import 'ai_assistant_actions.dart';
 import 'widget/ai_assistant_empty_view.dart';
 import 'widget/ai_chat_input_bar.dart';
 import 'widget/ai_chat_message_bubble.dart';
+import 'widget/ai_disclaimer_banner.dart';
 import 'widget/ai_policy_consent_view.dart';
 import 'widget/ai_sessions_sidebar.dart';
 
@@ -23,17 +25,26 @@ class AiAssistantPage extends StatefulWidget {
 
 class _AiAssistantPageState extends State<AiAssistantPage> {
   late final ScrollController _chatScrollController;
+  late final ValueNotifier<bool> _showInitialDisclaimerBanner;
 
   @override
   void initState() {
     super.initState();
     _chatScrollController = ScrollController();
+    _showInitialDisclaimerBanner = ValueNotifier<bool>(true);
   }
 
   @override
   void dispose() {
     _chatScrollController.dispose();
+    _showInitialDisclaimerBanner.dispose();
     super.dispose();
+  }
+
+  void _dismissDisclaimerBanner() {
+    if (_showInitialDisclaimerBanner.value) {
+      _showInitialDisclaimerBanner.value = false;
+    }
   }
 
   void _scrollToBottom({required bool force}) {
@@ -436,65 +447,101 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
                 ],
               ),
             ),
+          ValueListenableBuilder<bool>(
+            valueListenable: _showInitialDisclaimerBanner,
+            builder: (context, showBanner, _) {
+              return AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+                child: showBanner
+                    ? AiDisclaimerBanner(
+                        onOpenPolicy: () => AiAssistantActions.openPolicyModal(
+                          context,
+                          state.consentStatus ??
+                              const AiPolicyConsentStatus(
+                                hasAcceptedCurrentVersion: true,
+                                currentPolicyVersion:
+                                    AiPolicyConstants.currentPolicyVersion,
+                              ),
+                        ),
+                        onDismiss: _dismissDisclaimerBanner,
+                      )
+                    : const SizedBox.shrink(),
+              );
+            },
+          ),
           Expanded(
-            child: state.messages.isEmpty && !state.isGenerating
-                ? AiAssistantEmptyView(
-                    state: state,
-                    onSelectStarterPrompt: (prompt) => context
-                        .read<AiAssistantBloc>()
-                        .add(SendAiPromptEvent(prompt)),
-                    onOpenModelManager: () =>
-                        AiAssistantActions.openModelManager(context),
-                  )
-                : PrimaryScrollController(
-                    controller: _chatScrollController,
-                    child: Scrollbar(
+            child: NotificationListener<UserScrollNotification>(
+              onNotification: (notification) {
+                if (notification.direction != ScrollDirection.idle) {
+                  _dismissDisclaimerBanner();
+                }
+                return false;
+              },
+              child: state.messages.isEmpty && !state.isGenerating
+                  ? AiAssistantEmptyView(
+                      state: state,
+                      onSelectStarterPrompt: (prompt) => context
+                          .read<AiAssistantBloc>()
+                          .add(SendAiPromptEvent(prompt)),
+                      onOpenModelManager: () =>
+                          AiAssistantActions.openModelManager(context),
+                    )
+                  : PrimaryScrollController(
                       controller: _chatScrollController,
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 920),
-                          child: ListView.builder(
-                            controller: _chatScrollController,
-                            addAutomaticKeepAlives: false,
-                            addRepaintBoundaries: true,
-                            keyboardDismissBehavior:
-                                ScrollViewKeyboardDismissBehavior.onDrag,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 14,
+                      child: Scrollbar(
+                        controller: _chatScrollController,
+                        thumbVisibility: true,
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 920),
+                            child: SelectionArea(
+                              child: ListView.builder(
+                                controller: _chatScrollController,
+                                addAutomaticKeepAlives: false,
+                                addRepaintBoundaries: true,
+                                keyboardDismissBehavior:
+                                    ScrollViewKeyboardDismissBehavior.onDrag,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 14,
+                                ),
+                                itemCount:
+                                    state.messages.length +
+                                    (state.isGenerating ? 1 : 0),
+                                itemBuilder: (context, index) {
+                                  if (index < state.messages.length) {
+                                    final message = state.messages[index];
+                                    return AiChatMessageBubble(
+                                      key: ValueKey<String>(message.hashId),
+                                      role: message.role,
+                                      content: message.content,
+                                      createdAt: message.createdAt,
+                                      toolSummaries: message.toolSummaries,
+                                      thinkingContent: message.thinkingContent,
+                                      isError: message.isError,
+                                    );
+                                  }
+                                  return AiChatMessageBubble(
+                                    key: const ValueKey<String>(
+                                      'streaming_turn',
+                                    ),
+                                    role: AiMessageRole.assistant,
+                                    content: state.streamingText,
+                                    createdAt: DateTime.now().toUtc(),
+                                    toolSummaries: state.streamingToolSummaries,
+                                    thinkingContent: state.streamingThinking,
+                                    isStreaming: true,
+                                    runningToolName: state.runningToolName,
+                                  );
+                                },
+                              ),
                             ),
-                            itemCount:
-                                state.messages.length +
-                                (state.isGenerating ? 1 : 0),
-                            itemBuilder: (context, index) {
-                              if (index < state.messages.length) {
-                                final message = state.messages[index];
-                                return AiChatMessageBubble(
-                                  key: ValueKey<String>(message.hashId),
-                                  role: message.role,
-                                  content: message.content,
-                                  createdAt: message.createdAt,
-                                  toolSummaries: message.toolSummaries,
-                                  thinkingContent: message.thinkingContent,
-                                  isError: message.isError,
-                                );
-                              }
-                              return AiChatMessageBubble(
-                                key: const ValueKey<String>('streaming_turn'),
-                                role: AiMessageRole.assistant,
-                                content: state.streamingText,
-                                createdAt: DateTime.now().toUtc(),
-                                toolSummaries: state.streamingToolSummaries,
-                                thinkingContent: state.streamingThinking,
-                                isStreaming: true,
-                                runningToolName: state.runningToolName,
-                              );
-                            },
                           ),
                         ),
                       ),
                     ),
-                  ),
+            ),
           ),
           AiChatInputBar(
             isGenerating: state.isGenerating,
@@ -505,15 +552,6 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
               const StopAiGenerationEvent(),
             ),
             onOpenModels: () => AiAssistantActions.openModelManager(context),
-            onOpenPolicy: () => AiAssistantActions.openPolicyModal(
-              context,
-              state.consentStatus ??
-                  const AiPolicyConsentStatus(
-                    hasAcceptedCurrentVersion: true,
-                    currentPolicyVersion:
-                        AiPolicyConstants.currentPolicyVersion,
-                  ),
-            ),
           ),
         ],
       ),

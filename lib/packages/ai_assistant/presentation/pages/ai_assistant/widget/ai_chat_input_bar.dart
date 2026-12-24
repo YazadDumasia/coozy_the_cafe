@@ -10,7 +10,6 @@ class AiChatInputBar extends StatefulWidget {
     required this.onSend,
     required this.onStop,
     required this.onOpenModels,
-    this.onOpenPolicy,
   });
 
   final bool isGenerating;
@@ -18,7 +17,6 @@ class AiChatInputBar extends StatefulWidget {
   final ValueChanged<String> onSend;
   final VoidCallback onStop;
   final VoidCallback onOpenModels;
-  final VoidCallback? onOpenPolicy;
 
   @override
   State<AiChatInputBar> createState() => _AiChatInputBarState();
@@ -199,52 +197,6 @@ class _AiChatInputBarState extends State<AiChatInputBar> {
                           );
                         },
                       ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        context.tr(
-                              shared.LocaleKeys.aiAssistantChatDisclaimerShort,
-                              track: shared.TrackConstants.aiAssistantPageTrack,
-                            ) ??
-                            'AI can make mistakes or give false figures. Verify with Verified Local DB cards and official Coozy reports.',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                    if (widget.onOpenPolicy != null) ...[
-                      const SizedBox(width: 6),
-                      InkWell(
-                        onTap: widget.onOpenPolicy,
-                        borderRadius: BorderRadius.circular(6),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          child: Text(
-                            context.tr(
-                                  shared.LocaleKeys.aiAssistantPolicyToolbarBtn,
-                                  track: shared
-                                      .TrackConstants
-                                      .aiAssistantPageTrack,
-                                ) ??
-                                'AI Policy',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: colorScheme.primary,
-                              fontWeight: FontWeight.w600,
-                              decoration: TextDecoration.underline,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ],
