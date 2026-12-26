@@ -2,7 +2,7 @@
 
 > **Document Type**: Comprehensive API Specification, Screen-to-Click Mapping, and Production Roadmap  
 > **Target Framework**: Go (Golang 1.22+), Chi / Gin / Fiber, PostgreSQL 15+ (pgx / sqlc / GORM), Redis (Pub/Sub & Cache), WebSocket / SSE  
-> **Version**: 2.5.0-PROD  
+> **Version**: 2.6.0-PROD  
 > **Authors**: Senior API Architect & Backend Engineering Lead
 
 ---
@@ -48,7 +48,7 @@
 7. **Staff Attendance, Cash Flow & Expanded Business Intelligence (BI) + Deep Drill-Downs**:
    - Record employee kiosk clock-in/out and leave tracking.
    - Maintain daily cash flow: operating expenses (OPEX, electricity, vendor purchases) vs income.
-   - Run aggregated BI analytics across all 21 report dimensions: Sales Trends, Daily/Monthly Sales, Top Selling Items, Menu Item Sales, Payment Modes, Sales Dashboard, Business Overview KPIs, Profit & Loss (P&L), BCG Menu Engineering (`star`, `plowhorse`, `puzzle`, `dog`), Peak Hours, Category Sales, Order Types, Customer & Loyalty Insights, Table Performance, Discount & Tax Summaries, Staff Attendance Summaries, Inventory Stock, Purchases, Expenditures, Stock Adjustments, and AI Demand Insights (Holt-Winters seasonal forecasting & burn-rate projections).
+   - Run aggregated BI analytics across all 21 report dimensions: Sales Trends, Daily/Monthly Sales, Top Selling Items (dual quantity & revenue rankings + period menu totals via `TopSellingItemsAnalytics`), Menu Item Sales, Payment Modes, Sales Dashboard, Business Overview KPIs, Profit & Loss (P&L), BCG Menu Engineering (`star`, `plowhorse`, `puzzle`, `dog`), Peak Hours, Category Sales, Order Types, Customer & Loyalty Insights, Table Performance, Discount & Tax Summaries, Staff Attendance Summaries, Inventory Stock, Purchases, Expenditures, Stock Adjustments, and upgraded AI Demand Insights (deseasonalized Holt-Winters 7-day revenue/order forecasting with damped weekday seasonality, weekday demand patterns, top-15 dish prep forecasts, 7-day reservation prep windows, waste-aware burn-rate & `critical`/`soon`/`watch` reorder recommendations, co-ordered combo opportunities, and structured brief signals).
    - Serve 9 bounded, ledger-backed interactive drill-down endpoints (`/api/v1/reports/drill-down/*`) resolving exact invoice lines, multi-tender payment splits, direct POS checkout items (`order_item_id IS NULL` fallback to `menu_items`/`menu_item_variations` cost & category), staff shift/leave ledgers, stock movement ledgers, and expenditure vouchers.
 
 8. **Offline/Online Edge Synchronization & Conflict Resolution**:
@@ -57,8 +57,8 @@
    - Require HTTPS (except loopback development hosts), return `X-Transaction-ID` on every response, and keep request payloads idempotent (`idempotencyKey` embedded on offline invoice/order `CREATE`, `VOID`, and `REFUND` mutations).
 
 9. **Strictly On-Device Local AI Assistant Boundary (`ai_assistant` — No Backend Endpoints)**:
-   - The Flutter client includes a native mobile/desktop on-device AI assistant (`/ai-assistant`, disabled on Web) powered by `flutter_edge_ai` (`^2.9.5`), `flutter_edge_ai_litertlm` (`^1.25.1`), and `memory_info` (`^0.1.0`), gated to `Owner`, `Manager`, `Admin`, and `SuperUser` accounts.
-   - **No REST, WebSocket, or Sync endpoints are required for `ai_assistant`**: inference, 9-tier RAM preset scoring (2 GB–32 GB with 512 MB free-RAM reserve), 10 curated ungated `.litertlm` downloads/local imports, 8 read-only local Drift/report tools, policy consent (`v1.0`), and the 2 Drift tables (`ai_chat_sessions`, `ai_chat_messages`) stay **100% device-local** and are intentionally excluded from PostgreSQL DDL and `sync_queue`.
+   - The Flutter client includes an on-device AI assistant (`/ai-assistant`, supporting all native mobile & desktop platforms — Android, iOS, macOS, Windows, Linux — and disabled exclusively on Web) powered by `flutter_edge_ai` (`^2.9.5`), `flutter_edge_ai_litertlm` (`^1.25.1`), and `memory_info` (`^0.1.0`), gated to `Owner`, `Manager`, `Admin`, and `SuperUser` accounts.
+   - **No REST, WebSocket, or Sync endpoints are required for `ai_assistant`**: inference, 9-tier RAM preset scoring (2 GB–32 GB with 512 MB free-RAM reserve), 10 curated ungated `.litertlm` background downloads/local imports (managed with OS progress notifications & Android `dataSync` foreground service via `NotificationApi` / `LocalAiModelDownloadNotifier`), 8 read-only local Drift/report tools, `initialPrompt` / `?prompt=` cross-module handoffs (with `startNewSession: true`), policy consent (`v1.0`), and the 2 Drift tables (`ai_chat_sessions`, `ai_chat_messages`) stay **100% device-local** and are intentionally excluded from PostgreSQL DDL and `sync_queue`.
 
 ---
 
@@ -149,7 +149,7 @@ The following matrix provides a complete reference for every endpoint in the sys
 | **`reports`** | `GET /api/v1/reports/sales-trends` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&format=daily\|weekly\|monthly\|yearly` | `200 OK` $\rightarrow$ period sales, tax, discounts, net total, costs, profit margins |
 | **`reports`** | `GET /api/v1/reports/daily-sales` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ daily invoice count, revenue, COGS, profit, profit margin % |
 | **`reports`** | `GET /api/v1/reports/monthly-sales` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ monthly invoice count, revenue, COGS, profit, growth summary |
-| **`reports`** | `GET /api/v1/reports/top-selling-items` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&limit=10` | `200 OK` $\rightarrow$ top dish sales and volume |
+| **`reports`** | `GET /api/v1/reports/top-selling-items` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&limit=15` | `200 OK` $\rightarrow$ `top_by_quantity`, `top_by_revenue`, `total_menu_quantity`, `total_menu_revenue` |
 | **`reports`** | `GET /api/v1/reports/menu-item-sales` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&format=daily\|weekly\|monthly\|yearly&item_name=` | `200 OK` $\rightarrow$ item-level quantity, revenue, cost & profit breakdown by period |
 | **`reports`** | `GET /api/v1/reports/payment-modes` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ cash vs UPI vs card distribution |
 | **`reports`** | `GET /api/v1/reports/sales-dashboard` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ consolidated sales KPIs, averages, taxes, discounts & net margin |
@@ -167,7 +167,7 @@ The following matrix provides a complete reference for every endpoint in the sys
 | **`reports`** | `GET /api/v1/reports/purchases` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&format=daily\|weekly\|monthly\|yearly` | `200 OK` $\rightarrow$ vendor purchase quantity & procurement spend per item/period |
 | **`reports`** | `GET /api/v1/reports/expenditures` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&format=daily\|weekly\|monthly\|yearly` | `200 OK` $\rightarrow$ operating expense vs income cash-flow summary by category |
 | **`reports`** | `GET /api/v1/reports/stock-adjustments` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=` | `200 OK` $\rightarrow$ stock additions, waste/spoilage/shelf-count deductions & audit reasons |
-| **`reports`** | `GET /api/v1/reports/demand-insights` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&forecast_days=7` | `200 OK` $\rightarrow$ Holt-Winters 7-day sales forecast, hourly demand curve, stock depletion burn-rate & BCG stars/dogs |
+| **`reports`** | `GET /api/v1/reports/demand-insights` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&forecast_days=7` | `200 OK` $\rightarrow$ deseasonalized 7-day sales/order forecast, weekday patterns, hourly demand, top-15 dish prep, 7-day reservations, waste-aware burn rate & reorder plan, combo opportunities, BCG & brief signals |
 | **`reports`** | `GET /api/v1/reports/drill-down/period-sales` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&kind=period\|paymentMode\|peakHour&period=&format=&payment_method=&hour=` | `200 OK` $\rightarrow$ bounded (`LIMIT 100`) receipt list, top items (`LIMIT 15`), and tender split breakdown |
 | **`reports`** | `GET /api/v1/reports/drill-down/category-items` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&category_name=` | `200 OK` $\rightarrow$ category KPI totals & item-level revenue/COGS breakdown (`LIMIT 100`) |
 | **`reports`** | `GET /api/v1/reports/drill-down/menu-item` | `X-Transaction-ID`, `Authorization` | Query: `?from=&to=&item_name=` | `200 OK` $\rightarrow$ dish summary + recent invoice line transactions (`LIMIT 100`) |
@@ -445,6 +445,35 @@ const (
     MenuQuadrantPlowhorse MenuQuadrant = "plowhorse" // High popularity, low margin
     MenuQuadrantPuzzle    MenuQuadrant = "puzzle"    // Low popularity, high margin
     MenuQuadrantDog       MenuQuadrant = "dog"       // Low popularity, low margin
+)
+
+type ReorderUrgency string
+
+const (
+    ReorderUrgencyCritical ReorderUrgency = "critical" // Out of stock or <= 2.5 days left
+    ReorderUrgencySoon     ReorderUrgency = "soon"     // Below threshold or <= 7 days left
+    ReorderUrgencyWatch    ReorderUrgency = "watch"    // Active burn <= 14 days left
+)
+
+type InsightsBriefSignalType string
+
+const (
+    BriefSignalRevenueMomentum    InsightsBriefSignalType = "revenueMomentum"
+    BriefSignalPeakRushWindow     InsightsBriefSignalType = "peakRushWindow"
+    BriefSignalUrgentReorder      InsightsBriefSignalType = "urgentReorderAction"
+    BriefSignalReservationLoad    InsightsBriefSignalType = "reservationLoad"
+    BriefSignalComboOpportunity   InsightsBriefSignalType = "comboOpportunity"
+    BriefSignalWasteWatch         InsightsBriefSignalType = "wasteWatch"
+    BriefSignalTopStarItem        InsightsBriefSignalType = "topStarItem"
+)
+
+type InsightsBriefSeverity string
+
+const (
+    BriefSeverityInfo     InsightsBriefSeverity = "info"
+    BriefSeverityPositive InsightsBriefSeverity = "positive"
+    BriefSeverityWarning  InsightsBriefSeverity = "warning"
+    BriefSeverityCritical InsightsBriefSeverity = "critical"
 )
 
 // ----------------------------------------------------------------------------
@@ -2262,6 +2291,7 @@ In addition to `sales-trends`, `daily-sales`, `monthly-sales`, `top-selling-item
 
 | Endpoint | Key Response Fields |
 | :--- | :--- |
+| `GET /api/v1/reports/top-selling-items` | `{ top_by_quantity: [{ item_name, total_quantity, total_revenue, total_cost }], top_by_revenue: [...], total_menu_quantity, total_menu_revenue }` |
 | `GET /api/v1/reports/daily-sales` | Array of `{ sale_date, total_invoices, daily_sales, daily_cost, daily_profit, profit_margin_pct }` |
 | `GET /api/v1/reports/monthly-sales` | Array of `{ sale_month, total_invoices, monthly_sales, monthly_cost, monthly_profit, profit_margin_pct }` |
 | `GET /api/v1/reports/menu-item-sales` | Array of `{ item_name, period, quantity_sold, total_amount, total_cost, total_profit, profit_percentage }` |
@@ -2280,7 +2310,65 @@ In addition to `sales-trends`, `daily-sales`, `monthly-sales`, `top-selling-item
 | `GET /api/v1/reports/purchases` | Array of `{ item_name, purchase_unit, total_qty, total_cost, period }` |
 | `GET /api/v1/reports/expenditures` | Array of `{ category_name, type, total_amount, entry_count, period }` (`EXPENSE` \| `INCOME`) |
 | `GET /api/v1/reports/stock-adjustments` | Array of `{ id, inventory_id, inventory_name, is_addition, adjusted_qty, previous_stock, new_stock, reason, created_date }` |
-| `GET /api/v1/reports/demand-insights` | `{ sales_forecast: [{ date, projected_revenue, lower_bound, upper_bound }], hourly_demand, depletion_forecasts, bcg_highlights }` |
+| `GET /api/v1/reports/demand-insights` | `{ expected_tomorrow_sales, predicted_tomorrow_orders, seven_day_projected_revenue, seven_day_projected_orders, growth_trend_percentage, has_sales_history, has_hourly_data, has_consumption_history, sales_forecast, weekday_patterns, hourly_demand, dish_forecasts, upcoming_reservations, depletion_forecasts, reorder_recommendations, combo_opportunities, bcg_highlights, brief_signals }` |
+
+> **Companion & Staff Analytics Notes**:
+> - In the Flutter client (`ReportsCubit`), `SalesDashboardView` concurrently hydrates companion `sales-trends` (daily), `top-selling-items` (`limit=5`), and `payment-modes`, while `ProfitLossView` concurrently hydrates daily `sales-trends` and `expenditures` for chart/table breakdowns (degrading gracefully if companion slices are empty).
+> - `StaffReportSubScreen` merges `GET /api/v1/reports/staff-attendance` (counting half-days at `0.5` weight) with active `GET /api/v1/staff/leaves` entries (excluding rejected leaves) and computes role-level base payroll and headcount distributions from `monthly_salary` & `position`.
+
+#### Screen 4.9.2a: `InsightsDashboardView` (Upgraded Demand Insights & Forecasting Contract)
+- **Backend Flow** (`GET /api/v1/reports/demand-insights?from=&to=&forecast_days=7`):
+  - Aggregate daily sales/orders (when `>= 14` days exist, compute damped weekday seasonality `0.55..1.75` and run deseasonalized Holt's linear trend with `alpha=0.35`, `beta=0.2`, 80% confidence interval `±1.28 * stdDev * sqrt(m) * factor`), hourly distribution (`peak` = `>= 75%` of max hourly orders), top-15 dish prep (60% recent 7d + 40% baseline daily average scaled by weekday factors), 7-day forward reservations grouped by `morning_guests` (`<12h`), `afternoon_guests` (`12..16h`), `evening_guests` (`>=17h`), waste-aware burn rate (`inventory_stock_adjustments` removal + waste keywords, `stock_thresholds` cost falling back to latest `purchase` unit price, urgent `<= 2.5d` or `<= 0`), co-ordered basket pairs (`pair_orders >= 2`, `LIMIT 12`, checking active `combos`/`combo_items` via `already_in_combo`), BCG items, and prioritized `brief_signals`.
+  - **Client-Side Only**: Interactive **What-If Simulator** (`demandShiftPct` `-30..+50`, `bufferDays` `1..14` -> `targetCoverageDays = 4 + bufferDays`) and the native **"Ask AI Assistant"** brief handoff (`/ai-assistant` with `initialPrompt`) execute locally without backend calls.
+- **Success Response (`200 OK`)**:
+  ```json
+  {
+    "success": true,
+    "transaction_id": "01020304-0506-0708-090a-0b0c0d0e0f10",
+    "timestamp": "2026-10-18T22:14:00Z",
+    "message": "Demand insights generated successfully.",
+    "data": {
+      "expected_tomorrow_sales": 19240.00,
+      "predicted_tomorrow_orders": 48,
+      "seven_day_projected_revenue": 138500.00,
+      "seven_day_projected_orders": 342,
+      "growth_trend_percentage": 6.4,
+      "has_sales_history": true,
+      "has_hourly_data": true,
+      "has_consumption_history": true,
+      "sales_forecast": [
+        { "date": "2026-10-19", "projected_revenue": 19240.00, "predicted_orders": 48, "lower_bound": 16800.00, "upper_bound": 21680.00, "day_of_week": 1, "seasonal_factor": 0.96 }
+      ],
+      "weekday_patterns": [
+        { "weekday": 1, "average_sales": 17850.00, "average_orders": 44.5, "relative_index": 0.96 }
+      ],
+      "hourly_demand": [
+        { "hour_of_day": 18, "order_count": 39, "total_sales": 14620.00, "is_peak_hour": true }
+      ],
+      "dish_forecasts": [
+        { "item_id": 14, "item_name": "Cappuccino", "tomorrow_predicted_units": 34, "seven_day_predicted_units": 248, "recent_daily_average": 32.1, "trend_delta_pct": 8.4, "unit_margin": 125.00, "margin_percentage": 69.4, "category": "star" }
+      ],
+      "upcoming_reservations": [
+        { "date_iso": "2026-10-19", "reservation_count": 4, "total_guests": 14, "morning_guests": 2, "afternoon_guests": 4, "evening_guests": 8 }
+      ],
+      "depletion_forecasts": [
+        { "inventory_id": 4, "inventory_name": "Espresso Beans", "current_stock": 3.2, "unit": "kg", "daily_consumption_rate": 1.6, "estimated_days_remaining": 2.0, "is_urgent_reorder": true, "min_threshold": 5.0, "reorder_quantity": 20.0, "preferred_supplier": "Blue Tokai Wholesale", "estimated_unit_cost": 950.00, "waste_consumed_qty": 0.25, "has_consumption": true }
+      ],
+      "reorder_recommendations": [
+        { "inventory_id": 4, "inventory_name": "Espresso Beans", "current_stock": 3.2, "min_threshold": 5.0, "reorder_quantity": 20.0, "unit": "kg", "daily_consumption_rate": 1.6, "estimated_days_remaining": 2.0, "suggested_reorder_qty": 20.0, "preferred_supplier": "Blue Tokai Wholesale", "estimated_unit_cost": 950.00, "estimated_total_cost": 19000.00, "urgency": "critical" }
+      ],
+      "combo_opportunities": [
+        { "item_a_id": 14, "item_a_name": "Cappuccino", "item_b_id": 27, "item_b_name": "Butter Croissant", "co_order_count": 19, "support_pct": 24.5, "combined_unit_price": 340.00, "already_in_combo": false }
+      ],
+      "bcg_highlights": [
+        { "item_id": 14, "name": "Cappuccino", "total_quantity_sold": 310, "total_revenue": 55800.00, "unit_margin": 125.00, "margin_percentage": 69.4, "category": "star" }
+      ],
+      "brief_signals": [
+        { "type": "urgentReorderAction", "severity": "critical", "primary_text": "Espresso Beans", "secondary_text": "2.0d left", "numeric_value": 19000.00, "count_value": 1 }
+      ]
+    }
+  }
+  ```
 
 #### Screen 4.9.3: Interactive Deep Drill-Downs (`ReportDrillDownModal` / Multi-Level Navigation)
 - **User Action**: Manager taps any Business Pulse KPI tile, chart bar/point/slice, BCG item row, P&L metric, or `ReportDataTable` row to inspect underlying SQLite/PostgreSQL ledger records and cross-navigate deeper (e.g., `Category` $\rightarrow$ `Menu Item` or `Period` $\rightarrow$ `Customer` / `Receipt` / `Item`) with CSV/XLSX/PDF export support.
@@ -2850,7 +2938,7 @@ graph TD
 - [ ] Implement expense and petty cash recording.
 
 ### Phase 7: Expanded BI Analytics, Deep Drill-Downs, Offline Sync & Production Deployment
-- [ ] Implement optimized analytical SQL queries (with multi-source COGS/category CTE resolution supporting direct Checkout `order_item_id IS NULL` lines) covering all 21 `ReportType` dimensions (P&L, BCG Menu Engineering, Peak Hours, Customer Loyalty Insights, Table Performance, AI Demand Insights, etc.).
+- [ ] Implement optimized analytical SQL queries (with multi-source COGS/category CTE resolution supporting direct Checkout `order_item_id IS NULL` lines) covering all 21 `ReportType` dimensions (P&L, BCG Menu Engineering, Peak Hours, Customer Loyalty Insights, Table Performance, dual `top-selling-items` rankings, and upgraded AI Demand Insights with deseasonalized Holt-Winters, dish prep, 7-day reservation prep, waste-aware burn rate/reorders, combo pairs, and brief signals).
 - [ ] Implement all 9 bounded ledger drill-down endpoints (`/api/v1/reports/drill-down/*`) with strict row caps (`LIMIT 100`/`200`) and full-period summary CTEs.
 - [ ] Implement full snapshot hydration (`GET /sync/snapshot`), incremental delta pull (`GET /sync/pull?cursor=&entityType=`), offline mutation batching (`POST /sync/batch-mutations`), and chunked order/invoice sync (`POST /sync/orders/batch`, `POST /sync/invoices/batch`) returning per-mutation `{ processedMutationIds, failures }` acknowledgments across all 31 `SyncEntityType` keys and 6 operations (`CREATE`, `UPDATE`, `DELETE`, `REORDER`, `VOID`, `REFUND`), with structured `code`/`message` errors compatible with the client's Sync Conflict Center.
 - [ ] Write integration test suites using `testcontainers-go` and real PostgreSQL.
@@ -3573,9 +3661,9 @@ curl -X GET "${BASE_URL}/reports/sales-trends?from=2026-10-01T00:00:00Z&to=2026-
   -H "X-Transaction-ID: $(uuidgen)"
 ```
 
-#### 6.15.2 Top Selling Items Report
+#### 6.15.2 Top Selling Items Report (`TopSellingItemsAnalytics`)
 ```bash
-curl -X GET "${BASE_URL}/reports/top-selling-items?from=2026-10-01T00:00:00Z&to=2026-10-18T23:59:59Z&limit=10" \
+curl -X GET "${BASE_URL}/reports/top-selling-items?from=2026-10-01T00:00:00Z&to=2026-10-18T23:59:59Z&limit=15" \
   -H "Authorization: Bearer ${TOKEN}" \
   -H "X-Transaction-ID: $(uuidgen)"
 ```
@@ -4150,9 +4238,9 @@ The Flutter POS client enforces strict trust-boundary defenses that the Go backe
    - **Web CSP & Route Auth Guards**: Flutter Web (`web/index.html`) enforces `Content-Security-Policy` (`wasm-unsafe-eval`, `form-action 'self'`, `object-src 'none'`, `base-uri 'self'`) and `strict-origin-when-cross-origin`, and deep-linked routes require authenticated sessions via `AppRouter.evaluateRedirect`.
 
 4. **On-Device Local AI Assistant Security & Privacy Boundary (`ai_assistant`)**:
-   - **Role & Platform Gating**: Restricted exclusively to native mobile/desktop builds (disabled on Web) and privileged roles (`Owner`, `Manager`, `Admin`, `SuperUser`) via `AiAccessPolicy` and `AppRouter.evaluateRedirect`.
-   - **Policy Consent & Logout Hygiene**: Model downloads, `.litertlm` imports, and chat turns require accepting versioned Terms & Accuracy Consent (`AiPolicyConstants.currentPolicyVersion = '1.0'`), which surfaces third-party model license notices and resets on logout in `AuthLocalDataSourceImpl`.
-   - **Prompt, Tool & PII Guardrails**: Prompts are capped at `1,000` characters, tools are strictly read-only (`8` scoped Drift/report executors), system instructions treat database strings strictly as untrusted data and refuse legal/tax/medical/HR-disciplinary decisions, free-text fields strip control characters with length caps, and walk-in waitlist guest names are masked (`_maskGuestName`) before entering model context. Mobile builds listen to `MemoryInfoPlugin().onMemoryPressure` to unload models under memory pressure.
+   - **Role & Platform Gating**: Available across native mobile and desktop platforms (Android, iOS, macOS, Windows, Linux — disabled exclusively on Web via `kIsWeb` in `_IoDeviceCapabilityDataSource`) and restricted to privileged roles (`Owner`, `Manager`, `Admin`, `SuperUser`) via `AiAccessPolicy` and `AppRouter.evaluateRedirect` (including `initialPrompt` / `?prompt=` deep-linked routes).
+   - **Policy Consent, Background Downloads & Logout Hygiene**: Model downloads, `.litertlm` imports, and chat turns require accepting versioned Terms & Accuracy Consent (`AiPolicyConstants.currentPolicyVersion = '1.0'`), which surfaces third-party model license notices and resets on logout in `AuthLocalDataSourceImpl`. Background model downloads (`AiAssistantRepositoryImpl` + `LocalAiModelDownloadNotifier` + `NotificationApi`) use Android `dataSync` foreground progress notifications (`ActionBroadcastReceiver` / `IsolateNameServer` port cancellation) and display only model name/size/percentage with zero store/customer PII.
+   - **Prompt, Tool & PII Guardrails**: Prompts are capped at `1,000` characters, tools are strictly read-only (`8` scoped Drift/report executors), system instructions treat database strings strictly as untrusted data and refuse legal/tax/medical/HR-disciplinary decisions, free-text fields strip control characters with length caps, and walk-in waitlist guest names are masked (`_maskGuestName`) before entering model context. Mobile builds listen to `MemoryInfoPlugin().onMemoryPressure` to unload models under memory pressure alongside the `512 MB` free-RAM headroom check.
 
 
 

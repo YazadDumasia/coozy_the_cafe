@@ -73,19 +73,20 @@ Explore the app online here (compiled to WebAssembly / CanvasKit via [GitHub Act
 - **Supplier Purchases & Expense Tracking**: Vendor log management, incoming purchase receipts, and operational cafe expenditure logging.
 
 ### 👥 Staff, Business Profile & Multi-Device Sync
-- **Staff & Shift Management**: Employee directory, attendance logs, leave request tracking, and role-based permissions.
+- **Staff & Shift Management**: Employee directory, attendance logs, leave request tracking, role-based permissions, and 5-chart **Staff Analytics** (`StaffReportSubScreen`: Attendance Trend with `0.5`-weighted Half-Days & merged Leave records, Working Hours vs Target, Leave Distribution, Employee Performance, and Payroll & Headcount by Role).
 - **Business Profile & Dual Currency**: Dedicated configuration for cafe branding, legal registration/tax IDs, contact information, social links, locale-aware default currency detection (`WorldCountry`) with non-blocking background IP geolocation (`IpLocationRepositoryImpl` 5-min TTL cache), primary/secondary currency formatting (`CurrencyFormatter`), and exchange rate caching.
 - **Local Wi-Fi P2P Multi-Device Sync**: Decentralized peer-to-peer LAN sync (`LocalP2pSyncService`) between a primary POS Hub and client waitstaff/kitchen terminals with constant-time pairing token WebSocket authentication (`x-coozy-sync-token`), private LAN/loopback host & port validation, UDP beacon sender-IP verification, and strict payload/client/outbox bounds (`256 KB` payload, `64` clients, `500` outbox entries) — completely offline without cloud lock-in.
 - **Offline-First Edge Sync Engine & Conflict Center** (`synchronise`): Persistent mutation outbox queue (`SyncQueueTable` & `SyncDispatcher`), automatic/manual queue flush and full sync across **31 synced entity types** supporting `CREATE`, `UPDATE`, `DELETE`, `REORDER`, `VOID`, and `REFUND` operations, delta cursor pull (`GET /api/v1/sync/pull?cursor=...&entityType=...`), per-mutation `mutationIds` chunk acknowledgments, transactional offline invoice/order enqueueing (`InvoicesDao.createInvoice`, `WaiterOrderPlacementLocalDataSourceImpl`), HTTPS-enforced `SyncRemoteDataSourceImpl` (20s timeout, `X-Transaction-ID`, sanitized errors), configurable sync interval, live Sync Indicator, and **Sync Conflict Center** (`SyncConflictCenterWidget` inside `SyncDashboardPage`, classifying failures as `transient`, `validation`, `conflict`, `unsupported`, or `unknown` with retry for transient errors and discard protection blocking removal of financial `invoices` mutations).
 - **Hardware & Thermal Printing**: ESC/POS customer receipt and KOT printing support via Bluetooth, USB, and network thermal printers (`esc_pos_utils_plus`, `print_bluetooth_thermal`, `flutter_thermal_printer`), plus barcode generation.
 
 ### 📊 Analytics, Reliability & Developer Experience
-- **21 BI Report Dimensions & Interactive Deep Drill-Downs** (`reports`): Syncfusion charts, Holt-Winters demand forecasting (`OfflineForecastingEngine`), BCG Menu Engineering Matrix (*Stars, Plowhorses, Puzzles, Dogs*), Business Pulse overview KPIs, P&L, Peak Hours, Customer & Loyalty Insights, Table Performance, Staff Attendance, and Inventory/Purchases/Expenditure/Stock Adjustments — with **interactive multi-level drill-down modals** (`ReportDrillDownCubit` across 9 SQLite ledger queries), **Excel (XLSX), UTF-8 BOM CSV (`compute` isolate), and PDF exports**, debounced search, memoized charts, and 25-row / 20-row paginated tables.
-- **On-Device Local AI Operations Assistant** (`ai_assistant`): Strictly offline native mobile/desktop AI chatbot (disabled on Web) powered by `flutter_edge_ai` (`^2.9.5`), `flutter_edge_ai_litertlm` (`^1.25.1`), and `memory_info` (`^0.1.0`), gated to `Owner`, `Manager`, `Admin`, and `SuperUser` accounts via `AiAccessPolicy` and `AppRouter.evaluateRedirect`. Features **9 RAM tiers** (2 GB to 32 GB) with a 512 MB free-RAM headroom budget and Android/iOS memory-pressure unloading, **10 curated ungated `.litertlm` model presets** plus local `.litertlm` import, **8 read-only Drift & report tools** (`AiCafeToolRegistry`), a mandatory versioned **Terms & Accuracy Policy Consent Gate** (`v1.0`, HTML rendered with third-party model license notices and reset on logout), 1,000-character prompt limit, untrusted-data prompt guardrails, control-character sanitization, and waitlist guest-name masking. Chat sessions & messages persist solely in local-only Drift tables (`ai_chat_sessions`, `ai_chat_messages`) and are never synced to the cloud.
+- **21 BI Report Dimensions & Interactive Deep Drill-Downs** (`reports`): Syncfusion charts, dual top-item quantity/revenue rankings (`TopSellingItemsAnalytics`), concurrent companion trend/payment/expenditure loading (`SalesDashboardView`, `ProfitLossView`), BCG Menu Engineering Matrix (*Stars, Plowhorses, Puzzles, Dogs*), Business Pulse overview KPIs, P&L, Peak Hours, Customer & Loyalty Insights, Table Performance, Staff Attendance, and Inventory/Purchases/Expenditure/Stock Adjustments — built with shared `AnalyticsPageShell`, `AnalyticsKpiStrip`, `AnalyticsChartCard`, `ResponsiveChartGrid`, interactive multi-level drill-down modals (`ReportDrillDownCubit` across 9 SQLite ledger queries), multi-section `ReportDataTable` switchers, **Excel (XLSX), UTF-8 BOM CSV (`compute` isolate), and multi-section PDF exports** (`ReportExportDataMapper`), debounced search, memoized charts, and 25-row / 20-row paginated tables.
+- **Upgraded AI Demand & Operations Insights** (`InsightsDashboardView` + `OfflineForecastingEngine` + 7 modular `insights/` cards): Deseasonalized Holt-Winters 7-day revenue & order forecasting with damped weekday seasonality and 80% confidence intervals, weekday demand patterns, top-15 dish-level prep forecasts (`DishDemandForecast`), 7-day reservation prep windows (`ReservationPrepWindow` morning/afternoon/evening slots), waste-aware inventory burn-rate & prioritized `Smart Reorder Plan` (`ReorderUrgency`: `critical`, `soon`, `watch` with preferred supplier/cost estimation), co-ordered basket-affinity `Combo Opportunities` (`ComboOpportunity`), prioritized `InsightsBriefSignal` executive brief with preview/copy & one-tap **"Ask AI Assistant"** deep-link handoff, and an interactive **What-If Simulator** (`demandShiftPct` `-30%..+50%`, `bufferDays` `1..14`).
+- **On-Device Local AI Operations Assistant** (`ai_assistant`): Strictly offline AI chatbot across **all native mobile & desktop platforms** (Android, iOS, macOS, Windows, Linux; disabled on Web via `kIsWeb` with hardware-accurate GPU flags in `_IoDeviceCapabilityDataSource`), powered by `flutter_edge_ai` (`^2.9.5`), `flutter_edge_ai_litertlm` (`^1.25.1`), and `memory_info` (`^0.1.0`), gated to `Owner`, `Manager`, `Admin`, and `SuperUser` accounts via `AiAccessPolicy` and `AppRouter.evaluateRedirect`. Features **9 RAM tiers** (2 GB to 32 GB) with a 512 MB free-RAM headroom budget and Android/iOS memory-pressure unloading, **10 curated ungated `.litertlm` model presets** plus local `.litertlm` import, **background downloads with OS progress/result notifications & inline Cancel** (`AiAssistantRepositoryImpl`, `LocalAiModelDownloadNotifier`, `NotificationApi` Android `dataSync` foreground service + `ActionBroadcastReceiver` / `IsolateNameServer` port, notification-tap deep-linking to `/ai-assistant`), **8 read-only Drift & report tools** (`AiCafeToolRegistry`), modular Studio UX (`AiContextStrip`, dismissible `AiDisclaimerBanner`, 2-tab `AiModelManagerModal` split into dedicated hardware/download/catalog/installed/dialog widgets, stadium-capsule composer), `initialPrompt` / `?prompt=` route deep-linking (`startNewSession: true`), a mandatory versioned **Terms & Accuracy Policy Consent Gate** (`v1.0`, HTML rendered with third-party model license notices and reset on logout), 1,000-character prompt limit, untrusted-data prompt guardrails, control-character sanitization, and waitlist guest-name masking. Chat sessions & messages persist solely in local-only Drift tables (`ai_chat_sessions`, `ai_chat_messages`) and are never synced to the cloud.
 - **Data Safety, Security Hardening & High-Speed Seeders**: Built-in full database JSON export with strict bounds validation on import and native-default sensitive staff PII redaction (`DatabaseJsonExportService`), **authenticated AES-256-GCM** encrypted database backups supporting both device-bound **`CZBK2`** keys (`FlutterSecureStorage`) and portable passphrase-protected **`CZBK3`** envelopes (16-byte random salt + PBKDF2-HMAC-SHA256 100,000 iterations, AAD `coozy_backup_v3_pbkdf2` via `DatabaseBackupCrypto`) with SQLite 3 magic-header checks, salted PBKDF2-HMAC-SHA256 credential hashing (`SecurityStorageService` via WebCrypto `SubtleCrypto` / isolate helpers), expiring single-use OTP & password-reset challenges (`OtpChallengeVerifier`), protected `GoRouter` auth redirects (`AppRouter.evaluateRedirect`), strict Web CSP incl. `form-action 'self'` (`web/index.html`), CSV formula-injection neutralization (`ReportExportService.sanitizeCsvValue`), PDF preview directory containment (`PathSecurityHelper`), URL/ESC-POS/LAN-or-`.local` printer target sanitization (`ThermalPrinterService`), and transactional chunk-batched demo seeders (`FakeDataHelper`, `FakeReportDataSeeder`, `FakeFeatureDataSeeder`) populating 20 operational datasets (~9,700+ multi-horizon orders, direct POS & split-bill invoices, 35-day rolling staff shifts, waste/shelf logs, waitlist, and void logs).
-- **Adaptive UI & Theming**: Dynamic particle animations, soft neumorphic elements, responsive layouts (mobile, tablet, desktop, web/WASM), and light/dark/high-contrast theme switching.
+- **Adaptive UI, Empty Views & Lifecycle Polish**: Dynamic particle animations, soft neumorphic elements, responsive layouts (mobile, tablet, desktop, web/WASM), light/dark/high-contrast theme switching, filter-preserving BLoC pagination (`OrderManagementBloc`, `InventoryPickerBloc`, `MenuSubcategoryBloc`), dedicated standalone empty views (`OrderListEmptyView`, `CategorySelectionEmptyView`, `InventoryPickerEmptyView`, `StaffReportEmptyView`, `ModelManagerInstalledEmptyView`), shared `BottomPadding` & `StringUsableExt` (`.isUsable`), and `.clear()`-before-`.dispose()` controller hygiene.
 - **Multi-Language Localization**: JSON-backed UI translation (`assets/locale/locale_en.json`, `LocaleKeys`, `TrackConstants`, and `LocaleCubit`).
-- **Companion Backend Specification**: Ships with [`BACKEND_API_SPECIFICATION.md`](BACKEND_API_SPECIFICATION.md) (`v2.5.0-PROD`), a full Go / PostgreSQL / Redis / WebSocket API contract aligned with all client modules including all 21 BI reports, 9 deep drill-down ledger endpoints, 6-state waitlist/table integration, hardened delta/chunk sync + `VOID`/`REFUND` mutations, `CZBK2`/`CZBK3` backup & Phase 3 security hardening, and the strictly device-local `ai_assistant` boundary.
+- **Companion Backend Specification**: Ships with [`BACKEND_API_SPECIFICATION.md`](BACKEND_API_SPECIFICATION.md) (`v2.6.0-PROD`), a full Go / PostgreSQL / Redis / WebSocket API contract aligned with all client modules including dual top-selling rankings, upgraded `demand-insights` forecasting/dish-prep/reorder-plan/combo/brief-signal contracts, all 21 BI reports, 9 deep drill-down ledger endpoints, 6-state waitlist/table integration, hardened delta/chunk sync + `VOID`/`REFUND` mutations, `CZBK2`/`CZBK3` backup & Phase 3 security hardening, and the strictly device-local `ai_assistant` boundary.
 - **AI-Assisted Development**: Workspace rules (`.agents/AGENTS.md`, `.agents/rules/security-rules.md`), project & security skills (`.agents/skills/` & `.config/dart_skills/skills_config.json`), and Marionette `1.1.0` MCP integration (`marionette_flutter`) for live UI inspection, hot reloads, and agentic pair programming.
 
 ---
@@ -118,7 +119,7 @@ lib/
 └── packages/
     ├── core/                    # Shared utilities, failure types, DateUtil, CurrencyFormatter, GoRouter, DI (sl)
     ├── database/                # Drift ORM (42 tables, 19 DAOs), web WASM sync, backup, JSON export & seeders
-    └── shared/                  # Design tokens, MaterialTheme, AppThemeExtension, i18n & shared widgets
+    └── shared/                  # Design tokens, MaterialTheme, AppThemeExtension, i18n, analytics shells & shared widgets
 ```
 
 ### 2. Complete Inventory of Feature Packages (29 Feature Modules)
@@ -153,7 +154,7 @@ lib/packages/
 │   └── expenditure/             # Cafe operating expenses & cash outflow logging
 │
 ├── 👥 Staff, Administration & Sync (6)
-│   ├── staff_management/        # Staff directory, attendance, leaves & role tracking
+│   ├── staff_management/        # Staff directory, attendance, leaves, role tracking & 5-chart payroll/attendance analytics
 │   ├── business_profile/        # Cafe branding, legal tax IDs, contact & business onboarding
 │   ├── settings/                # App config, checkout toggles, P2P hub setup & thermal printer settings
 │   ├── auth/                    # Authentication, OTP/phone login, onboarding & role permissions
@@ -161,11 +162,11 @@ lib/packages/
 │   └── synchronise/             # Offline mutation outbox queue, SyncDispatcher & Sync Dashboard
 │
 ├── 📊 Reporting & Audit Intelligence (2)
-│   ├── reports/                 # 21 BI reports, 9 interactive ledger drill-downs, BCG matrix, demand insights & Excel/CSV/PDF export
+│   ├── reports/                 # 21 BI reports, 9 drill-downs, seasonal/dish/reorder/combo insights, what-if simulator & XLSX/CSV/PDF export
 │   └── void_refund_log/         # Immutable void, cancellation, refund & invoice-edit audit log
 │
 └── 🤖 On-Device Local AI (1)
-    └── ai_assistant/            # Native-only LiteRT-LM chatbox, 9 RAM tiers, 10 presets, 8 read-only DB tools & policy consent gate
+    └── ai_assistant/            # All-native LiteRT-LM chatbox, 9 RAM tiers, 10 presets, background downloads, 8 DB tools & policy gate
 ```
 
 ### 3. Anatomical Structure of Each Feature Package
@@ -236,10 +237,10 @@ lib/packages/<feature_name>/
   - Full Light, Dark, and High-Contrast mode compliance without hardcoded color literals or fixed font sizes.
   - Powered by Material 3 `Theme.of(context).colorScheme`, `textTheme`, `AppThemeExtension`, and `.withValues(alpha: ...)`.
   - Standardized formatting via `DateUtil`, `CurrencyFormatter.format(...)`, `intl` `NumberFormat`, `FontFeature.tabularFigures()` for counters/timers/totals, and `.inExpandedRow()` for safe title wrapping.
-  - Responsive layouts via `shared.ResponsiveLayout` and `shared.showResponsiveModal(...)` for Mobile (`< 550px`), Tablet (`550px - 1200px`), and Desktop/Web (`>= 1200px`), with `AppWebTitleObserver` for dynamic Web tab titles.
+  - Responsive layouts via `shared.ResponsiveLayout` and `shared.showResponsiveModal(...)` for Mobile (`< 550px`), Tablet (`550px - 1200px`), and Desktop/Web (`>= 1200px`), unified analytics primitives (`AnalyticsPageShell`, `AnalyticsKpiStrip`, `AnalyticsChartCard`, `ResponsiveChartGrid`), and `AppWebTitleObserver` for dynamic Web tab titles.
 - **Form, Scrolling & Media Polish**:
-  - Independent `TextEditingController` and `FocusNode` per input field with `GlobalKey<FormState>`, `AutofillGroup` support, keyboard action chaining, and guaranteed disposal in `dispose()`.
-  - Safe scrollable insets (`SafeArea(bottom: false)` + `MediaQuery.viewPaddingOf`), `Scrollbar` + `PrimaryScrollController`, `CachedNetworkImage` (`cached_network_image_ce`) with pre-sized bounds, and dedicated standalone empty-view files (`*_empty_view.dart`).
+  - Independent `TextEditingController` and `FocusNode` per input field with `GlobalKey<FormState>`, `AutofillGroup` support, keyboard action chaining, and `.clear()` before `.dispose()` lifecycle hygiene across forms and cubits.
+  - Safe scrollable insets (`SafeArea(bottom: false)` + `MediaQuery.viewPaddingOf` / `BottomPadding`), `Scrollbar` + `PrimaryScrollController`, `StringUsableExt` (`.isUsable`), `CachedNetworkImage` (`cached_network_image_ce`) with pre-sized bounds, and dedicated standalone empty-view files (`*_empty_view.dart`).
 
 ---
 
@@ -259,11 +260,11 @@ lib/packages/<feature_name>/
 | **Hardware, Printing & Scanning** | `printing`, `esc_pos_utils_plus`, `print_bluetooth_thermal`, `flutter_thermal_printer`, `mobile_scanner`, `camera` |
 | **Barcodes, Files & QR** | `syncfusion_flutter_barcodes` (`^36.1.28`), `barcode`, `secure_qr_generator`, `file_picker`, `desktop_drop` |
 | **PDF & Spreadsheet Export** | `syncfusion_flutter_pdf` (`^36.1.28`), `syncfusion_flutter_pdfviewer` (`^36.1.28`), `syncfusion_flutter_xlsio` (`^36.1.28`), `csv`, `printing` |
-| **Notifications & Sync** | `flutter_local_notifications` (`^23.2.0`, incl. Web), `flutter_timezone`, `timezone`, Local P2P (`x-coozy-sync-token`) & `SyncDispatcher` |
+| **Notifications & Sync** | `NotificationApi` (`flutter_local_notifications` `^23.2.0` incl. Android `dataSync` foreground download service & Web), `flutter_timezone`, `timezone`, Local P2P (`x-coozy-sync-token`) & `SyncDispatcher` |
 | **Geolocation** | `geolocator`, `geocoding` |
 | **Networking & Connectivity** | `http`, `internet_connection_checker_plus`, `url_launcher` (validated via `UrlLaunchValidator`) |
 | **Security & Storage** | `flutter_secure_storage` (`^11.2.0`), `encrypt` (`AES-256-GCM` `CZBK2`/`CZBK3` backups), `crypto` (`PBKDF2-HMAC-SHA256`), `shared_preferences` |
-| **On-Device Local AI** | `flutter_edge_ai` (`^2.9.5`), `flutter_edge_ai_litertlm` (`^1.25.1`), `memory_info` (`^0.1.0`) (native mobile/desktop via conditional imports) |
+| **On-Device Local AI** | `flutter_edge_ai` (`^2.9.5`), `flutter_edge_ai_litertlm` (`^1.25.1`), `memory_info` (`^0.1.0`) (all native mobile & desktop platforms; Web excluded) |
 | **Codegen & Linting** | `build_runner` (`^2.17.2`), `drift_dev` (`^2.36.0`), `flutter_gen_runner` (`^5.15.1`), `flutter_lints` (`^6.0.0`) |
 | **AI Dev & MCP Tooling** | Google Antigravity IDE, `marionette_flutter` (`^1.1.0`), `marionette_mcp` (`^1.1.0`), `marionette_logging` (`^1.1.0`) |
 
@@ -355,7 +356,7 @@ To update the AI agent's behavior for this project:
 
 ## 🔌 Backend API Specification
 
-For teams building or connecting a cloud/edge server backend, [`BACKEND_API_SPECIFICATION.md`](BACKEND_API_SPECIFICATION.md) (`v2.5.0-PROD`) documents the complete REST & WebSocket contract (Go / PostgreSQL / Redis stack), including request/response envelopes, idempotency headers, KDS WebSockets, checkout & split-bill calculation endpoints, 6-state walk-in waitlist & table occupancy integration, 21 BI report endpoints + 9 bounded drill-down ledgers, hardened delta-cursor/chunk sync (`GET /sync/pull?cursor=&entityType=`, `mutationIds`, `VOID`/`REFUND` ops, Sync Conflict Center error semantics), `CZBK2`/`CZBK3` backup & Phase 3 security hardening, and the explicit device-local boundary for `ai_assistant` (excluded from cloud APIs and sync).
+For teams building or connecting a cloud/edge server backend, [`BACKEND_API_SPECIFICATION.md`](BACKEND_API_SPECIFICATION.md) (`v2.6.0-PROD`) documents the complete REST & WebSocket contract (Go / PostgreSQL / Redis stack), including request/response envelopes, idempotency headers, KDS WebSockets, checkout & split-bill calculation endpoints, 6-state walk-in waitlist & table occupancy integration, 21 BI report endpoints (incl. dual top-selling rankings & expanded deseasonalized demand/dish-prep/reorder/combo insights) + 9 bounded drill-down ledgers, hardened delta-cursor/chunk sync (`GET /sync/pull?cursor=&entityType=`, `mutationIds`, `VOID`/`REFUND` ops, Sync Conflict Center error semantics), `CZBK2`/`CZBK3` backup & Phase 3 security hardening, and the strictly device-local `ai_assistant` boundary (excluded from cloud APIs and sync).
 
 ---
 
@@ -439,12 +440,12 @@ dart analyze
 flutter test
 ```
 
-### Existing Unit Test Coverage (`test/`)
+### Existing Unit Test Coverage (`test/` — 110 tests across 13 files)
 - `test/ai_assistant/` — Local AI domain, 9-tier RAM catalog & 512 MB headroom scoring, 8 read-only tool executors, policy/PII guardrails, persistence, repository & BLoC tests
 - `test/checkout/` — Checkout BLoC, calculator & split-bill allocation tests
 - `test/core/` — Routing & checkout settings tests
 - `test/inventory_intelligence/` — Stock threshold & alert intelligence business-logic tests
-- `test/reports/` — Analytics & BI report business-logic tests
+- `test/reports/` — Analytics, BI report & demand-insights repository/cubit business-logic tests
 - `test/security/` — Auth/PBKDF2/OTP/router redirect, AES-256-GCM `CZBK2`/`CZBK3` backup crypto, CSV formula neutralization, JSON PII redaction, P2P sync, ESC/POS, path/URL, printer hostname & checkout guard security tests
 - `test/synchronise/` — Sync queue, Conflict Center retry/discard rules, delta cursor, dispatcher & Drift real-record sync tests
 - `test/waste_and_shelf_count/` — Food waste & batch shelf count business-logic tests
