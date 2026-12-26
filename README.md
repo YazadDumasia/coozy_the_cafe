@@ -252,7 +252,7 @@ lib/packages/<feature_name>/
 | **Architecture & DI** | Clean Architecture, `get_it` (`^9.3.0`), `dartz` (`^0.10.1`), `synchronized` (`^3.6.1+3`) |
 | **State Management** | `flutter_bloc` (`^9.1.2`), `equatable` (`^3.0.0`), `rxdart` (`^0.28.0`), `ValueNotifier` |
 | **Navigation** | `go_router` (`^18.2.0`) with `usePathUrlStrategy()`, `AppRouter.evaluateRedirect`, & `AppWebTitleObserver` |
-| **Database & ORM** | `drift` (`^2.36.0`), `drift_flutter` (`^0.3.1`), `sqlite3` (`^3.9.3`), SQLite3 WASM / OPFS |
+| **Database & ORM** | `drift` (`^2.36.0`), `drift_flutter` (`^0.3.1`), `sqlite3` (`^3.9.4`), SQLite3 WASM / OPFS |
 | **Localization (i18n)** | `flutter_localization` (`^1.0.0`), `flutter_localizations`, `intl` (`^0.20.3`), `world_countries` (`^4.6.0`) |
 | **Charts & Sliders** | `syncfusion_flutter_charts` (`^36.1.28`), `syncfusion_flutter_sliders` (`^36.1.28`) |
 | **Animations & Effects** | `animations`, `animated_text_kit`, `lottie`, `flutter_floating_particles`, `flutter_neumorphism_ui` |

@@ -30,7 +30,7 @@ dependencies:
   synchronized: ^3.6.1+3
   drift: ^2.36.0
   drift_flutter: ^0.3.1
-  sqlite3: ^3.9.3
+  sqlite3: ^3.9.4
   path_provider: ^2.1.7
   path: ^1.9.1
 #
@@ -98,7 +98,7 @@ dependencies:
   flutter_image_compress: ^2.5.1
   flutter_colorpicker: ^1.1.0
   duration_picker: ^2.0.0
-  flutter_staggered_grid_view: ^0.8.0
+  flutter_staggered_grid_view: ^0.9.0
   # date_picker_timeline: ^1.2.7
   #  staggered_grid_view: ^0.0.1
   #
@@ -138,20 +138,20 @@ dependencies:
   #  store_redirect:
   feedback: ^3.2.0
   #  Range Slider
-  syncfusion_flutter_core: ^36.1.28
-  syncfusion_flutter_sliders: ^36.1.28
-  syncfusion_flutter_charts: ^36.1.28
-  syncfusion_flutter_xlsio: ^36.1.28
-  syncfusion_flutter_pdf: ^36.1.28
-  syncfusion_flutter_pdfviewer: ^36.1.28
+  syncfusion_flutter_core: ^36.1.30
+  syncfusion_flutter_sliders: ^36.1.30
+  syncfusion_flutter_charts: ^36.1.30
+  syncfusion_flutter_xlsio: ^36.1.30
+  syncfusion_flutter_pdf: ^36.1.30
+  syncfusion_flutter_pdfviewer: ^36.1.30
   barcode: ^2.2.9
-  syncfusion_flutter_barcodes: ^36.1.28
+  syncfusion_flutter_barcodes: ^36.1.30
   #Notification
   flutter_local_notifications: ^23.2.0
   flutter_timezone: ^5.1.1
   timezone: ^0.11.2
   #
-  flutter_slidable: ^5.2.0
+  flutter_slidable: ^5.3.0
   flutter_localizations:
     sdk: flutter
   world_countries: ^4.6.0
@@ -166,8 +166,8 @@ dependencies:
   file_picker: ^13.6.2
   desktop_drop: ^0.8.4
   # On-device local AI (native platforms via conditional import)
-  flutter_edge_ai: ^2.9.5
-  flutter_edge_ai_litertlm: ^1.25.1
+  flutter_edge_ai: ^2.9.6
+  flutter_edge_ai_litertlm: ^1.25.2
   memory_info: ^0.1.0
   
 
