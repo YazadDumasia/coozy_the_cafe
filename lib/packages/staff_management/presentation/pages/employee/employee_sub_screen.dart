@@ -36,6 +36,7 @@ class _EmployeeSubScreenState extends State<EmployeeSubScreen>
 
   @override
   void dispose() {
+    _searchController.clear();
     _searchController.dispose();
     _searchQueryNotifier.dispose();
     _scrollController.dispose();

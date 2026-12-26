@@ -34,6 +34,7 @@ class _VoidRefundLogPageState extends State<VoidRefundLogPage> {
 
   @override
   void dispose() {
+    _searchController.clear();
     _searchController.dispose();
     _searchFocusNode.dispose();
     _scrollController.dispose();

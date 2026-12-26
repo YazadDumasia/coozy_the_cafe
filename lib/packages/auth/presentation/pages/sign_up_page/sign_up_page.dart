@@ -83,14 +83,23 @@ class _SignUpPageState extends State<SignUpPage> {
 
   @override
   void dispose() {
+    _firstNameTextEditingController.clear();
     _firstNameTextEditingController.dispose();
+    _lastNameTextEditingController.clear();
     _lastNameTextEditingController.dispose();
+    _userNameTextEditingController.clear();
     _userNameTextEditingController.dispose();
+    _emailTextEditingController.clear();
     _emailTextEditingController.dispose();
+    _phoneNumberTextEditingController.clear();
     _phoneNumberTextEditingController.dispose();
+    _genderController.clear();
     _genderController.dispose();
+    _passwordTextEditingController.clear();
     _passwordTextEditingController.dispose();
+    _confirmPasswordTextEditingController.clear();
     _confirmPasswordTextEditingController.dispose();
+    _birthDateController.clear();
     _birthDateController.dispose();
 
     _firstNameFocusNode.dispose();

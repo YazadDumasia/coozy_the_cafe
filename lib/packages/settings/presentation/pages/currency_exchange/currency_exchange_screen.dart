@@ -34,7 +34,9 @@ class _CurrencyExchangeScreenState extends State<CurrencyExchangeScreen>
 
   @override
   void dispose() {
+    _amountController.clear();
     _amountController.dispose();
+    _searchController.clear();
     _searchController.dispose();
     _amountFocusNode.dispose();
     _searchFocusNode.dispose();

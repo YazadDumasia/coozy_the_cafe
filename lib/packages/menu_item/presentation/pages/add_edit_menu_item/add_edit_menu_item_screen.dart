@@ -215,11 +215,17 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
     }
     _variationsNotifier.dispose();
 
+    _nameController.clear();
     _nameController.dispose();
+    _descriptionController.clear();
     _descriptionController.dispose();
+    _durationController.clear();
     _durationController.dispose();
+    _sellingUnitQtyController.clear();
     _sellingUnitQtyController.dispose();
+    _costPriceController.clear();
     _costPriceController.dispose();
+    _sellingPriceController.clear();
     _sellingPriceController.dispose();
 
     _nameFocusNode.dispose();
@@ -1457,9 +1463,13 @@ class _VariationFormModel {
   void dispose() {
     costPriceController.removeListener(_updateMargin);
     sellingPriceController.removeListener(_updateMargin);
+    nameController.clear();
     nameController.dispose();
+    qtyController.clear();
     qtyController.dispose();
+    costPriceController.clear();
     costPriceController.dispose();
+    sellingPriceController.clear();
     sellingPriceController.dispose();
     unitNotifier.dispose();
     isAvailableNotifier.dispose();

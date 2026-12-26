@@ -39,6 +39,7 @@ class _MenuItemListScreenState extends State<MenuItemListScreen> {
     _selectedCategoryIdNotifier.dispose();
     _selectedSubcategoryIdNotifier.dispose();
     _searchQueryNotifier.dispose();
+    _searchController.clear();
     _searchController.dispose();
     _appliedFiltersNotifier.dispose();
     super.dispose();

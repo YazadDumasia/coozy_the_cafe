@@ -82,8 +82,11 @@ class _LocalP2pSyncConfigDialogState extends State<LocalP2pSyncConfigDialog> {
 
   @override
   void dispose() {
+    _deviceNameController.clear();
     _deviceNameController.dispose();
+    _hubIpController.clear();
     _hubIpController.dispose();
+    _hubPortController.clear();
     _hubPortController.dispose();
 
     _deviceNameFocus.dispose();

@@ -33,6 +33,7 @@ class _CheckoutBarcodeScannerDialogState
   @override
   void dispose() {
     _scannerController.dispose();
+    _manualInputController.clear();
     _manualInputController.dispose();
     _manualInputFocusNode.dispose();
     _scanStateNotifier.dispose();

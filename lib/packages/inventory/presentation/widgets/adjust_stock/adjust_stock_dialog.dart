@@ -26,7 +26,9 @@ class _AdjustStockDialogState extends State<AdjustStockDialog> {
 
   @override
   void dispose() {
+    _amountController.clear();
     _amountController.dispose();
+    _reasonController.clear();
     _reasonController.dispose();
     _amountFocusNode.dispose();
     _reasonFocusNode.dispose();

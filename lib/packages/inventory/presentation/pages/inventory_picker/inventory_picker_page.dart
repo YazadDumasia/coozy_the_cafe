@@ -37,6 +37,7 @@ class _InventoryPickerPageState extends State<InventoryPickerPage> {
   @override
   void dispose() {
     _scrollController.dispose();
+    _searchController.clear();
     _searchController.dispose();
     _searchFocusNode.dispose();
     _debounce?.cancel();

@@ -87,6 +87,7 @@ class OtpVerificationPageState extends State<OtpVerificationPage>
   @override
   void dispose() {
     _countdownController?.dispose();
+    _pinEditingController.clear();
     _pinEditingController.dispose();
     _pinFocusNode.dispose();
     _currentOtpNumberNotifier.dispose();

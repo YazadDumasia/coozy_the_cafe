@@ -71,12 +71,16 @@ class _ThermalPrinterConfigDialogState extends State<ThermalPrinterConfigDialog>
   @override
   void dispose() {
     _stationTabController.dispose();
+    _customerIpController.clear();
     _customerIpController.dispose();
+    _customerPortController.clear();
     _customerPortController.dispose();
     _customerIpFocusNode.dispose();
     _customerPortFocusNode.dispose();
 
+    _kitchenIpController.clear();
     _kitchenIpController.dispose();
+    _kitchenPortController.clear();
     _kitchenPortController.dispose();
     _kitchenIpFocusNode.dispose();
     _kitchenPortFocusNode.dispose();

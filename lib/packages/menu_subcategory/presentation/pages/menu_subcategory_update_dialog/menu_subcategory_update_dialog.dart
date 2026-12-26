@@ -40,6 +40,7 @@ class _MenuSubcategoryUpdateDialogState
 
   @override
   void dispose() {
+    _subCategoryNameController?.clear();
     _subCategoryNameController?.dispose();
     _subCategoryNameFocusNode?.dispose();
     _isSelectedNotifier.dispose();

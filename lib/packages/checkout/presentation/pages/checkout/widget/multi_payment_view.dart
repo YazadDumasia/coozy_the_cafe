@@ -66,8 +66,10 @@ class _TenderRowController {
     amountController.removeListener(onChanged);
     cashTenderedController.removeListener(onChanged);
     methodNotifier.dispose();
+    amountController.clear();
     amountController.dispose();
     amountFocusNode.dispose();
+    cashTenderedController.clear();
     cashTenderedController.dispose();
     cashTenderedFocusNode.dispose();
   }
@@ -156,6 +158,7 @@ class _MultiPaymentViewState extends State<MultiPaymentView> {
     }
     _rowsNotifier.dispose();
     _recalcTickNotifier.dispose();
+    _noteController.clear();
     _noteController.dispose();
     _noteFocusNode.dispose();
     super.dispose();

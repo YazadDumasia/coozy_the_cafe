@@ -1992,6 +1992,7 @@ class _FilterState extends State<Filter> with FilterStyleMixin {
   @override
   void dispose() {
     _searchValueNotifier.dispose();
+    _searchController.clear();
     _searchController.dispose();
     super.dispose();
   }

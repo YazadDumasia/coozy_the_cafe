@@ -713,6 +713,8 @@ class AnimatedTextFormFieldState extends State<AnimatedTextFormField> {
     widget.controller?.removeListener(() {
       inputValue.value = widget.controller!.text;
     });
+    inputValue.dispose();
+    showHintValue.dispose();
     widget.focusNode?.dispose();
     super.dispose();
   }

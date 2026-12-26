@@ -49,6 +49,7 @@ class _MainReservationScreenState extends State<MainReservationScreen>
   @override
   void dispose() {
     _tabController.dispose();
+    _searchController.clear();
     _searchController.dispose();
     _upcomingScrollController.dispose();
     _isSearchingNotifier.dispose();

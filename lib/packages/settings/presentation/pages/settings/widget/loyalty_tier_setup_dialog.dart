@@ -128,8 +128,10 @@ class _LoyaltyTierSetupDialogState extends State<LoyaltyTierSetupDialog> {
     _usePrebuiltNotifier.dispose();
     _tierConfigsNotifier.dispose();
     _defaultTierNotifier.dispose();
+    _addTierNameController.clear();
     _addTierNameController.dispose();
     _addTierNameFocusNode.dispose();
+    _addTierMinPointsController.clear();
     _addTierMinPointsController.dispose();
     _addTierMinPointsFocusNode.dispose();
     _selectedNewColorNotifier.dispose();

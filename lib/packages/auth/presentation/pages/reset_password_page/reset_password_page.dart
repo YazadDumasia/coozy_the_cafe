@@ -59,8 +59,11 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
 
   @override
   void dispose() {
+    _mailPasswordController.clear();
     _mailPasswordController.dispose();
+    _newPasswordController.clear();
     _newPasswordController.dispose();
+    _confirmPasswordController.clear();
     _confirmPasswordController.dispose();
 
     _mailPasswordFocusNode.dispose();

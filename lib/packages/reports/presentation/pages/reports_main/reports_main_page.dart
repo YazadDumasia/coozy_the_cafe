@@ -54,6 +54,7 @@ class _ReportsMainPageState extends State<ReportsMainPage> {
   void dispose() {
     _searchDebounceTimer?.cancel();
     _scrollController.dispose();
+    _searchController.clear();
     _searchController.dispose();
     _searchFocusNode.dispose();
     _searchQueryNotifier.dispose();

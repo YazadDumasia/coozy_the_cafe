@@ -49,7 +49,9 @@ class _AddTaxDialogState extends State<AddTaxDialog> {
 
   @override
   void dispose() {
+    _nameController.clear();
     _nameController.dispose();
+    _rateController.clear();
     _rateController.dispose();
     _nameFocusNode.dispose();
     _rateFocusNode.dispose();

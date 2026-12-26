@@ -65,7 +65,9 @@ class _AddPointsDialogState extends State<AddPointsDialog> {
 
   @override
   void dispose() {
+    _pointsController.clear();
     _pointsController.dispose();
+    _notesController.clear();
     _notesController.dispose();
     _pointsFocusNode.dispose();
     _notesFocusNode.dispose();

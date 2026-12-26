@@ -234,22 +234,37 @@ class _EmployeeFormDialogState extends State<EmployeeFormDialog> {
   void dispose() {
     _startWorkingTimeController.removeListener(_calculateAndSetWorkingHours);
     _endWorkingTimeController.removeListener(_calculateAndSetWorkingHours);
+    _nameController.clear();
     _nameController.dispose();
+    _phoneController.clear();
     _phoneController.dispose();
+    _emailController.clear();
     _emailController.dispose();
+    _positionController.clear();
     _positionController.dispose();
+    _salaryController.clear();
     _salaryController.dispose();
+    _addressLine1Controller.clear();
     _addressLine1Controller.dispose();
+    _addressLine2Controller.clear();
     _addressLine2Controller.dispose();
+    _idProofController.clear();
     _idProofController.dispose();
+    _idProofNumberController.clear();
     _idProofNumberController.dispose();
+    _totalLeavesController.clear();
     _totalLeavesController.dispose();
     _phoneFocusNode.dispose();
     // Dispose new controllers
+    _joiningDateController.clear();
     _joiningDateController.dispose();
+    _leavingDateController.clear();
     _leavingDateController.dispose();
+    _startWorkingTimeController.clear();
     _startWorkingTimeController.dispose();
+    _endWorkingTimeController.clear();
     _endWorkingTimeController.dispose();
+    _workingHoursController.clear();
     _workingHoursController.dispose();
     super.dispose();
   }

@@ -139,8 +139,11 @@ class _AddEntryBottomSheetState extends State<AddEntryBottomSheet> {
 
   @override
   void dispose() {
+    _amountController.clear();
     _amountController.dispose();
+    _partyController.clear();
     _partyController.dispose();
+    _notesController.clear();
     _notesController.dispose();
     _amountFocusNode.dispose();
     _partyFocusNode.dispose();

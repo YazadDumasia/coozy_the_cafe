@@ -51,6 +51,7 @@ class _MenuItemSearchScreenState extends State<MenuItemSearchScreen> {
 
   @override
   void dispose() {
+    _searchController.clear();
     _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();

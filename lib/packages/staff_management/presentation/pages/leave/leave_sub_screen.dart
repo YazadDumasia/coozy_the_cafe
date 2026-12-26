@@ -39,6 +39,7 @@ class _LeaveSubScreenState extends State<LeaveSubScreen>
 
   @override
   void dispose() {
+    _searchController.clear();
     _searchController.dispose();
     _searchQueryNotifier.dispose();
     _scrollController.dispose();

@@ -38,6 +38,7 @@ class _AiChatInputBarState extends State<AiChatInputBar> {
 
   @override
   void dispose() {
+    _promptController.clear();
     _promptController.dispose();
     _promptFocusNode.dispose();
     super.dispose();

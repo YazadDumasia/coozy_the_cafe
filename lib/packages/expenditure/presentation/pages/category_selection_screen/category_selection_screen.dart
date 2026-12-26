@@ -148,6 +148,7 @@ class _CategorySelectionScreenState extends State<CategorySelectionScreen>
   @override
   void dispose() {
     _tabController.dispose();
+    _searchController.clear();
     _searchController.dispose();
     _searchFocusNode.dispose();
     _expenseCategoriesNotifier.dispose();

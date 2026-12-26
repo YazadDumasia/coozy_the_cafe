@@ -32,18 +32,17 @@ class FilterDatePickerTextFormFieldTitle extends StatefulWidget {
 
 class FilterDatePickerTextFormFieldTitleState
     extends State<FilterDatePickerTextFormFieldTitle> {
-  TextEditingController datePickerTextEditingController = TextEditingController(
-    text: '',
-  );
-  FocusNode _focusNode = FocusNode();
+  late TextEditingController datePickerTextEditingController;
+  late FocusNode _focusNode;
   DateTime? date;
 
   @override
   void initState() {
     super.initState();
-    datePickerTextEditingController = TextEditingController(text: '');
+    datePickerTextEditingController = TextEditingController(
+      text: widget.value?.toString() ?? '',
+    );
     _focusNode = FocusNode();
-    datePickerTextEditingController.text = widget.value?.toString() ?? '';
   }
 
   @override
@@ -192,6 +191,9 @@ class FilterDatePickerTextFormFieldTitleState
 
   @override
   void dispose() {
+    datePickerTextEditingController.clear();
+    datePickerTextEditingController.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 }

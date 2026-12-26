@@ -38,6 +38,7 @@ class _ComboListPageState extends State<ComboListPage> {
 
   @override
   void dispose() {
+    _searchController.clear();
     _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();

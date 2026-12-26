@@ -47,8 +47,11 @@ class _AddInvoiceItemDialogState extends State<AddInvoiceItemDialog> {
   void dispose() {
     _qtyController.removeListener(_updateTotal);
     _priceController.removeListener(_updateTotal);
+    _nameController.clear();
     _nameController.dispose();
+    _qtyController.clear();
     _qtyController.dispose();
+    _priceController.clear();
     _priceController.dispose();
     _nameFocusNode.dispose();
     _qtyFocusNode.dispose();

@@ -563,7 +563,9 @@ class _DateRangeFilterDialogState extends State<DateRangeFilterDialog> {
 
   @override
   void dispose() {
+    _fromController.clear();
     _fromController.dispose();
+    _toController.clear();
     _toController.dispose();
     _fromFocusNode.dispose();
     _toFocusNode.dispose();

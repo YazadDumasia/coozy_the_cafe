@@ -137,6 +137,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   void dispose() {
+    _loyaltyExchangeRateController.clear();
     _loyaltyExchangeRateController.dispose();
     _loyaltyExchangeRateFocusNode.dispose();
     core.CurrencyFormatter.activeSymbolNotifier.removeListener(

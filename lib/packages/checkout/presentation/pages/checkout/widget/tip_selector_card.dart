@@ -241,6 +241,7 @@ class _CustomTipDialogState extends State<CustomTipDialog> {
 
   @override
   void dispose() {
+    _tipController.clear();
     _tipController.dispose();
     _tipFocusNode.dispose();
     super.dispose();

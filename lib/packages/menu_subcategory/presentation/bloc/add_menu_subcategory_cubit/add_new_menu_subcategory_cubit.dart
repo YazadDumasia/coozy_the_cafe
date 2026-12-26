@@ -201,6 +201,9 @@ class AddNewMenuSubcategoryCubit extends Cubit<AddNewMenuSubcategoryState> {
 
   @override
   Future<void> close() {
+    newCategoryNameController.clear();
+    newCategoryNameController.dispose();
+    newCategoryNameFocusNode.dispose();
     _subCategoryListController.close();
     return super.close();
   }

@@ -39,6 +39,7 @@ class _AddPaymentMethodDialogState extends State<AddPaymentMethodDialog> {
 
   @override
   void dispose() {
+    _nameController.clear();
     _nameController.dispose();
     _nameFocusNode.dispose();
     _selectedIconNotifier.dispose();

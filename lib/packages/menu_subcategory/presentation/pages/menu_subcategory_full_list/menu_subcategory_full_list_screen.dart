@@ -82,6 +82,7 @@ class _MenuSubcategoryFullListScreenState
 
   @override
   void dispose() {
+    _searchController.clear();
     _searchController.dispose();
     _searchFocusNode.dispose();
     _categorySidebarScrollController.dispose();

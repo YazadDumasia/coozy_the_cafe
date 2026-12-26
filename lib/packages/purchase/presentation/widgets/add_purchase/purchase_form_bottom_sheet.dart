@@ -59,7 +59,9 @@ class _PurchaseFormBottomSheetState extends State<PurchaseFormBottomSheet> {
 
   @override
   void dispose() {
+    _qtyController.clear();
     _qtyController.dispose();
+    _priceController.clear();
     _priceController.dispose();
     _qtyFocusNode.dispose();
     _priceFocusNode.dispose();

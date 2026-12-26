@@ -103,6 +103,7 @@ class _TablePickerViewState extends State<TablePickerView> {
     _allTablesNotifier.dispose();
     _filteredTablesNotifier.dispose();
     _isLoadingNotifier.dispose();
+    _searchController.clear();
     _searchController.dispose();
     super.dispose();
   }

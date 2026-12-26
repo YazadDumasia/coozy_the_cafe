@@ -119,6 +119,7 @@ class _VoidReasonDialogState extends State<VoidReasonDialog> {
 
   @override
   void dispose() {
+    _notesController.clear();
     _notesController.dispose();
     _notesFocusNode.dispose();
     _selectedPresetNotifier.dispose();

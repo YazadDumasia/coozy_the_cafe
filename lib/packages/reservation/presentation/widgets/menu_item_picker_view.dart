@@ -103,6 +103,7 @@ class _MenuItemPickerViewState extends State<MenuItemPickerView> {
     _allItemsNotifier.dispose();
     _filteredItemsNotifier.dispose();
     _isLoadingNotifier.dispose();
+    _searchController.clear();
     _searchController.dispose();
     super.dispose();
   }

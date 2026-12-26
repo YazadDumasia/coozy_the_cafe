@@ -56,7 +56,9 @@ class _EditCartItemDialogState extends State<EditCartItemDialog> {
   void dispose() {
     _qtyController.removeListener(_updateTotal);
     _priceController.removeListener(_updateTotal);
+    _qtyController.clear();
     _qtyController.dispose();
+    _priceController.clear();
     _priceController.dispose();
     _qtyFocusNode.dispose();
     _priceFocusNode.dispose();

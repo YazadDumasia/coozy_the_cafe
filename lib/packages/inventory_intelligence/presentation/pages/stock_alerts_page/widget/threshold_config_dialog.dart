@@ -53,7 +53,9 @@ class _ThresholdConfigDialogState extends State<ThresholdConfigDialog> {
 
   @override
   void dispose() {
+    _minThresholdController.clear();
     _minThresholdController.dispose();
+    _reorderQtyController.clear();
     _reorderQtyController.dispose();
     _minThresholdFocus.dispose();
     _reorderQtyFocus.dispose();

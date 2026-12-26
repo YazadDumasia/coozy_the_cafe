@@ -169,9 +169,13 @@ class _AddEditReservationScreenState extends State<AddEditReservationScreen> {
   @override
   void dispose() {
     _phoneController.removeListener(_onPhoneChanged);
+    _nameController.clear();
     _nameController.dispose();
+    _phoneController.clear();
     _phoneController.dispose();
+    _guestsController.clear();
     _guestsController.dispose();
+    _notesController.clear();
     _notesController.dispose();
     _phoneFocusNode.dispose();
     _nameFocusNode.dispose();

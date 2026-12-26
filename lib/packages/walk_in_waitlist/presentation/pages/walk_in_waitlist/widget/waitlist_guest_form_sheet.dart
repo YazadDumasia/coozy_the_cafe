@@ -83,8 +83,11 @@ class _WaitlistGuestFormSheetState extends State<WaitlistGuestFormSheet> {
 
   @override
   void dispose() {
+    _nameController.clear();
     _nameController.dispose();
+    _phoneController.clear();
     _phoneController.dispose();
+    _notesController.clear();
     _notesController.dispose();
     _nameFocusNode.dispose();
     _phoneFocusNode.dispose();

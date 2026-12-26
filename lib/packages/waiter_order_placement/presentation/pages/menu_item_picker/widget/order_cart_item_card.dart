@@ -89,6 +89,7 @@ class _OrderCartItemCardState extends State<OrderCartItemCard> {
 
   @override
   void dispose() {
+    _remarksController.clear();
     _remarksController.dispose();
     _remarksFocusNode.dispose();
     super.dispose();

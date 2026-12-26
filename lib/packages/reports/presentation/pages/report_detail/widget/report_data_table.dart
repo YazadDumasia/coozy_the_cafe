@@ -143,6 +143,7 @@ class _ReportDataTableState extends State<ReportDataTable> {
   @override
   void dispose() {
     _searchDebounceTimer?.cancel();
+    _searchController.clear();
     _searchController.dispose();
     _searchFocusNode.dispose();
     _verticalScrollController.dispose();

@@ -112,7 +112,9 @@ class _AttendanceFormDialogState extends State<AttendanceFormDialog> {
 
   @override
   void dispose() {
+    _checkInController.clear();
     _checkInController.dispose();
+    _checkOutController.clear();
     _checkOutController.dispose();
     _checkInFocusNode.dispose();
     _checkOutFocusNode.dispose();

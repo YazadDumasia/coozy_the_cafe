@@ -384,6 +384,10 @@ class _MenuCategoryFullListScreenState
 
   @override
   void dispose() {
+    _controller?.dispose();
+    searchAnchorFocusNode?.dispose();
+    searchController?.clear();
+    searchController?.dispose();
     super.dispose();
   }
 

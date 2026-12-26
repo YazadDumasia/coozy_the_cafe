@@ -51,6 +51,7 @@ class _OrderListScreenState extends State<OrderListScreen> {
   void dispose() {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
+    _searchController.clear();
     _searchController.dispose();
     _searchFocusNode.dispose();
     _appliedFiltersNotifier.dispose();

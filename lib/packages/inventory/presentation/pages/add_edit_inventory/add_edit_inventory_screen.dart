@@ -87,9 +87,13 @@ class _AddEditInventoryScreenState extends State<AddEditInventoryScreen> {
   @override
   void dispose() {
     // Dispose controllers
+    _nameController.clear();
     _nameController.dispose();
+    _shortDescriptionController.clear();
     _shortDescriptionController.dispose();
+    _purchaseUnitController.clear();
     _purchaseUnitController.dispose();
+    _currentStockController.clear();
     _currentStockController.dispose();
 
     // Dispose focus nodes

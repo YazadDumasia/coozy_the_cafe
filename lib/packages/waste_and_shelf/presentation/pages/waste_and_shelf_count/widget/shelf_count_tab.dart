@@ -33,8 +33,10 @@ class _ShelfCountTabState extends State<ShelfCountTab> {
 
   @override
   void dispose() {
+    _searchController.clear();
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _sessionNoteController.clear();
     _sessionNoteController.dispose();
     _sessionNoteFocusNode.dispose();
     _scrollController.dispose();

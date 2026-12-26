@@ -109,6 +109,7 @@ class _CurrentOrderTabViewState extends State<CurrentOrderTabView> {
 
   @override
   void dispose() {
+    _overallRemarksController.clear();
     _overallRemarksController.dispose();
     _overallRemarksFocusNode.dispose();
     _enableDetailedItemRemarksNotifier.dispose();

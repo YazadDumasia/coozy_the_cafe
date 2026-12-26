@@ -47,6 +47,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
   @override
   void dispose() {
+    _emailController.clear();
     _emailController.dispose();
     _emailFocusNode.dispose();
     super.dispose();

@@ -52,7 +52,9 @@ class _AddEditCustomerBottomSheetState
 
   @override
   void dispose() {
+    _nameController.clear();
     _nameController.dispose();
+    _phoneController.clear();
     _phoneController.dispose();
     _phoneFocusNode.dispose();
     super.dispose();

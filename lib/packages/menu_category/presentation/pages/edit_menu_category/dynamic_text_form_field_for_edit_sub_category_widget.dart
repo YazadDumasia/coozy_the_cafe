@@ -86,6 +86,7 @@ class _DynamicTextFormFieldForEditSubCategoryWidgetState
 
   @override
   void dispose() {
+    _controller.clear();
     _controller.dispose();
     _focusNode.dispose();
     super.dispose();

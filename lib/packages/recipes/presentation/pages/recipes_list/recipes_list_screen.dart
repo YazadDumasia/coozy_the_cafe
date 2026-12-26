@@ -35,6 +35,7 @@ class _RecipesListScreenState extends State<RecipesListScreen> {
 
   @override
   void dispose() {
+    _searchController.clear();
     _searchController.dispose();
     _scrollController.dispose();
     super.dispose();

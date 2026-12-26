@@ -45,8 +45,7 @@ class AddMenuCategoryCubit extends Cubit<AddMenuCategoryState> {
   }
 
   void resetData() {
-    menuCategoryNameController = TextEditingController(text: '');
-    menuCategoryNameFocusNode = FocusNode();
+    menuCategoryNameController.clear();
     final List<String> currentList = <String>[];
     _subCategoryListController.add(currentList);
 
@@ -140,7 +139,9 @@ class AddMenuCategoryCubit extends Cubit<AddMenuCategoryState> {
 
   @override
   Future<void> close() {
+    menuCategoryNameController.clear();
     menuCategoryNameController.dispose();
+    menuCategoryNameFocusNode.dispose();
     _subCategoryListController.close();
     return super.close();
   }

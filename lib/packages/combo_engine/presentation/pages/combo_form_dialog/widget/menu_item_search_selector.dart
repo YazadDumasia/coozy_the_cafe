@@ -45,6 +45,7 @@ class _MenuItemSearchSelectorState extends State<MenuItemSearchSelector> {
   @override
   void dispose() {
     _debounceTimer?.cancel();
+    _searchController.clear();
     _searchController.dispose();
     _searchFocusNode.dispose();
     _itemsNotifier.dispose();

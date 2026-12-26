@@ -28,6 +28,7 @@ class _ScrollToHideWidgetState extends State<ScrollToHideWidget> {
   @override
   void dispose() {
     widget.controller.removeListener(listen);
+    isVisible.dispose();
     super.dispose();
   }
 

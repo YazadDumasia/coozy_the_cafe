@@ -39,6 +39,7 @@ class _AttendanceSubScreenState extends State<AttendanceSubScreen>
 
   @override
   void dispose() {
+    _searchController.clear();
     _searchController.dispose();
     _searchQueryNotifier.dispose();
     _scrollController.dispose();

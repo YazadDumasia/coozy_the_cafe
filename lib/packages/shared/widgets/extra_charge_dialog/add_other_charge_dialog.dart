@@ -56,7 +56,9 @@ class _AddOtherChargeDialogState extends State<AddOtherChargeDialog> {
 
   @override
   void dispose() {
+    _nameController.clear();
     _nameController.dispose();
+    _valueController.clear();
     _valueController.dispose();
     _nameFocusNode.dispose();
     _valueFocusNode.dispose();

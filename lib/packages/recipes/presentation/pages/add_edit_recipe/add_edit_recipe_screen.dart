@@ -104,17 +104,29 @@ class _AddEditRecipeScreenState extends State<AddEditRecipeScreen> {
 
   @override
   void dispose() {
+    _nameController.clear();
     _nameController.dispose();
+    _translatedNameController.clear();
     _translatedNameController.dispose();
+    _servingsController.clear();
     _servingsController.dispose();
+    _prepTimeController.clear();
     _prepTimeController.dispose();
+    _cookingTimeController.clear();
     _cookingTimeController.dispose();
+    _cuisineController.clear();
     _cuisineController.dispose();
+    _courseController.clear();
     _courseController.dispose();
+    _dietController.clear();
     _dietController.dispose();
+    _ingredientsController.clear();
     _ingredientsController.dispose();
+    _instructionsController.clear();
     _instructionsController.dispose();
+    _referenceUrlController.clear();
     _referenceUrlController.dispose();
+    _tagInputController.clear();
     _tagInputController.dispose();
     _tagFocusNode.dispose();
     _ingredientTagsNotifier.dispose();

@@ -286,9 +286,13 @@ class _PaymentSheetModalState extends State<PaymentSheetModal> {
 
   @override
   void dispose() {
+    _mobileController.clear();
     _mobileController.dispose();
+    _nameController.clear();
     _nameController.dispose();
+    _emailController.clear();
     _emailController.dispose();
+    _addressController.clear();
     _addressController.dispose();
 
     _mobileFocusNode.dispose();
@@ -1408,6 +1412,7 @@ class _CustomerSearchDialogState extends State<CustomerSearchDialog> {
 
   @override
   void dispose() {
+    _searchController.clear();
     _searchController.dispose();
     _searchFocusNode.dispose();
     _filteredListNotifier.dispose();

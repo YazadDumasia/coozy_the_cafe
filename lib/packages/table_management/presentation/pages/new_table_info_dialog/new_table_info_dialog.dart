@@ -71,12 +71,16 @@ class NewTableInfoDialogState extends State<NewTableInfoDialog> {
     _isActiveNotifier.dispose();
     _hexColorTextEditingController.removeListener(_onHexColorChanged);
     _selectedColorNotifier.dispose();
+    _hexColorTextEditingController.clear();
     _hexColorTextEditingController.dispose();
     _hexColorFocusNode?.dispose();
+    _tableNameController.clear();
     _tableNameController.dispose();
     _tableNameFocusNode?.dispose();
+    _tableNoController.clear();
     _tableNoController.dispose();
     _tableNoFocusNode?.dispose();
+    _nosOfChairsController.clear();
     _nosOfChairsController.dispose();
     _nosOfChairsFocusNode?.dispose();
     super.dispose();

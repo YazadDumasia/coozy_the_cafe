@@ -78,8 +78,11 @@ class _LeaveFormDialogState extends State<LeaveFormDialog> {
 
   @override
   void dispose() {
+    _reasonController.clear();
     _reasonController.dispose();
+    _startDateTimeController.clear();
     _startDateTimeController.dispose();
+    _endDateTimeController.clear();
     _endDateTimeController.dispose();
     super.dispose();
   }

@@ -34,6 +34,7 @@ class _CardOrOtherPaymentViewState extends State<CardOrOtherPaymentView> {
 
   @override
   void dispose() {
+    _receiptNoteController.clear();
     _receiptNoteController.dispose();
     _receiptNoteFocusNode.dispose();
     _sendSmsNotifier.dispose();

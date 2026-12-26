@@ -860,6 +860,7 @@ class _LoginViaPhoneNumberPageState extends State<LoginViaPhoneNumberPage> {
   @override
   void dispose() {
     controller = null;
+    _phoneNumberController?.clear();
     _phoneNumberController?.dispose();
     _phoneNumberFocusNode?.dispose();
     _scrollController?.dispose();

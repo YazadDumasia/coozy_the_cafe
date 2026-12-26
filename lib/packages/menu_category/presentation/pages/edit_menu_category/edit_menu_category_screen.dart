@@ -352,6 +352,9 @@ class _EditMenuCategoryScreenState extends State<EditMenuCategoryScreen> {
 
   @override
   void dispose() {
+    menuCategoryNameController?.clear();
+    menuCategoryNameController?.dispose();
+    menuCategoryNameFocusNode?.dispose();
     BlocProvider.of<EditMenuCategoryBloc>(context).close();
     super.dispose();
   }

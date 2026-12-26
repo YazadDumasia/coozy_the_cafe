@@ -60,8 +60,10 @@ class _CashPaymentViewState extends State<CashPaymentView> {
 
   @override
   void dispose() {
+    _cashReceivedController.clear();
     _cashReceivedController.dispose();
     _cashReceivedFocusNode.dispose();
+    _receiptNoteController.clear();
     _receiptNoteController.dispose();
     _receiptNoteFocusNode.dispose();
     _isNoteExpandedNotifier.dispose();

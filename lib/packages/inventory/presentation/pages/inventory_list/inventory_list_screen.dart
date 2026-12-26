@@ -22,6 +22,7 @@ class _InventoryListScreenState extends State<InventoryListScreen> {
 
   @override
   void dispose() {
+    _searchController.clear();
     _searchController.dispose();
     _searchQueryNotifier.dispose();
     _appliedFiltersNotifier.dispose();

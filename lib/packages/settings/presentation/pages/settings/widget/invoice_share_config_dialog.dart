@@ -196,7 +196,9 @@ class _InvoiceShareConfigDialogState extends State<InvoiceShareConfigDialog> {
   void dispose() {
     _templateController.removeListener(_updateLivePreview);
     _linkController.removeListener(_updateLivePreview);
+    _templateController.clear();
     _templateController.dispose();
+    _linkController.clear();
     _linkController.dispose();
     _templateFocusNode.dispose();
     _linkFocusNode.dispose();

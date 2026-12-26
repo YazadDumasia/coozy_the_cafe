@@ -188,7 +188,9 @@ class _EditInvoiceScreenState extends State<EditInvoiceScreen> {
 
   @override
   void dispose() {
+    _phoneController.clear();
     _phoneController.dispose();
+    _nameController.clear();
     _nameController.dispose();
     _phoneFocusNode.dispose();
     _nameFocusNode.dispose();

@@ -40,6 +40,7 @@ class _StockAlertsPageState extends State<StockAlertsPage> {
 
   @override
   void dispose() {
+    _searchController.clear();
     _searchController.dispose();
     _searchFocusNode.dispose();
     _scrollController.dispose();

@@ -57,6 +57,7 @@ class _WalkInWaitlistPageState extends State<WalkInWaitlistPage> {
     _clockTimer?.cancel();
     _nowNotifier.dispose();
     _scrollController.dispose();
+    _searchController.clear();
     _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();

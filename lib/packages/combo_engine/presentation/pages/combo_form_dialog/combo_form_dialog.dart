@@ -107,14 +107,19 @@ class _ComboFormDialogState extends State<ComboFormDialog> {
   @override
   void dispose() {
     _durationController.removeListener(_onDurationTextChanged);
+    _nameController.clear();
     _nameController.dispose();
     _nameFocusNode.dispose();
+    _descriptionController.clear();
     _descriptionController.dispose();
     _descriptionFocusNode.dispose();
+    _sellingPriceController.clear();
     _sellingPriceController.dispose();
     _sellingPriceFocusNode.dispose();
+    _discountPercentController.clear();
     _discountPercentController.dispose();
     _discountPercentFocusNode.dispose();
+    _durationController.clear();
     _durationController.dispose();
     _durationFocusNode.dispose();
     _selectedItemsNotifier.dispose();

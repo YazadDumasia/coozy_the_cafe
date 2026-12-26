@@ -34,7 +34,9 @@ class _WasteLogTabState extends State<WasteLogTab> {
 
   @override
   void dispose() {
+    _qtyController.clear();
     _qtyController.dispose();
+    _noteController.clear();
     _noteController.dispose();
     _qtyFocusNode.dispose();
     _noteFocusNode.dispose();

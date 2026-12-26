@@ -130,14 +130,23 @@ class _BusinessProfileViewState extends State<_BusinessProfileView> {
 
   @override
   void dispose() {
+    _nameController.clear();
     _nameController.dispose();
+    _addressController.clear();
     _addressController.dispose();
+    _phoneController.clear();
     _phoneController.dispose();
+    _secondaryPhoneController.clear();
     _secondaryPhoneController.dispose();
+    _emailController.clear();
     _emailController.dispose();
+    _mapsUrlController.clear();
     _mapsUrlController.dispose();
+    _websiteController.clear();
     _websiteController.dispose();
+    _instagramController.clear();
     _instagramController.dispose();
+    _receiptFooterController.clear();
     _receiptFooterController.dispose();
 
     _nameFocusNode.dispose();

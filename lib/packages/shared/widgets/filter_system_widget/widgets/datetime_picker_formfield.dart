@@ -220,6 +220,7 @@ class DateTimeFieldState extends FormFieldState<DateTime> {
 
   @override
   void dispose() {
+    _controller?.clear();
     _controller?.dispose();
     _focusNode?.dispose();
     widget.controller?.removeListener(_handleControllerChanged);
