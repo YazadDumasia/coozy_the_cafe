@@ -155,198 +155,204 @@ class _ReportsMainPageState extends State<ReportsMainPage> {
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
                     slivers: [
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 16, bottom: 12),
-                        child: BlocBuilder<ReportsCubit, ReportsState>(
-                          builder: (context, state) {
-                            if (state is ReportsBusinessOverviewLoaded) {
-                              DateTimeRange todayRange() {
-                                final now = DateTime.now();
-                                return DateTimeRange(
-                                  start: core.DateUtil.startOfDay(now),
-                                  end: core.DateUtil.endOfDay(now),
-                                );
-                              }
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 16, bottom: 12),
+                          child: BlocBuilder<ReportsCubit, ReportsState>(
+                            builder: (context, state) {
+                              if (state is ReportsBusinessOverviewLoaded) {
+                                DateTimeRange todayRange() {
+                                  final now = DateTime.now();
+                                  return DateTimeRange(
+                                    start: core.DateUtil.startOfDay(now),
+                                    end: core.DateUtil.endOfDay(now),
+                                  );
+                                }
 
-                              void openPulseType(
-                                ReportType type, {
-                                DateTimeRange? range,
-                              }) {
-                                FocusManager.instance.primaryFocus?.unfocus();
-                                HapticFeedback.selectionClick();
-                                context.push(
-                                  core.AppRoutePath.reportDetailRoute(
-                                    type.slug,
+                                void openPulseType(
+                                  ReportType type, {
+                                  DateTimeRange? range,
+                                }) {
+                                  FocusManager.instance.primaryFocus?.unfocus();
+                                  HapticFeedback.selectionClick();
+                                  context.push(
+                                    core.AppRoutePath.reportDetailRoute(
+                                      type.slug,
+                                    ),
+                                    extra: range,
+                                  );
+                                }
+
+                                return BusinessPulseBanner(
+                                  overview: state.overview,
+                                  onRevenueTap: () => openPulseType(
+                                    ReportType.salesDashboard,
+                                    range: todayRange(),
                                   ),
-                                  extra: range,
+                                  onOrdersTap: () => openPulseType(
+                                    ReportType.peakHours,
+                                    range: todayRange(),
+                                  ),
+                                  onAovTap: () => openPulseType(
+                                    ReportType.orderTypes,
+                                    range: todayRange(),
+                                  ),
+                                  onNetProfitTap: () => openPulseType(
+                                    ReportType.profitAndLoss,
+                                    range: todayRange(),
+                                  ),
+                                  onStockAlertTap: () =>
+                                      openPulseType(ReportType.inventoryStock),
                                 );
                               }
-
-                              return BusinessPulseBanner(
-                                overview: state.overview,
-                                onRevenueTap: () => openPulseType(
-                                  ReportType.salesDashboard,
-                                  range: todayRange(),
-                                ),
-                                onOrdersTap: () => openPulseType(
-                                  ReportType.peakHours,
-                                  range: todayRange(),
-                                ),
-                                onAovTap: () => openPulseType(
-                                  ReportType.orderTypes,
-                                  range: todayRange(),
-                                ),
-                                onNetProfitTap: () => openPulseType(
-                                  ReportType.profitAndLoss,
-                                  range: todayRange(),
-                                ),
-                                onStockAlertTap: () =>
-                                    openPulseType(ReportType.inventoryStock),
-                              );
-                            }
-                            if (state is ReportsError) {
-                              return BusinessPulseErrorBanner(
-                                message: state.message,
-                                onRetry: () => context
-                                    .read<ReportsCubit>()
-                                    .loadBusinessOverview(),
-                              );
-                            }
-                            return const BusinessPulseSkeleton();
-                          },
+                              if (state is ReportsError) {
+                                return BusinessPulseErrorBanner(
+                                  message: state.message,
+                                  onRetry: () => context
+                                      .read<ReportsCubit>()
+                                      .loadBusinessOverview(),
+                                );
+                              }
+                              return const BusinessPulseSkeleton();
+                            },
+                          ),
                         ),
                       ),
-                    ),
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                        child: _ReportsSearchBar(
-                          controller: _searchController,
-                          focusNode: _searchFocusNode,
-                          query: query,
-                          onChanged: _onSearchChanged,
-                          onClear: _clearSearch,
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                          child: _ReportsSearchBar(
+                            controller: _searchController,
+                            focusNode: _searchFocusNode,
+                            query: query,
+                            onChanged: _onSearchChanged,
+                            onClear: _clearSearch,
+                          ),
                         ),
                       ),
-                    ),
-                    if (filteredCategories.isEmpty)
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: ReportEmptyView(
-                          icon: Icons.search_off_rounded,
-                          title:
-                              context.tr(
-                                shared.LocaleKeys.reportPageTableNoMatches,
-                                track: shared.TrackConstants.reportPageTrack,
-                                params: {'query': query.trim()},
-                              ) ??
-                              'No records matching "${query.trim()}"',
-                          subtitle:
-                              context.tr(
-                                shared.LocaleKeys.reportPageSearchEmptySubtitle,
-                                track: shared.TrackConstants.reportPageTrack,
-                              ) ??
-                              'Try a different keyword or clear the search filter.',
-                          actionLabel:
-                              context.tr(
-                                shared.LocaleKeys.commonClear,
-                                track: shared.TrackConstants.commonTrack,
-                              ) ??
-                              'Clear',
-                          onAction: _clearSearch,
-                        ),
-                      )
-                    else
-                      for (final section in ReportSection.values) ...[
-                        () {
-                          final sectionItems = filteredCategories
-                              .where((c) => c.section == section)
-                              .toList();
-                          if (sectionItems.isEmpty) {
-                            return const SliverToBoxAdapter(
-                              child: SizedBox.shrink(),
+                      if (filteredCategories.isEmpty)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: ReportEmptyView(
+                            icon: Icons.search_off_rounded,
+                            title:
+                                context.tr(
+                                  shared.LocaleKeys.reportPageTableNoMatches,
+                                  track: shared.TrackConstants.reportPageTrack,
+                                  params: {'query': query.trim()},
+                                ) ??
+                                'No records matching "${query.trim()}"',
+                            subtitle:
+                                context.tr(
+                                  shared
+                                      .LocaleKeys
+                                      .reportPageSearchEmptySubtitle,
+                                  track: shared.TrackConstants.reportPageTrack,
+                                ) ??
+                                'Try a different keyword or clear the search filter.',
+                            actionLabel:
+                                context.tr(
+                                  shared.LocaleKeys.commonClear,
+                                  track: shared.TrackConstants.commonTrack,
+                                ) ??
+                                'Clear',
+                            onAction: _clearSearch,
+                          ),
+                        )
+                      else
+                        for (final section in ReportSection.values) ...[
+                          () {
+                            final sectionItems = filteredCategories
+                                .where((c) => c.section == section)
+                                .toList();
+                            if (sectionItems.isEmpty) {
+                              return const SliverToBoxAdapter(
+                                child: SizedBox.shrink(),
+                              );
+                            }
+                            return SliverMainAxisGroup(
+                              slivers: [
+                                SliverToBoxAdapter(
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      12,
+                                      16,
+                                      10,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            ReportCategoryCatalog.sectionTitle(
+                                              context,
+                                              section,
+                                            ),
+                                            style: theme.textTheme.titleMedium
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                  color: scheme.onSurface,
+                                                ),
+                                          ),
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color:
+                                                scheme.surfaceContainerHighest,
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            '${sectionItems.length}',
+                                            style: theme.textTheme.labelSmall
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                  color:
+                                                      scheme.onSurfaceVariant,
+                                                  fontFeatures: const [
+                                                    FontFeature.tabularFigures(),
+                                                  ],
+                                                ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                SliverPadding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  sliver: SliverAlignedGrid.count(
+                                    crossAxisCount: crossAxisCount,
+                                    mainAxisSpacing: 14,
+                                    crossAxisSpacing: 14,
+                                    itemCount: sectionItems.length,
+                                    itemBuilder: (context, index) {
+                                      final category = sectionItems[index];
+                                      return ReportCategoryCard(
+                                        category: category,
+                                        onTap: () =>
+                                            _openReport(context, category),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ],
                             );
-                          }
-                          return SliverMainAxisGroup(
-                            slivers: [
-                              SliverToBoxAdapter(
-                                child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    12,
-                                    16,
-                                    10,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          ReportCategoryCatalog.sectionTitle(
-                                            context,
-                                            section,
-                                          ),
-                                          style: theme.textTheme.titleMedium
-                                              ?.copyWith(
-                                                fontWeight: FontWeight.w700,
-                                                color: scheme.onSurface,
-                                              ),
-                                        ),
-                                      ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 2,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: scheme.surfaceContainerHighest,
-                                          borderRadius: BorderRadius.circular(
-                                            12,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          '${sectionItems.length}',
-                                          style: theme.textTheme.labelSmall
-                                              ?.copyWith(
-                                                fontWeight: FontWeight.w700,
-                                                color: scheme.onSurfaceVariant,
-                                                fontFeatures: const [
-                                                  FontFeature.tabularFigures(),
-                                                ],
-                                              ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              SliverPadding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                ),
-                                sliver: SliverAlignedGrid.count(
-                                  crossAxisCount: crossAxisCount,
-                                  mainAxisSpacing: 14,
-                                  crossAxisSpacing: 14,
-                                  itemCount: sectionItems.length,
-                                  itemBuilder: (context, index) {
-                                    final category = sectionItems[index];
-                                    return ReportCategoryCard(
-                                      category: category,
-                                      onTap: () =>
-                                          _openReport(context, category),
-                                    );
-                                  },
-                                ),
-                              ),
-                            ],
-                          );
-                        }(),
-                      ],
-                    SliverToBoxAdapter(child: SizedBox(height: bottomPadding)),
-                  ],
-                ),
-              );
+                          }(),
+                        ],
+                      SliverToBoxAdapter(
+                        child: SizedBox(height: bottomPadding),
+                      ),
+                    ],
+                  ),
+                );
               },
             ),
           ),

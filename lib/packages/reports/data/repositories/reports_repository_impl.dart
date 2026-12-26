@@ -36,7 +36,12 @@ class _AiForecastPayload {
     required this.currentInventory,
     required this.recentConsumption,
     required this.menuRawData,
+    required this.menuItemDailyHistory,
+    required this.coOrderedPairs,
+    required this.upcomingReservations,
     required this.daysAnalyzed,
+    required this.analysisEndIso,
+    required this.anchorTodayIso,
   });
 
   final List<Map<String, dynamic>> salesHistory;
@@ -44,15 +49,26 @@ class _AiForecastPayload {
   final List<Map<String, dynamic>> currentInventory;
   final List<Map<String, dynamic>> recentConsumption;
   final List<Map<String, dynamic>> menuRawData;
+  final List<Map<String, dynamic>> menuItemDailyHistory;
+  final List<Map<String, dynamic>> coOrderedPairs;
+  final List<Map<String, dynamic>> upcomingReservations;
   final int daysAnalyzed;
+  final String analysisEndIso;
+  final String anchorTodayIso;
 }
 
 AiDemandInsights _computeAiDemandInsights(_AiForecastPayload payload) {
   const engine = OfflineForecastingEngine();
-  final salesForecasts = engine.predictSales(
+  final analysisEnd = DateTime.tryParse(payload.analysisEndIso);
+  final anchorToday = DateTime.tryParse(payload.anchorTodayIso);
+
+  final forecastOutput = engine.predictSalesWithPatterns(
     payload.salesHistory,
     forecastDays: 7,
+    analysisEndDate: analysisEnd,
+    anchorToday: anchorToday,
   );
+  final salesForecasts = forecastOutput.forecasts;
   final hourlyDemands = engine.analyzeHourlyDemand(payload.hourlyDistribution);
   final depletionForecasts = engine.forecastDepletion(
     currentInventory: payload.currentInventory,
@@ -60,32 +76,49 @@ AiDemandInsights _computeAiDemandInsights(_AiForecastPayload payload) {
     daysAnalyzed: payload.daysAnalyzed,
   );
   final menuMatrix = engine.computeMenuEngineering(payload.menuRawData);
+  final reorderRecommendations = engine.buildReorderRecommendations(
+    depletionForecasts,
+    coverageDays: 7,
+  );
+  final dishForecasts = engine.predictDishDemand(
+    menuItemDailyHistory: payload.menuItemDailyHistory,
+    menuMatrixItems: menuMatrix,
+    salesForecasts: salesForecasts,
+    weekdayPatterns: forecastOutput.weekdayPatterns,
+    daysAnalyzed: payload.daysAnalyzed,
+    anchorToday: anchorToday,
+  );
+  final upcomingReservations = engine.buildReservationPrepWindows(
+    payload.upcomingReservations,
+  );
+  final comboOpportunities = engine.buildComboOpportunities(
+    payload.coOrderedPairs,
+  );
+  final briefSignals = engine.buildBriefSignals(
+    salesForecasts: salesForecasts,
+    growthTrendPercentage: forecastOutput.growthTrendPercentage,
+    hourlyDemands: hourlyDemands,
+    depletionForecasts: depletionForecasts,
+    reorderRecommendations: reorderRecommendations,
+    upcomingReservations: upcomingReservations,
+    comboOpportunities: comboOpportunities,
+    menuMatrixItems: menuMatrix,
+  );
 
   final expectedTomorrow = salesForecasts.isNotEmpty
       ? salesForecasts.first.predictedSales
       : 0.0;
-
-  double growthTrend = 0.0;
-  if (payload.salesHistory.length >= 2) {
-    final half = payload.salesHistory.length ~/ 2;
-    final firstHalf = payload.salesHistory.take(half);
-    final secondHalf = payload.salesHistory.skip(half);
-    final firstAvg =
-        firstHalf.fold<double>(
-          0.0,
-          (acc, el) => acc + ((el['sales'] as num?)?.toDouble() ?? 0.0),
-        ) /
-        firstHalf.length;
-    final secondAvg =
-        secondHalf.fold<double>(
-          0.0,
-          (acc, el) => acc + ((el['sales'] as num?)?.toDouble() ?? 0.0),
-        ) /
-        secondHalf.length;
-    if (firstAvg > 0) {
-      growthTrend = ((secondAvg - firstAvg) / firstAvg) * 100;
-    }
-  }
+  final predictedTomorrowOrders = salesForecasts.isNotEmpty
+      ? salesForecasts.first.predictedOrders
+      : 0;
+  final sevenDayRevenue = salesForecasts.fold<double>(
+    0.0,
+    (s, p) => s + p.predictedSales,
+  );
+  final sevenDayOrders = salesForecasts.fold<int>(
+    0,
+    (s, p) => s + p.predictedOrders,
+  );
 
   return AiDemandInsights(
     salesForecasts: salesForecasts,
@@ -93,7 +126,19 @@ AiDemandInsights _computeAiDemandInsights(_AiForecastPayload payload) {
     depletionForecasts: depletionForecasts,
     menuMatrixItems: menuMatrix,
     expectedTomorrowSales: double.parse(expectedTomorrow.toStringAsFixed(2)),
-    growthTrendPercentage: double.parse(growthTrend.toStringAsFixed(1)),
+    growthTrendPercentage: forecastOutput.growthTrendPercentage,
+    hasSalesHistory: salesForecasts.isNotEmpty,
+    hasHourlyData: hourlyDemands.isNotEmpty,
+    hasConsumptionHistory: depletionForecasts.any((d) => d.hasConsumption),
+    predictedTomorrowOrders: predictedTomorrowOrders,
+    sevenDayProjectedRevenue: double.parse(sevenDayRevenue.toStringAsFixed(2)),
+    sevenDayProjectedOrders: sevenDayOrders,
+    weekdayPatterns: forecastOutput.weekdayPatterns,
+    dishForecasts: dishForecasts,
+    upcomingReservations: upcomingReservations,
+    reorderRecommendations: reorderRecommendations,
+    comboOpportunities: comboOpportunities,
+    briefSignals: briefSignals,
   );
 }
 
@@ -217,8 +262,7 @@ class ReportsRepositoryImpl implements ReportsRepository {
   });
 
   @override
-  Future<Either<Failure, TopSellingItemsAnalytics>>
-  getTopSellingItemsAnalytics(
+  Future<Either<Failure, TopSellingItemsAnalytics>> getTopSellingItemsAnalytics(
     String startIso,
     String endIso, {
     int limit = 15,
@@ -328,6 +372,15 @@ class ReportsRepositoryImpl implements ReportsRepository {
     required String startIso,
     required String endIso,
   }) => _guard(() async {
+    final now = DateTime.now();
+    final todayStart = DateUtil.startOfDay(now);
+    final sevenDaysOutEnd = DateUtil.endOfDay(now.add(const Duration(days: 7)));
+    final parsedEnd = DateTime.tryParse(endIso);
+    final reservationEnd =
+        parsedEnd != null && parsedEnd.isAfter(sevenDaysOutEnd)
+        ? parsedEnd
+        : sevenDaysOutEnd;
+
     final results = await Future.wait([
       localDataSource.getDailySalesHistoryForForecast(
         startIso: startIso,
@@ -338,13 +391,26 @@ class ReportsRepositoryImpl implements ReportsRepository {
         endIso: endIso,
       ),
       localDataSource.getInventoryStockReport(),
-      localDataSource.getRecentInventoryConsumption(
+      localDataSource.getInventoryWasteConsumption(
         startIso: startIso,
         endIso: endIso,
       ),
       localDataSource.getMenuEngineeringRawData(
         startIso: startIso,
         endIso: endIso,
+      ),
+      localDataSource.getMenuItemDailyHistoryForForecast(
+        startIso: startIso,
+        endIso: endIso,
+      ),
+      localDataSource.getCoOrderedMenuItemPairs(
+        startIso: startIso,
+        endIso: endIso,
+        limit: 12,
+      ),
+      localDataSource.getUpcomingReservationsForForecast(
+        startIso: todayStart.toIso8601String(),
+        endIso: reservationEnd.toIso8601String(),
       ),
     ]);
 
@@ -354,13 +420,19 @@ class ReportsRepositoryImpl implements ReportsRepository {
       currentInventory: results[2],
       recentConsumption: results[3],
       menuRawData: results[4],
+      menuItemDailyHistory: results[5],
+      coOrderedPairs: results[6],
+      upcomingReservations: results[7],
       daysAnalyzed: _resolveDaysAnalyzed(startIso, endIso),
+      analysisEndIso: endIso,
+      anchorTodayIso: now.toIso8601String(),
     );
 
     final totalRows =
         payload.salesHistory.length +
         payload.currentInventory.length +
-        payload.menuRawData.length;
+        payload.menuRawData.length +
+        payload.menuItemDailyHistory.length;
     if (totalRows > 500) {
       return compute(_computeAiDemandInsights, payload);
     }

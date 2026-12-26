@@ -41,11 +41,7 @@ class StaffReportEmptyView extends StatelessWidget {
                   color: colorScheme.primary.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  icon,
-                  size: 32,
-                  color: colorScheme.primary,
-                ),
+                child: Icon(icon, size: 32, color: colorScheme.primary),
               ),
               const SizedBox(height: 12),
               Text(

@@ -10,11 +10,7 @@ import 'report_chart_helpers.dart';
 import 'report_empty_view.dart';
 
 class PaymentModeView extends StatefulWidget {
-  const PaymentModeView({
-    super.key,
-    required this.entries,
-    this.onEntryTap,
-  });
+  const PaymentModeView({super.key, required this.entries, this.onEntryTap});
 
   final List<PaymentModeEntry> entries;
   final ValueChanged<PaymentModeEntry>? onEntryTap;

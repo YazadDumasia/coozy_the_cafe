@@ -88,7 +88,8 @@ class _CategorySalesViewState extends State<CategorySalesView> {
                 'Items Sold',
               ),
               value: countFormat.format(totalQty),
-              subtitle: '${countFormat.format(entries.length)} ${ReportChartHelpers.tr(context, shared.LocaleKeys.reportPageColumnCategory, 'Category')}',
+              subtitle:
+                  '${countFormat.format(entries.length)} ${ReportChartHelpers.tr(context, shared.LocaleKeys.reportPageColumnCategory, 'Category')}',
               icon: Icons.category_rounded,
               accentColor: colorScheme.primary,
             ),
@@ -186,8 +187,7 @@ class _CategorySalesViewState extends State<CategorySalesView> {
                                   'Switch to Quantity',
                                 ),
                           isSelected: byQty,
-                          onPressed: () =>
-                              _shareByQtyNotifier.value = !byQty,
+                          onPressed: () => _shareByQtyNotifier.value = !byQty,
                         ),
                         shared.AnalyticsChartSwitchAction(
                           icon: asBar

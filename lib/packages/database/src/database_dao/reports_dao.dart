@@ -527,7 +527,19 @@ class ReportsDao extends DatabaseAccessor<CoozyDatabase>
         inv.purchase_unit AS purchaseUnit,
         inv.is_enabled AS isEnabled,
         COALESCE(st.min_threshold, 5.0) AS minThreshold,
-        COALESCE(st.reorder_quantity, 20.0) AS reorderQuantity
+        COALESCE(st.reorder_quantity, 20.0) AS reorderQuantity,
+        COALESCE(st.preferred_supplier, '') AS preferredSupplier,
+        COALESCE(st.preferred_unit_cost, 0.0) AS preferredUnitCost,
+        COALESCE(st.is_auto_reorder_enabled, 0) AS isAutoReorderEnabled,
+        COALESCE((
+          SELECT p.purchase_price
+          FROM purchase p
+          WHERE p.inventory_id = inv.id
+            AND COALESCE(p.purchase_qty, 0) > 0
+            AND COALESCE(p.purchase_price, 0) > 0
+          ORDER BY COALESCE(p.purchase_date_time, p.created_date) DESC, p.id DESC
+          LIMIT 1
+        ), 0.0) AS lastPurchaseUnitCost
       FROM inventory inv
       LEFT JOIN stock_thresholds st ON st.inventory_id = inv.id
       WHERE inv.is_enabled = 1 OR inv.is_enabled = 1.0 OR inv.is_enabled IS NULL
@@ -1991,6 +2003,174 @@ class ReportsDao extends DatabaseAccessor<CoozyDatabase>
     ''';
 
     final rows = await customSelect(sql, variables: vars).get();
+    return rows.map((r) => Map<String, dynamic>.from(r.data)).toList();
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Extended AI Demand Insights Queries (Dish Forecast, Combos, Waste, Prep)
+  // ─────────────────────────────────────────────────────────────────────────
+
+  Future<List<Map<String, dynamic>>> getMenuItemDailyHistoryForForecast({
+    required String startIso,
+    required String endIso,
+  }) async {
+    const sql =
+        '''
+      SELECT
+        COALESCE($_resolvedMenuItemIdExpr, ii.item_id, 0) AS itemId,
+        COALESCE(mi_oi.name, mi_direct.name, mi_var.name, ii.item_name, 'Menu Item') AS itemName,
+        DATE(inv.created_date) AS saleDate,
+        COALESCE(SUM(ii.quantity), 0) AS totalQuantity,
+        COALESCE(SUM(ii.total_price), 0) AS totalRevenue,
+        COALESCE(SUM(ii.quantity * $_resolvedCostExpr), 0) AS totalCost
+      FROM invoice_items ii
+      INNER JOIN invoices inv ON inv.id = ii.invoice_id
+      $_resolvedItemJoins
+      WHERE inv.created_date >= ?
+        AND inv.created_date <= ?
+        AND (inv.is_deleted IS NULL OR inv.is_deleted = 0)
+        AND COALESCE(ii.quantity, 0) > 0
+        AND (ii.item_name IS NOT NULL OR $_resolvedMenuItemIdExpr IS NOT NULL)
+      GROUP BY
+        COALESCE($_resolvedMenuItemIdExpr, ii.item_id, 0),
+        COALESCE(mi_oi.name, mi_direct.name, mi_var.name, ii.item_name, 'Menu Item'),
+        DATE(inv.created_date)
+      ORDER BY saleDate ASC
+    ''';
+    final rows = await customSelect(
+      sql,
+      variables: [Variable.withString(startIso), Variable.withString(endIso)],
+    ).get();
+    return rows.map((r) => Map<String, dynamic>.from(r.data)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> getCoOrderedMenuItemPairs({
+    required String startIso,
+    required String endIso,
+    int limit = 12,
+  }) async {
+    const sql =
+        '''
+      WITH invoice_resolved_items AS (
+        SELECT
+          ii.invoice_id AS invoiceId,
+          COALESCE($_resolvedMenuItemIdExpr, ii.item_id, 0) AS itemId,
+          COALESCE(mi_oi.name, mi_direct.name, mi_var.name, ii.item_name, 'Menu Item') AS itemName,
+          SUM(ii.quantity) AS qty,
+          SUM(ii.total_price) AS lineRevenue
+        FROM invoice_items ii
+        INNER JOIN invoices inv ON inv.id = ii.invoice_id
+        $_resolvedItemJoins
+        WHERE inv.created_date >= ?
+          AND inv.created_date <= ?
+          AND (inv.is_deleted IS NULL OR inv.is_deleted = 0)
+          AND COALESCE(ii.quantity, 0) > 0
+          AND (ii.item_name IS NOT NULL OR $_resolvedMenuItemIdExpr IS NOT NULL)
+        GROUP BY
+          ii.invoice_id,
+          COALESCE($_resolvedMenuItemIdExpr, ii.item_id, 0),
+          COALESCE(mi_oi.name, mi_direct.name, mi_var.name, ii.item_name, 'Menu Item')
+      ),
+      item_order_counts AS (
+        SELECT itemId, itemName, COUNT(DISTINCT invoiceId) AS itemOrders
+        FROM invoice_resolved_items
+        GROUP BY itemId, itemName
+      )
+      SELECT
+        a.itemId AS itemAId,
+        a.itemName AS itemAName,
+        b.itemId AS itemBId,
+        b.itemName AS itemBName,
+        COUNT(DISTINCT a.invoiceId) AS pairOrders,
+        COALESCE(ia.itemOrders, 0) AS itemAOrders,
+        COALESCE(ib.itemOrders, 0) AS itemBOrders,
+        AVG(CASE WHEN a.qty > 0 THEN a.lineRevenue / a.qty ELSE 0 END) AS itemAAvgPrice,
+        AVG(CASE WHEN b.qty > 0 THEN b.lineRevenue / b.qty ELSE 0 END) AS itemBAvgPrice,
+        CASE WHEN a.itemId > 0 AND b.itemId > 0 AND EXISTS (
+          SELECT 1
+          FROM combos c
+          INNER JOIN combo_items ci1 ON ci1.combo_id = c.id AND ci1.menu_item_id = a.itemId
+          INNER JOIN combo_items ci2 ON ci2.combo_id = c.id AND ci2.menu_item_id = b.itemId
+          WHERE c.is_active = 1
+        ) THEN 1 ELSE 0 END AS alreadyInCombo
+      FROM invoice_resolved_items a
+      INNER JOIN invoice_resolved_items b
+        ON a.invoiceId = b.invoiceId
+        AND (a.itemId < b.itemId OR (a.itemId = b.itemId AND a.itemName < b.itemName))
+      LEFT JOIN item_order_counts ia ON ia.itemId = a.itemId AND ia.itemName = a.itemName
+      LEFT JOIN item_order_counts ib ON ib.itemId = b.itemId AND ib.itemName = b.itemName
+      GROUP BY a.itemId, a.itemName, b.itemId, b.itemName, ia.itemOrders, ib.itemOrders
+      HAVING COUNT(DISTINCT a.invoiceId) >= 2
+      ORDER BY pairOrders DESC, COALESCE(SUM(a.lineRevenue + b.lineRevenue), 0) DESC
+      LIMIT ?
+    ''';
+    final rows = await customSelect(
+      sql,
+      variables: [
+        Variable.withString(startIso),
+        Variable.withString(endIso),
+        Variable.withInt(limit),
+      ],
+    ).get();
+    return rows.map((r) => Map<String, dynamic>.from(r.data)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> getInventoryWasteConsumption({
+    required String startIso,
+    required String endIso,
+  }) async {
+    const sql = '''
+      SELECT
+        inventory_id AS inventoryId,
+        COALESCE(SUM(adjusted_qty), 0) AS consumedQty,
+        COALESCE(SUM(
+          CASE
+            WHEN LOWER(COALESCE(reason, '')) LIKE '%waste%'
+              OR LOWER(COALESCE(reason, '')) LIKE '%spoil%'
+              OR LOWER(COALESCE(reason, '')) LIKE '%expir%'
+              OR LOWER(COALESCE(reason, '')) LIKE '%damag%'
+              OR LOWER(COALESCE(reason, '')) LIKE '%spill%'
+              OR LOWER(COALESCE(reason, '')) LIKE '%broken%'
+              OR LOWER(COALESCE(reason, '')) LIKE '%discard%'
+            THEN adjusted_qty
+            ELSE 0
+          END
+        ), 0) AS wasteQty
+      FROM inventory_stock_adjustments
+      WHERE created_date >= ?
+        AND created_date <= ?
+        AND adjustment_type = 'remove'
+      GROUP BY inventory_id
+    ''';
+    final rows = await customSelect(
+      sql,
+      variables: [Variable.withString(startIso), Variable.withString(endIso)],
+    ).get();
+    return rows.map((r) => Map<String, dynamic>.from(r.data)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> getUpcomingReservationsForForecast({
+    required String startIso,
+    required String endIso,
+  }) async {
+    const sql = '''
+      SELECT
+        DATE(reservation_date_time) AS dateIso,
+        CAST(STRFTIME('%H', reservation_date_time) AS INTEGER) AS hourOfDay,
+        COUNT(*) AS reservationCount,
+        COALESCE(SUM(COALESCE(number_of_people, 1)), 0) AS totalGuests
+      FROM reservations
+      WHERE reservation_date_time IS NOT NULL
+        AND reservation_date_time >= ?
+        AND reservation_date_time <= ?
+        AND (status IS NULL OR status IN (0, 1))
+      GROUP BY DATE(reservation_date_time), CAST(STRFTIME('%H', reservation_date_time) AS INTEGER)
+      ORDER BY dateIso ASC, hourOfDay ASC
+    ''';
+    final rows = await customSelect(
+      sql,
+      variables: [Variable.withString(startIso), Variable.withString(endIso)],
+    ).get();
     return rows.map((r) => Map<String, dynamic>.from(r.data)).toList();
   }
 }

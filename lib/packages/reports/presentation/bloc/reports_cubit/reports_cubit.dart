@@ -62,8 +62,7 @@ class ReportsCubit extends Cubit<ReportsState> {
   final GetDailySalesSummaryUseCase getDailySalesSummaryUseCase;
   final GetMonthlySalesSummaryUseCase getMonthlySalesSummaryUseCase;
   final GetTopSellingItemsUseCase getTopSellingItemsUseCase;
-  final GetTopSellingItemsAnalyticsUseCase?
-  getTopSellingItemsAnalyticsUseCase;
+  final GetTopSellingItemsAnalyticsUseCase? getTopSellingItemsAnalyticsUseCase;
   final GetPaymentModeReportUseCase getPaymentModeReportUseCase;
   final GetSalesDashboardUseCase getSalesDashboardUseCase;
   final GetInventoryStockReportUseCase getInventoryStockReportUseCase;

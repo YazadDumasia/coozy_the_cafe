@@ -19,7 +19,9 @@ import 'widget/ai_policy_consent_view.dart';
 import 'widget/ai_sessions_sidebar.dart';
 
 class AiAssistantPage extends StatefulWidget {
-  const AiAssistantPage({super.key});
+  const AiAssistantPage({super.key, this.initialPrompt});
+
+  final String? initialPrompt;
 
   @override
   State<AiAssistantPage> createState() => _AiAssistantPageState();
@@ -28,6 +30,7 @@ class AiAssistantPage extends StatefulWidget {
 class _AiAssistantPageState extends State<AiAssistantPage> {
   late final ScrollController _chatScrollController;
   late final ValueNotifier<bool> _showInitialDisclaimerBanner;
+  bool _dispatchedInitialPrompt = false;
 
   @override
   void initState() {
@@ -78,11 +81,24 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
             previous.isGenerating != current.isGenerating;
       },
       listener: (context, state) {
-        if (state is AiAssistantLoaded &&
-            (state.messages.isNotEmpty || state.isGenerating)) {
-          _scrollToBottom(
-            force: !state.isGenerating || state.streamingText.isEmpty,
-          );
+        if (state is AiAssistantLoaded) {
+          final seed = widget.initialPrompt?.trim();
+          if (!_dispatchedInitialPrompt &&
+              seed != null &&
+              seed.isNotEmpty &&
+              state.hasInstalledModel &&
+              state.activeModelId != null &&
+              !state.isGenerating) {
+            _dispatchedInitialPrompt = true;
+            context.read<AiAssistantBloc>().add(
+              SendAiPromptEvent(seed, startNewSession: true),
+            );
+          }
+          if (state.messages.isNotEmpty || state.isGenerating) {
+            _scrollToBottom(
+              force: !state.isGenerating || state.streamingText.isEmpty,
+            );
+          }
         }
       },
       builder: (context, state) {
@@ -541,6 +557,7 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
           AiChatInputBar(
             isGenerating: state.isGenerating,
             hasActiveModel: hasActiveModel,
+            initialPrompt: hasActiveModel ? null : widget.initialPrompt,
             onSend: (prompt) =>
                 context.read<AiAssistantBloc>().add(SendAiPromptEvent(prompt)),
             onStop: () => context.read<AiAssistantBloc>().add(

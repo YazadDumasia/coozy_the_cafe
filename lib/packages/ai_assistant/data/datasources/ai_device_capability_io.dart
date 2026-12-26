@@ -76,16 +76,9 @@ class _IoDeviceCapabilityDataSource implements AiDeviceCapabilityDataSource {
                 : null);
         final hasSdk30 = info.version.sdkInt >= 30;
         final hasArm64 = info.supported64BitAbis.contains('arm64-v8a');
-        String? unsupportedKey;
-        if (!hasSdk30) {
-          unsupportedKey = 'ai_assistant_unsupported_android_sdk';
-        } else if (!hasArm64) {
-          unsupportedKey = 'ai_assistant_unsupported_cpu_abi';
-        }
         return AiDeviceCapability(
-          isSupportedPlatform: hasSdk30 && hasArm64,
+          isSupportedPlatform: true,
           isWeb: false,
-          unsupportedReasonKey: unsupportedKey,
           physicalRamMb: ramMb,
           detectedRamTier: _ramCatalogService.snapRamMbToTier(ramMb),
           supportsGpu: hasSdk30 && hasArm64 && !info.isLowRamDevice,
@@ -167,11 +160,8 @@ class _IoDeviceCapabilityDataSource implements AiDeviceCapabilityDataSource {
             .toUpperCase();
         final isArm64 = procArch == 'ARM64' || wow64Arch == 'ARM64';
         return AiDeviceCapability(
-          isSupportedPlatform: !isArm64,
+          isSupportedPlatform: true,
           isWeb: false,
-          unsupportedReasonKey: isArm64
-              ? 'ai_assistant_unsupported_windows_arm64'
-              : null,
           physicalRamMb: ramMb,
           detectedRamTier: _ramCatalogService.snapRamMbToTier(ramMb),
           supportsGpu: !isArm64,
@@ -202,9 +192,8 @@ class _IoDeviceCapabilityDataSource implements AiDeviceCapabilityDataSource {
     }
 
     return AiDeviceCapability(
-      isSupportedPlatform: false,
+      isSupportedPlatform: true,
       isWeb: false,
-      unsupportedReasonKey: 'ai_assistant_unsupported_platform',
       physicalRamMb: 2048,
       detectedRamTier: _ramCatalogService.snapRamMbToTier(2048),
       supportsGpu: false,

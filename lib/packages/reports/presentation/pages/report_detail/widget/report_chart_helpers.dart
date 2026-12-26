@@ -46,32 +46,29 @@ class ReportChartHelpers {
     isVisible: true,
     position: pieLegendPosition(context),
     overflowMode: LegendItemOverflowMode.wrap,
-    textStyle: Theme.of(context).textTheme.labelSmall?.copyWith(
-      color: Theme.of(context).colorScheme.onSurface,
-    ),
+    textStyle: Theme.of(context).textTheme.labelSmall
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
   );
 
   static Legend bottomLegend(BuildContext context) => Legend(
     isVisible: true,
     position: LegendPosition.bottom,
     overflowMode: LegendItemOverflowMode.wrap,
-    textStyle: Theme.of(context).textTheme.labelSmall?.copyWith(
-      color: Theme.of(context).colorScheme.onSurface,
-    ),
+    textStyle: Theme.of(context).textTheme.labelSmall
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
   );
 
-  static TextStyle? axisLabelStyle(BuildContext context) => Theme.of(
-    context,
-  ).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.onSurface);
+  static TextStyle? axisLabelStyle(BuildContext context) =>
+      Theme.of(context).textTheme.labelSmall
+          ?.copyWith(color: Theme.of(context).colorScheme.onSurface);
 
   static MajorGridLines majorGridLines(BuildContext context) => MajorGridLines(
     width: 0.5,
     color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.5),
   );
 
-  static NumberFormat compactCurrencyFormat() => NumberFormat.compactCurrency(
-    symbol: core.CurrencyFormatter.activeSymbol,
-  );
+  static NumberFormat compactCurrencyFormat() =>
+      NumberFormat.compactCurrency(symbol: core.CurrencyFormatter.activeSymbol);
 
   static TooltipBehavior tooltip() => TooltipBehavior(enable: true);
 
@@ -103,9 +100,7 @@ class ReportChartHelpers {
     double? overallTotal,
     int topCount = 5,
   }) {
-    final positive = items
-        .where((e) => valueOf(e) > 0)
-        .toList()
+    final positive = items.where((e) => valueOf(e) > 0).toList()
       ..sort((a, b) => valueOf(b).compareTo(valueOf(a)));
     if (positive.isEmpty) return const [];
 
@@ -129,11 +124,7 @@ class ReportChartHelpers {
     if (remainder > 0.0001) {
       slices.add(
         ReportChartSlice<T>(
-          label: tr(
-            context,
-            shared.LocaleKeys.reportPageChartOthers,
-            'Others',
-          ),
+          label: tr(context, shared.LocaleKeys.reportPageChartOthers, 'Others'),
           value: remainder,
           isOthers: true,
         ),

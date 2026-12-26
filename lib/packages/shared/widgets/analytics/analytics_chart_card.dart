@@ -64,9 +64,7 @@ class AnalyticsChartCard extends StatelessWidget {
       color: scheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: scheme.outlineVariant.withValues(alpha: 0.55),
-        ),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.55)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -129,12 +127,14 @@ class AnalyticsChartCard extends StatelessWidget {
                           tooltip: action.tooltip,
                           style: action.isSelected
                               ? IconButton.styleFrom(
-                                  backgroundColor:
-                                      resolvedAccent.withValues(alpha: 0.14),
+                                  backgroundColor: resolvedAccent.withValues(
+                                    alpha: 0.14,
+                                  ),
                                   foregroundColor: resolvedAccent,
                                   side: BorderSide(
-                                    color:
-                                        resolvedAccent.withValues(alpha: 0.65),
+                                    color: resolvedAccent.withValues(
+                                      alpha: 0.65,
+                                    ),
                                   ),
                                 )
                               : IconButton.styleFrom(
@@ -159,10 +159,7 @@ class AnalyticsChartCard extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             SizedBox(height: resolvedHeight, child: child),
-            if (footer != null) ...[
-              const SizedBox(height: 10),
-              footer!,
-            ],
+            if (footer != null) ...[const SizedBox(height: 10), footer!],
           ],
         ),
       ),

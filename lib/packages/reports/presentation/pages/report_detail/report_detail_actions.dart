@@ -38,6 +38,28 @@ class ReportDetailActions {
     );
   }
 
+  static Future<void> openAppRoute(
+    BuildContext context,
+    String routePath, {
+    Object? extra,
+  }) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    HapticFeedback.selectionClick();
+    await context.push(routePath, extra: extra);
+  }
+
+  static Future<void> openAiAssistant(
+    BuildContext context, {
+    required String initialPrompt,
+  }) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    HapticFeedback.selectionClick();
+    await context.push(
+      core.AppRoutePath.aiAssistantScreenRoute,
+      extra: <String, dynamic>{'initialPrompt': initialPrompt},
+    );
+  }
+
   static Future<void> openDrillDown(
     BuildContext context, {
     required ReportDrillDownQuery query,

@@ -1360,29 +1360,51 @@ abstract class LocaleKeys {
   static const String chartSeriesLeaves = 'chart_series_leaves';
   static const String chartSeriesAttendancePercent =
       'chart_series_attendance_percent';
-  static const String staffReportEmptyAttendanceSubtitle = 'staff_report_empty_attendance_subtitle';
-  static const String staffReportEmptyAttendanceTitle = 'staff_report_empty_attendance_title';
-  static const String staffReportEmptyEmployeesSubtitle = 'staff_report_empty_employees_subtitle';
-  static const String staffReportEmptyEmployeesTitle = 'staff_report_empty_employees_title';
-  static const String staffReportEmptyHoursSubtitle = 'staff_report_empty_hours_subtitle';
-  static const String staffReportEmptyHoursTitle = 'staff_report_empty_hours_title';
-  static const String staffReportEmptyLeavesSubtitle = 'staff_report_empty_leaves_subtitle';
-  static const String staffReportEmptyLeavesTitle = 'staff_report_empty_leaves_title';
-  static const String staffReportHeadcountSeries = 'staff_report_headcount_series';
-  static const String staffReportPayrollRoleSubtitle = 'staff_report_payroll_role_subtitle';
-  static const String staffReportPayrollRoleTitle = 'staff_report_payroll_role_title';
+  static const String staffReportEmptyAttendanceSubtitle =
+      'staff_report_empty_attendance_subtitle';
+  static const String staffReportEmptyAttendanceTitle =
+      'staff_report_empty_attendance_title';
+  static const String staffReportEmptyEmployeesSubtitle =
+      'staff_report_empty_employees_subtitle';
+  static const String staffReportEmptyEmployeesTitle =
+      'staff_report_empty_employees_title';
+  static const String staffReportEmptyHoursSubtitle =
+      'staff_report_empty_hours_subtitle';
+  static const String staffReportEmptyHoursTitle =
+      'staff_report_empty_hours_title';
+  static const String staffReportEmptyLeavesSubtitle =
+      'staff_report_empty_leaves_subtitle';
+  static const String staffReportEmptyLeavesTitle =
+      'staff_report_empty_leaves_title';
+  static const String staffReportHeadcountSeries =
+      'staff_report_headcount_series';
+  static const String staffReportPayrollRoleSubtitle =
+      'staff_report_payroll_role_subtitle';
+  static const String staffReportPayrollRoleTitle =
+      'staff_report_payroll_role_title';
   static const String staffReportPayrollSeries = 'staff_report_payroll_series';
-  static const String staffReportSwitchToAreaChart = 'staff_report_switch_to_area_chart';
-  static const String staffReportSwitchToAttendanceRate = 'staff_report_switch_to_attendance_rate';
-  static const String staffReportSwitchToBarChart = 'staff_report_switch_to_bar_chart';
-  static const String staffReportSwitchToColumnChart = 'staff_report_switch_to_column_chart';
-  static const String staffReportSwitchToDoughnutChart = 'staff_report_switch_to_doughnut_chart';
-  static const String staffReportSwitchToHeadcount = 'staff_report_switch_to_headcount';
-  static const String staffReportSwitchToLineTrend = 'staff_report_switch_to_line_trend';
-  static const String staffReportSwitchToPayroll = 'staff_report_switch_to_payroll';
-  static const String staffReportSwitchToStackedColumn = 'staff_report_switch_to_stacked_column';
-  static const String staffReportSwitchToStatusBreakdown = 'staff_report_switch_to_status_breakdown';
-  static const String staffReportTotalPayrollKpi = 'staff_report_total_payroll_kpi';
+  static const String staffReportSwitchToAreaChart =
+      'staff_report_switch_to_area_chart';
+  static const String staffReportSwitchToAttendanceRate =
+      'staff_report_switch_to_attendance_rate';
+  static const String staffReportSwitchToBarChart =
+      'staff_report_switch_to_bar_chart';
+  static const String staffReportSwitchToColumnChart =
+      'staff_report_switch_to_column_chart';
+  static const String staffReportSwitchToDoughnutChart =
+      'staff_report_switch_to_doughnut_chart';
+  static const String staffReportSwitchToHeadcount =
+      'staff_report_switch_to_headcount';
+  static const String staffReportSwitchToLineTrend =
+      'staff_report_switch_to_line_trend';
+  static const String staffReportSwitchToPayroll =
+      'staff_report_switch_to_payroll';
+  static const String staffReportSwitchToStackedColumn =
+      'staff_report_switch_to_stacked_column';
+  static const String staffReportSwitchToStatusBreakdown =
+      'staff_report_switch_to_status_breakdown';
+  static const String staffReportTotalPayrollKpi =
+      'staff_report_total_payroll_kpi';
 
   // settings page
   static const String settingsTitle = 'settings_title';
@@ -2536,18 +2558,83 @@ abstract class LocaleKeys {
   static const String reportPageTotalTax = 'report_page_total_tax';
   static const String reportPageViewItemSalesAction =
       'report_page_view_item_sales_action';
+  static const String reportPageAi7DayProjectedTotal =
+      'report_page_ai_7day_projected_total';
   static const String reportPageAiAmpleStock = 'report_page_ai_ample_stock';
+  static const String reportPageAiAskAssistantBtn =
+      'report_page_ai_ask_assistant_btn';
+  static const String reportPageAiBriefCopied = 'report_page_ai_brief_copied';
+  static const String reportPageAiBriefEmpty = 'report_page_ai_brief_empty';
+  static const String reportPageAiBriefPreviewTitle =
+      'report_page_ai_brief_preview_title';
+  static const String reportPageAiBriefSubtitle =
+      'report_page_ai_brief_subtitle';
+  static const String reportPageAiBriefTitle = 'report_page_ai_brief_title';
+  static const String reportPageAiBurnActiveLegend =
+      'report_page_ai_burn_active_legend';
+  static const String reportPageAiBurnHealthyLegend =
+      'report_page_ai_burn_healthy_legend';
+  static const String reportPageAiBurnNoConsumptionNote =
+      'report_page_ai_burn_no_consumption_note';
   static const String reportPageAiBurnRateSubtitle =
       'report_page_ai_burn_rate_subtitle';
   static const String reportPageAiBurnRateTitle =
       'report_page_ai_burn_rate_title';
+  static const String reportPageAiBurnWasteTag =
+      'report_page_ai_burn_waste_tag';
+  static const String reportPageAiBurnWatchLegend =
+      'report_page_ai_burn_watch_legend';
+  static const String reportPageAiComboActiveBadge =
+      'report_page_ai_combo_active_badge';
+  static const String reportPageAiComboEmptySubtitle =
+      'report_page_ai_combo_empty_subtitle';
+  static const String reportPageAiComboEmptyTitle =
+      'report_page_ai_combo_empty_title';
+  static const String reportPageAiComboIdeaBadge =
+      'report_page_ai_combo_idea_badge';
+  static const String reportPageAiComboLine = 'report_page_ai_combo_line';
+  static const String reportPageAiComboOpenBtn =
+      'report_page_ai_combo_open_btn';
+  static const String reportPageAiComboSubtitle =
+      'report_page_ai_combo_subtitle';
+  static const String reportPageAiComboTitle = 'report_page_ai_combo_title';
+  static const String reportPageAiConfidenceBandSeries =
+      'report_page_ai_confidence_band_series';
+  static const String reportPageAiCopyBriefBtn =
+      'report_page_ai_copy_brief_btn';
   static const String reportPageAiDaysLeft = 'report_page_ai_days_left';
+  static const String reportPageAiDaysShort = 'report_page_ai_days_short';
   static const String reportPageAiDepletingSoonSub =
       'report_page_ai_depleting_soon_sub';
+  static const String reportPageAiDishPrepEmptySubtitle =
+      'report_page_ai_dish_prep_empty_subtitle';
+  static const String reportPageAiDishPrepEmptyTitle =
+      'report_page_ai_dish_prep_empty_title';
+  static const String reportPageAiDishPrepItemSub =
+      'report_page_ai_dish_prep_item_sub';
+  static const String reportPageAiDishPrepSubtitle =
+      'report_page_ai_dish_prep_subtitle';
+  static const String reportPageAiDishPrepSwitchHorizon =
+      'report_page_ai_dish_prep_switch_horizon';
+  static const String reportPageAiDishPrepTitle =
+      'report_page_ai_dish_prep_title';
+  static const String reportPageAiDishSevenDaySeries =
+      'report_page_ai_dish_seven_day_series';
+  static const String reportPageAiDishTomorrowSeries =
+      'report_page_ai_dish_tomorrow_series';
+  static const String reportPageAiFilterAll = 'report_page_ai_filter_all';
+  static const String reportPageAiFilterReorderNeeded =
+      'report_page_ai_filter_reorder_needed';
+  static const String reportPageAiFilterUrgent = 'report_page_ai_filter_urgent';
+  static const String reportPageAiFilterWatch = 'report_page_ai_filter_watch';
   static const String reportPageAiForecastEmptySubtitle =
       'report_page_ai_forecast_empty_subtitle';
   static const String reportPageAiForecastEmptyTitle =
       'report_page_ai_forecast_empty_title';
+  static const String reportPageAiForecastOrdersSubtitle =
+      'report_page_ai_forecast_orders_subtitle';
+  static const String reportPageAiForecastOrdersTitle =
+      'report_page_ai_forecast_orders_title';
   static const String reportPageAiForecastSubtitle =
       'report_page_ai_forecast_subtitle';
   static const String reportPageAiForecastTitle =
@@ -2569,16 +2656,82 @@ abstract class LocaleKeys {
       'report_page_ai_matrix_item_summary';
   static const String reportPageAiMatrixSubtitle =
       'report_page_ai_matrix_subtitle';
+  static const String reportPageAiMatrixSwitchAxis =
+      'report_page_ai_matrix_switch_axis';
   static const String reportPageAiMatrixTitle = 'report_page_ai_matrix_title';
+  static const String reportPageAiMatrixUnitMarginAxis =
+      'report_page_ai_matrix_unit_margin_axis';
+  static const String reportPageAiOpenPurchases =
+      'report_page_ai_open_purchases';
+  static const String reportPageAiOpenStockAlerts =
+      'report_page_ai_open_stock_alerts';
   static const String reportPageAiOrdersSeries = 'report_page_ai_orders_series';
+  static const String reportPageAiPeakFooterSummary =
+      'report_page_ai_peak_footer_summary';
   static const String reportPageAiPeakHoursSubtitle =
       'report_page_ai_peak_hours_subtitle';
   static const String reportPageAiPeakHoursTitle =
       'report_page_ai_peak_hours_title';
+  static const String reportPageAiPredictedOrdersSeries =
+      'report_page_ai_predicted_orders_series';
   static const String reportPageAiPredictedSalesSeries =
       'report_page_ai_predicted_sales_series';
+  static const String reportPageAiPreviewBriefBtn =
+      'report_page_ai_preview_brief_btn';
   static const String reportPageAiProjectedTomorrowTitle =
       'report_page_ai_projected_tomorrow_title';
+  static const String reportPageAiReorderEmptySubtitle =
+      'report_page_ai_reorder_empty_subtitle';
+  static const String reportPageAiReorderEmptyTitle =
+      'report_page_ai_reorder_empty_title';
+  static const String reportPageAiReorderItemLine =
+      'report_page_ai_reorder_item_line';
+  static const String reportPageAiReorderSubtitle =
+      'report_page_ai_reorder_subtitle';
+  static const String reportPageAiReorderSupplier =
+      'report_page_ai_reorder_supplier';
+  static const String reportPageAiReorderTitle = 'report_page_ai_reorder_title';
+  static const String reportPageAiReorderTotalBadge =
+      'report_page_ai_reorder_total_badge';
+  static const String reportPageAiReorderUrgencyCritical =
+      'report_page_ai_reorder_urgency_critical';
+  static const String reportPageAiReorderUrgencySoon =
+      'report_page_ai_reorder_urgency_soon';
+  static const String reportPageAiReorderUrgencyWatch =
+      'report_page_ai_reorder_urgency_watch';
+  static const String reportPageAiReservationsSlots =
+      'report_page_ai_reservations_slots';
+  static const String reportPageAiReservationsSummary =
+      'report_page_ai_reservations_summary';
+  static const String reportPageAiShowAllCount =
+      'report_page_ai_show_all_count';
+  static const String reportPageAiShowLess = 'report_page_ai_show_less';
+  static const String reportPageAiSignalCombo = 'report_page_ai_signal_combo';
+  static const String reportPageAiSignalMomentum =
+      'report_page_ai_signal_momentum';
+  static const String reportPageAiSignalPeakRush =
+      'report_page_ai_signal_peak_rush';
+  static const String reportPageAiSignalReservations =
+      'report_page_ai_signal_reservations';
+  static const String reportPageAiSignalTopStar =
+      'report_page_ai_signal_top_star';
+  static const String reportPageAiSignalUrgentReorder =
+      'report_page_ai_signal_urgent_reorder';
+  static const String reportPageAiSignalWaste = 'report_page_ai_signal_waste';
+  static const String reportPageAiSimBufferLabel =
+      'report_page_ai_sim_buffer_label';
+  static const String reportPageAiSimDemandShiftLabel =
+      'report_page_ai_sim_demand_shift_label';
+  static const String reportPageAiSimEstReorder =
+      'report_page_ai_sim_est_reorder';
+  static const String reportPageAiSimReset = 'report_page_ai_sim_reset';
+  static const String reportPageAiSimStockoutsLabel =
+      'report_page_ai_sim_stockouts_label';
+  static const String reportPageAiSimTitle = 'report_page_ai_sim_title';
+  static const String reportPageAiSimTomorrowOrders =
+      'report_page_ai_sim_tomorrow_orders';
+  static const String reportPageAiSimulatedSalesSeries =
+      'report_page_ai_simulated_sales_series';
   static const String reportPageAiStarItemsSub =
       'report_page_ai_star_items_sub';
   static const String reportPageAiStarItemsTitle =
@@ -2586,6 +2739,10 @@ abstract class LocaleKeys {
   static const String reportPageAiStarsCount = 'report_page_ai_stars_count';
   static const String reportPageAiStockBurnLine =
       'report_page_ai_stock_burn_line';
+  static const String reportPageAiSwitchForecastMetric =
+      'report_page_ai_switch_forecast_metric';
+  static const String reportPageAiTomorrowOrdersSub =
+      'report_page_ai_tomorrow_orders_sub';
   static const String reportPageAiUnderperformerLabel =
       'report_page_ai_underperformer_label';
   static const String reportPageAiUpperBoundSeries =
@@ -2596,6 +2753,14 @@ abstract class LocaleKeys {
       'report_page_ai_velocity_momentum_sub';
   static const String reportPageAiVelocityTrendTitle =
       'report_page_ai_velocity_trend_title';
+  static const String reportPageAiViewReservations =
+      'report_page_ai_view_reservations';
+  static const String reportPageAiWeekdayIndexSeries =
+      'report_page_ai_weekday_index_series';
+  static const String reportPageAiWeekdayPatternSubtitle =
+      'report_page_ai_weekday_pattern_subtitle';
+  static const String reportPageAiWeekdayPatternTitle =
+      'report_page_ai_weekday_pattern_title';
   static const String reportPageAiWorkhorseLabel =
       'report_page_ai_workhorse_label';
   static const String reportPageCategoryAiInsightsSubtitle =
@@ -2699,9 +2864,25 @@ abstract class LocaleKeys {
   static const String reportPageTableSortBy = 'report_page_table_sort_by';
   static const String reportPageColumnBurnRatePerDay =
       'report_page_column_burn_rate_per_day';
+  static const String reportPageColumnCoOrders = 'report_page_column_co_orders';
+  static const String reportPageColumnCombinedPrice =
+      'report_page_column_combined_price';
+  static const String reportPageColumnDailyAvg = 'report_page_column_daily_avg';
+  static const String reportPageColumnEstCost = 'report_page_column_est_cost';
   static const String reportPageColumnEstDaysLeft =
       'report_page_column_est_days_left';
   static const String reportPageColumnIsPeak = 'report_page_column_is_peak';
+  static const String reportPageColumnItemPair = 'report_page_column_item_pair';
+  static const String reportPageColumnSevenDayUnits =
+      'report_page_column_seven_day_units';
+  static const String reportPageColumnStatus = 'report_page_column_status';
+  static const String reportPageColumnSuggestedReorder =
+      'report_page_column_suggested_reorder';
+  static const String reportPageColumnSupplier = 'report_page_column_supplier';
+  static const String reportPageColumnSupportPct =
+      'report_page_column_support_pct';
+  static const String reportPageColumnTomorrowUnits =
+      'report_page_column_tomorrow_units';
   static const String reportPageColumnUnitMargin =
       'report_page_column_unit_margin';
   static const String reportPageColumnUrgentReorder =
@@ -2712,12 +2893,18 @@ abstract class LocaleKeys {
       'report_page_export_generated_at';
   static const String reportPageExportPeriodPrefix =
       'report_page_export_period_prefix';
+  static const String reportPageExportSectionCombos =
+      'report_page_export_section_combos';
+  static const String reportPageExportSectionDishPrep =
+      'report_page_export_section_dish_prep';
   static const String reportPageExportSectionForecasts =
       'report_page_export_section_forecasts';
   static const String reportPageExportSectionMenuMatrix =
       'report_page_export_section_menu_matrix';
   static const String reportPageExportSectionPeakHours =
       'report_page_export_section_peak_hours';
+  static const String reportPageExportSectionReorderPlan =
+      'report_page_export_section_reorder_plan';
   static const String reportPageExportSectionStockBurn =
       'report_page_export_section_stock_burn';
   static const String reportPageItemSalesActionDesc =
@@ -2897,160 +3084,287 @@ abstract class LocaleKeys {
   static const String reportPageOrderStatusCanceled =
       'report_page_order_status_canceled';
   static const String reportPageAdjEventsCount = 'report_page_adj_events_count';
-  static const String reportPageAdjItemsSubtitle = 'report_page_adj_items_subtitle';
+  static const String reportPageAdjItemsSubtitle =
+      'report_page_adj_items_subtitle';
   static const String reportPageAdjItemsTitle = 'report_page_adj_items_title';
   static const String reportPageAdjNetDelta = 'report_page_adj_net_delta';
-  static const String reportPageAdjSplitSubtitle = 'report_page_adj_split_subtitle';
+  static const String reportPageAdjSplitSubtitle =
+      'report_page_adj_split_subtitle';
   static const String reportPageAdjSplitTitle = 'report_page_adj_split_title';
-  static const String reportPageAdjSwitchReasons = 'report_page_adj_switch_reasons';
-  static const String reportPageAdjTrendSubtitle = 'report_page_adj_trend_subtitle';
+  static const String reportPageAdjSwitchReasons =
+      'report_page_adj_switch_reasons';
+  static const String reportPageAdjTrendSubtitle =
+      'report_page_adj_trend_subtitle';
   static const String reportPageAdjTrendTitle = 'report_page_adj_trend_title';
-  static const String reportPageAdjUnspecifiedReason = 'report_page_adj_unspecified_reason';
-  static const String reportPageAiBurnRateChartSubtitle = 'report_page_ai_burn_rate_chart_subtitle';
-  static const String reportPageAiBurnRateChartTitle = 'report_page_ai_burn_rate_chart_title';
-  static const String reportPageAiBurnRateSeries = 'report_page_ai_burn_rate_series';
-  static const String reportPageAiDailyUsageSeries = 'report_page_ai_daily_usage_series';
-  static const String reportPageAiSwitchBcgView = 'report_page_ai_switch_bcg_view';
-  static const String reportPageAiSwitchBurnMetric = 'report_page_ai_switch_burn_metric';
-  static const String reportPageAvgTicketSeries = 'report_page_avg_ticket_series';
+  static const String reportPageAdjUnspecifiedReason =
+      'report_page_adj_unspecified_reason';
+  static const String reportPageAiBurnRateChartSubtitle =
+      'report_page_ai_burn_rate_chart_subtitle';
+  static const String reportPageAiBurnRateChartTitle =
+      'report_page_ai_burn_rate_chart_title';
+  static const String reportPageAiBurnRateSeries =
+      'report_page_ai_burn_rate_series';
+  static const String reportPageAiDailyUsageSeries =
+      'report_page_ai_daily_usage_series';
+  static const String reportPageAiSwitchBcgView =
+      'report_page_ai_switch_bcg_view';
+  static const String reportPageAiSwitchBurnMetric =
+      'report_page_ai_switch_burn_metric';
+  static const String reportPageAvgTicketSeries =
+      'report_page_avg_ticket_series';
   static const String reportPageBcgMixSubtitle = 'report_page_bcg_mix_subtitle';
   static const String reportPageBcgMixTitle = 'report_page_bcg_mix_title';
-  static const String reportPageBcgScatterSubtitle = 'report_page_bcg_scatter_subtitle';
-  static const String reportPageBcgScatterTitle = 'report_page_bcg_scatter_title';
-  static const String reportPageBcgSwitchMetric = 'report_page_bcg_switch_metric';
-  static const String reportPageCatCompareSubtitle = 'report_page_cat_compare_subtitle';
-  static const String reportPageCatCompareTitle = 'report_page_cat_compare_title';
-  static const String reportPageCatShareSubtitle = 'report_page_cat_share_subtitle';
+  static const String reportPageBcgScatterSubtitle =
+      'report_page_bcg_scatter_subtitle';
+  static const String reportPageBcgScatterTitle =
+      'report_page_bcg_scatter_title';
+  static const String reportPageBcgSwitchMetric =
+      'report_page_bcg_switch_metric';
+  static const String reportPageCatCompareSubtitle =
+      'report_page_cat_compare_subtitle';
+  static const String reportPageCatCompareTitle =
+      'report_page_cat_compare_title';
+  static const String reportPageCatShareSubtitle =
+      'report_page_cat_share_subtitle';
   static const String reportPageCatShareTitle = 'report_page_cat_share_title';
   static const String reportPageCatTopCategory = 'report_page_cat_top_category';
   static const String reportPageChartOthers = 'report_page_chart_others';
-  static const String reportPageChartSwitchToAmount = 'report_page_chart_switch_to_amount';
-  static const String reportPageChartSwitchToBreakdown = 'report_page_chart_switch_to_breakdown';
-  static const String reportPageChartSwitchToCount = 'report_page_chart_switch_to_count';
-  static const String reportPageChartSwitchToDoughnut = 'report_page_chart_switch_to_doughnut';
-  static const String reportPageChartSwitchToMargin = 'report_page_chart_switch_to_margin';
-  static const String reportPageChartSwitchToPie = 'report_page_chart_switch_to_pie';
-  static const String reportPageChartSwitchToProfit = 'report_page_chart_switch_to_profit';
-  static const String reportPageChartSwitchToQuantity = 'report_page_chart_switch_to_quantity';
-  static const String reportPageChartSwitchToRevenue = 'report_page_chart_switch_to_revenue';
-  static const String reportPageChartSwitchToTrend = 'report_page_chart_switch_to_trend';
-  static const String reportPageChartSwitchToWaterfall = 'report_page_chart_switch_to_waterfall';
+  static const String reportPageChartSwitchToAmount =
+      'report_page_chart_switch_to_amount';
+  static const String reportPageChartSwitchToBreakdown =
+      'report_page_chart_switch_to_breakdown';
+  static const String reportPageChartSwitchToCount =
+      'report_page_chart_switch_to_count';
+  static const String reportPageChartSwitchToDoughnut =
+      'report_page_chart_switch_to_doughnut';
+  static const String reportPageChartSwitchToMargin =
+      'report_page_chart_switch_to_margin';
+  static const String reportPageChartSwitchToPie =
+      'report_page_chart_switch_to_pie';
+  static const String reportPageChartSwitchToProfit =
+      'report_page_chart_switch_to_profit';
+  static const String reportPageChartSwitchToQuantity =
+      'report_page_chart_switch_to_quantity';
+  static const String reportPageChartSwitchToRevenue =
+      'report_page_chart_switch_to_revenue';
+  static const String reportPageChartSwitchToTrend =
+      'report_page_chart_switch_to_trend';
+  static const String reportPageChartSwitchToWaterfall =
+      'report_page_chart_switch_to_waterfall';
   static const String reportPageCustRepeatRate = 'report_page_cust_repeat_rate';
-  static const String reportPageCustTierSubtitle = 'report_page_cust_tier_subtitle';
+  static const String reportPageCustTierSubtitle =
+      'report_page_cust_tier_subtitle';
   static const String reportPageCustTierTitle = 'report_page_cust_tier_title';
-  static const String reportPageCustTopSubtitle = 'report_page_cust_top_subtitle';
+  static const String reportPageCustTopSubtitle =
+      'report_page_cust_top_subtitle';
   static const String reportPageCustTopTitle = 'report_page_cust_top_title';
-  static const String reportPageDashAllocationSubtitle = 'report_page_dash_allocation_subtitle';
-  static const String reportPageDashAllocationTitle = 'report_page_dash_allocation_title';
-  static const String reportPageDashBridgeSubtitle = 'report_page_dash_bridge_subtitle';
-  static const String reportPageDashBridgeTitle = 'report_page_dash_bridge_title';
-  static const String reportPageDashExTaxLossNote = 'report_page_dash_ex_tax_loss_note';
-  static const String reportPageDashExTaxProfit = 'report_page_dash_ex_tax_profit';
-  static const String reportPageDashPaymentMixSubtitle = 'report_page_dash_payment_mix_subtitle';
-  static const String reportPageDashPaymentMixTitle = 'report_page_dash_payment_mix_title';
-  static const String reportPageDashTop5Subtitle = 'report_page_dash_top5_subtitle';
+  static const String reportPageDashAllocationSubtitle =
+      'report_page_dash_allocation_subtitle';
+  static const String reportPageDashAllocationTitle =
+      'report_page_dash_allocation_title';
+  static const String reportPageDashBridgeSubtitle =
+      'report_page_dash_bridge_subtitle';
+  static const String reportPageDashBridgeTitle =
+      'report_page_dash_bridge_title';
+  static const String reportPageDashExTaxLossNote =
+      'report_page_dash_ex_tax_loss_note';
+  static const String reportPageDashExTaxProfit =
+      'report_page_dash_ex_tax_profit';
+  static const String reportPageDashPaymentMixSubtitle =
+      'report_page_dash_payment_mix_subtitle';
+  static const String reportPageDashPaymentMixTitle =
+      'report_page_dash_payment_mix_title';
+  static const String reportPageDashTop5Subtitle =
+      'report_page_dash_top5_subtitle';
   static const String reportPageDashTop5Title = 'report_page_dash_top5_title';
-  static const String reportPageDashTrajectorySubtitle = 'report_page_dash_trajectory_subtitle';
-  static const String reportPageDashTrajectoryTitle = 'report_page_dash_trajectory_title';
+  static const String reportPageDashTrajectorySubtitle =
+      'report_page_dash_trajectory_subtitle';
+  static const String reportPageDashTrajectoryTitle =
+      'report_page_dash_trajectory_title';
   static const String reportPageDiscRateSeries = 'report_page_disc_rate_series';
-  static const String reportPageDiscRateTrendSubtitle = 'report_page_disc_rate_trend_subtitle';
-  static const String reportPageDiscRateTrendTitle = 'report_page_disc_rate_trend_title';
-  static const String reportPageDiscTaxTrendSubtitle = 'report_page_disc_tax_trend_subtitle';
-  static const String reportPageDiscTaxTrendTitle = 'report_page_disc_tax_trend_title';
-  static const String reportPageExpCategoryShareSubtitle = 'report_page_exp_category_share_subtitle';
-  static const String reportPageExpCategoryShareTitle = 'report_page_exp_category_share_title';
+  static const String reportPageDiscRateTrendSubtitle =
+      'report_page_disc_rate_trend_subtitle';
+  static const String reportPageDiscRateTrendTitle =
+      'report_page_disc_rate_trend_title';
+  static const String reportPageDiscTaxTrendSubtitle =
+      'report_page_disc_tax_trend_subtitle';
+  static const String reportPageDiscTaxTrendTitle =
+      'report_page_disc_tax_trend_title';
+  static const String reportPageExpCategoryShareSubtitle =
+      'report_page_exp_category_share_subtitle';
+  static const String reportPageExpCategoryShareTitle =
+      'report_page_exp_category_share_title';
   static const String reportPageExpFilterAll = 'report_page_exp_filter_all';
-  static const String reportPageExpFilterExpense = 'report_page_exp_filter_expense';
-  static const String reportPageExpFilterIncome = 'report_page_exp_filter_income';
+  static const String reportPageExpFilterExpense =
+      'report_page_exp_filter_expense';
+  static const String reportPageExpFilterIncome =
+      'report_page_exp_filter_income';
   static const String reportPageExpNetImpact = 'report_page_exp_net_impact';
   static const String reportPageExpOtherIncome = 'report_page_exp_other_income';
-  static const String reportPageExpSwitchTypeFilter = 'report_page_exp_switch_type_filter';
-  static const String reportPageExpTotalExpenses = 'report_page_exp_total_expenses';
-  static const String reportPageExpTrendSubtitle = 'report_page_exp_trend_subtitle';
+  static const String reportPageExpSwitchTypeFilter =
+      'report_page_exp_switch_type_filter';
+  static const String reportPageExpTotalExpenses =
+      'report_page_exp_total_expenses';
+  static const String reportPageExpTrendSubtitle =
+      'report_page_exp_trend_subtitle';
   static const String reportPageExpTrendTitle = 'report_page_exp_trend_title';
   static const String reportPageExpTxCount = 'report_page_exp_tx_count';
-  static const String reportPageInvHealthSubtitle = 'report_page_inv_health_subtitle';
+  static const String reportPageInvHealthSubtitle =
+      'report_page_inv_health_subtitle';
   static const String reportPageInvHealthTitle = 'report_page_inv_health_title';
-  static const String reportPageInvHealthyCount = 'report_page_inv_healthy_count';
+  static const String reportPageInvHealthyCount =
+      'report_page_inv_healthy_count';
   static const String reportPageInvLowCount = 'report_page_inv_low_count';
-  static const String reportPageInvMinThreshold = 'report_page_inv_min_threshold';
+  static const String reportPageInvMinThreshold =
+      'report_page_inv_min_threshold';
   static const String reportPageInvOutCount = 'report_page_inv_out_count';
-  static const String reportPageInvReorderDeficit = 'report_page_inv_reorder_deficit';
-  static const String reportPageInvThresholdSubtitle = 'report_page_inv_threshold_subtitle';
-  static const String reportPageInvThresholdTitle = 'report_page_inv_threshold_title';
-  static const String reportPageInvTotalTracked = 'report_page_inv_total_tracked';
-  static const String reportPageMenuSalesCompareSubtitle = 'report_page_menu_sales_compare_subtitle';
-  static const String reportPageMenuSalesCompareTitle = 'report_page_menu_sales_compare_title';
-  static const String reportPageMenuSalesMarginPct = 'report_page_menu_sales_margin_pct';
-  static const String reportPageMenuSalesOverallMargin = 'report_page_menu_sales_overall_margin';
-  static const String reportPageMenuSalesTop5Subtitle = 'report_page_menu_sales_top5_subtitle';
-  static const String reportPageMenuSalesTop5Title = 'report_page_menu_sales_top5_title';
-  static const String reportPageMenuSalesTrendSubtitle = 'report_page_menu_sales_trend_subtitle';
-  static const String reportPageMenuSalesTrendTitle = 'report_page_menu_sales_trend_title';
-  static const String reportPageMenuSalesUnitsSubtitle = 'report_page_menu_sales_units_subtitle';
-  static const String reportPageMenuSalesUnitsTitle = 'report_page_menu_sales_units_title';
-  static const String reportPageOrderShareSubtitle = 'report_page_order_share_subtitle';
-  static const String reportPageOrderShareTitle = 'report_page_order_share_title';
-  static const String reportPageOrderVsCanceledSubtitle = 'report_page_order_vs_canceled_subtitle';
-  static const String reportPageOrderVsCanceledTitle = 'report_page_order_vs_canceled_title';
-  static const String reportPagePaymentShareSubtitle = 'report_page_payment_share_subtitle';
-  static const String reportPagePaymentShareTitle = 'report_page_payment_share_title';
-  static const String reportPagePaymentTopMethod = 'report_page_payment_top_method';
-  static const String reportPagePaymentTotalCollected = 'report_page_payment_total_collected';
-  static const String reportPagePaymentTxCountShort = 'report_page_payment_tx_count_short';
-  static const String reportPagePaymentVolumeSubtitle = 'report_page_payment_volume_subtitle';
-  static const String reportPagePaymentVolumeTitle = 'report_page_payment_volume_title';
-  static const String reportPagePeakAovSubtitle = 'report_page_peak_aov_subtitle';
+  static const String reportPageInvReorderDeficit =
+      'report_page_inv_reorder_deficit';
+  static const String reportPageInvThresholdSubtitle =
+      'report_page_inv_threshold_subtitle';
+  static const String reportPageInvThresholdTitle =
+      'report_page_inv_threshold_title';
+  static const String reportPageInvTotalTracked =
+      'report_page_inv_total_tracked';
+  static const String reportPageMenuSalesCompareSubtitle =
+      'report_page_menu_sales_compare_subtitle';
+  static const String reportPageMenuSalesCompareTitle =
+      'report_page_menu_sales_compare_title';
+  static const String reportPageMenuSalesMarginPct =
+      'report_page_menu_sales_margin_pct';
+  static const String reportPageMenuSalesOverallMargin =
+      'report_page_menu_sales_overall_margin';
+  static const String reportPageMenuSalesTop5Subtitle =
+      'report_page_menu_sales_top5_subtitle';
+  static const String reportPageMenuSalesTop5Title =
+      'report_page_menu_sales_top5_title';
+  static const String reportPageMenuSalesTrendSubtitle =
+      'report_page_menu_sales_trend_subtitle';
+  static const String reportPageMenuSalesTrendTitle =
+      'report_page_menu_sales_trend_title';
+  static const String reportPageMenuSalesUnitsSubtitle =
+      'report_page_menu_sales_units_subtitle';
+  static const String reportPageMenuSalesUnitsTitle =
+      'report_page_menu_sales_units_title';
+  static const String reportPageOrderShareSubtitle =
+      'report_page_order_share_subtitle';
+  static const String reportPageOrderShareTitle =
+      'report_page_order_share_title';
+  static const String reportPageOrderVsCanceledSubtitle =
+      'report_page_order_vs_canceled_subtitle';
+  static const String reportPageOrderVsCanceledTitle =
+      'report_page_order_vs_canceled_title';
+  static const String reportPagePaymentShareSubtitle =
+      'report_page_payment_share_subtitle';
+  static const String reportPagePaymentShareTitle =
+      'report_page_payment_share_title';
+  static const String reportPagePaymentTopMethod =
+      'report_page_payment_top_method';
+  static const String reportPagePaymentTotalCollected =
+      'report_page_payment_total_collected';
+  static const String reportPagePaymentTxCountShort =
+      'report_page_payment_tx_count_short';
+  static const String reportPagePaymentVolumeSubtitle =
+      'report_page_payment_volume_subtitle';
+  static const String reportPagePaymentVolumeTitle =
+      'report_page_payment_volume_title';
+  static const String reportPagePeakAovSubtitle =
+      'report_page_peak_aov_subtitle';
   static const String reportPagePeakAovTitle = 'report_page_peak_aov_title';
-  static const String reportPagePeakComboSubtitle = 'report_page_peak_combo_subtitle';
+  static const String reportPagePeakComboSubtitle =
+      'report_page_peak_combo_subtitle';
   static const String reportPagePeakComboTitle = 'report_page_peak_combo_title';
-  static const String reportPagePeakTotalOrders = 'report_page_peak_total_orders';
-  static const String reportPagePnlBridgeSubtitle = 'report_page_pnl_bridge_subtitle';
+  static const String reportPagePeakTotalOrders =
+      'report_page_peak_total_orders';
+  static const String reportPagePnlBridgeSubtitle =
+      'report_page_pnl_bridge_subtitle';
   static const String reportPagePnlBridgeTitle = 'report_page_pnl_bridge_title';
-  static const String reportPagePnlExpenseMixSubtitle = 'report_page_pnl_expense_mix_subtitle';
-  static const String reportPagePnlExpenseMixTitle = 'report_page_pnl_expense_mix_title';
-  static const String reportPagePnlMarginSplitSubtitle = 'report_page_pnl_margin_split_subtitle';
-  static const String reportPagePnlMarginSplitTitle = 'report_page_pnl_margin_split_title';
-  static const String reportPagePnlNetLossNote = 'report_page_pnl_net_loss_note';
-  static const String reportPagePnlTrendSubtitle = 'report_page_pnl_trend_subtitle';
+  static const String reportPagePnlExpenseMixSubtitle =
+      'report_page_pnl_expense_mix_subtitle';
+  static const String reportPagePnlExpenseMixTitle =
+      'report_page_pnl_expense_mix_title';
+  static const String reportPagePnlMarginSplitSubtitle =
+      'report_page_pnl_margin_split_subtitle';
+  static const String reportPagePnlMarginSplitTitle =
+      'report_page_pnl_margin_split_title';
+  static const String reportPagePnlNetLossNote =
+      'report_page_pnl_net_loss_note';
+  static const String reportPagePnlTrendSubtitle =
+      'report_page_pnl_trend_subtitle';
   static const String reportPagePnlTrendTitle = 'report_page_pnl_trend_title';
-  static const String reportPagePurchDistinctItems = 'report_page_purch_distinct_items';
-  static const String reportPagePurchItemsSubtitle = 'report_page_purch_items_subtitle';
-  static const String reportPagePurchItemsTitle = 'report_page_purch_items_title';
-  static const String reportPagePurchShareSubtitle = 'report_page_purch_share_subtitle';
-  static const String reportPagePurchShareTitle = 'report_page_purch_share_title';
+  static const String reportPagePurchDistinctItems =
+      'report_page_purch_distinct_items';
+  static const String reportPagePurchItemsSubtitle =
+      'report_page_purch_items_subtitle';
+  static const String reportPagePurchItemsTitle =
+      'report_page_purch_items_title';
+  static const String reportPagePurchShareSubtitle =
+      'report_page_purch_share_subtitle';
+  static const String reportPagePurchShareTitle =
+      'report_page_purch_share_title';
   static const String reportPagePurchTopItem = 'report_page_purch_top_item';
-  static const String reportPagePurchTotalSpend = 'report_page_purch_total_spend';
-  static const String reportPagePurchTrendSubtitle = 'report_page_purch_trend_subtitle';
-  static const String reportPagePurchTrendTitle = 'report_page_purch_trend_title';
-  static const String reportPageSalesTrendChartSubtitle = 'report_page_sales_trend_chart_subtitle';
-  static const String reportPageSalesTrendChartTitle = 'report_page_sales_trend_chart_title';
-  static const String reportPageSalesVolumeChartSubtitle = 'report_page_sales_volume_chart_subtitle';
-  static const String reportPageSalesVolumeChartTitle = 'report_page_sales_volume_chart_title';
-  static const String reportPageStaffActiveCount = 'report_page_staff_active_count';
-  static const String reportPageStaffAttendanceChartSubtitle = 'report_page_staff_attendance_chart_subtitle';
-  static const String reportPageStaffAttendanceChartTitle = 'report_page_staff_attendance_chart_title';
-  static const String reportPageStaffAvgAttendance = 'report_page_staff_avg_attendance';
-  static const String reportPageStaffPayrollChartSubtitle = 'report_page_staff_payroll_chart_subtitle';
-  static const String reportPageStaffPayrollChartTitle = 'report_page_staff_payroll_chart_title';
-  static const String reportPageStaffSwitchRole = 'report_page_staff_switch_role';
-  static const String reportPageStaffTotalAbsences = 'report_page_staff_total_absences';
-  static const String reportPageStaffTotalPayroll = 'report_page_staff_total_payroll';
-  static const String reportPageTablePerfBarSubtitle = 'report_page_table_perf_bar_subtitle';
-  static const String reportPageTablePerfBarTitle = 'report_page_table_perf_bar_title';
-  static const String reportPageTablePerfShareSubtitle = 'report_page_table_perf_share_subtitle';
-  static const String reportPageTablePerfShareTitle = 'report_page_table_perf_share_title';
-  static const String reportPageTableTotalRevenue = 'report_page_table_total_revenue';
-  static const String reportPageTopItemsBarSubtitle = 'report_page_top_items_bar_subtitle';
-  static const String reportPageTopItemsBarTitle = 'report_page_top_items_bar_title';
-  static const String reportPageTopItemsMetricQty = 'report_page_top_items_metric_qty';
-  static const String reportPageTopItemsMetricRevenue = 'report_page_top_items_metric_revenue';
-  static const String reportPageTopItemsPieSubtitle = 'report_page_top_items_pie_subtitle';
-  static const String reportPageTopItemsPieTitle = 'report_page_top_items_pie_title';
-  static const String reportPageTopItemsTop5Share = 'report_page_top_items_top5_share';
-  static const String reportPageTopItemsTopDish = 'report_page_top_items_top_dish';
-  static const String reportPageTopItemsTotalRevenue = 'report_page_top_items_total_revenue';
-  static const String reportPageTopItemsTotalSold = 'report_page_top_items_total_sold';
+  static const String reportPagePurchTotalSpend =
+      'report_page_purch_total_spend';
+  static const String reportPagePurchTrendSubtitle =
+      'report_page_purch_trend_subtitle';
+  static const String reportPagePurchTrendTitle =
+      'report_page_purch_trend_title';
+  static const String reportPageSalesTrendChartSubtitle =
+      'report_page_sales_trend_chart_subtitle';
+  static const String reportPageSalesTrendChartTitle =
+      'report_page_sales_trend_chart_title';
+  static const String reportPageSalesVolumeChartSubtitle =
+      'report_page_sales_volume_chart_subtitle';
+  static const String reportPageSalesVolumeChartTitle =
+      'report_page_sales_volume_chart_title';
+  static const String reportPageStaffActiveCount =
+      'report_page_staff_active_count';
+  static const String reportPageStaffAttendanceChartSubtitle =
+      'report_page_staff_attendance_chart_subtitle';
+  static const String reportPageStaffAttendanceChartTitle =
+      'report_page_staff_attendance_chart_title';
+  static const String reportPageStaffAvgAttendance =
+      'report_page_staff_avg_attendance';
+  static const String reportPageStaffPayrollChartSubtitle =
+      'report_page_staff_payroll_chart_subtitle';
+  static const String reportPageStaffPayrollChartTitle =
+      'report_page_staff_payroll_chart_title';
+  static const String reportPageStaffSwitchRole =
+      'report_page_staff_switch_role';
+  static const String reportPageStaffTotalAbsences =
+      'report_page_staff_total_absences';
+  static const String reportPageStaffTotalPayroll =
+      'report_page_staff_total_payroll';
+  static const String reportPageTablePerfBarSubtitle =
+      'report_page_table_perf_bar_subtitle';
+  static const String reportPageTablePerfBarTitle =
+      'report_page_table_perf_bar_title';
+  static const String reportPageTablePerfShareSubtitle =
+      'report_page_table_perf_share_subtitle';
+  static const String reportPageTablePerfShareTitle =
+      'report_page_table_perf_share_title';
+  static const String reportPageTableTotalRevenue =
+      'report_page_table_total_revenue';
+  static const String reportPageTopItemsBarSubtitle =
+      'report_page_top_items_bar_subtitle';
+  static const String reportPageTopItemsBarTitle =
+      'report_page_top_items_bar_title';
+  static const String reportPageTopItemsMetricQty =
+      'report_page_top_items_metric_qty';
+  static const String reportPageTopItemsMetricRevenue =
+      'report_page_top_items_metric_revenue';
+  static const String reportPageTopItemsPieSubtitle =
+      'report_page_top_items_pie_subtitle';
+  static const String reportPageTopItemsPieTitle =
+      'report_page_top_items_pie_title';
+  static const String reportPageTopItemsTop5Share =
+      'report_page_top_items_top5_share';
+  static const String reportPageTopItemsTopDish =
+      'report_page_top_items_top_dish';
+  static const String reportPageTopItemsTotalRevenue =
+      'report_page_top_items_total_revenue';
+  static const String reportPageTopItemsTotalSold =
+      'report_page_top_items_total_sold';
 
   // forgot_password_page
   static const String forgotPasswordBackToLogin =

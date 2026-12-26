@@ -84,7 +84,10 @@ class _PeakHoursViewState extends State<PeakHoursView> {
       (a, b) => a.orderCount >= b.orderCount ? a : b,
     );
     final totalOrders = entries.fold<int>(0, (s, e) => s + e.orderCount);
-    final totalRevenue = entries.fold<double>(0.0, (s, e) => s + e.totalRevenue);
+    final totalRevenue = entries.fold<double>(
+      0.0,
+      (s, e) => s + e.totalRevenue,
+    );
     final overallAov = totalOrders > 0 ? totalRevenue / totalOrders : 0.0;
     final peakCutoff = (maxOrders * 0.75).ceil();
 
@@ -214,7 +217,8 @@ class _PeakHoursViewState extends State<PeakHoursView> {
                         majorTickLines: const MajorTickLines(size: 0),
                         majorGridLines: const MajorGridLines(width: 0),
                         labelStyle: ReportChartHelpers.axisLabelStyle(context),
-                        numberFormat: ReportChartHelpers.compactCurrencyFormat(),
+                        numberFormat:
+                            ReportChartHelpers.compactCurrencyFormat(),
                       ),
                     ],
                     tooltipBehavior: ReportChartHelpers.tooltip(),
@@ -383,9 +387,8 @@ class _PeakHoursViewState extends State<PeakHoursView> {
                               xValueMapper: (e, _) => _shortHour(e.hour),
                               yValueMapper: (e, _) => e.averageOrderValue,
                               onPointTap: _handleTap(entries),
-                              color: ReportThemeColors.accentTeal(
-                                context,
-                              ).withValues(alpha: 0.16),
+                              color: ReportThemeColors.accentTeal(context)
+                                  .withValues(alpha: 0.16),
                               borderColor: ReportThemeColors.accentTeal(
                                 context,
                               ),

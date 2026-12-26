@@ -561,7 +561,7 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     final trimmed = event.prompt.trim();
     if (trimmed.isEmpty) return;
 
-    int? sessionId = current.activeSessionId;
+    int? sessionId = event.startNewSession ? null : current.activeSessionId;
     if (sessionId == null) {
       final title = trimmed.length > 48
           ? '${trimmed.substring(0, 48)}...'
@@ -594,10 +594,14 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
       createdAt: DateTime.now().toUtc(),
     );
 
+    final baseMessages = event.startNewSession
+        ? const <AiChatMessage>[]
+        : current.messages;
+
     emit(
       current.copyWith(
         activeSessionId: sessionId,
-        messages: [...current.messages, optimisticUserMessage],
+        messages: [...baseMessages, optimisticUserMessage],
         isGenerating: true,
         streamingText: '',
         streamingThinking: '',

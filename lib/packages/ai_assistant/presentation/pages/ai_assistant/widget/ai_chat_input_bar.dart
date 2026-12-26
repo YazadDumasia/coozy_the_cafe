@@ -12,6 +12,7 @@ class AiChatInputBar extends StatefulWidget {
     required this.onSend,
     required this.onStop,
     required this.onOpenModels,
+    this.initialPrompt,
   });
 
   final bool isGenerating;
@@ -19,6 +20,7 @@ class AiChatInputBar extends StatefulWidget {
   final ValueChanged<String> onSend;
   final VoidCallback onStop;
   final VoidCallback onOpenModels;
+  final String? initialPrompt;
 
   @override
   State<AiChatInputBar> createState() => _AiChatInputBarState();
@@ -32,7 +34,7 @@ class _AiChatInputBarState extends State<AiChatInputBar> {
   @override
   void initState() {
     super.initState();
-    _promptController = TextEditingController();
+    _promptController = TextEditingController(text: widget.initialPrompt ?? '');
     _promptFocusNode = FocusNode();
   }
 

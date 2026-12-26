@@ -902,6 +902,123 @@ class ReportExportDataMapper {
           ReportExportSection(
             title: _tr(
               context,
+              shared.LocaleKeys.reportPageExportSectionDishPrep,
+              'Dish Prep Forecast',
+            ),
+            headers: [
+              _tr(
+                context,
+                shared.LocaleKeys.reportPageColumnItemName,
+                'Item Name',
+              ),
+              _tr(
+                context,
+                shared.LocaleKeys.reportPageColumnTomorrowUnits,
+                'Tomorrow Units',
+              ),
+              _tr(
+                context,
+                shared.LocaleKeys.reportPageColumnSevenDayUnits,
+                '7-Day Units',
+              ),
+              _tr(
+                context,
+                shared.LocaleKeys.reportPageColumnDailyAvg,
+                'Daily Avg',
+              ),
+              _tr(
+                context,
+                shared.LocaleKeys.reportPageColumnMargin,
+                'Margin %',
+              ),
+              _tr(
+                context,
+                shared.LocaleKeys.reportPageColumnQuadrant,
+                'Quadrant',
+              ),
+            ],
+            columnFormats: const [
+              ReportColumnFormat.text,
+              ReportColumnFormat.count,
+              ReportColumnFormat.count,
+              ReportColumnFormat.decimal,
+              ReportColumnFormat.percent,
+              ReportColumnFormat.text,
+            ],
+            rows: state.insights.dishForecasts
+                .map(
+                  (d) => [
+                    d.itemName,
+                    d.tomorrowPredictedUnits,
+                    d.sevenDayPredictedUnits,
+                    d.recentDailyAverage,
+                    d.marginPercentage,
+                    _menuEngineeringLabel(context, d.category),
+                  ],
+                )
+                .toList(),
+          ),
+          ReportExportSection(
+            title: _tr(
+              context,
+              shared.LocaleKeys.reportPageExportSectionReorderPlan,
+              'Smart Reorder Plan',
+            ),
+            headers: [
+              _tr(
+                context,
+                shared.LocaleKeys.reportPageColumnItemName,
+                'Item Name',
+              ),
+              _tr(context, shared.LocaleKeys.reportPageColumnStatus, 'Status'),
+              _tr(
+                context,
+                shared.LocaleKeys.reportPageColumnStock,
+                'Current Stock',
+              ),
+              _tr(context, shared.LocaleKeys.reportPageColumnUnit, 'Unit'),
+              _tr(
+                context,
+                shared.LocaleKeys.reportPageColumnSuggestedReorder,
+                'Suggested Order',
+              ),
+              _tr(
+                context,
+                shared.LocaleKeys.reportPageColumnEstCost,
+                'Est. Cost',
+              ),
+              _tr(
+                context,
+                shared.LocaleKeys.reportPageColumnSupplier,
+                'Supplier',
+              ),
+            ],
+            columnFormats: const [
+              ReportColumnFormat.text,
+              ReportColumnFormat.text,
+              ReportColumnFormat.decimal,
+              ReportColumnFormat.text,
+              ReportColumnFormat.decimal,
+              ReportColumnFormat.currency,
+              ReportColumnFormat.text,
+            ],
+            rows: state.insights.reorderRecommendations
+                .map(
+                  (r) => [
+                    r.inventoryName,
+                    _reorderUrgencyLabel(context, r.urgency),
+                    r.currentStock,
+                    r.unit,
+                    r.suggestedReorderQty,
+                    r.estimatedTotalCost,
+                    r.preferredSupplier.isEmpty ? '—' : r.preferredSupplier,
+                  ],
+                )
+                .toList(),
+          ),
+          ReportExportSection(
+            title: _tr(
+              context,
               shared.LocaleKeys.reportPageExportSectionMenuMatrix,
               'Menu Engineering (BCG Matrix)',
             ),
@@ -950,6 +1067,64 @@ class ReportExportDataMapper {
                     m.totalRevenue,
                     m.unitMargin,
                     m.marginPercentage,
+                  ],
+                )
+                .toList(),
+          ),
+          ReportExportSection(
+            title: _tr(
+              context,
+              shared.LocaleKeys.reportPageExportSectionCombos,
+              'Combo Opportunities',
+            ),
+            headers: [
+              _tr(
+                context,
+                shared.LocaleKeys.reportPageColumnItemPair,
+                'Dish Pair',
+              ),
+              _tr(
+                context,
+                shared.LocaleKeys.reportPageColumnCoOrders,
+                'Co-Orders',
+              ),
+              _tr(
+                context,
+                shared.LocaleKeys.reportPageColumnSupportPct,
+                'Affinity %',
+              ),
+              _tr(
+                context,
+                shared.LocaleKeys.reportPageColumnCombinedPrice,
+                'Combined Price',
+              ),
+              _tr(context, shared.LocaleKeys.reportPageColumnStatus, 'Status'),
+            ],
+            columnFormats: const [
+              ReportColumnFormat.text,
+              ReportColumnFormat.count,
+              ReportColumnFormat.percent,
+              ReportColumnFormat.currency,
+              ReportColumnFormat.text,
+            ],
+            rows: state.insights.comboOpportunities
+                .map(
+                  (c) => [
+                    '${c.itemAName} + ${c.itemBName}',
+                    c.coOrderCount,
+                    c.supportPct,
+                    c.combinedUnitPrice,
+                    c.alreadyInCombo
+                        ? _tr(
+                            context,
+                            shared.LocaleKeys.reportPageAiComboActiveBadge,
+                            'Active Combo',
+                          )
+                        : _tr(
+                            context,
+                            shared.LocaleKeys.reportPageAiComboIdeaBadge,
+                            'Combo Idea',
+                          ),
                   ],
                 )
                 .toList(),
@@ -1522,6 +1697,27 @@ class ReportExportDataMapper {
       context,
       shared.LocaleKeys.reportPageMenuDogLabel,
       'Dog',
+    ),
+  };
+
+  static String _reorderUrgencyLabel(
+    BuildContext context,
+    ReorderUrgency urgency,
+  ) => switch (urgency) {
+    ReorderUrgency.critical => _tr(
+      context,
+      shared.LocaleKeys.reportPageAiReorderUrgencyCritical,
+      'Critical',
+    ),
+    ReorderUrgency.soon => _tr(
+      context,
+      shared.LocaleKeys.reportPageAiReorderUrgencySoon,
+      'Soon',
+    ),
+    ReorderUrgency.watch => _tr(
+      context,
+      shared.LocaleKeys.reportPageAiReorderUrgencyWatch,
+      'Watch',
     ),
   };
 

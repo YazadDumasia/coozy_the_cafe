@@ -361,7 +361,10 @@ class _SalesDashboardViewState extends State<SalesDashboardView> {
           color: positiveColor,
         ),
     ];
-    final allocTotal = allocationSlices.fold<double>(0.0, (s, e) => s + e.value);
+    final allocTotal = allocationSlices.fold<double>(
+      0.0,
+      (s, e) => s + e.value,
+    );
 
     return ValueListenableBuilder<bool>(
       valueListenable: _allocationAsDonutNotifier,

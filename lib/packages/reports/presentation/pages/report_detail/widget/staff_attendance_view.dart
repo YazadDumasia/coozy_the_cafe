@@ -90,7 +90,8 @@ class _StaffAttendanceViewState extends State<StaffAttendanceView> {
               shared.LocaleKeys.reportPageChartOthers,
               'Others',
             );
-      payrollByRoleMap[role] = (payrollByRoleMap[role] ?? 0.0) + e.monthlySalary;
+      payrollByRoleMap[role] =
+          (payrollByRoleMap[role] ?? 0.0) + e.monthlySalary;
     }
     final roleSlices =
         payrollByRoleMap.entries
@@ -104,9 +105,8 @@ class _StaffAttendanceViewState extends State<StaffAttendanceView> {
             .toList()
           ..sort((a, b) => b.value.compareTo(a.value));
 
-    final payrollStaff =
-        entries.where((e) => e.monthlySalary > 0).toList()
-          ..sort((a, b) => b.monthlySalary.compareTo(a.monthlySalary));
+    final payrollStaff = entries.where((e) => e.monthlySalary > 0).toList()
+      ..sort((a, b) => b.monthlySalary.compareTo(a.monthlySalary));
     final topPayrollBar = payrollStaff.take(10).toList().reversed.toList();
 
     return shared.AnalyticsPageShell(
@@ -141,7 +141,9 @@ class _StaffAttendanceViewState extends State<StaffAttendanceView> {
               ),
               value: countFormat.format(totalAbsences),
               icon: Icons.event_busy_rounded,
-              accentColor: totalAbsences > 0 ? colorScheme.error : positiveColor,
+              accentColor: totalAbsences > 0
+                  ? colorScheme.error
+                  : positiveColor,
             ),
             shared.AnalyticsKpiItem(
               label: ReportChartHelpers.tr(
@@ -182,7 +184,9 @@ class _StaffAttendanceViewState extends State<StaffAttendanceView> {
                       tooltip: showRateOnly
                           ? ReportChartHelpers.tr(
                               context,
-                              shared.LocaleKeys.reportPageChartSwitchToBreakdown,
+                              shared
+                                  .LocaleKeys
+                                  .reportPageChartSwitchToBreakdown,
                               'Switch to Breakdown',
                             )
                           : ReportChartHelpers.tr(
@@ -209,7 +213,9 @@ class _StaffAttendanceViewState extends State<StaffAttendanceView> {
                       maximum: showRateOnly ? 100 : null,
                       axisLine: const AxisLine(width: 0),
                       majorTickLines: const MajorTickLines(size: 0),
-                      majorGridLines: ReportChartHelpers.majorGridLines(context),
+                      majorGridLines: ReportChartHelpers.majorGridLines(
+                        context,
+                      ),
                       labelStyle: ReportChartHelpers.axisLabelStyle(context),
                     ),
                     tooltipBehavior: ReportChartHelpers.tooltip(),
@@ -394,7 +400,9 @@ class _StaffAttendanceViewState extends State<StaffAttendanceView> {
                                 BarSeries<StaffAttendanceEntry, String>(
                                   name: ReportChartHelpers.tr(
                                     context,
-                                    shared.LocaleKeys.reportPageColumnBaseSalary,
+                                    shared
+                                        .LocaleKeys
+                                        .reportPageColumnBaseSalary,
                                     'Base Salary',
                                   ),
                                   dataSource: topPayrollBar,
@@ -425,7 +433,9 @@ class _StaffAttendanceViewState extends State<StaffAttendanceView> {
                           legend: ReportChartHelpers.pieLegend(context),
                           tooltipBehavior: ReportChartHelpers.tooltip(),
                           series:
-                              <CircularSeries<ReportChartSlice<String>, String>>[
+                              <
+                                CircularSeries<ReportChartSlice<String>, String>
+                              >[
                                 DoughnutSeries<
                                   ReportChartSlice<String>,
                                   String
@@ -443,7 +453,8 @@ class _StaffAttendanceViewState extends State<StaffAttendanceView> {
                                       ),
                                   dataLabelSettings: DataLabelSettings(
                                     isVisible: true,
-                                    labelPosition: ChartDataLabelPosition.outside,
+                                    labelPosition:
+                                        ChartDataLabelPosition.outside,
                                     textStyle: theme.textTheme.labelSmall,
                                   ),
                                   animationDuration: 0,

@@ -92,19 +92,23 @@ class _TablePerformanceViewState extends State<TablePerformanceView> {
       ..sort((a, b) => b.totalRevenue.compareTo(a.totalRevenue));
     final topTable = sortedByRevenue.first;
     final maxRevenue = math.max(1.0, topTable.totalRevenue);
-    final totalRevenue = entries.fold<double>(0.0, (s, e) => s + e.totalRevenue);
+    final totalRevenue = entries.fold<double>(
+      0.0,
+      (s, e) => s + e.totalRevenue,
+    );
     final totalOrders = entries.fold<int>(0, (s, e) => s + e.orderCount);
     final overallAvgCheck = totalOrders > 0 ? totalRevenue / totalOrders : 0.0;
 
     final topForBar = sortedByRevenue.take(10).toList().reversed.toList();
-    final shareSlices = ReportChartHelpers.buildTopSlices<TablePerformanceEntry>(
-      context: context,
-      items: sortedByRevenue,
-      labelOf: (e) => e.tableName,
-      valueOf: (e) => e.totalRevenue,
-      overallTotal: totalRevenue,
-      topCount: 5,
-    );
+    final shareSlices =
+        ReportChartHelpers.buildTopSlices<TablePerformanceEntry>(
+          context: context,
+          items: sortedByRevenue,
+          labelOf: (e) => e.tableName,
+          valueOf: (e) => e.totalRevenue,
+          overallTotal: totalRevenue,
+          topCount: 5,
+        );
 
     return shared.AnalyticsPageShell(
       children: [
@@ -219,7 +223,9 @@ class _TablePerformanceViewState extends State<TablePerformanceView> {
                       minimum: 0,
                       axisLine: const AxisLine(width: 0),
                       majorTickLines: const MajorTickLines(size: 0),
-                      majorGridLines: ReportChartHelpers.majorGridLines(context),
+                      majorGridLines: ReportChartHelpers.majorGridLines(
+                        context,
+                      ),
                       labelStyle: ReportChartHelpers.axisLabelStyle(context),
                       numberFormat: byOrders
                           ? NumberFormat.compact()
@@ -386,7 +392,8 @@ class _TablePerformanceViewState extends State<TablePerformanceView> {
                                       ),
                                   dataLabelSettings: DataLabelSettings(
                                     isVisible: true,
-                                    labelPosition: ChartDataLabelPosition.outside,
+                                    labelPosition:
+                                        ChartDataLabelPosition.outside,
                                     textStyle: theme.textTheme.labelSmall,
                                   ),
                                   onPointTap: widget.onTableTap == null

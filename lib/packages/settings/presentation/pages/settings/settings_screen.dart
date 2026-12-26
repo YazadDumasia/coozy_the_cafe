@@ -397,8 +397,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return null;
   }
 
-  String _tr(BuildContext context, String key, String fallback) {
-    return context.tr(key, track: shared.TrackConstants.settingsPageTrack) ??
+  String _tr(
+    BuildContext context,
+    String key,
+    String fallback, {
+    Map<String, String>? params,
+  }) {
+    return context.tr(
+          key,
+          track: shared.TrackConstants.settingsPageTrack,
+          params: params,
+        ) ??
         fallback;
   }
 
@@ -527,6 +536,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         context,
         shared.LocaleKeys.settingsGeneratingFakeData,
         'Generating fake records for ${selectedStageKeys.length} selected tables...',
+        params: const {'count': '2,250', 'years': '1.5'},
       );
 
       String? lastStageKey;
@@ -3463,6 +3473,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                 .LocaleKeys
                                                 .settingsFakeDataModeSubtitle,
                                             'Generates 2,250+ realistic records spanning 1.5 years back across Customers, Orders, Staff, Inventory, Purchases, Reservations, & Expenditures.',
+                                            params: const {
+                                              'count': '2,250',
+                                              'years': '1.5',
+                                            },
                                           ),
                                           style: const TextStyle(
                                             fontSize: 12,
@@ -3836,6 +3850,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     context,
                     shared.LocaleKeys.settingsCustomersSetSubtitle,
                     '120+ Fake Customers with names & phone numbers',
+                    params: const {'count': '120'},
                   ),
                 ),
                 _buildDataSetTile(
@@ -3846,6 +3861,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     context,
                     shared.LocaleKeys.settingsStaffSetSubtitle,
                     '20 Employees, 300+ Attendance & 60+ Leave records',
+                    params: const {
+                      'employees': '20',
+                      'attendance': '300',
+                      'leaves': '60',
+                    },
                   ),
                 ),
                 _buildDataSetTile(
@@ -3921,6 +3941,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     context,
                     shared.LocaleKeys.settingsInventorySetSubtitle,
                     '20 Inventory Items & 150+ Purchase records',
+                    params: const {'items': '20', 'purchases': '150'},
                   ),
                 ),
                 _buildDataSetTile(
@@ -3952,6 +3973,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     context,
                     shared.LocaleKeys.settingsReservationsSetSubtitle,
                     '80+ Booked Table Reservations',
+                    params: const {'count': '80'},
                   ),
                 ),
                 _buildDataSetTile(
@@ -3976,6 +3998,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     context,
                     shared.LocaleKeys.settingsOrdersSetSubtitle,
                     '250+ Orders & Invoices (1.5 Years history)',
+                    params: const {'orders': '250', 'years': '1.5'},
                   ),
                 ),
                 _buildDataSetTile(
@@ -4797,6 +4820,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 context,
                                 shared.LocaleKeys.settingsFakeDataModeSubtitle,
                                 'Generates realistic demo records spanning 1.5 years back across all cafe modules.',
+                                params: const {
+                                  'count': '2,250',
+                                  'years': '1.5',
+                                },
                               ),
                           style: TextStyle(
                             fontSize: 12,

@@ -112,7 +112,10 @@ class _MenuItemSalesViewState extends State<MenuItemSalesView> {
     final countFmt = NumberFormat.decimalPattern();
 
     final totalUnits = _display.fold<int>(0, (s, e) => s + e.quantitySold);
-    final totalRevenue = _display.fold<double>(0.0, (s, e) => s + e.totalAmount);
+    final totalRevenue = _display.fold<double>(
+      0.0,
+      (s, e) => s + e.totalAmount,
+    );
     final totalProfit = _display.fold<double>(0.0, (s, e) => s + e.totalProfit);
     final overallMargin = totalRevenue > 0
         ? (totalProfit / totalRevenue) * 100
@@ -171,7 +174,8 @@ class _MenuItemSalesViewState extends State<MenuItemSalesView> {
         else
           _buildAllItemsCharts(context, countFmt, tealColor),
         const SizedBox(height: 16),
-        for (final entry in (_isSingleItem ? _display.reversed.toList() : _display))
+        for (final entry
+            in (_isSingleItem ? _display.reversed.toList() : _display))
           _buildBreakdownCard(context, entry, countFmt, positiveColor),
       ],
     );
@@ -183,12 +187,13 @@ class _MenuItemSalesViewState extends State<MenuItemSalesView> {
     Color tealColor,
   ) {
     final scheme = Theme.of(context).colorScheme;
-    String periodLabel(MenuItemSalesEntry e) => ReportDateUtils.formatChartLabel(
-      period: e.period,
-      format: widget.format,
-      startDate: e.startDate,
-      endDate: e.endDate,
-    );
+    String periodLabel(MenuItemSalesEntry e) =>
+        ReportDateUtils.formatChartLabel(
+          period: e.period,
+          format: widget.format,
+          startDate: e.startDate,
+          endDate: e.endDate,
+        );
 
     return shared.ResponsiveChartGrid(
       children: [
@@ -536,8 +541,7 @@ class _MenuItemSalesViewState extends State<MenuItemSalesView> {
                           'Switch to Margin %',
                         ),
                   isSelected: showMargin,
-                  onPressed: () =>
-                      _secondaryToggleNotifier.value = !showMargin,
+                  onPressed: () => _secondaryToggleNotifier.value = !showMargin,
                 ),
               ],
               child: showMargin
@@ -595,7 +599,8 @@ class _MenuItemSalesViewState extends State<MenuItemSalesView> {
                           context,
                         ),
                         labelStyle: ReportChartHelpers.axisLabelStyle(context),
-                        numberFormat: ReportChartHelpers.compactCurrencyFormat(),
+                        numberFormat:
+                            ReportChartHelpers.compactCurrencyFormat(),
                       ),
                       tooltipBehavior: ReportChartHelpers.tooltip(),
                       zoomPanBehavior: ReportChartHelpers.xZoomPan(),

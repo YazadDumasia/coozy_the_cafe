@@ -584,8 +584,8 @@ class _ProfitLossViewState extends State<ProfitLossView> {
       }
     }
 
-    final periods =
-        {...revByPeriod.keys, ...expenseByPeriod.keys}.toList()..sort();
+    final periods = {...revByPeriod.keys, ...expenseByPeriod.keys}.toList()
+      ..sort();
     final points = periods
         .map(
           (p) => _PnlTrendPoint(
@@ -618,9 +618,7 @@ class _ProfitLossViewState extends State<ProfitLossView> {
           accentColor: scheme.primary,
           actions: [
             shared.AnalyticsChartSwitchAction(
-              icon: asArea
-                  ? Icons.bar_chart_rounded
-                  : Icons.show_chart_rounded,
+              icon: asArea ? Icons.bar_chart_rounded : Icons.show_chart_rounded,
               tooltip: asArea
                   ? ReportChartHelpers.tr(
                       context,

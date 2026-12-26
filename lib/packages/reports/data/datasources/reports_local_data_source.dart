@@ -70,6 +70,23 @@ abstract class ReportsLocalDataSource {
     required String startIso,
     required String endIso,
   });
+  Future<List<Map<String, dynamic>>> getMenuItemDailyHistoryForForecast({
+    required String startIso,
+    required String endIso,
+  });
+  Future<List<Map<String, dynamic>>> getCoOrderedMenuItemPairs({
+    required String startIso,
+    required String endIso,
+    int limit,
+  });
+  Future<List<Map<String, dynamic>>> getInventoryWasteConsumption({
+    required String startIso,
+    required String endIso,
+  });
+  Future<List<Map<String, dynamic>>> getUpcomingReservationsForForecast({
+    required String startIso,
+    required String endIso,
+  });
   Future<List<Map<String, dynamic>>> getCategorySalesReport(
     String startIso,
     String endIso,
@@ -288,6 +305,44 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
     required String startIso,
     required String endIso,
   }) => database.reportsDao.getMenuEngineeringRawData(
+    startIso: startIso,
+    endIso: endIso,
+  );
+
+  @override
+  Future<List<Map<String, dynamic>>> getMenuItemDailyHistoryForForecast({
+    required String startIso,
+    required String endIso,
+  }) => database.reportsDao.getMenuItemDailyHistoryForForecast(
+    startIso: startIso,
+    endIso: endIso,
+  );
+
+  @override
+  Future<List<Map<String, dynamic>>> getCoOrderedMenuItemPairs({
+    required String startIso,
+    required String endIso,
+    int limit = 12,
+  }) => database.reportsDao.getCoOrderedMenuItemPairs(
+    startIso: startIso,
+    endIso: endIso,
+    limit: limit,
+  );
+
+  @override
+  Future<List<Map<String, dynamic>>> getInventoryWasteConsumption({
+    required String startIso,
+    required String endIso,
+  }) => database.reportsDao.getInventoryWasteConsumption(
+    startIso: startIso,
+    endIso: endIso,
+  );
+
+  @override
+  Future<List<Map<String, dynamic>>> getUpcomingReservationsForForecast({
+    required String startIso,
+    required String endIso,
+  }) => database.reportsDao.getUpcomingReservationsForForecast(
     startIso: startIso,
     endIso: endIso,
   );

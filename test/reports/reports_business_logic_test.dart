@@ -158,6 +158,31 @@ class FakeReportsLocalDataSource implements ReportsLocalDataSource {
   }) async => [];
 
   @override
+  Future<List<Map<String, dynamic>>> getMenuItemDailyHistoryForForecast({
+    required String startIso,
+    required String endIso,
+  }) async => [];
+
+  @override
+  Future<List<Map<String, dynamic>>> getCoOrderedMenuItemPairs({
+    required String startIso,
+    required String endIso,
+    int limit = 12,
+  }) async => [];
+
+  @override
+  Future<List<Map<String, dynamic>>> getInventoryWasteConsumption({
+    required String startIso,
+    required String endIso,
+  }) async => [];
+
+  @override
+  Future<List<Map<String, dynamic>>> getUpcomingReservationsForForecast({
+    required String startIso,
+    required String endIso,
+  }) async => [];
+
+  @override
   Future<List<Map<String, dynamic>>> getSalesTrendsReport(
     String startIso,
     String endIso, {
@@ -422,8 +447,7 @@ class FakeReportsRepository implements ReportsRepository {
   }) async => const Right([]);
 
   @override
-  Future<Either<Failure, TopSellingItemsAnalytics>>
-  getTopSellingItemsAnalytics(
+  Future<Either<Failure, TopSellingItemsAnalytics>> getTopSellingItemsAnalytics(
     String startIso,
     String endIso, {
     int limit = 15,

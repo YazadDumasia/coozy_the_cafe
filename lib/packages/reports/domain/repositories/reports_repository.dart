@@ -48,8 +48,7 @@ abstract class ReportsRepository {
     int limit,
   });
 
-  Future<Either<Failure, TopSellingItemsAnalytics>>
-  getTopSellingItemsAnalytics(
+  Future<Either<Failure, TopSellingItemsAnalytics>> getTopSellingItemsAnalytics(
     String startIso,
     String endIso, {
     int limit = 15,

@@ -11,11 +11,7 @@ import 'report_chart_helpers.dart';
 import 'report_empty_view.dart';
 
 class InventoryStockView extends StatefulWidget {
-  const InventoryStockView({
-    super.key,
-    required this.entries,
-    this.onEntryTap,
-  });
+  const InventoryStockView({super.key, required this.entries, this.onEntryTap});
 
   final List<InventoryStockEntry> entries;
   final ValueChanged<InventoryStockEntry>? onEntryTap;
@@ -110,14 +106,11 @@ class _InventoryStockViewState extends State<InventoryStockView> {
     final criticalDisplay = lowestStock.take(15).toList();
 
     final deficitSorted =
-        entries
-            .where((e) => e.minThreshold > e.currentStock)
-            .toList()
-          ..sort(
-            (a, b) => (b.minThreshold - b.currentStock).compareTo(
-              a.minThreshold - a.currentStock,
-            ),
-          );
+        entries.where((e) => e.minThreshold > e.currentStock).toList()..sort(
+          (a, b) => (b.minThreshold - b.currentStock).compareTo(
+            a.minThreshold - a.currentStock,
+          ),
+        );
     final deficitDisplay =
         (deficitSorted.isNotEmpty ? deficitSorted : criticalDisplay)
             .take(15)
@@ -344,11 +337,12 @@ class _InventoryStockViewState extends State<InventoryStockView> {
                               ),
                               dataSource: deficitDisplay,
                               xValueMapper: (e, _) => e.name,
-                              yValueMapper: (e, _) =>
-                                  math.max(0.0, e.minThreshold - e.currentStock),
-                              pointColorMapper: (e, _) => e.isOutOfStock
-                                  ? scheme.error
-                                  : warningColor,
+                              yValueMapper: (e, _) => math.max(
+                                0.0,
+                                e.minThreshold - e.currentStock,
+                              ),
+                              pointColorMapper: (e, _) =>
+                                  e.isOutOfStock ? scheme.error : warningColor,
                               onPointTap: _handleTap(deficitDisplay),
                               borderRadius: const BorderRadius.horizontal(
                                 right: Radius.circular(6),
@@ -434,9 +428,7 @@ class _InventoryStockViewState extends State<InventoryStockView> {
     );
   }
 
-  void Function(ChartPointDetails)? _handleTap(
-    List<InventoryStockEntry> list,
-  ) {
+  void Function(ChartPointDetails)? _handleTap(List<InventoryStockEntry> list) {
     final cb = widget.onEntryTap;
     if (cb == null) return null;
     return (d) {

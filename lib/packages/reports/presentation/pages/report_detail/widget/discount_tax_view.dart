@@ -179,7 +179,9 @@ class _DiscountTaxViewState extends State<DiscountTaxView> {
                       minimum: 0,
                       axisLine: const AxisLine(width: 0),
                       majorTickLines: const MajorTickLines(size: 0),
-                      majorGridLines: ReportChartHelpers.majorGridLines(context),
+                      majorGridLines: ReportChartHelpers.majorGridLines(
+                        context,
+                      ),
                       labelStyle: ReportChartHelpers.axisLabelStyle(context),
                       numberFormat: ReportChartHelpers.compactCurrencyFormat(),
                     ),
@@ -190,9 +192,7 @@ class _DiscountTaxViewState extends State<DiscountTaxView> {
                             LineSeries<DiscountTaxEntry, String>(
                               name: ReportChartHelpers.tr(
                                 context,
-                                shared
-                                    .LocaleKeys
-                                    .reportPageColumnTaxableAmount,
+                                shared.LocaleKeys.reportPageColumnTaxableAmount,
                                 'Taxable Amount',
                               ),
                               dataSource: ordered,
@@ -248,9 +248,7 @@ class _DiscountTaxViewState extends State<DiscountTaxView> {
                             ColumnSeries<DiscountTaxEntry, String>(
                               name: ReportChartHelpers.tr(
                                 context,
-                                shared
-                                    .LocaleKeys
-                                    .reportPageColumnTaxableAmount,
+                                shared.LocaleKeys.reportPageColumnTaxableAmount,
                                 'Taxable Amount',
                               ),
                               dataSource: ordered,
@@ -349,7 +347,9 @@ class _DiscountTaxViewState extends State<DiscountTaxView> {
                       minimum: 0,
                       axisLine: const AxisLine(width: 0),
                       majorTickLines: const MajorTickLines(size: 0),
-                      majorGridLines: ReportChartHelpers.majorGridLines(context),
+                      majorGridLines: ReportChartHelpers.majorGridLines(
+                        context,
+                      ),
                       labelStyle: ReportChartHelpers.axisLabelStyle(context),
                       labelFormat: '{value}%',
                     ),
@@ -483,7 +483,9 @@ class _DiscountTaxViewState extends State<DiscountTaxView> {
                           context,
                           shared.LocaleKeys.reportPageDiscountTaxInvoicesCount,
                           '${countFormat.format(entry.invoiceCount)} invoices',
-                          params: {'count': countFormat.format(entry.invoiceCount)},
+                          params: {
+                            'count': countFormat.format(entry.invoiceCount),
+                          },
                         ),
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: colorScheme.onSurfaceVariant,

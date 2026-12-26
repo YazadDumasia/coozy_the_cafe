@@ -89,15 +89,13 @@ class _MenuEngineeringViewState extends State<MenuEngineeringView> {
         .where((e) => e.quadrant == MenuQuadrant.dog)
         .toList();
 
-    final avgQty = entries.fold<int>(0, (s, e) => s + e.quantitySold) /
+    final avgQty =
+        entries.fold<int>(0, (s, e) => s + e.quantitySold) / entries.length;
+    final avgMargin =
+        entries.fold<double>(0.0, (s, e) => s + e.profitMarginPct) /
         entries.length;
-    final avgMargin = entries.fold<double>(
-          0.0,
-          (s, e) => s + e.profitMarginPct,
-        ) /
-        entries.length;
-    final avgProfit = entries.fold<double>(0.0, (s, e) => s + e.profit) /
-        entries.length;
+    final avgProfit =
+        entries.fold<double>(0.0, (s, e) => s + e.profit) / entries.length;
 
     return ValueListenableBuilder<MenuQuadrant?>(
       valueListenable: _selectedQuadrantNotifier,
@@ -663,9 +661,7 @@ class _MenuEngineeringViewState extends State<MenuEngineeringView> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: InkWell(
-        onTap: widget.onItemTap != null
-            ? () => widget.onItemTap!(entry)
-            : null,
+        onTap: widget.onItemTap != null ? () => widget.onItemTap!(entry) : null,
         borderRadius: BorderRadius.circular(12),
         child: Container(
           padding: const EdgeInsets.all(14),

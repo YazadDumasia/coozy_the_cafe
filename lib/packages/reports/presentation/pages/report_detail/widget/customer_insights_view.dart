@@ -97,17 +97,18 @@ class _CustomerInsightsViewState extends State<CustomerInsightsView> {
         spend: (prev?.spend ?? 0.0) + e.totalSpent,
       );
     }
-    final tierBuckets = tierMap.entries
-        .map(
-          (kv) => _TierBucket(
-            tier: kv.key,
-            count: kv.value.count,
-            spend: kv.value.spend,
-            color: _tierColor(context, kv.key),
-          ),
-        )
-        .toList()
-      ..sort((a, b) => b.spend.compareTo(a.spend));
+    final tierBuckets =
+        tierMap.entries
+            .map(
+              (kv) => _TierBucket(
+                tier: kv.key,
+                count: kv.value.count,
+                spend: kv.value.spend,
+                color: _tierColor(context, kv.key),
+              ),
+            )
+            .toList()
+          ..sort((a, b) => b.spend.compareTo(a.spend));
 
     final topCustomers = entries.take(10).toList();
 
@@ -295,9 +296,7 @@ class _CustomerInsightsViewState extends State<CustomerInsightsView> {
                                   pointColorMapper: (b, _) => b.color,
                                   dataLabelMapper: (b, _) =>
                                       ReportChartHelpers.formatSharePct(
-                                        bySpend
-                                            ? b.spend
-                                            : b.count.toDouble(),
+                                        bySpend ? b.spend : b.count.toDouble(),
                                         total,
                                       ),
                                   dataLabelSettings: DataLabelSettings(
@@ -358,8 +357,7 @@ class _CustomerInsightsViewState extends State<CustomerInsightsView> {
                               'Switch to Count',
                             ),
                       isSelected: byOrders,
-                      onPressed: () =>
-                          _topByOrdersNotifier.value = !byOrders,
+                      onPressed: () => _topByOrdersNotifier.value = !byOrders,
                     ),
                   ],
                   child: SfCartesianChart(

@@ -14,10 +14,17 @@ class AiAssistantRoutes {
       name: AppRouteName.aiAssistant,
       pageBuilder: (context, state) {
         final disableTransition = kIsWeb || !PlatformUtils.isMobileApp();
+        final extraMap = state.extra is Map ? state.extra as Map : null;
+        final rawPrompt =
+            (extraMap?['initialPrompt'] as String?) ??
+            state.uri.queryParameters['prompt'];
+        final initialPrompt = rawPrompt != null && rawPrompt.trim().isNotEmpty
+            ? rawPrompt.trim()
+            : null;
         final child = BlocProvider<AiAssistantBloc>(
           create: (_) =>
               sl<AiAssistantBloc>()..add(const InitializeAiAssistantEvent()),
-          child: const AiAssistantPage(),
+          child: AiAssistantPage(initialPrompt: initialPrompt),
         );
         if (disableTransition) {
           return NoTransitionPage<void>(key: state.pageKey, child: child);

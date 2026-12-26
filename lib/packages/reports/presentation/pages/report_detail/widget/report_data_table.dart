@@ -16,12 +16,16 @@ class ReportDataTable extends StatefulWidget {
     required this.rows,
     this.columnFormats,
     this.onRowTap,
+    this.primarySectionTitle,
+    this.extraSections = const [],
   });
 
   final List<String> headers;
   final List<List<dynamic>> rows;
   final List<ReportColumnFormat>? columnFormats;
   final ValueChanged<int>? onRowTap;
+  final String? primarySectionTitle;
+  final List<ReportExportSection> extraSections;
 
   @override
   State<ReportDataTable> createState() => _ReportDataTableState();
@@ -37,10 +41,12 @@ class _ReportDataTableState extends State<ReportDataTable> {
   late final FocusNode _searchFocusNode;
   late final ScrollController _verticalScrollController;
   late final ScrollController _horizontalScrollController;
+  late final ScrollController _sectionScrollController;
   late final ValueNotifier<String> _queryNotifier;
   late final ValueNotifier<int?> _sortColumnIndexNotifier;
   late final ValueNotifier<bool> _sortAscendingNotifier;
   late final ValueNotifier<int> _pageIndexNotifier;
+  late final ValueNotifier<int> _sectionIndexNotifier;
   Timer? _searchDebounceTimer;
 
   late List<bool> _numericColumnsCache;
@@ -59,11 +65,37 @@ class _ReportDataTableState extends State<ReportDataTable> {
     _searchFocusNode = FocusNode();
     _verticalScrollController = ScrollController();
     _horizontalScrollController = ScrollController();
+    _sectionScrollController = ScrollController();
     _queryNotifier = ValueNotifier<String>('');
     _sortColumnIndexNotifier = ValueNotifier<int?>(null);
     _sortAscendingNotifier = ValueNotifier<bool>(true);
     _pageIndexNotifier = ValueNotifier<int>(0);
+    _sectionIndexNotifier = ValueNotifier<int>(0);
     _rebuildDataCaches();
+  }
+
+  List<String> get _activeHeaders {
+    final idx = _sectionIndexNotifier.value;
+    if (idx > 0 && idx - 1 < widget.extraSections.length) {
+      return widget.extraSections[idx - 1].headers;
+    }
+    return widget.headers;
+  }
+
+  List<List<dynamic>> get _activeRows {
+    final idx = _sectionIndexNotifier.value;
+    if (idx > 0 && idx - 1 < widget.extraSections.length) {
+      return widget.extraSections[idx - 1].rows;
+    }
+    return widget.rows;
+  }
+
+  List<ReportColumnFormat>? get _activeColumnFormats {
+    final idx = _sectionIndexNotifier.value;
+    if (idx > 0 && idx - 1 < widget.extraSections.length) {
+      return widget.extraSections[idx - 1].columnFormats;
+    }
+    return widget.columnFormats;
   }
 
   @override
@@ -71,15 +103,21 @@ class _ReportDataTableState extends State<ReportDataTable> {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.rows, widget.rows) ||
         !identical(oldWidget.headers, widget.headers) ||
-        !identical(oldWidget.columnFormats, widget.columnFormats)) {
+        !identical(oldWidget.columnFormats, widget.columnFormats) ||
+        !identical(oldWidget.extraSections, widget.extraSections)) {
+      if (_sectionIndexNotifier.value > widget.extraSections.length) {
+        _sectionIndexNotifier.value = 0;
+      }
       _pageIndexNotifier.value = 0;
       _rebuildDataCaches();
     }
   }
 
   void _rebuildDataCaches() {
-    final rowCount = widget.rows.length;
-    final colCount = widget.headers.length;
+    final rows = _activeRows;
+    final headers = _activeHeaders;
+    final rowCount = rows.length;
+    final colCount = headers.length;
 
     _rowIndexMap = Map<List<dynamic>, int>.identity();
     _searchableStringsCache = List<String>.filled(
@@ -88,7 +126,7 @@ class _ReportDataTableState extends State<ReportDataTable> {
       growable: false,
     );
     for (int r = 0; r < rowCount; r++) {
-      final row = widget.rows[r];
+      final row = rows[r];
       _rowIndexMap[row] = r;
       final buffer = StringBuffer();
       for (int c = 0; c < row.length; c++) {
@@ -121,10 +159,11 @@ class _ReportDataTableState extends State<ReportDataTable> {
         fmt == ReportColumnFormat.percent) {
       return true;
     }
-    if (widget.rows.isEmpty) return false;
-    final sampleCount = math.min(widget.rows.length, _numericSampleSize);
+    final rows = _activeRows;
+    if (rows.isEmpty) return false;
+    final sampleCount = math.min(rows.length, _numericSampleSize);
     for (int i = 0; i < sampleCount; i++) {
-      final row = widget.rows[i];
+      final row = rows[i];
       if (colIndex < row.length) {
         final val = row[colIndex];
         if (val == null) continue;
@@ -148,10 +187,12 @@ class _ReportDataTableState extends State<ReportDataTable> {
     _searchFocusNode.dispose();
     _verticalScrollController.dispose();
     _horizontalScrollController.dispose();
+    _sectionScrollController.dispose();
     _queryNotifier.dispose();
     _sortColumnIndexNotifier.dispose();
     _sortAscendingNotifier.dispose();
     _pageIndexNotifier.dispose();
+    _sectionIndexNotifier.dispose();
     _cachedProcessedRows = null;
     _searchableStringsCache = const [];
     _rowIndexMap.clear();
@@ -159,7 +200,7 @@ class _ReportDataTableState extends State<ReportDataTable> {
   }
 
   ReportColumnFormat _formatForColumn(int colIndex) {
-    final formats = widget.columnFormats;
+    final formats = _activeColumnFormats;
     if (formats != null && colIndex >= 0 && colIndex < formats.length) {
       return formats[colIndex];
     }
@@ -186,21 +227,23 @@ class _ReportDataTableState extends State<ReportDataTable> {
       return _cachedProcessedRows!;
     }
 
+    final rows = _activeRows;
+    final headers = _activeHeaders;
     List<List<dynamic>> result;
     if (normalizedQuery.isNotEmpty) {
       result = [];
-      for (int i = 0; i < widget.rows.length; i++) {
+      for (int i = 0; i < rows.length; i++) {
         if (_searchableStringsCache[i].contains(normalizedQuery)) {
-          result.add(widget.rows[i]);
+          result.add(rows[i]);
         }
       }
     } else {
-      result = List<List<dynamic>>.of(widget.rows);
+      result = List<List<dynamic>>.of(rows);
     }
 
     if (sortIndex != null &&
         sortIndex >= 0 &&
-        sortIndex < widget.headers.length &&
+        sortIndex < headers.length &&
         result.length > 1) {
       final sortKeys = Map<List<dynamic>, _SortKey>.identity();
       for (final row in result) {
@@ -272,8 +315,9 @@ class _ReportDataTableState extends State<ReportDataTable> {
                   return ValueListenableBuilder<bool>(
                     valueListenable: _sortAscendingNotifier,
                     builder: (context, ascending, _) {
-                      final colName = sortIndex < widget.headers.length
-                          ? widget.headers[sortIndex]
+                      final headers = _activeHeaders;
+                      final colName = sortIndex < headers.length
+                          ? headers[sortIndex]
                           : '';
                       return Padding(
                         padding: const EdgeInsets.only(right: 8),
@@ -499,6 +543,68 @@ class _ReportDataTableState extends State<ReportDataTable> {
     _pageIndexNotifier.value = 0;
   }
 
+  Widget _buildSectionSwitcher(
+    BuildContext context,
+    ThemeData theme,
+    ColorScheme scheme,
+    int selectedIdx,
+  ) {
+    final countFmt = NumberFormat.decimalPattern();
+    final sections = <(String, int)>[
+      (
+        widget.primarySectionTitle ??
+            (context.tr(
+                  shared.LocaleKeys.reportPageExportSectionForecasts,
+                  track: shared.TrackConstants.reportPageTrack,
+                ) ??
+                'Summary'),
+        widget.rows.length,
+      ),
+      for (final extra in widget.extraSections)
+        (extra.title, extra.rows.length),
+    ];
+
+    return SizedBox(
+      height: 46,
+      child: ListView.separated(
+        controller: _sectionScrollController,
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+        itemCount: sections.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, idx) {
+          final (title, rowCount) = sections[idx];
+          final selected = selectedIdx == idx;
+          return ChoiceChip(
+            label: Text(
+              '$title (${countFmt.format(rowCount)})',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: selected ? scheme.primary : scheme.onSurface,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            selected: selected,
+            selectedColor: scheme.primary.withValues(alpha: 0.16),
+            side: BorderSide(
+              color: selected
+                  ? scheme.primary
+                  : scheme.outlineVariant.withValues(alpha: 0.6),
+            ),
+            onSelected: (_) {
+              if (_sectionIndexNotifier.value == idx) return;
+              _sectionIndexNotifier.value = idx;
+              _sortColumnIndexNotifier.value = null;
+              _sortAscendingNotifier.value = true;
+              _pageIndexNotifier.value = 0;
+              _rebuildDataCaches();
+            },
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -506,342 +612,313 @@ class _ReportDataTableState extends State<ReportDataTable> {
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
     final bottomPad = bottomInset > 16 ? bottomInset : 16.0;
 
-    if (widget.rows.isEmpty) {
+    if (widget.rows.isEmpty &&
+        widget.extraSections.every((s) => s.rows.isEmpty)) {
       return const ReportEmptyView();
     }
 
-    return ValueListenableBuilder<String>(
-      valueListenable: _queryNotifier,
-      builder: (context, query, _) {
-        return ValueListenableBuilder<int?>(
-          valueListenable: _sortColumnIndexNotifier,
-          builder: (context, sortIndex, _) {
-            return ValueListenableBuilder<bool>(
-              valueListenable: _sortAscendingNotifier,
-              builder: (context, ascending, _) {
-                final processedRows = _processRows(query, sortIndex, ascending);
+    return ValueListenableBuilder<int>(
+      valueListenable: _sectionIndexNotifier,
+      builder: (context, sectionIdx, _) {
+        final activeRows = _activeRows;
+        final activeHeaders = _activeHeaders;
 
-                return Column(
-                  children: [
-                    _buildFilterAndSortBar(
-                      context,
-                      theme,
-                      scheme,
-                      widget.rows.length,
-                      processedRows.length,
-                    ),
-                    Expanded(
-                      child: processedRows.isEmpty
-                          ? ReportEmptyView(
-                              icon: Icons.search_off_rounded,
-                              title:
-                                  context.tr(
-                                    shared.LocaleKeys.reportPageTableNoMatches,
-                                    track:
-                                        shared.TrackConstants.reportPageTrack,
-                                    params: {'query': query.trim()},
-                                  ) ??
-                                  'No records matching "${query.trim()}"',
-                              subtitle:
-                                  context.tr(
-                                    shared
-                                        .LocaleKeys
-                                        .reportPageSearchEmptySubtitle,
-                                    track:
-                                        shared.TrackConstants.reportPageTrack,
-                                  ) ??
-                                  'Try a different keyword or clear the search filter.',
-                              actionLabel:
-                                  context.tr(
-                                    shared.LocaleKeys.commonClear,
-                                    track: shared.TrackConstants.commonTrack,
-                                  ) ??
-                                  'Clear',
-                              onAction: _clearSearch,
-                            )
-                          : ValueListenableBuilder<int>(
-                              valueListenable: _pageIndexNotifier,
-                              builder: (context, rawPageIndex, _) {
-                                final totalPages =
-                                    (processedRows.length / _rowsPerPage)
-                                        .ceil()
-                                        .clamp(1, 999999);
-                                final currentPage = rawPageIndex.clamp(
-                                  0,
-                                  totalPages - 1,
-                                );
-                                final startIdx = currentPage * _rowsPerPage;
-                                final endIdx = math.min(
-                                  startIdx + _rowsPerPage,
-                                  processedRows.length,
-                                );
-                                final pageRows = processedRows.sublist(
-                                  startIdx,
-                                  endIdx,
+        return Column(
+          children: [
+            if (widget.extraSections.isNotEmpty)
+              _buildSectionSwitcher(context, theme, scheme, sectionIdx),
+            Expanded(
+              child: activeRows.isEmpty
+                  ? const ReportEmptyView()
+                  : ValueListenableBuilder<String>(
+                      valueListenable: _queryNotifier,
+                      builder: (context, query, _) {
+                        return ValueListenableBuilder<int?>(
+                          valueListenable: _sortColumnIndexNotifier,
+                          builder: (context, sortIndex, _) {
+                            return ValueListenableBuilder<bool>(
+                              valueListenable: _sortAscendingNotifier,
+                              builder: (context, ascending, _) {
+                                final processedRows = _processRows(
+                                  query,
+                                  sortIndex,
+                                  ascending,
                                 );
 
                                 return Column(
                                   children: [
-                                    Expanded(
-                                      child: LayoutBuilder(
-                                        builder: (context, constraints) {
-                                          return Scrollbar(
-                                            controller:
-                                                _verticalScrollController,
-                                            child: SingleChildScrollView(
-                                              controller:
-                                                  _verticalScrollController,
-                                              keyboardDismissBehavior:
-                                                  ScrollViewKeyboardDismissBehavior
-                                                      .onDrag,
-                                              padding: EdgeInsets.fromLTRB(
-                                                16,
-                                                4,
-                                                16,
-                                                totalPages > 1 ? 8 : bottomPad,
-                                              ),
-                                              scrollDirection: Axis.vertical,
-                                              child: Scrollbar(
-                                                controller:
-                                                    _horizontalScrollController,
-                                                child: SingleChildScrollView(
-                                                  controller:
-                                                      _horizontalScrollController,
-                                                  scrollDirection:
-                                                      Axis.horizontal,
-                                                  child: ConstrainedBox(
-                                                    constraints: BoxConstraints(
-                                                      minWidth: math.max(
-                                                        0,
-                                                        constraints.maxWidth -
-                                                            32,
-                                                      ),
-                                                    ),
-                                                    child: ClipRRect(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            12,
-                                                          ),
-                                                      child: Container(
-                                                        decoration: BoxDecoration(
-                                                          border: Border.all(
-                                                            color: scheme
-                                                                .outlineVariant
-                                                                .withValues(
-                                                                  alpha: 0.5,
-                                                                ),
-                                                          ),
-                                                          borderRadius:
-                                                              BorderRadius.circular(
-                                                                12,
-                                                              ),
-                                                        ),
-                                                        child: DataTable(
-                                                          showCheckboxColumn:
-                                                              false,
-                                                          sortColumnIndex:
-                                                              sortIndex,
-                                                          sortAscending:
-                                                              ascending,
-                                                          headingRowColor:
-                                                              WidgetStateProperty.all(
-                                                                scheme
-                                                                    .surfaceContainerHighest
-                                                                    .withValues(
-                                                                      alpha:
-                                                                          0.6,
-                                                                    ),
-                                                              ),
-                                                          headingTextStyle: theme
-                                                              .textTheme
-                                                              .titleSmall
-                                                              ?.copyWith(
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .bold,
-                                                                color: scheme
-                                                                    .onSurface,
-                                                              ),
-                                                          dataTextStyle: theme
-                                                              .textTheme
-                                                              .bodyMedium
-                                                              ?.copyWith(
-                                                                color: scheme
-                                                                    .onSurface,
-                                                              ),
-                                                          horizontalMargin: 16,
-                                                          columnSpacing: 24,
-                                                          columns: widget.headers.asMap().entries.map((
-                                                            entry,
-                                                          ) {
-                                                            final index =
-                                                                entry.key;
-                                                            final header =
-                                                                entry.value;
-                                                            final isSorted =
-                                                                sortIndex ==
-                                                                index;
-                                                            final isNumeric =
-                                                                _isColumnNumeric(
-                                                                  index,
-                                                                );
-
-                                                            return DataColumn(
-                                                              numeric:
-                                                                  isNumeric,
-                                                              tooltip:
-                                                                  context.tr(
-                                                                    shared
-                                                                        .LocaleKeys
-                                                                        .reportPageTableSortBy,
-                                                                    track: shared
-                                                                        .TrackConstants
-                                                                        .reportPageTrack,
-                                                                    params: {
-                                                                      'header':
-                                                                          header,
-                                                                    },
-                                                                  ) ??
-                                                                  'Sort by $header',
-                                                              label: Row(
-                                                                mainAxisSize:
-                                                                    MainAxisSize
-                                                                        .min,
-                                                                children: [
-                                                                  Text(
-                                                                    header,
-                                                                    style: theme
-                                                                        .textTheme
-                                                                        .titleSmall
-                                                                        ?.copyWith(
-                                                                          fontWeight:
-                                                                              FontWeight.bold,
-                                                                        ),
-                                                                  ),
-                                                                  const SizedBox(
-                                                                    width: 4,
-                                                                  ),
-                                                                  if (!isSorted)
-                                                                    Icon(
-                                                                      Icons
-                                                                          .unfold_more_rounded,
-                                                                      size: 16,
-                                                                      color: scheme
-                                                                          .onSurface
-                                                                          .withValues(
-                                                                            alpha:
-                                                                                0.35,
-                                                                          ),
-                                                                    ),
-                                                                ],
-                                                              ),
-                                                              onSort: (columnIndex, asc) {
-                                                                _sortColumnIndexNotifier
-                                                                        .value =
-                                                                    columnIndex;
-                                                                _sortAscendingNotifier
-                                                                        .value =
-                                                                    asc;
-                                                                _pageIndexNotifier
-                                                                        .value =
-                                                                    0;
-                                                              },
-                                                            );
-                                                          }).toList(),
-                                                          rows: pageRows.map((
-                                                            row,
-                                                          ) {
-                                                            final originalIndex =
-                                                                _rowIndexMap[row] ??
-                                                                -1;
-                                                            final canTap =
-                                                                widget.onRowTap !=
-                                                                    null &&
-                                                                originalIndex >=
-                                                                    0;
-                                                            return DataRow(
-                                                              onSelectChanged:
-                                                                  canTap
-                                                                  ? (
-                                                                      _,
-                                                                    ) => widget.onRowTap!(
-                                                                      originalIndex,
-                                                                    )
-                                                                  : null,
-                                                              cells: row.asMap().entries.map((
-                                                                entry,
-                                                              ) {
-                                                                final c =
-                                                                    entry.key;
-                                                                final cell =
-                                                                    entry.value;
-                                                                final fmt =
-                                                                    _formatForColumn(
-                                                                      c,
-                                                                    );
-                                                                final isNumeric =
-                                                                    _isColumnNumeric(
-                                                                      c,
-                                                                    );
-                                                                final formatted =
-                                                                    ReportExportService.formatCellValue(
-                                                                      cell,
-                                                                      format:
-                                                                          fmt,
-                                                                    );
-                                                                return DataCell(
-                                                                  Text(
-                                                                    formatted,
-                                                                    style:
-                                                                        isNumeric
-                                                                        ? theme.textTheme.bodyMedium?.copyWith(
-                                                                            fontFeatures: const [
-                                                                              FontFeature.tabularFigures(),
-                                                                            ],
-                                                                          )
-                                                                        : null,
-                                                                  ),
-                                                                );
-                                                              }).toList(),
-                                                            );
-                                                          }).toList(),
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          );
-                                        },
-                                      ),
+                                    _buildFilterAndSortBar(
+                                      context,
+                                      theme,
+                                      scheme,
+                                      activeRows.length,
+                                      processedRows.length,
                                     ),
-                                    if (totalPages > 1)
-                                      _PaginationBar(
-                                        start: startIdx + 1,
-                                        end: endIdx,
-                                        total: processedRows.length,
-                                        currentPage: currentPage,
-                                        totalPages: totalPages,
-                                        bottomPadding: bottomPad,
-                                        onPageChanged: (nextPage) {
-                                          _pageIndexNotifier.value = nextPage;
-                                          if (_verticalScrollController
-                                              .hasClients) {
-                                            _verticalScrollController.jumpTo(0);
-                                          }
-                                        },
-                                      ),
+                                    Expanded(
+                                      child: processedRows.isEmpty
+                                          ? ReportEmptyView(
+                                              icon: Icons.search_off_rounded,
+                                              title:
+                                                  context.tr(
+                                                    shared
+                                                        .LocaleKeys
+                                                        .reportPageTableNoMatches,
+                                                    track: shared
+                                                        .TrackConstants
+                                                        .reportPageTrack,
+                                                    params: {
+                                                      'query': query.trim(),
+                                                    },
+                                                  ) ??
+                                                  'No records matching "${query.trim()}"',
+                                              subtitle:
+                                                  context.tr(
+                                                    shared
+                                                        .LocaleKeys
+                                                        .reportPageSearchEmptySubtitle,
+                                                    track: shared
+                                                        .TrackConstants
+                                                        .reportPageTrack,
+                                                  ) ??
+                                                  'Try a different keyword or clear the search filter.',
+                                              actionLabel:
+                                                  context.tr(
+                                                    shared
+                                                        .LocaleKeys
+                                                        .commonClear,
+                                                    track: shared
+                                                        .TrackConstants
+                                                        .commonTrack,
+                                                  ) ??
+                                                  'Clear',
+                                              onAction: _clearSearch,
+                                            )
+                                          : ValueListenableBuilder<int>(
+                                              valueListenable:
+                                                  _pageIndexNotifier,
+                                              builder: (context, rawPageIndex, _) {
+                                                final totalPages =
+                                                    (processedRows.length /
+                                                            _rowsPerPage)
+                                                        .ceil()
+                                                        .clamp(1, 999999);
+                                                final currentPage = rawPageIndex
+                                                    .clamp(0, totalPages - 1);
+                                                final startIdx =
+                                                    currentPage * _rowsPerPage;
+                                                final endIdx = math.min(
+                                                  startIdx + _rowsPerPage,
+                                                  processedRows.length,
+                                                );
+                                                final pageRows = processedRows
+                                                    .sublist(startIdx, endIdx);
+
+                                                return Column(
+                                                  children: [
+                                                    Expanded(
+                                                      child: LayoutBuilder(
+                                                        builder: (context, constraints) {
+                                                          return Scrollbar(
+                                                            controller:
+                                                                _verticalScrollController,
+                                                            child: SingleChildScrollView(
+                                                              controller:
+                                                                  _verticalScrollController,
+                                                              keyboardDismissBehavior:
+                                                                  ScrollViewKeyboardDismissBehavior
+                                                                      .onDrag,
+                                                              padding:
+                                                                  EdgeInsets.fromLTRB(
+                                                                    16,
+                                                                    4,
+                                                                    16,
+                                                                    totalPages >
+                                                                            1
+                                                                        ? 8
+                                                                        : bottomPad,
+                                                                  ),
+                                                              scrollDirection:
+                                                                  Axis.vertical,
+                                                              child: Scrollbar(
+                                                                controller:
+                                                                    _horizontalScrollController,
+                                                                child: SingleChildScrollView(
+                                                                  controller:
+                                                                      _horizontalScrollController,
+                                                                  scrollDirection:
+                                                                      Axis.horizontal,
+                                                                  child: ConstrainedBox(
+                                                                    constraints: BoxConstraints(
+                                                                      minWidth: math.max(
+                                                                        0,
+                                                                        constraints.maxWidth -
+                                                                            32,
+                                                                      ),
+                                                                    ),
+                                                                    child: ClipRRect(
+                                                                      borderRadius:
+                                                                          BorderRadius.circular(
+                                                                            12,
+                                                                          ),
+                                                                      child: Container(
+                                                                        decoration: BoxDecoration(
+                                                                          border: Border.all(
+                                                                            color: scheme.outlineVariant.withValues(
+                                                                              alpha: 0.5,
+                                                                            ),
+                                                                          ),
+                                                                          borderRadius: BorderRadius.circular(
+                                                                            12,
+                                                                          ),
+                                                                        ),
+                                                                        child: DataTable(
+                                                                          showCheckboxColumn:
+                                                                              false,
+                                                                          sortColumnIndex:
+                                                                              sortIndex,
+                                                                          sortAscending:
+                                                                              ascending,
+                                                                          headingRowColor: WidgetStateProperty.all(
+                                                                            scheme.surfaceContainerHighest.withValues(
+                                                                              alpha: 0.6,
+                                                                            ),
+                                                                          ),
+                                                                          headingTextStyle: theme.textTheme.titleSmall?.copyWith(
+                                                                            fontWeight:
+                                                                                FontWeight.bold,
+                                                                            color:
+                                                                                scheme.onSurface,
+                                                                          ),
+                                                                          dataTextStyle: theme
+                                                                              .textTheme
+                                                                              .bodyMedium
+                                                                              ?.copyWith(
+                                                                                color: scheme.onSurface,
+                                                                              ),
+                                                                          horizontalMargin:
+                                                                              16,
+                                                                          columnSpacing:
+                                                                              24,
+                                                                          columns: activeHeaders.asMap().entries.map((
+                                                                            entry,
+                                                                          ) {
+                                                                            final index =
+                                                                                entry.key;
+                                                                            final header =
+                                                                                entry.value;
+                                                                            final isSorted =
+                                                                                sortIndex ==
+                                                                                index;
+                                                                            final isNumeric = _isColumnNumeric(
+                                                                              index,
+                                                                            );
+
+                                                                            return DataColumn(
+                                                                              numeric: isNumeric,
+                                                                              tooltip:
+                                                                                  context.tr(
+                                                                                    shared.LocaleKeys.reportPageTableSortBy,
+                                                                                    track: shared.TrackConstants.reportPageTrack,
+                                                                                    params: {'header': header},
+                                                                                  ) ??
+                                                                                  'Sort by $header',
+                                                                              label: Row(
+                                                                                mainAxisSize: MainAxisSize.min,
+                                                                                children: [
+                                                                                  Text(header, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                                                                                  const SizedBox(width: 4),
+                                                                                  if (!isSorted)
+                                                                                    Icon(
+                                                                                      Icons.unfold_more_rounded,
+                                                                                      size: 16,
+                                                                                      color: scheme.onSurface.withValues(alpha: 0.35),
+                                                                                    ),
+                                                                                ],
+                                                                              ),
+                                                                              onSort: (columnIndex, asc) {
+                                                                                _sortColumnIndexNotifier.value = columnIndex;
+                                                                                _sortAscendingNotifier.value = asc;
+                                                                                _pageIndexNotifier.value = 0;
+                                                                              },
+                                                                            );
+                                                                          }).toList(),
+                                                                          rows: pageRows.map((
+                                                                            row,
+                                                                          ) {
+                                                                            final originalIndex =
+                                                                                _rowIndexMap[row] ??
+                                                                                -1;
+                                                                            final canTap =
+                                                                                sectionIdx == 0 &&
+                                                                                widget.onRowTap != null &&
+                                                                                originalIndex >= 0;
+                                                                            return DataRow(
+                                                                              onSelectChanged: canTap ? (_) => widget.onRowTap!(originalIndex) : null,
+                                                                              cells: row.asMap().entries.map((entry) {
+                                                                                final c = entry.key;
+                                                                                final cell = entry.value;
+                                                                                final fmt = _formatForColumn(c);
+                                                                                final isNumeric = _isColumnNumeric(c);
+                                                                                final formatted = ReportExportService.formatCellValue(cell, format: fmt);
+                                                                                return DataCell(
+                                                                                  Text(
+                                                                                    formatted,
+                                                                                    style: isNumeric
+                                                                                        ? theme.textTheme.bodyMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])
+                                                                                        : null,
+                                                                                  ),
+                                                                                );
+                                                                              }).toList(),
+                                                                            );
+                                                                          }).toList(),
+                                                                        ),
+                                                                      ),
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          );
+                                                        },
+                                                      ),
+                                                    ),
+                                                    if (totalPages > 1)
+                                                      _PaginationBar(
+                                                        start: startIdx + 1,
+                                                        end: endIdx,
+                                                        total: processedRows
+                                                            .length,
+                                                        currentPage:
+                                                            currentPage,
+                                                        totalPages: totalPages,
+                                                        bottomPadding:
+                                                            bottomPad,
+                                                        onPageChanged: (nextPage) {
+                                                          _pageIndexNotifier
+                                                                  .value =
+                                                              nextPage;
+                                                          if (_verticalScrollController
+                                                              .hasClients) {
+                                                            _verticalScrollController
+                                                                .jumpTo(0);
+                                                          }
+                                                        },
+                                                      ),
+                                                  ],
+                                                );
+                                              },
+                                            ),
+                                    ),
                                   ],
                                 );
                               },
-                            ),
+                            );
+                          },
+                        );
+                      },
                     ),
-                  ],
-                );
-              },
-            );
-          },
+            ),
+          ],
         );
       },
     );

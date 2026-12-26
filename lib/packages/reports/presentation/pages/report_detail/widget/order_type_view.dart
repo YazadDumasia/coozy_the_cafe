@@ -176,8 +176,7 @@ class _OrderTypeViewState extends State<OrderTypeView> {
                                   'Switch to Count',
                                 ),
                           isSelected: byOrders,
-                          onPressed: () =>
-                              _byOrdersNotifier.value = !byOrders,
+                          onPressed: () => _byOrdersNotifier.value = !byOrders,
                         ),
                         shared.AnalyticsChartSwitchAction(
                           icon: asBar

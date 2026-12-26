@@ -270,7 +270,11 @@ class _ExpenditureViewState extends State<ExpenditureView> {
                                     shared.LocaleKeys.reportPageColumnAmount,
                                     'Amount',
                                   ),
-                                  dataSource: categories.take(12).toList().reversed.toList(),
+                                  dataSource: categories
+                                      .take(12)
+                                      .toList()
+                                      .reversed
+                                      .toList(),
                                   xValueMapper: (e, _) => e.displayName,
                                   yValueMapper: (e, _) => e.amount,
                                   pointColorMapper: (e, _) =>
@@ -278,7 +282,11 @@ class _ExpenditureViewState extends State<ExpenditureView> {
                                       ? positiveColor
                                       : warningColor,
                                   onPointTap: _handleSliceTap(
-                                    categories.take(12).toList().reversed.toList(),
+                                    categories
+                                        .take(12)
+                                        .toList()
+                                        .reversed
+                                        .toList(),
                                   ),
                                   borderRadius: const BorderRadius.horizontal(
                                     right: Radius.circular(6),

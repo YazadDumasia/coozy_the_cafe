@@ -363,10 +363,8 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
                                       icon: showBreakdown
                                           ? Icons.stacked_bar_chart_rounded
                                           : Icons.percent_rounded,
-                                      accentColor:
-                                          shared.AnalyticsChartPalette.teal(
-                                            context,
-                                          ),
+                                      accentColor: shared
+                                          .AnalyticsChartPalette.teal(context),
                                       actions: [
                                         shared.AnalyticsChartSwitchAction(
                                           icon: showBreakdown
@@ -423,10 +421,8 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
                                       icon: effectiveHeadcount
                                           ? Icons.groups_rounded
                                           : Icons.payments_rounded,
-                                      accentColor:
-                                          shared.AnalyticsChartPalette.info(
-                                            context,
-                                          ),
+                                      accentColor: shared
+                                          .AnalyticsChartPalette.info(context),
                                       actions: [
                                         if (hasPayroll)
                                           shared.AnalyticsChartSwitchAction(
@@ -487,7 +483,8 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
       shared.LocaleKeys.allEmployeesDropdown,
       'All Employees',
     );
-    final selectedId = employees.any((e) => e.id == _selectedEmployeeIdNotifier.value)
+    final selectedId =
+        employees.any((e) => e.id == _selectedEmployeeIdNotifier.value)
         ? _selectedEmployeeIdNotifier.value
         : null;
 
@@ -498,7 +495,9 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
         decoration: BoxDecoration(
           color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+          border: Border.all(
+            color: scheme.outlineVariant.withValues(alpha: 0.6),
+          ),
         ),
         child: DropdownButton<int?>(
           value: selectedId,
@@ -762,10 +761,14 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
         : employees.where((e) => e.id == selectedEmpId).toList();
 
     final totalPresent = filteredAttendance
-        .where((a) => _classifyStatus(a.status) == _StaffAttendanceStatus.present)
+        .where(
+          (a) => _classifyStatus(a.status) == _StaffAttendanceStatus.present,
+        )
         .length;
     final totalHalfDays = filteredAttendance
-        .where((a) => _classifyStatus(a.status) == _StaffAttendanceStatus.halfDay)
+        .where(
+          (a) => _classifyStatus(a.status) == _StaffAttendanceStatus.halfDay,
+        )
         .length;
     final totalRecords = filteredAttendance.length;
     final attendanceRate = totalRecords > 0
@@ -782,7 +785,10 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
       mobileColumns: 2,
       items: [
         shared.AnalyticsKpiItem(
-          label: _tr(shared.LocaleKeys.totalActiveStaffKpi, 'Total Active Staff'),
+          label: _tr(
+            shared.LocaleKeys.totalActiveStaffKpi,
+            'Total Active Staff',
+          ),
           value: countFormat.format(scopedEmployees.length),
           icon: Icons.people_alt_rounded,
           accentColor: shared.AnalyticsChartPalette.info(context),
@@ -857,7 +863,8 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
       }
       final date = _parseDateTime(a.date) ?? _parseDateTime(a.createdDate);
       if (date == null) return false;
-      return !date.isBefore(activeRange.start) && !date.isAfter(activeRange.end);
+      return !date.isBefore(activeRange.start) &&
+          !date.isAfter(activeRange.end);
     }).toList();
   }
 
@@ -921,7 +928,10 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
   double? _parseHoursString(String? raw) {
     if (raw == null) return null;
     final trimmed = raw.trim().toLowerCase();
-    if (trimmed.isEmpty || trimmed == 'n/a' || trimmed == 'na' || trimmed == 'null') {
+    if (trimmed.isEmpty ||
+        trimmed == 'n/a' ||
+        trimmed == 'na' ||
+        trimmed == 'null') {
       return null;
     }
     final direct = double.tryParse(trimmed);
@@ -1018,9 +1028,14 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
     final loggedLeaveKeys = <String>{};
 
     for (final a in filtered) {
-      final parsedDate = _parseDateTime(a.date) ?? _parseDateTime(a.createdDate);
+      final parsedDate =
+          _parseDateTime(a.date) ?? _parseDateTime(a.createdDate);
       if (parsedDate == null) continue;
-      final dayDate = DateTime(parsedDate.year, parsedDate.month, parsedDate.day);
+      final dayDate = DateTime(
+        parsedDate.year,
+        parsedDate.month,
+        parsedDate.day,
+      );
 
       map.putIfAbsent(
         dayDate,
@@ -1100,9 +1115,14 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
     final seenStaffPerDay = <DateTime, Set<int>>{};
 
     for (final a in filtered) {
-      final parsedDate = _parseDateTime(a.date) ?? _parseDateTime(a.createdDate);
+      final parsedDate =
+          _parseDateTime(a.date) ?? _parseDateTime(a.createdDate);
       if (parsedDate == null) continue;
-      final dayDate = DateTime(parsedDate.year, parsedDate.month, parsedDate.day);
+      final dayDate = DateTime(
+        parsedDate.year,
+        parsedDate.month,
+        parsedDate.day,
+      );
 
       final emp = a.employeeId != null ? employeeById[a.employeeId!] : null;
       final expectedShift = _expectedHoursForEmployee(emp);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
 import '../../../domain/entities/report_category.dart';
@@ -282,7 +283,13 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
                       builder: (context, isTableView, _) {
                         if (isTableView) {
                           final exportData = _resolveExportData(context, state);
-                          if (exportData == null || exportData.rows.isEmpty) {
+                          final hasAnyRows =
+                              exportData != null &&
+                              (exportData.rows.isNotEmpty ||
+                                  exportData.extraSections.any(
+                                    (s) => s.rows.isNotEmpty,
+                                  ));
+                          if (!hasAnyRows) {
                             return ReportEmptyView(onAction: _refreshReport);
                           }
                           final queries = exportData.drillDownQueries;
@@ -290,6 +297,20 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
                             headers: exportData.headers,
                             rows: exportData.rows,
                             columnFormats: exportData.columnFormats,
+                            primarySectionTitle:
+                                widget.category.type ==
+                                    ReportType.aiDemandInsights
+                                ? (context.tr(
+                                        shared
+                                            .LocaleKeys
+                                            .reportPageExportSectionForecasts,
+                                        track: shared
+                                            .TrackConstants
+                                            .reportPageTrack,
+                                      ) ??
+                                      '7-Day Sales Forecast')
+                                : null,
+                            extraSections: exportData.extraSections,
                             onRowTap: queries == null
                                 ? null
                                 : (index) {
@@ -570,6 +591,27 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
                     hour: hour,
                     displayLabel: '${hour.toString().padLeft(2, '0')}:00',
                   ),
+                ),
+                onAskAiAssistant: (prompt) =>
+                    ReportDetailActions.openAiAssistant(
+                      context,
+                      initialPrompt: prompt,
+                    ),
+                onOpenStockAlerts: () => ReportDetailActions.openAppRoute(
+                  context,
+                  core.AppRoutePath.stockAlertsScreenRoute,
+                ),
+                onOpenPurchases: () => ReportDetailActions.openAppRoute(
+                  context,
+                  core.AppRoutePath.purchaseListScreenRoute,
+                ),
+                onOpenCombos: () => ReportDetailActions.openAppRoute(
+                  context,
+                  core.AppRoutePath.combosScreenRoute,
+                ),
+                onOpenReservations: () => ReportDetailActions.openAppRoute(
+                  context,
+                  core.AppRoutePath.reservationListScreenRoute,
                 ),
               )
             : _buildEmptyState(),

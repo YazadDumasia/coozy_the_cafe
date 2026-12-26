@@ -133,7 +133,8 @@ class _TopItemsViewState extends State<TopItemsView> {
                 'Top 5 Share',
               ),
               value: '$top5SharePct%',
-              subtitle: '${countFmt.format(top5QtySum)} / ${countFmt.format(totalQtyAll)}',
+              subtitle:
+                  '${countFmt.format(top5QtySum)} / ${countFmt.format(totalQtyAll)}',
               icon: Icons.pie_chart_rounded,
               accentColor: ReportThemeColors.accentTeal(context),
             ),
@@ -362,7 +363,9 @@ class _TopItemsViewState extends State<TopItemsView> {
                       numberFormat: showRevProfit
                           ? ReportChartHelpers.compactCurrencyFormat()
                           : countFmt,
-                      majorGridLines: ReportChartHelpers.majorGridLines(context),
+                      majorGridLines: ReportChartHelpers.majorGridLines(
+                        context,
+                      ),
                     ),
                     tooltipBehavior: ReportChartHelpers.tooltip(),
                     zoomPanBehavior: ReportChartHelpers.yZoomPan(),

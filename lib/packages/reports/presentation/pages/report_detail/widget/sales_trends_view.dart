@@ -266,7 +266,9 @@ class _SalesTrendsViewState extends State<SalesTrendsView> {
                       minimum: 0,
                       axisLine: const AxisLine(width: 0),
                       majorTickLines: const MajorTickLines(size: 0),
-                      majorGridLines: ReportChartHelpers.majorGridLines(context),
+                      majorGridLines: ReportChartHelpers.majorGridLines(
+                        context,
+                      ),
                       labelStyle: ReportChartHelpers.axisLabelStyle(context),
                       numberFormat: ReportChartHelpers.compactCurrencyFormat(),
                     ),
@@ -389,9 +391,8 @@ class _SalesTrendsViewState extends State<SalesTrendsView> {
                               'Switch to Revenue Amount',
                             ),
                       isSelected: showDeductions,
-                      onPressed: () =>
-                          _showDeductionsSecondaryNotifier.value =
-                              !showDeductions,
+                      onPressed: () => _showDeductionsSecondaryNotifier.value =
+                          !showDeductions,
                     ),
                   ],
                   child: showDeductions
