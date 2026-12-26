@@ -19,18 +19,22 @@ class ReportCategoryCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final iconData = ReportCategoryCatalog.iconForType(category.type);
+    final accentColor = ReportCategoryCatalog.accentForType(
+      context,
+      category.type,
+    );
 
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         child: Ink(
           decoration: BoxDecoration(
             color: scheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: scheme.outlineVariant.withValues(alpha: 0.6),
+              color: scheme.outlineVariant.withValues(alpha: 0.55),
             ),
           ),
           padding: const EdgeInsets.all(16),
@@ -41,7 +45,14 @@ class ReportCategoryCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Icon(iconData, color: scheme.onSurfaceVariant, size: 20),
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: accentColor.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(iconData, color: accentColor, size: 20),
+                  ),
                   Icon(
                     Icons.chevron_right_rounded,
                     color: scheme.onSurfaceVariant,

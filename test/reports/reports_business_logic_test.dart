@@ -179,6 +179,18 @@ class FakeReportsLocalDataSource implements ReportsLocalDataSource {
   }) async => [];
 
   @override
+  Future<Map<String, dynamic>> getTopSellingItemsAnalytics(
+    String startIso,
+    String endIso, {
+    int limit = 15,
+  }) async => {
+    'topByQuantity': <Map<String, dynamic>>[],
+    'topByRevenue': <Map<String, dynamic>>[],
+    'totalMenuQuantity': 0,
+    'totalMenuRevenue': 0.0,
+  };
+
+  @override
   Future<List<Map<String, dynamic>>> getCategoryItemsDrillDown(
     String categoryName,
     String startIso,
@@ -408,6 +420,14 @@ class FakeReportsRepository implements ReportsRepository {
     String endIso, {
     int limit = 10,
   }) async => const Right([]);
+
+  @override
+  Future<Either<Failure, TopSellingItemsAnalytics>>
+  getTopSellingItemsAnalytics(
+    String startIso,
+    String endIso, {
+    int limit = 15,
+  }) async => const Right(TopSellingItemsAnalytics());
 
   @override
   Future<Either<Failure, ReportDrillDownResult>> getReportDrillDown(

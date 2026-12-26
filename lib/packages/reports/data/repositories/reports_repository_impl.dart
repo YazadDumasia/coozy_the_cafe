@@ -217,6 +217,28 @@ class ReportsRepositoryImpl implements ReportsRepository {
   });
 
   @override
+  Future<Either<Failure, TopSellingItemsAnalytics>>
+  getTopSellingItemsAnalytics(
+    String startIso,
+    String endIso, {
+    int limit = 15,
+  }) => _guard(() async {
+    final raw = await localDataSource.getTopSellingItemsAnalytics(
+      startIso,
+      endIso,
+      limit: limit,
+    );
+    final byQtyMaps = _asMapList(raw['topByQuantity']);
+    final byRevMaps = _asMapList(raw['topByRevenue']);
+    return TopSellingItemsAnalytics(
+      topByQuantity: byQtyMaps.map(TopItemEntry.fromMap).toList(),
+      topByRevenue: byRevMaps.map(TopItemEntry.fromMap).toList(),
+      totalMenuQuantity: (raw['totalMenuQuantity'] as num?)?.toInt() ?? 0,
+      totalMenuRevenue: (raw['totalMenuRevenue'] as num?)?.toDouble() ?? 0.0,
+    );
+  });
+
+  @override
   Future<Either<Failure, List<PaymentModeEntry>>> getPaymentModeReport(
     String startIso,
     String endIso,

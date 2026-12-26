@@ -13,29 +13,27 @@ import 'report_detail_actions.dart';
 import 'report_export_data_mapper.dart';
 import 'widget/category_sales_view.dart';
 import 'widget/customer_insights_view.dart';
-import 'widget/dashboard_kpi_card.dart';
 import 'widget/date_range_filter_bar.dart';
 import 'widget/discount_tax_view.dart';
-import 'widget/expenditure_summary_pie_chart.dart';
+import 'widget/expenditure_view.dart';
 import 'widget/insights_dashboard_view.dart';
-import 'widget/inventory_stock_bar_chart.dart';
+import 'widget/inventory_stock_view.dart';
 import 'widget/menu_engineering_view.dart';
-import 'widget/menu_item_sales_bar_chart.dart';
-import 'widget/monthly_bar_chart.dart';
+import 'widget/menu_item_sales_view.dart';
 import 'widget/order_type_view.dart';
-import 'widget/payment_mode_pie_chart.dart';
+import 'widget/payment_mode_view.dart';
 import 'widget/peak_hours_view.dart';
 import 'widget/profit_loss_view.dart';
-import 'widget/purchase_summary_bar_chart.dart';
+import 'widget/purchase_summary_view.dart';
 import 'widget/report_data_table.dart';
 import 'widget/report_empty_view.dart';
-import 'widget/sales_line_chart.dart';
+import 'widget/sales_dashboard_view.dart';
 import 'widget/sales_period_format_selector.dart';
-import 'widget/sales_trends_chart.dart';
+import 'widget/sales_trends_view.dart';
 import 'widget/staff_attendance_view.dart';
-import 'widget/stock_adjustments_bar_chart.dart';
+import 'widget/stock_adjustments_view.dart';
 import 'widget/table_performance_view.dart';
-import 'widget/top_items_bar_chart.dart';
+import 'widget/top_items_view.dart';
 
 class ReportDetailPage extends StatefulWidget {
   const ReportDetailPage({
@@ -320,8 +318,6 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
   Widget _buildEmptyState() => ReportEmptyView(onAction: _refreshReport);
 
   Widget _buildChart(BuildContext context, ReportsState state) {
-    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
-    final bottomPad = bottomInset > 16 ? bottomInset : 16.0;
     final (startIso, endIso) = _isoBounds();
 
     void openPeriodDrillDown(
@@ -349,230 +345,203 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
     return switch (widget.category.type) {
       ReportType.salesTrends =>
         state is ReportsSalesTrendsLoaded
-            ? Padding(
-                padding: EdgeInsets.fromLTRB(16, 16, 16, bottomPad),
-                child: SalesTrendsChart(
-                  entries: state.entries,
-                  format: state.format,
-                  onEntryTap: (e) => openPeriodDrillDown(
-                    e.period,
-                    state.format,
-                    startDate: e.startDate,
-                    endDate: e.endDate,
-                  ),
+            ? SalesTrendsView(
+                entries: state.entries,
+                format: state.format,
+                onEntryTap: (e) => openPeriodDrillDown(
+                  e.period,
+                  state.format,
+                  startDate: e.startDate,
+                  endDate: e.endDate,
                 ),
               )
             : _buildEmptyState(),
       ReportType.dailySales =>
         state is ReportsSalesTrendsLoaded
-            ? Padding(
-                padding: EdgeInsets.fromLTRB(16, 16, 16, bottomPad),
-                child: SalesTrendsChart(
-                  entries: state.entries,
-                  format: state.format,
-                  onEntryTap: (e) => openPeriodDrillDown(
-                    e.period,
-                    state.format,
-                    startDate: e.startDate,
-                    endDate: e.endDate,
-                  ),
+            ? SalesTrendsView(
+                entries: state.entries,
+                format: state.format,
+                onEntryTap: (e) => openPeriodDrillDown(
+                  e.period,
+                  state.format,
+                  startDate: e.startDate,
+                  endDate: e.endDate,
                 ),
               )
             : (state is ReportsDailySalesLoaded
-                  ? Padding(
-                      padding: EdgeInsets.fromLTRB(16, 16, 16, bottomPad),
-                      child: SalesLineChart(
-                        entries: state.entries,
-                        onEntryTap: (e) => openPeriodDrillDown(
-                          e.saleDate,
-                          SalesPeriodFormat.daily,
-                        ),
+                  ? SalesTrendsView.fromDaily(
+                      entries: state.entries,
+                      onEntryTap: (e) => openPeriodDrillDown(
+                        e.period,
+                        SalesPeriodFormat.daily,
                       ),
                     )
                   : _buildEmptyState()),
       ReportType.monthlySales =>
         state is ReportsSalesTrendsLoaded
-            ? Padding(
-                padding: EdgeInsets.fromLTRB(16, 16, 16, bottomPad),
-                child: SalesTrendsChart(
-                  entries: state.entries,
-                  format: state.format,
-                  onEntryTap: (e) => openPeriodDrillDown(
-                    e.period,
-                    state.format,
-                    startDate: e.startDate,
-                    endDate: e.endDate,
-                  ),
+            ? SalesTrendsView(
+                entries: state.entries,
+                format: state.format,
+                onEntryTap: (e) => openPeriodDrillDown(
+                  e.period,
+                  state.format,
+                  startDate: e.startDate,
+                  endDate: e.endDate,
                 ),
               )
             : (state is ReportsMonthlySalesLoaded
-                  ? Padding(
-                      padding: EdgeInsets.fromLTRB(16, 16, 16, bottomPad),
-                      child: MonthlyBarChart(
-                        entries: state.entries,
-                        onEntryTap: (e) => openPeriodDrillDown(
-                          e.saleMonth,
-                          SalesPeriodFormat.monthly,
-                        ),
+                  ? SalesTrendsView.fromMonthly(
+                      entries: state.entries,
+                      onEntryTap: (e) => openPeriodDrillDown(
+                        e.period,
+                        SalesPeriodFormat.monthly,
                       ),
                     )
                   : _buildEmptyState()),
       ReportType.topSellingItems =>
         state is ReportsTopItemsLoaded
-            ? Padding(
-                padding: EdgeInsets.fromLTRB(16, 16, 16, bottomPad),
-                child: TopItemsBarChart(
-                  items: state.items,
-                  onItemTap: (item) => _openDrillDown(
-                    MenuItemDrillDownQuery(
-                      itemName: item.itemName,
-                      startIso: startIso,
-                      endIso: endIso,
-                    ),
+            ? TopItemsView(
+                items: state.items,
+                topByRevenue: state.topByRevenue,
+                totalMenuQuantity: state.totalMenuQuantity,
+                totalMenuRevenue: state.totalMenuRevenue,
+                onItemTap: (item) => _openDrillDown(
+                  MenuItemDrillDownQuery(
+                    itemName: item.itemName,
+                    startIso: startIso,
+                    endIso: endIso,
                   ),
                 ),
               )
             : _buildEmptyState(),
       ReportType.menuItemSales =>
         state is ReportsMenuItemSalesLoaded
-            ? Padding(
-                padding: EdgeInsets.fromLTRB(16, 16, 16, bottomPad),
-                child: MenuItemSalesBarChart(
-                  entries: state.entries,
-                  format: state.format,
-                  onEntryTap: (entry) {
-                    final hasItemFilter =
-                        widget.category.filterItemName?.trim().isNotEmpty ??
-                        false;
-                    if (hasItemFilter) {
-                      openPeriodDrillDown(
-                        entry.period,
-                        state.format,
-                        startDate: entry.startDate,
-                        endDate: entry.endDate,
-                      );
-                    } else {
-                      _openDrillDown(
-                        MenuItemDrillDownQuery(
-                          itemName: entry.itemName,
-                          startIso: startIso,
-                          endIso: endIso,
-                        ),
-                      );
-                    }
-                  },
-                ),
+            ? MenuItemSalesView(
+                entries: state.entries,
+                format: state.format,
+                onEntryTap: (entry) {
+                  final hasItemFilter =
+                      widget.category.filterItemName?.trim().isNotEmpty ??
+                      false;
+                  if (hasItemFilter) {
+                    openPeriodDrillDown(
+                      entry.period,
+                      state.format,
+                      startDate: entry.startDate,
+                      endDate: entry.endDate,
+                    );
+                  } else {
+                    _openDrillDown(
+                      MenuItemDrillDownQuery(
+                        itemName: entry.itemName,
+                        startIso: startIso,
+                        endIso: endIso,
+                      ),
+                    );
+                  }
+                },
               )
             : _buildEmptyState(),
       ReportType.paymentModes =>
         state is ReportsPaymentModesLoaded
-            ? Padding(
-                padding: EdgeInsets.fromLTRB(16, 16, 16, bottomPad),
-                child: PaymentModePieChart(
-                  entries: state.entries,
-                  onEntryTap: (entry) => _openDrillDown(
-                    PeriodSalesDrillDownQuery(
-                      startIso: startIso,
-                      endIso: endIso,
-                      kind: PeriodDrillDownKind.paymentMode,
-                      paymentMethod: entry.paymentMethodName,
-                      displayLabel: entry.paymentMethodName,
-                    ),
+            ? PaymentModeView(
+                entries: state.entries,
+                onEntryTap: (entry) => _openDrillDown(
+                  PeriodSalesDrillDownQuery(
+                    startIso: startIso,
+                    endIso: endIso,
+                    kind: PeriodDrillDownKind.paymentMode,
+                    paymentMethod: entry.paymentMethodName,
+                    displayLabel: entry.paymentMethodName,
                   ),
                 ),
               )
             : _buildEmptyState(),
       ReportType.salesDashboard =>
         state is ReportsDashboardLoaded
-            ? (state.dashboard.totalInvoices == 0 &&
-                      state.dashboard.totalSales == 0)
-                  ? _buildEmptyState()
-                  : Scrollbar(
-                      controller: _scrollController,
-                      child: SingleChildScrollView(
-                        controller: _scrollController,
-                        padding: EdgeInsets.fromLTRB(16, 16, 16, bottomPad),
-                        child: DashboardKpiCard(
-                          dashboard: state.dashboard,
-                          onTapReport: _openSubReport,
-                        ),
-                      ),
-                    )
+            ? SalesDashboardView(
+                dashboard: state.dashboard,
+                trendEntries: state.trendEntries,
+                topItems: state.topItems,
+                paymentModes: state.paymentModes,
+                onTapReport: _openSubReport,
+                onTapTrendPeriod: (e) =>
+                    openPeriodDrillDown(e.period, SalesPeriodFormat.daily),
+                onTapTopItem: (item) => _openDrillDown(
+                  MenuItemDrillDownQuery(
+                    itemName: item.itemName,
+                    startIso: startIso,
+                    endIso: endIso,
+                  ),
+                ),
+                onTapPaymentMode: (entry) => _openDrillDown(
+                  PeriodSalesDrillDownQuery(
+                    startIso: startIso,
+                    endIso: endIso,
+                    kind: PeriodDrillDownKind.paymentMode,
+                    paymentMethod: entry.paymentMethodName,
+                    displayLabel: entry.paymentMethodName,
+                  ),
+                ),
+              )
             : _buildEmptyState(),
       ReportType.inventoryStock =>
         state is ReportsInventoryStockLoaded
-            ? (state.entries.isEmpty
-                  ? _buildEmptyState()
-                  : Padding(
-                      padding: EdgeInsets.fromLTRB(16, 16, 16, bottomPad),
-                      child: InventoryStockBarChart(
-                        entries: state.entries,
-                        onEntryTap: (entry) => _openDrillDown(
-                          InventoryLedgerDrillDownQuery(
-                            inventoryId: entry.id,
-                            itemName: entry.name,
-                            startIso: startIso,
-                            endIso: endIso,
-                          ),
-                        ),
-                      ),
-                    ))
+            ? InventoryStockView(
+                entries: state.entries,
+                onEntryTap: (entry) => _openDrillDown(
+                  InventoryLedgerDrillDownQuery(
+                    inventoryId: entry.id,
+                    itemName: entry.name,
+                    startIso: startIso,
+                    endIso: endIso,
+                  ),
+                ),
+              )
             : _buildEmptyState(),
       ReportType.purchases =>
         state is ReportsPurchasesLoaded
-            ? (state.entries.isEmpty
-                  ? _buildEmptyState()
-                  : Padding(
-                      padding: EdgeInsets.fromLTRB(16, 16, 16, bottomPad),
-                      child: PurchaseSummaryBarChart(
-                        entries: state.entries,
-                        onEntryTap: (entry) => _openDrillDown(
-                          InventoryLedgerDrillDownQuery(
-                            itemName: entry.itemName,
-                            startIso: startIso,
-                            endIso: endIso,
-                          ),
-                        ),
-                      ),
-                    ))
+            ? PurchaseSummaryView(
+                entries: state.entries,
+                format: state.format,
+                onEntryTap: (entry) => _openDrillDown(
+                  InventoryLedgerDrillDownQuery(
+                    itemName: entry.itemName,
+                    startIso: startIso,
+                    endIso: endIso,
+                  ),
+                ),
+              )
             : _buildEmptyState(),
       ReportType.expenditure =>
         state is ReportsExpenditureLoaded
-            ? (state.entries.isEmpty
-                  ? _buildEmptyState()
-                  : Padding(
-                      padding: EdgeInsets.fromLTRB(16, 16, 16, bottomPad),
-                      child: ExpenditureSummaryPieChart(
-                        entries: state.entries,
-                        onSliceTap: (categoryName, type) => _openDrillDown(
-                          ExpenditureDrillDownQuery(
-                            categoryName: categoryName,
-                            type: type,
-                            startIso: startIso,
-                            endIso: endIso,
-                          ),
-                        ),
-                      ),
-                    ))
+            ? ExpenditureView(
+                entries: state.entries,
+                format: state.format,
+                onSliceTap: (categoryName, type) => _openDrillDown(
+                  ExpenditureDrillDownQuery(
+                    categoryName: categoryName,
+                    type: type,
+                    startIso: startIso,
+                    endIso: endIso,
+                  ),
+                ),
+              )
             : _buildEmptyState(),
       ReportType.stockAdjustments =>
         state is ReportsStockAdjustmentsLoaded
-            ? (state.entries.isEmpty
-                  ? _buildEmptyState()
-                  : Padding(
-                      padding: EdgeInsets.fromLTRB(16, 16, 16, bottomPad),
-                      child: StockAdjustmentsBarChart(
-                        entries: state.entries,
-                        onItemTap: (inventoryId, itemName) => _openDrillDown(
-                          InventoryLedgerDrillDownQuery(
-                            inventoryId: inventoryId,
-                            itemName: itemName,
-                            startIso: startIso,
-                            endIso: endIso,
-                          ),
-                        ),
-                      ),
-                    ))
+            ? StockAdjustmentsView(
+                entries: state.entries,
+                format: state.format,
+                onItemTap: (inventoryId, itemName) => _openDrillDown(
+                  InventoryLedgerDrillDownQuery(
+                    inventoryId: inventoryId,
+                    itemName: itemName,
+                    startIso: startIso,
+                    endIso: endIso,
+                  ),
+                ),
+              )
             : _buildEmptyState(),
       ReportType.aiDemandInsights =>
         state is ReportsAiInsightsLoaded
@@ -608,6 +577,8 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
         state is ReportsProfitLossLoaded
             ? ProfitLossView(
                 summary: state.summary,
+                trendEntries: state.trendEntries,
+                expenditureEntries: state.expenditureEntries,
                 onTapSection: _openSubReport,
                 onTapInvoicesOverview: () => _openDrillDown(
                   PeriodSalesDrillDownQuery(

@@ -44,12 +44,24 @@ final class ReportsTopItemsLoaded extends ReportsState {
   const ReportsTopItemsLoaded(
     this.items, [
     this.format = SalesPeriodFormat.daily,
+    this.topByRevenue = const [],
+    this.totalMenuQuantity = 0,
+    this.totalMenuRevenue = 0.0,
   ]);
   final List<TopItemEntry> items;
   final SalesPeriodFormat format;
+  final List<TopItemEntry> topByRevenue;
+  final int totalMenuQuantity;
+  final double totalMenuRevenue;
 
   @override
-  List<Object?> get props => [items, format];
+  List<Object?> get props => [
+    items,
+    format,
+    topByRevenue,
+    totalMenuQuantity,
+    totalMenuRevenue,
+  ];
 }
 
 final class ReportsPaymentModesLoaded extends ReportsState {
@@ -68,12 +80,24 @@ final class ReportsDashboardLoaded extends ReportsState {
   const ReportsDashboardLoaded(
     this.dashboard, [
     this.format = SalesPeriodFormat.daily,
+    this.trendEntries = const [],
+    this.topItems = const [],
+    this.paymentModes = const [],
   ]);
   final SalesDashboard dashboard;
   final SalesPeriodFormat format;
+  final List<SalesTrendEntry> trendEntries;
+  final List<TopItemEntry> topItems;
+  final List<PaymentModeEntry> paymentModes;
 
   @override
-  List<Object?> get props => [dashboard, format];
+  List<Object?> get props => [
+    dashboard,
+    format,
+    trendEntries,
+    topItems,
+    paymentModes,
+  ];
 }
 
 final class ReportsInventoryStockLoaded extends ReportsState {
@@ -153,11 +177,17 @@ final class ReportsBusinessOverviewLoaded extends ReportsState {
 }
 
 final class ReportsProfitLossLoaded extends ReportsState {
-  const ReportsProfitLossLoaded(this.summary);
+  const ReportsProfitLossLoaded(
+    this.summary, {
+    this.trendEntries = const [],
+    this.expenditureEntries = const [],
+  });
   final ProfitLossSummary summary;
+  final List<SalesTrendEntry> trendEntries;
+  final List<ExpenditureSummaryEntry> expenditureEntries;
 
   @override
-  List<Object?> get props => [summary];
+  List<Object?> get props => [summary, trendEntries, expenditureEntries];
 }
 
 final class ReportsMenuEngineeringLoaded extends ReportsState {

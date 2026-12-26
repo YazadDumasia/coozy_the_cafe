@@ -19,6 +19,11 @@ abstract class ReportsLocalDataSource {
     String endIso, {
     int limit,
   });
+  Future<Map<String, dynamic>> getTopSellingItemsAnalytics(
+    String startIso,
+    String endIso, {
+    int limit,
+  });
   Future<List<Map<String, dynamic>>> getPaymentModeReport(
     String startIso,
     String endIso,
@@ -177,6 +182,17 @@ class ReportsLocalDataSourceImpl implements ReportsLocalDataSource {
     String endIso, {
     int limit = 10,
   }) => database.reportsDao.getTopSellingItems(startIso, endIso, limit: limit);
+
+  @override
+  Future<Map<String, dynamic>> getTopSellingItemsAnalytics(
+    String startIso,
+    String endIso, {
+    int limit = 15,
+  }) => database.reportsDao.getTopSellingItemsAnalytics(
+    startIso,
+    endIso,
+    limit: limit,
+  );
 
   @override
   Future<List<Map<String, dynamic>>> getPaymentModeReport(

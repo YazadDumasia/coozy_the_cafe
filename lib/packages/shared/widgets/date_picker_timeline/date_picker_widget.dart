@@ -336,7 +336,7 @@ class _DatePickerState extends State<DatePicker> {
   Widget build(BuildContext context) {
     // The total cross-axis extent (height for horizontal, width for vertical)
     // includes item size + margin from DateWidget (3.0 on each side).
-    const double margin = 3.0 * 2;
+    const double margin = 10.0 * 2;
 
     final Axis scrollAxis = widget.axis == DatePickerAxis.horizontal
         ? Axis.horizontal

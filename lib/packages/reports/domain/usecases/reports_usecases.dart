@@ -68,6 +68,17 @@ class GetTopSellingItemsUseCase {
   }) => repository.getTopSellingItems(startIso, endIso, limit: limit);
 }
 
+class GetTopSellingItemsAnalyticsUseCase {
+  GetTopSellingItemsAnalyticsUseCase(this.repository);
+  final ReportsRepository repository;
+
+  Future<Either<Failure, TopSellingItemsAnalytics>> call(
+    String startIso,
+    String endIso, {
+    int limit = 15,
+  }) => repository.getTopSellingItemsAnalytics(startIso, endIso, limit: limit);
+}
+
 class GetPaymentModeReportUseCase {
   GetPaymentModeReportUseCase(this.repository);
   final ReportsRepository repository;

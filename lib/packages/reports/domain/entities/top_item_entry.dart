@@ -27,3 +27,25 @@ class TopItemEntry extends Equatable {
   @override
   List<Object?> get props => [itemName, totalQuantity, totalRevenue, totalCost];
 }
+
+class TopSellingItemsAnalytics extends Equatable {
+  const TopSellingItemsAnalytics({
+    this.topByQuantity = const [],
+    this.topByRevenue = const [],
+    this.totalMenuQuantity = 0,
+    this.totalMenuRevenue = 0.0,
+  });
+
+  final List<TopItemEntry> topByQuantity;
+  final List<TopItemEntry> topByRevenue;
+  final int totalMenuQuantity;
+  final double totalMenuRevenue;
+
+  @override
+  List<Object?> get props => [
+    topByQuantity,
+    topByRevenue,
+    totalMenuQuantity,
+    totalMenuRevenue,
+  ];
+}

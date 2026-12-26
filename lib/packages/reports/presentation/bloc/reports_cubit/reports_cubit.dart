@@ -37,6 +37,7 @@ class ReportsCubit extends Cubit<ReportsState> {
     required this.getDailySalesSummaryUseCase,
     required this.getMonthlySalesSummaryUseCase,
     required this.getTopSellingItemsUseCase,
+    this.getTopSellingItemsAnalyticsUseCase,
     required this.getPaymentModeReportUseCase,
     required this.getSalesDashboardUseCase,
     required this.getInventoryStockReportUseCase,
@@ -61,6 +62,8 @@ class ReportsCubit extends Cubit<ReportsState> {
   final GetDailySalesSummaryUseCase getDailySalesSummaryUseCase;
   final GetMonthlySalesSummaryUseCase getMonthlySalesSummaryUseCase;
   final GetTopSellingItemsUseCase getTopSellingItemsUseCase;
+  final GetTopSellingItemsAnalyticsUseCase?
+  getTopSellingItemsAnalyticsUseCase;
   final GetPaymentModeReportUseCase getPaymentModeReportUseCase;
   final GetSalesDashboardUseCase getSalesDashboardUseCase;
   final GetInventoryStockReportUseCase getInventoryStockReportUseCase;
@@ -142,6 +145,22 @@ class ReportsCubit extends Cubit<ReportsState> {
           (entries) => ReportsSalesTrendsLoaded(entries, _currentPeriodFormat),
         );
       case ReportType.topSellingItems:
+        if (getTopSellingItemsAnalyticsUseCase != null) {
+          return _execute<TopSellingItemsAnalytics>(
+            () => getTopSellingItemsAnalyticsUseCase!(
+              _startIso(),
+              _endIso(),
+              limit: 15,
+            ),
+            (analytics) => ReportsTopItemsLoaded(
+              analytics.topByQuantity,
+              _currentPeriodFormat,
+              analytics.topByRevenue,
+              analytics.totalMenuQuantity,
+              analytics.totalMenuRevenue,
+            ),
+          );
+        }
         return _execute<List<TopItemEntry>>(
           () => getTopSellingItemsUseCase(_startIso(), _endIso(), limit: 15),
           (items) => ReportsTopItemsLoaded(items, _currentPeriodFormat),
@@ -152,11 +171,7 @@ class ReportsCubit extends Cubit<ReportsState> {
           (entries) => ReportsPaymentModesLoaded(entries, _currentPeriodFormat),
         );
       case ReportType.salesDashboard:
-        return _execute<SalesDashboard>(
-          () => getSalesDashboardUseCase(_startIso(), _endIso()),
-          (dashboard) =>
-              ReportsDashboardLoaded(dashboard, _currentPeriodFormat),
-        );
+        return _loadSalesDashboardWithCompanions();
       case ReportType.inventoryStock:
         return _execute<List<InventoryStockEntry>>(
           () => getInventoryStockReportUseCase(),
@@ -207,10 +222,7 @@ class ReportsCubit extends Cubit<ReportsState> {
           (insights) => ReportsAiInsightsLoaded(insights, _currentPeriodFormat),
         );
       case ReportType.profitAndLoss:
-        return _execute<ProfitLossSummary>(
-          () => getProfitLossSummaryUseCase(_startIso(), _endIso()),
-          ReportsProfitLossLoaded.new,
-        );
+        return _loadProfitLossWithCompanions();
       case ReportType.menuEngineering:
         return _execute<List<MenuEngineeringEntry>>(
           () => getMenuEngineeringReportUseCase(_startIso(), _endIso()),
@@ -274,6 +286,101 @@ class ReportsCubit extends Cubit<ReportsState> {
       ),
       ReportsBusinessOverviewLoaded.new,
     );
+  }
+
+  Future<void> _loadSalesDashboardWithCompanions() async {
+    final token = ++_requestToken;
+    if (!isClosed) emit(const ReportsLoading());
+    try {
+      final start = _startIso();
+      final end = _endIso();
+      final results = await Future.wait<dynamic>([
+        getSalesDashboardUseCase(start, end),
+        getSalesTrendsReportUseCase(
+          start,
+          end,
+          format: SalesPeriodFormat.daily,
+        ).catchError((_) => const Right<Failure, List<SalesTrendEntry>>([])),
+        getTopSellingItemsUseCase(
+          start,
+          end,
+          limit: 5,
+        ).catchError((_) => const Right<Failure, List<TopItemEntry>>([])),
+        getPaymentModeReportUseCase(
+          start,
+          end,
+        ).catchError((_) => const Right<Failure, List<PaymentModeEntry>>([])),
+      ]);
+      if (isClosed || token != _requestToken) return;
+      final dashResult = results[0] as Either<Failure, SalesDashboard>;
+      dashResult.fold((failure) => emit(ReportsError(failure.message)), (
+        dashboard,
+      ) {
+        final trends = (results[1] as Either<Failure, List<SalesTrendEntry>>)
+            .getOrElse(() => const []);
+        final topItems = (results[2] as Either<Failure, List<TopItemEntry>>)
+            .getOrElse(() => const []);
+        final payments = (results[3] as Either<Failure, List<PaymentModeEntry>>)
+            .getOrElse(() => const []);
+        emit(
+          ReportsDashboardLoaded(
+            dashboard,
+            _currentPeriodFormat,
+            trends,
+            topItems,
+            payments,
+          ),
+        );
+      });
+    } catch (e) {
+      if (isClosed || token != _requestToken) return;
+      emit(ReportsError(e.toString()));
+    }
+  }
+
+  Future<void> _loadProfitLossWithCompanions() async {
+    final token = ++_requestToken;
+    if (!isClosed) emit(const ReportsLoading());
+    try {
+      final start = _startIso();
+      final end = _endIso();
+      final results = await Future.wait<dynamic>([
+        getProfitLossSummaryUseCase(start, end),
+        getSalesTrendsReportUseCase(
+          start,
+          end,
+          format: SalesPeriodFormat.daily,
+        ).catchError((_) => const Right<Failure, List<SalesTrendEntry>>([])),
+        getExpenditureSummaryReportUseCase(
+          start,
+          end,
+          format: SalesPeriodFormat.daily,
+        ).catchError(
+          (_) => const Right<Failure, List<ExpenditureSummaryEntry>>([]),
+        ),
+      ]);
+      if (isClosed || token != _requestToken) return;
+      final pnlResult = results[0] as Either<Failure, ProfitLossSummary>;
+      pnlResult.fold((failure) => emit(ReportsError(failure.message)), (
+        summary,
+      ) {
+        final trends = (results[1] as Either<Failure, List<SalesTrendEntry>>)
+            .getOrElse(() => const []);
+        final expenditures =
+            (results[2] as Either<Failure, List<ExpenditureSummaryEntry>>)
+                .getOrElse(() => const []);
+        emit(
+          ReportsProfitLossLoaded(
+            summary,
+            trendEntries: trends,
+            expenditureEntries: expenditures,
+          ),
+        );
+      });
+    } catch (e) {
+      if (isClosed || token != _requestToken) return;
+      emit(ReportsError(e.toString()));
+    }
   }
 
   String _startIso() =>

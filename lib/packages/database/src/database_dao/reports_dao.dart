@@ -255,8 +255,20 @@ class ReportsDao extends DatabaseAccessor<CoozyDatabase>
     String startIso,
     String endIso, {
     int limit = 10,
+  }) => _queryTopSellingItems(
+    startIso,
+    endIso,
+    limit: limit,
+    orderByColumn: 'totalQuantity',
+  );
+
+  Future<List<Map<String, dynamic>>> _queryTopSellingItems(
+    String startIso,
+    String endIso, {
+    required int limit,
+    required String orderByColumn,
   }) async {
-    const sql =
+    final sql =
         '''
       SELECT
         ii.item_name                          AS itemName,
@@ -270,7 +282,7 @@ class ReportsDao extends DatabaseAccessor<CoozyDatabase>
         AND i.created_date <= ?
         AND (i.is_deleted IS NULL OR i.is_deleted = 0)
       GROUP BY ii.item_name
-      ORDER BY totalQuantity DESC
+      ORDER BY $orderByColumn DESC
       LIMIT ?
     ''';
     final rows = await customSelect(
@@ -282,6 +294,51 @@ class ReportsDao extends DatabaseAccessor<CoozyDatabase>
       ],
     ).get();
     return rows.map((r) => r.data).toList();
+  }
+
+  Future<Map<String, dynamic>> getTopSellingItemsAnalytics(
+    String startIso,
+    String endIso, {
+    int limit = 15,
+  }) async {
+    const totalsSql = '''
+      SELECT
+        COALESCE(SUM(ii.quantity), 0)    AS totalMenuQuantity,
+        COALESCE(SUM(ii.total_price), 0) AS totalMenuRevenue
+      FROM invoice_items ii
+      INNER JOIN invoices i ON ii.invoice_id = i.id
+      WHERE i.created_date >= ?
+        AND i.created_date <= ?
+        AND (i.is_deleted IS NULL OR i.is_deleted = 0)
+    ''';
+    final results = await Future.wait([
+      _queryTopSellingItems(
+        startIso,
+        endIso,
+        limit: limit,
+        orderByColumn: 'totalQuantity',
+      ),
+      _queryTopSellingItems(
+        startIso,
+        endIso,
+        limit: limit,
+        orderByColumn: 'totalRevenue',
+      ),
+      customSelect(
+        totalsSql,
+        variables: [Variable.withString(startIso), Variable.withString(endIso)],
+      ).getSingleOrNull(),
+    ]);
+    final totalsRow = results[2] as QueryRow?;
+    final totalsData = totalsRow?.data ?? const <String, dynamic>{};
+    return {
+      'topByQuantity': results[0] as List<Map<String, dynamic>>,
+      'topByRevenue': results[1] as List<Map<String, dynamic>>,
+      'totalMenuQuantity':
+          (totalsData['totalMenuQuantity'] as num?)?.toInt() ?? 0,
+      'totalMenuRevenue':
+          (totalsData['totalMenuRevenue'] as num?)?.toDouble() ?? 0.0,
+    };
   }
 
   // ─────────────────────────────────────────────────────────────────────────

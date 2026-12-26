@@ -24,6 +24,7 @@ void registerReportsDependencies(GetIt sl) {
   sl.registerLazySingleton(() => GetDailySalesSummaryUseCase(sl()));
   sl.registerLazySingleton(() => GetMonthlySalesSummaryUseCase(sl()));
   sl.registerLazySingleton(() => GetTopSellingItemsUseCase(sl()));
+  sl.registerLazySingleton(() => GetTopSellingItemsAnalyticsUseCase(sl()));
   sl.registerLazySingleton(() => GetPaymentModeReportUseCase(sl()));
   sl.registerLazySingleton(() => GetSalesDashboardUseCase(sl()));
   sl.registerLazySingleton(() => GetMenuItemSalesReportUseCase(sl()));
@@ -51,6 +52,7 @@ void registerReportsDependencies(GetIt sl) {
       getDailySalesSummaryUseCase: sl(),
       getMonthlySalesSummaryUseCase: sl(),
       getTopSellingItemsUseCase: sl(),
+      getTopSellingItemsAnalyticsUseCase: sl(),
       getPaymentModeReportUseCase: sl(),
       getSalesDashboardUseCase: sl(),
       getInventoryStockReportUseCase: sl(),

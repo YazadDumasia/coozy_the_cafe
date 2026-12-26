@@ -1,20 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:syncfusion_flutter_core/theme.dart';
 import 'package:syncfusion_flutter_sliders/sliders.dart';
+import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
+import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
-import '../../bloc/employee/employee_bloc.dart';
-import '../../bloc/employee/employee_event_state.dart';
+import '../../../domain/entities/staff_entities.dart';
 import '../../bloc/attendance/attendance_bloc.dart';
 import '../../bloc/attendance/attendance_event_state.dart';
+import '../../bloc/employee/employee_bloc.dart';
+import '../../bloc/employee/employee_event_state.dart';
 import '../../bloc/leave/leave_bloc.dart';
 import '../../bloc/leave/leave_event_state.dart';
-import '../../../domain/entities/staff_entities.dart';
 import '../../widgets/staff_report/report_duration_enum.dart';
 import '../../widgets/staff_report/staff_report_charts.dart';
 
-import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
+enum _StaffAttendanceStatus { present, halfDay, absent, leave }
 
 class StaffReportSubScreen extends StatefulWidget {
   const StaffReportSubScreen({super.key});
@@ -33,7 +36,19 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
   final ValueNotifier<SfRangeValues> _sliderRangeValuesNotifier =
       ValueNotifier<SfRangeValues>(const SfRangeValues(0.0, 100.0));
 
+  late final ValueNotifier<bool> _trendAsLineNotifier;
+  late final ValueNotifier<bool> _hoursAsAreaNotifier;
+  late final ValueNotifier<bool> _leaveAsBarNotifier;
+  late final ValueNotifier<bool> _perfAsBreakdownNotifier;
+  late final ValueNotifier<bool> _roleAsHeadcountNotifier;
+  late final ScrollController _scrollController;
   late final Listenable _filterListenable;
+
+  static final RegExp _hoursMinsRegex = RegExp(
+    r'(?:(\d+(?:\.\d+)?)\s*h(?:ours?|rs?)?)?\s*(?:(\d+(?:\.\d+)?)\s*m(?:ins?|inutes?)?)?',
+    caseSensitive: false,
+  );
+  static final RegExp _colonTimeRegex = RegExp(r'^(\d{1,2}):(\d{2})$');
 
   @override
   bool get wantKeepAlive => true;
@@ -41,12 +56,19 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
   @override
   void initState() {
     super.initState();
+    _trendAsLineNotifier = ValueNotifier<bool>(false);
+    _hoursAsAreaNotifier = ValueNotifier<bool>(false);
+    _leaveAsBarNotifier = ValueNotifier<bool>(false);
+    _perfAsBreakdownNotifier = ValueNotifier<bool>(false);
+    _roleAsHeadcountNotifier = ValueNotifier<bool>(false);
+    _scrollController = ScrollController();
     _filterListenable = Listenable.merge([
       _selectedDurationNotifier,
       _selectedEmployeeIdNotifier,
       _sliderRangeValuesNotifier,
     ]);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       _refreshAllData();
     });
   }
@@ -56,6 +78,12 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
     _selectedDurationNotifier.dispose();
     _selectedEmployeeIdNotifier.dispose();
     _sliderRangeValuesNotifier.dispose();
+    _trendAsLineNotifier.dispose();
+    _hoursAsAreaNotifier.dispose();
+    _leaveAsBarNotifier.dispose();
+    _perfAsBreakdownNotifier.dispose();
+    _roleAsHeadcountNotifier.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -65,448 +93,539 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
     context.read<LeaveBloc>().add(LoadLeavesEvent());
   }
 
+  String _tr(String key, String fallback, {Map<String, String>? params}) =>
+      context.tr(
+        key,
+        track: shared.TrackConstants.staffManagementPageTrack,
+        params: params,
+      ) ??
+      fallback;
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
-    return SafeArea(
-      child: Scaffold(
-        resizeToAvoidBottomInset: true,
+    return PrimaryScrollController(
+      controller: _scrollController,
+      child: RefreshIndicator(
+        onRefresh: () async {
+          HapticFeedback.lightImpact();
+          _refreshAllData();
+        },
+        child: AnimatedBuilder(
+          animation: _filterListenable,
+          builder: (context, _) {
+            return BlocBuilder<EmployeeBloc, EmployeeState>(
+              builder: (context, employeeState) {
+                return BlocBuilder<AttendanceBloc, AttendanceState>(
+                  builder: (context, attendanceState) {
+                    return BlocBuilder<LeaveBloc, LeaveState>(
+                      builder: (context, leaveState) {
+                        final employees = employeeState is EmployeeLoadedState
+                            ? employeeState.employees
+                            : <EmployeeEntity>[];
+                        final attendanceList =
+                            attendanceState is AttendanceLoadedState
+                            ? attendanceState.attendanceList
+                            : <AttendanceEntity>[];
+                        final leaves = leaveState is LeaveLoadedState
+                            ? leaveState.leaves
+                            : <LeaveEntity>[];
 
-        body: RefreshIndicator(
-          onRefresh: () async {
-            context.read<EmployeeBloc>().add(LoadEmployeesEvent());
-            context.read<AttendanceBloc>().add(LoadAttendanceEvent());
-            context.read<LeaveBloc>().add(LoadLeavesEvent());
-          },
-          child: AnimatedBuilder(
-            animation: _filterListenable,
-            builder: (context, _) {
-              return SingleChildScrollView(
-                padding: const EdgeInsets.all(16.0),
-                physics: const AlwaysScrollableScrollPhysics(),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Header Controls Card (Duration & Employee Selector)
-                    _buildHeaderFilterCard(theme),
-                    const SizedBox(height: 16),
+                        final activeEmployees = employees
+                            .where((e) => e.isDeleted != true)
+                            .toList();
+                        final roleData = _generatePayrollRoleData(
+                          activeEmployees,
+                        );
+                        final hasPayroll = roleData.any(
+                          (r) => r.totalPayroll > 0,
+                        );
 
-                    // Syncfusion Interactive Range Slider Component
-                    _buildSyncfusionRangeSliderCard(theme),
-                    const SizedBox(height: 20),
-
-                    // BlocBuilder for combined data summary & charts
-                    BlocBuilder<EmployeeBloc, EmployeeState>(
-                      builder: (context, employeeState) {
-                        return BlocBuilder<AttendanceBloc, AttendanceState>(
-                          builder: (context, attendanceState) {
-                            return BlocBuilder<LeaveBloc, LeaveState>(
-                              builder: (context, leaveState) {
-                                final employees =
-                                    employeeState is EmployeeLoadedState
-                                    ? employeeState.employees
-                                    : <EmployeeEntity>[];
-                                final attendanceList =
-                                    attendanceState is AttendanceLoadedState
-                                    ? attendanceState.attendanceList
-                                    : <AttendanceEntity>[];
-                                final leaves = leaveState is LeaveLoadedState
-                                    ? leaveState.leaves
-                                    : <LeaveEntity>[];
-
-                                return Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    // KPI Cards Summary
-                                    _buildKpiMetricsGrid(
-                                      theme: theme,
-                                      employees: employees,
-                                      attendanceList: attendanceList,
-                                      leaves: leaves,
-                                    ),
-                                    const SizedBox(height: 24),
-
-                                    // Chart 1: Attendance Trend
-                                    _buildChartCard(
-                                      theme: theme,
-                                      title:
-                                          context.tr(
-                                            shared
-                                                .LocaleKeys
-                                                .attendanceLeaveTrendTitle,
-                                            track: shared
-                                                .TrackConstants
-                                                .staffManagementPageTrack,
-                                          ) ??
-                                          'Attendance & Leave Trend',
-                                      subtitle:
-                                          context.tr(
-                                            shared
-                                                .LocaleKeys
-                                                .attendanceLeaveTrendSubtitle,
-                                            track: shared
-                                                .TrackConstants
-                                                .staffManagementPageTrack,
-                                            params: {
-                                              'duration':
-                                                  _selectedDurationNotifier
-                                                      .value
-                                                      .getLocalizedName(
-                                                        context,
-                                                      ),
+                        return shared.AnalyticsPageShell(
+                          scrollController: _scrollController,
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          children: [
+                            _buildHeaderFilterCard(
+                              context,
+                              theme,
+                              scheme,
+                              activeEmployees,
+                            ),
+                            const SizedBox(height: 16),
+                            _buildSyncfusionRangeSliderCard(
+                              context,
+                              theme,
+                              scheme,
+                            ),
+                            const SizedBox(height: 16),
+                            _buildKpiStrip(
+                              context: context,
+                              scheme: scheme,
+                              employees: activeEmployees,
+                              attendanceList: attendanceList,
+                              leaves: leaves,
+                            ),
+                            const SizedBox(height: 16),
+                            shared.ResponsiveChartGrid(
+                              children: [
+                                ValueListenableBuilder<bool>(
+                                  valueListenable: _trendAsLineNotifier,
+                                  builder: (context, showAsLine, _) {
+                                    return shared.AnalyticsChartCard(
+                                      title: _tr(
+                                        shared
+                                            .LocaleKeys
+                                            .attendanceLeaveTrendTitle,
+                                        'Attendance & Leave Trend',
+                                      ),
+                                      subtitle: _tr(
+                                        shared
+                                            .LocaleKeys
+                                            .attendanceLeaveTrendSubtitle,
+                                        '${_selectedDurationNotifier.value.getLocalizedName(context)} overview of Present, Absent, and On Leave days',
+                                        params: {
+                                          'duration': _selectedDurationNotifier
+                                              .value
+                                              .getLocalizedName(context),
+                                        },
+                                      ),
+                                      icon: showAsLine
+                                          ? Icons.show_chart_rounded
+                                          : Icons.bar_chart_rounded,
+                                      accentColor:
+                                          shared.AnalyticsChartPalette.positive(
+                                            context,
+                                          ),
+                                      actions: [
+                                        shared.AnalyticsChartSwitchAction(
+                                          icon: showAsLine
+                                              ? Icons.bar_chart_rounded
+                                              : Icons.show_chart_rounded,
+                                          tooltip: showAsLine
+                                              ? _tr(
+                                                  shared
+                                                      .LocaleKeys
+                                                      .staffReportSwitchToStackedColumn,
+                                                  'Switch to Stacked Column',
+                                                )
+                                              : _tr(
+                                                  shared
+                                                      .LocaleKeys
+                                                      .staffReportSwitchToLineTrend,
+                                                  'Switch to Line Trend',
+                                                ),
+                                          onPressed: () {
+                                            _trendAsLineNotifier.value =
+                                                !showAsLine;
+                                          },
+                                        ),
+                                      ],
+                                      child: AttendanceTrendChart(
+                                        data: _generateAttendanceTrendData(
+                                          attendanceList,
+                                          leaves,
+                                        ),
+                                        showAsLine: showAsLine,
+                                        onRefresh: _refreshAllData,
+                                      ),
+                                    );
+                                  },
+                                ),
+                                ValueListenableBuilder<bool>(
+                                  valueListenable: _hoursAsAreaNotifier,
+                                  builder: (context, showAsArea, _) {
+                                    return shared.AnalyticsChartCard(
+                                      title: _tr(
+                                        shared
+                                            .LocaleKeys
+                                            .workingHoursVsTargetTitle,
+                                        'Working Hours vs Target',
+                                      ),
+                                      subtitle: _tr(
+                                        shared
+                                            .LocaleKeys
+                                            .workingHoursVsTargetSubtitle,
+                                        'Tracked staff working hours against standard targets',
+                                      ),
+                                      icon: Icons.access_time_filled_rounded,
+                                      accentColor: scheme.primary,
+                                      actions: [
+                                        shared.AnalyticsChartSwitchAction(
+                                          icon: showAsArea
+                                              ? Icons.bar_chart_rounded
+                                              : Icons.area_chart_rounded,
+                                          tooltip: showAsArea
+                                              ? _tr(
+                                                  shared
+                                                      .LocaleKeys
+                                                      .staffReportSwitchToColumnChart,
+                                                  'Switch to Column Chart',
+                                                )
+                                              : _tr(
+                                                  shared
+                                                      .LocaleKeys
+                                                      .staffReportSwitchToAreaChart,
+                                                  'Switch to Area Chart',
+                                                ),
+                                          onPressed: () {
+                                            _hoursAsAreaNotifier.value =
+                                                !showAsArea;
+                                          },
+                                        ),
+                                      ],
+                                      child: WorkingHoursChart(
+                                        data: _generateWorkingHoursData(
+                                          attendanceList,
+                                          activeEmployees,
+                                        ),
+                                        showAsArea: showAsArea,
+                                        onRefresh: _refreshAllData,
+                                      ),
+                                    );
+                                  },
+                                ),
+                                ValueListenableBuilder<bool>(
+                                  valueListenable: _leaveAsBarNotifier,
+                                  builder: (context, showAsBar, _) {
+                                    return shared.AnalyticsChartCard(
+                                      title: _tr(
+                                        shared
+                                            .LocaleKeys
+                                            .leaveDistributionTitle,
+                                        'Leave Distribution',
+                                      ),
+                                      subtitle: _tr(
+                                        shared
+                                            .LocaleKeys
+                                            .leaveDistributionSubtitle,
+                                        'Breakdown of leaves by category',
+                                      ),
+                                      icon: showAsBar
+                                          ? Icons.bar_chart_rounded
+                                          : Icons.donut_large_rounded,
+                                      accentColor:
+                                          shared.AnalyticsChartPalette.warning(
+                                            context,
+                                          ),
+                                      actions: [
+                                        shared.AnalyticsChartSwitchAction(
+                                          icon: showAsBar
+                                              ? Icons.donut_large_rounded
+                                              : Icons.bar_chart_rounded,
+                                          tooltip: showAsBar
+                                              ? _tr(
+                                                  shared
+                                                      .LocaleKeys
+                                                      .staffReportSwitchToDoughnutChart,
+                                                  'Switch to Doughnut Chart',
+                                                )
+                                              : _tr(
+                                                  shared
+                                                      .LocaleKeys
+                                                      .staffReportSwitchToBarChart,
+                                                  'Switch to Bar Chart',
+                                                ),
+                                          onPressed: () {
+                                            _leaveAsBarNotifier.value =
+                                                !showAsBar;
+                                          },
+                                        ),
+                                      ],
+                                      child: LeaveDistributionChart(
+                                        data: _generateLeaveDistributionData(
+                                          leaves,
+                                        ),
+                                        showAsBar: showAsBar,
+                                        onRefresh: _refreshAllData,
+                                      ),
+                                    );
+                                  },
+                                ),
+                                ValueListenableBuilder<bool>(
+                                  valueListenable: _perfAsBreakdownNotifier,
+                                  builder: (context, showBreakdown, _) {
+                                    return shared.AnalyticsChartCard(
+                                      title: _tr(
+                                        shared
+                                            .LocaleKeys
+                                            .employeeAttendanceRateTitle,
+                                        'Employee Attendance Rate',
+                                      ),
+                                      subtitle: _tr(
+                                        shared
+                                            .LocaleKeys
+                                            .employeeAttendanceRateSubtitle,
+                                        'Attendance percentage per staff member',
+                                      ),
+                                      icon: showBreakdown
+                                          ? Icons.stacked_bar_chart_rounded
+                                          : Icons.percent_rounded,
+                                      accentColor:
+                                          shared.AnalyticsChartPalette.teal(
+                                            context,
+                                          ),
+                                      actions: [
+                                        shared.AnalyticsChartSwitchAction(
+                                          icon: showBreakdown
+                                              ? Icons.percent_rounded
+                                              : Icons.stacked_bar_chart_rounded,
+                                          tooltip: showBreakdown
+                                              ? _tr(
+                                                  shared
+                                                      .LocaleKeys
+                                                      .staffReportSwitchToAttendanceRate,
+                                                  'Switch to Attendance %',
+                                                )
+                                              : _tr(
+                                                  shared
+                                                      .LocaleKeys
+                                                      .staffReportSwitchToStatusBreakdown,
+                                                  'Switch to Status Breakdown',
+                                                ),
+                                          onPressed: () {
+                                            _perfAsBreakdownNotifier.value =
+                                                !showBreakdown;
+                                          },
+                                        ),
+                                      ],
+                                      child: EmployeePerformanceChart(
+                                        data: _generateEmployeePerformanceData(
+                                          activeEmployees,
+                                          attendanceList,
+                                        ),
+                                        showAsStatusBreakdown: showBreakdown,
+                                        onRefresh: _refreshAllData,
+                                      ),
+                                    );
+                                  },
+                                ),
+                                ValueListenableBuilder<bool>(
+                                  valueListenable: _roleAsHeadcountNotifier,
+                                  builder: (context, showAsHeadcount, _) {
+                                    final effectiveHeadcount =
+                                        showAsHeadcount || !hasPayroll;
+                                    return shared.AnalyticsChartCard(
+                                      title: _tr(
+                                        shared
+                                            .LocaleKeys
+                                            .staffReportPayrollRoleTitle,
+                                        'Payroll & Role Breakdown',
+                                      ),
+                                      subtitle: _tr(
+                                        shared
+                                            .LocaleKeys
+                                            .staffReportPayrollRoleSubtitle,
+                                        'Monthly base payroll & staff headcount by role',
+                                      ),
+                                      icon: effectiveHeadcount
+                                          ? Icons.groups_rounded
+                                          : Icons.payments_rounded,
+                                      accentColor:
+                                          shared.AnalyticsChartPalette.info(
+                                            context,
+                                          ),
+                                      actions: [
+                                        if (hasPayroll)
+                                          shared.AnalyticsChartSwitchAction(
+                                            icon: showAsHeadcount
+                                                ? Icons.donut_large_rounded
+                                                : Icons.groups_rounded,
+                                            tooltip: showAsHeadcount
+                                                ? _tr(
+                                                    shared
+                                                        .LocaleKeys
+                                                        .staffReportSwitchToPayroll,
+                                                    'Switch to Payroll Share',
+                                                  )
+                                                : _tr(
+                                                    shared
+                                                        .LocaleKeys
+                                                        .staffReportSwitchToHeadcount,
+                                                    'Switch to Role Headcount',
+                                                  ),
+                                            onPressed: () {
+                                              _roleAsHeadcountNotifier.value =
+                                                  !showAsHeadcount;
                                             },
-                                          ) ??
-                                          '${_selectedDurationNotifier.value.getLocalizedName(context)} overview of Present, Absent, and On Leave days',
-                                      child: SizedBox(
-                                        height: 280,
-                                        child: AttendanceTrendChart(
-                                          data: _generateAttendanceTrendData(
-                                            attendanceList,
-                                            leaves,
                                           ),
-                                        ),
+                                      ],
+                                      child: StaffPayrollRoleChart(
+                                        data: roleData,
+                                        showAsHeadcount: effectiveHeadcount,
+                                        onRefresh: _refreshAllData,
                                       ),
-                                    ),
-                                    const SizedBox(height: 20),
-
-                                    // Chart 2: Working Hours vs Target
-                                    _buildChartCard(
-                                      theme: theme,
-                                      title:
-                                          context.tr(
-                                            shared
-                                                .LocaleKeys
-                                                .workingHoursVsTargetTitle,
-                                            track: shared
-                                                .TrackConstants
-                                                .staffManagementPageTrack,
-                                          ) ??
-                                          'Working Hours vs Target',
-                                      subtitle:
-                                          context.tr(
-                                            shared
-                                                .LocaleKeys
-                                                .workingHoursVsTargetSubtitle,
-                                            track: shared
-                                                .TrackConstants
-                                                .staffManagementPageTrack,
-                                          ) ??
-                                          'Tracked staff working hours against standard targets',
-                                      child: SizedBox(
-                                        height: 280,
-                                        child: WorkingHoursChart(
-                                          data: _generateWorkingHoursData(
-                                            attendanceList,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 20),
-
-                                    // Two Grid Charts: Leave Distribution & Top Attendance
-                                    LayoutBuilder(
-                                      builder: (context, constraints) {
-                                        final isWide =
-                                            constraints.maxWidth > 700;
-                                        final leaveWidget = _buildChartCard(
-                                          theme: theme,
-                                          title:
-                                              context.tr(
-                                                shared
-                                                    .LocaleKeys
-                                                    .leaveDistributionTitle,
-                                                track: shared
-                                                    .TrackConstants
-                                                    .staffManagementPageTrack,
-                                              ) ??
-                                              'Leave Distribution',
-                                          subtitle:
-                                              context.tr(
-                                                shared
-                                                    .LocaleKeys
-                                                    .leaveDistributionSubtitle,
-                                                track: shared
-                                                    .TrackConstants
-                                                    .staffManagementPageTrack,
-                                              ) ??
-                                              'Breakdown of leaves by category',
-                                          child: SizedBox(
-                                            height: 300,
-                                            child: LeaveDistributionChart(
-                                              data:
-                                                  _generateLeaveDistributionData(
-                                                    leaves,
-                                                  ),
-                                            ),
-                                          ),
-                                        );
-
-                                        final perfWidget = _buildChartCard(
-                                          theme: theme,
-                                          title:
-                                              context.tr(
-                                                shared
-                                                    .LocaleKeys
-                                                    .employeeAttendanceRateTitle,
-                                                track: shared
-                                                    .TrackConstants
-                                                    .staffManagementPageTrack,
-                                              ) ??
-                                              'Employee Attendance Rate',
-                                          subtitle:
-                                              context.tr(
-                                                shared
-                                                    .LocaleKeys
-                                                    .employeeAttendanceRateSubtitle,
-                                                track: shared
-                                                    .TrackConstants
-                                                    .staffManagementPageTrack,
-                                              ) ??
-                                              'Attendance percentage per staff member',
-                                          child: SizedBox(
-                                            height: 300,
-                                            child: EmployeePerformanceChart(
-                                              data:
-                                                  _generateEmployeePerformanceData(
-                                                    employees,
-                                                    attendanceList,
-                                                  ),
-                                            ),
-                                          ),
-                                        );
-
-                                        if (isWide) {
-                                          return Row(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Expanded(child: leaveWidget),
-                                              const SizedBox(width: 16),
-                                              Expanded(child: perfWidget),
-                                            ],
-                                          );
-                                        } else {
-                                          return Column(
-                                            children: [
-                                              leaveWidget,
-                                              const SizedBox(height: 20),
-                                              perfWidget,
-                                            ],
-                                          );
-                                        }
-                                      },
-                                    ),
-                                  ],
-                                );
-                              },
-                            );
-                          },
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                          ],
                         );
                       },
-                    ),
-                    const SizedBox(height: 32),
-                  ],
-                ),
-              );
-            },
-          ),
+                    );
+                  },
+                );
+              },
+            );
+          },
         ),
       ),
     );
   }
 
-  /// Header filter section with Duration Chips, Employee Dropdown & Seed Data Button
-  Widget _buildHeaderFilterCard(ThemeData theme) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.start,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.max,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 10,
-                    runSpacing: 10,
-                    runAlignment: WrapAlignment.center,
-                    // mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    // crossAxisAlignment: CrossAxisAlignment.center,
-                    // mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.start,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.analytics_rounded,
-                            color: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            context.tr(
-                                  shared.LocaleKeys.staffAnalyticsReportsTitle,
-                                  track: shared
-                                      .TrackConstants
-                                      .staffManagementPageTrack,
-                                ) ??
-                                'Staff Analytics & Reports',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          IconButton(
-                            icon: const Icon(Icons.refresh_rounded),
-                            tooltip:
-                                context.tr(
-                                  shared.LocaleKeys.reloadReportDataTooltip,
-                                  track: shared
-                                      .TrackConstants
-                                      .staffManagementPageTrack,
-                                ) ??
-                                'Reload Report Data',
+  Widget _buildHeaderFilterCard(
+    BuildContext context,
+    ThemeData theme,
+    ColorScheme scheme,
+    List<EmployeeEntity> employees,
+  ) {
+    final isMobile = shared.ResponsiveLayout.isMobile(context);
+    final allEmployeesText = _tr(
+      shared.LocaleKeys.allEmployeesDropdown,
+      'All Employees',
+    );
+    final selectedId = employees.any((e) => e.id == _selectedEmployeeIdNotifier.value)
+        ? _selectedEmployeeIdNotifier.value
+        : null;
 
-                            onPressed: () {
-                              _refreshAllData();
-                              shared.SnackBarUtils.showSuccess(
-                                context,
-                                message:
-                                    context.tr(
-                                      shared
-                                          .LocaleKeys
-                                          .staffReportsReloadedSuccess,
-                                      track: shared
-                                          .TrackConstants
-                                          .staffManagementPageTrack,
-                                    ) ??
-                                    'Staff reports reloaded successfully!',
-                                duration: const Duration(seconds: 2),
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          BlocBuilder<EmployeeBloc, EmployeeState>(
-                            builder: (context, state) {
-                              final employees = state is EmployeeLoadedState
-                                  ? state.employees
-                                  : <EmployeeEntity>[];
-                              final allEmployeesText =
-                                  context.tr(
-                                    shared.LocaleKeys.allEmployeesDropdown,
-                                    track: shared
-                                        .TrackConstants
-                                        .staffManagementPageTrack,
-                                  ) ??
-                                  'All Employees';
-                              return DropdownButtonHideUnderline(
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: theme
-                                        .colorScheme
-                                        .surfaceContainerHighest
-                                        .withValues(alpha: 0.5),
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(
-                                      color: theme.dividerColor.withValues(
-                                        alpha: 0.3,
-                                      ),
-                                    ),
-                                  ),
-                                  child: DropdownButton<int?>(
-                                    value: _selectedEmployeeIdNotifier.value,
-                                    hint: Text(allEmployeesText),
-                                    isDense: true,
-                                    items: [
-                                      DropdownMenuItem<int?>(
-                                        value: null,
-                                        child: Text(allEmployeesText),
-                                      ),
-                                      ...employees.map(
-                                        (e) => DropdownMenuItem<int?>(
-                                          value: e.id,
-                                          child: Text(
-                                            e.name ??
-                                                context.tr(
-                                                  shared
-                                                      .LocaleKeys
-                                                      .staffIdFallback,
-                                                  track: shared
-                                                      .TrackConstants
-                                                      .staffManagementPageTrack,
-                                                  params: {'id': '${e.id}'},
-                                                ) ??
-                                                'Staff #${e.id}',
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                    onChanged: (val) {
-                                      _selectedEmployeeIdNotifier.value = val;
-                                    },
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+    final employeeDropdown = DropdownButtonHideUnderline(
+      child: Container(
+        constraints: BoxConstraints(maxWidth: isMobile ? 260 : 280),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+        ),
+        child: DropdownButton<int?>(
+          value: selectedId,
+          hint: Text(allEmployeesText, style: theme.textTheme.bodyMedium),
+          isDense: true,
+          isExpanded: isMobile,
+          items: [
+            DropdownMenuItem<int?>(
+              value: null,
+              child: Text(allEmployeesText, overflow: TextOverflow.ellipsis),
             ),
+            ...employees.map(
+              (e) => DropdownMenuItem<int?>(
+                value: e.id,
+                child: Text(
+                  e.name?.trim().isNotEmpty == true
+                      ? e.name!.trim()
+                      : _tr(
+                          shared.LocaleKeys.staffIdFallback,
+                          'Staff #${e.id}',
+                          params: {'id': '${e.id}'},
+                        ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+          ],
+          onChanged: (val) {
+            HapticFeedback.selectionClick();
+            _selectedEmployeeIdNotifier.value = val;
+          },
+        ),
+      ),
+    );
+
+    final titleCluster = Row(
+      children: [
+        Icon(Icons.analytics_rounded, color: scheme.primary),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            _tr(
+              shared.LocaleKeys.staffAnalyticsReportsTitle,
+              'Staff Analytics & Reports',
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+        IconButton(
+          icon: const Icon(Icons.refresh_rounded),
+          tooltip: _tr(
+            shared.LocaleKeys.reloadReportDataTooltip,
+            'Reload Report Data',
+          ),
+          onPressed: () {
+            HapticFeedback.lightImpact();
+            _refreshAllData();
+            shared.SnackBarUtils.showSuccess(
+              context,
+              message: _tr(
+                shared.LocaleKeys.staffReportsReloadedSuccess,
+                'Staff reports reloaded successfully!',
+              ),
+              duration: const Duration(seconds: 2),
+            );
+          },
+        ),
+      ],
+    );
+
+    return Card(
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      color: scheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.55)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (isMobile) ...[
+              titleCluster,
+              const SizedBox(height: 12),
+              employeeDropdown,
+            ] else
+              Row(
+                children: [
+                  Expanded(child: titleCluster),
+                  const SizedBox(width: 12),
+                  employeeDropdown,
+                ],
+              ),
             const SizedBox(height: 16),
             Text(
-              context.tr(
-                    shared.LocaleKeys.selectReportDurationLabel,
-                    track: shared.TrackConstants.staffManagementPageTrack,
-                  ) ??
-                  'Select Report Duration:',
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              _tr(
+                shared.LocaleKeys.selectReportDurationLabel,
+                'Select Report Duration:',
+              ),
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 8),
             Wrap(
-              spacing: 10.0,
-              runSpacing: 10.0,
-              alignment: WrapAlignment.start,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              runAlignment: WrapAlignment.center,
+              spacing: 10,
+              runSpacing: 8,
               children: ReportDuration.values.map((duration) {
                 final isSelected = _selectedDurationNotifier.value == duration;
                 return FilterChip(
                   selected: isSelected,
                   label: Text(duration.getLocalizedName(context)),
-                  selectedColor: theme.colorScheme.primary,
-                  labelStyle: TextStyle(
-                    color: isSelected
-                        ? theme.colorScheme.onPrimary
-                        : theme.textTheme.bodyMedium?.color,
-                    fontWeight: isSelected
-                        ? FontWeight.bold
-                        : FontWeight.normal,
+                  selectedColor: scheme.primary,
+                  checkmarkColor: scheme.onPrimary,
+                  labelStyle: theme.textTheme.labelMedium?.copyWith(
+                    color: isSelected ? scheme.onPrimary : scheme.onSurface,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                   ),
                   onSelected: (bool selected) {
                     if (selected) {
+                      HapticFeedback.selectionClick();
                       _selectedDurationNotifier.value = duration;
                       _sliderRangeValuesNotifier.value = const SfRangeValues(
                         0.0,
@@ -523,29 +642,24 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
     );
   }
 
-  /// Syncfusion Range Slider for adjusting the active timeline window
-  Widget _buildSyncfusionRangeSliderCard(ThemeData theme) {
-    final now = DateTime.now();
-    final fullRange = _selectedDurationNotifier.value.getDateRange(now);
-    final rangeDays = fullRange.end.difference(fullRange.start).inDays + 1;
-
-    final activeStartDays =
-        (rangeDays * (_sliderRangeValuesNotifier.value.start / 100)).round();
-    final activeEndDays =
-        (rangeDays * (_sliderRangeValuesNotifier.value.end / 100)).round();
-
-    final activeStartDate = fullRange.start.add(
-      Duration(days: activeStartDays),
-    );
-    final activeEndDate = fullRange.start.add(Duration(days: activeEndDays));
-
-    final dateFormat = DateFormat('MMM d, yyyy');
+  Widget _buildSyncfusionRangeSliderCard(
+    BuildContext context,
+    ThemeData theme,
+    ColorScheme scheme,
+  ) {
+    final activeRange = _getActiveDateRange();
+    final dateFormat = DateFormat.yMMMd();
 
     return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      color: scheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.55)),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -558,19 +672,13 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.tune_rounded,
-                      size: 20,
-                      color: theme.colorScheme.secondary,
-                    ),
+                    Icon(Icons.tune_rounded, size: 20, color: scheme.secondary),
                     const SizedBox(width: 6),
                     Text(
-                      context.tr(
-                            shared.LocaleKeys.interactiveTimeWindowTitle,
-                            track:
-                                shared.TrackConstants.staffManagementPageTrack,
-                          ) ??
-                          'Interactive Time Window',
+                      _tr(
+                        shared.LocaleKeys.interactiveTimeWindowTitle,
+                        'Interactive Time Window',
+                      ),
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -583,15 +691,15 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.primaryContainer,
+                    color: scheme.primaryContainer,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    '${dateFormat.format(activeStartDate)} - ${dateFormat.format(activeEndDate)}',
-                    style: TextStyle(
-                      fontSize: 12,
+                    '${dateFormat.format(activeRange.start)} - ${dateFormat.format(activeRange.end)}',
+                    style: theme.textTheme.labelSmall?.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: theme.colorScheme.onPrimaryContainer,
+                      color: scheme.onPrimaryContainer,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
@@ -600,16 +708,19 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
             const SizedBox(height: 12),
             SfRangeSliderTheme(
               data: SfRangeSliderThemeData(
-                activeTrackColor: theme.colorScheme.primary,
-                inactiveTrackColor: theme.colorScheme.primary.withValues(
-                  alpha: 0.2,
+                activeTrackColor: scheme.primary,
+                inactiveTrackColor: scheme.primary.withValues(alpha: 0.2),
+                thumbColor: scheme.primary,
+                overlayColor: scheme.primary.withValues(alpha: 0.12),
+                tooltipBackgroundColor: scheme.primary,
+                tooltipTextStyle: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.onPrimary,
                 ),
-                thumbColor: theme.colorScheme.primary,
-                overlayColor: theme.colorScheme.primary.withValues(alpha: 0.12),
-                tooltipBackgroundColor: theme.colorScheme.primary,
-                tooltipTextStyle: TextStyle(
-                  color: theme.colorScheme.onPrimary,
-                  fontSize: 11,
+                activeLabelStyle: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+                inactiveLabelStyle: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
               child: SfRangeSlider(
@@ -621,14 +732,9 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
                 showLabels: true,
                 enableTooltip: true,
                 numberFormat: NumberFormat('#'),
-                labelFormatterCallback:
-                    (dynamic actualValue, String formattedText) {
-                      return '$formattedText%';
-                    },
-                tooltipTextFormatterCallback:
-                    (dynamic actualValue, String formattedText) {
-                      return '${double.parse(actualValue.toString()).toStringAsFixed(0)}%';
-                    },
+                labelFormatterCallback: (_, formattedText) => '$formattedText%',
+                tooltipTextFormatterCallback: (actualValue, _) =>
+                    '${double.parse(actualValue.toString()).toStringAsFixed(0)}%',
                 onChanged: (SfRangeValues newValues) {
                   _sliderRangeValuesNotifier.value = newValues;
                 },
@@ -640,218 +746,77 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
     );
   }
 
-  /// Grid of Key Performance Indicator cards
-  Widget _buildKpiMetricsGrid({
-    required ThemeData theme,
+  Widget _buildKpiStrip({
+    required BuildContext context,
+    required ColorScheme scheme,
     required List<EmployeeEntity> employees,
     required List<AttendanceEntity> attendanceList,
     required List<LeaveEntity> leaves,
   }) {
+    final countFormat = NumberFormat.decimalPattern();
     final filteredAttendance = _filterAttendance(attendanceList);
     final filteredLeaves = _filterLeaves(leaves);
+    final selectedEmpId = _selectedEmployeeIdNotifier.value;
+    final scopedEmployees = selectedEmpId == null
+        ? employees
+        : employees.where((e) => e.id == selectedEmpId).toList();
 
     final totalPresent = filteredAttendance
-        .where((a) => a.status?.toLowerCase() == 'present' || a.status == '1')
+        .where((a) => _classifyStatus(a.status) == _StaffAttendanceStatus.present)
+        .length;
+    final totalHalfDays = filteredAttendance
+        .where((a) => _classifyStatus(a.status) == _StaffAttendanceStatus.halfDay)
         .length;
     final totalRecords = filteredAttendance.length;
     final attendanceRate = totalRecords > 0
-        ? ((totalPresent / totalRecords) * 100).toStringAsFixed(1)
-        : '0.0';
-
-    final totalLeavesCount = filteredLeaves.length;
-    final activeStaffCount = employees.where((e) => e.isDeleted != true).length;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final crossAxisCount = constraints.maxWidth > 800
-            ? 4
-            : constraints.maxWidth > 500
-            ? 2
-            : 2;
-
-        return GridView.count(
-          crossAxisCount: crossAxisCount,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 1.6,
-          children: [
-            _buildMetricCard(
-              theme: theme,
-              title:
-                  context.tr(
-                    shared.LocaleKeys.totalActiveStaffKpi,
-                    track: shared.TrackConstants.staffManagementPageTrack,
-                  ) ??
-                  'Total Active Staff',
-              value: '$activeStaffCount',
-              icon: Icons.people_alt_rounded,
-              color: Colors.blue,
-            ),
-            _buildMetricCard(
-              theme: theme,
-              title:
-                  context.tr(
-                    shared.LocaleKeys.attendanceRateKpi,
-                    track: shared.TrackConstants.staffManagementPageTrack,
-                  ) ??
-                  'Attendance Rate',
-              value: '$attendanceRate%',
-              icon: Icons.fact_check_rounded,
-              color: Colors.teal,
-            ),
-            _buildMetricCard(
-              theme: theme,
-              title:
-                  context.tr(
-                    shared.LocaleKeys.leavesRequestedKpi,
-                    track: shared.TrackConstants.staffManagementPageTrack,
-                  ) ??
-                  'Leaves Requested',
-              value: '$totalLeavesCount',
-              icon: Icons.event_busy_rounded,
-              color: Colors.orange,
-            ),
-            _buildMetricCard(
-              theme: theme,
-              title:
-                  context.tr(
-                    shared.LocaleKeys.presentDaysKpi,
-                    track: shared.TrackConstants.staffManagementPageTrack,
-                  ) ??
-                  'Present Days',
-              value: '$totalPresent',
-              icon: Icons.check_circle_rounded,
-              color: Colors.green,
-            ),
-          ],
-        );
-      },
+        ? ((totalPresent + totalHalfDays * 0.5) / totalRecords) * 100
+        : 0.0;
+    final totalPayroll = scopedEmployees.fold<double>(
+      0.0,
+      (s, e) => s + (e.salary ?? 0.0),
     );
-  }
 
-  Widget _buildMetricCard({
-    required ThemeData theme,
-    required String title,
-    required String value,
-    required IconData icon,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: theme.dividerColor.withValues(alpha: 0.15)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: theme.textTheme.bodyMedium?.color?.withValues(
-                    alpha: 0.7,
-                  ),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 18, color: color),
-              ),
-            ],
-          ),
-          Text(
-            value,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildChartCard({
-    required ThemeData theme,
-    required String title,
-    required String subtitle,
-    required Widget child,
-    VoidCallback? onRefresh,
-  }) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: theme.textTheme.bodyMedium?.color?.withValues(
-                            alpha: 0.65,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.refresh_rounded),
-                  iconSize: 20,
-                  tooltip:
-                      context.tr(
-                        shared.LocaleKeys.refreshChartTooltip,
-                        track: shared.TrackConstants.staffManagementPageTrack,
-                      ) ??
-                      'Refresh chart',
-                  onPressed: onRefresh ?? _refreshAllData,
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            child,
-          ],
+    return shared.AnalyticsKpiStrip(
+      desktopColumns: 5,
+      tabletColumns: 3,
+      mobileColumns: 2,
+      items: [
+        shared.AnalyticsKpiItem(
+          label: _tr(shared.LocaleKeys.totalActiveStaffKpi, 'Total Active Staff'),
+          value: countFormat.format(scopedEmployees.length),
+          icon: Icons.people_alt_rounded,
+          accentColor: shared.AnalyticsChartPalette.info(context),
         ),
-      ),
+        shared.AnalyticsKpiItem(
+          label: _tr(shared.LocaleKeys.attendanceRateKpi, 'Attendance Rate'),
+          value: '${attendanceRate.toStringAsFixed(1)}%',
+          icon: Icons.fact_check_rounded,
+          accentColor: shared.AnalyticsChartPalette.teal(context),
+        ),
+        shared.AnalyticsKpiItem(
+          label: _tr(shared.LocaleKeys.leavesRequestedKpi, 'Leaves Requested'),
+          value: countFormat.format(filteredLeaves.length),
+          icon: Icons.event_busy_rounded,
+          accentColor: shared.AnalyticsChartPalette.warning(context),
+        ),
+        shared.AnalyticsKpiItem(
+          label: _tr(shared.LocaleKeys.presentDaysKpi, 'Present Days'),
+          value: countFormat.format(totalPresent),
+          icon: Icons.check_circle_rounded,
+          accentColor: shared.AnalyticsChartPalette.positive(context),
+        ),
+        shared.AnalyticsKpiItem(
+          label: _tr(
+            shared.LocaleKeys.staffReportTotalPayrollKpi,
+            'Monthly Base Payroll',
+          ),
+          value: core.CurrencyFormatter.format(value: totalPayroll),
+          icon: Icons.payments_rounded,
+          accentColor: scheme.primary,
+        ),
+      ],
     );
   }
-
-  // --- Helpers for Filtering & Chart Data generation ---
 
   DateTimeRange _getActiveDateRange() {
     final now = DateTime.now();
@@ -886,16 +851,13 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
     final selectedEmpId = _selectedEmployeeIdNotifier.value;
 
     return list.where((a) {
+      if (a.isDeleted == true) return false;
       if (selectedEmpId != null && a.employeeId != selectedEmpId) {
         return false;
       }
-      final date = _parseDateTime(a.date);
-      if (date != null) {
-        if (date.isBefore(activeRange.start) || date.isAfter(activeRange.end)) {
-          return false;
-        }
-      }
-      return true;
+      final date = _parseDateTime(a.date) ?? _parseDateTime(a.createdDate);
+      if (date == null) return false;
+      return !date.isBefore(activeRange.start) && !date.isAfter(activeRange.end);
     }).toList();
   }
 
@@ -904,6 +866,7 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
     final selectedEmpId = _selectedEmployeeIdNotifier.value;
 
     return list.where((l) {
+      if (l.isDeleted == true) return false;
       if (selectedEmpId != null && l.employeeId != selectedEmpId) {
         return false;
       }
@@ -921,15 +884,124 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
 
   DateTime? _parseDateTime(String? rawDate) {
     if (rawDate == null || rawDate.trim().isEmpty) return null;
-    final parsed = DateTime.tryParse(rawDate.trim());
+    final trimmed = rawDate.trim();
+    final parsed = DateTime.tryParse(trimmed);
     if (parsed != null) return parsed;
-    try {
-      return DateFormat('dd-MM-yyyy').parse(rawDate.trim());
-    } catch (_) {}
-    try {
-      return DateFormat('yyyy-MM-dd').parse(rawDate.trim());
-    } catch (_) {}
+    for (final pattern in const [
+      core.DateUtil.dateFormat9,
+      core.DateUtil.dateFormat7,
+      core.DateUtil.dateFormat1,
+      core.DateUtil.dateFormat2,
+    ]) {
+      try {
+        return DateFormat(pattern).parse(trimmed);
+      } catch (_) {}
+    }
     return null;
+  }
+
+  _StaffAttendanceStatus _classifyStatus(String? rawStatus) {
+    final s = (rawStatus ?? '1').trim().toLowerCase();
+    if (s == '1' || s == 'present') {
+      return _StaffAttendanceStatus.present;
+    }
+    if (s == '2' ||
+        s == 'half' ||
+        s == 'half day' ||
+        s == 'half_day' ||
+        s == 'half-day') {
+      return _StaffAttendanceStatus.halfDay;
+    }
+    if (s == '3' || s == 'absent') {
+      return _StaffAttendanceStatus.absent;
+    }
+    return _StaffAttendanceStatus.leave;
+  }
+
+  double? _parseHoursString(String? raw) {
+    if (raw == null) return null;
+    final trimmed = raw.trim().toLowerCase();
+    if (trimmed.isEmpty || trimmed == 'n/a' || trimmed == 'na' || trimmed == 'null') {
+      return null;
+    }
+    final direct = double.tryParse(trimmed);
+    if (direct != null && direct >= 0) {
+      return direct.clamp(0.0, 24.0);
+    }
+    final colon = _colonTimeRegex.firstMatch(trimmed);
+    if (colon != null) {
+      final h = int.tryParse(colon.group(1) ?? '') ?? 0;
+      final m = int.tryParse(colon.group(2) ?? '') ?? 0;
+      return (h + m / 60.0).clamp(0.0, 24.0);
+    }
+    final match = _hoursMinsRegex.firstMatch(trimmed);
+    if (match != null && (match.group(1) != null || match.group(2) != null)) {
+      final h = double.tryParse(match.group(1) ?? '') ?? 0.0;
+      final m = double.tryParse(match.group(2) ?? '') ?? 0.0;
+      return (h + m / 60.0).clamp(0.0, 24.0);
+    }
+    return null;
+  }
+
+  DateTime? _parseTimeOfDay(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final trimmed = raw.trim();
+    final iso = DateTime.tryParse(trimmed);
+    if (iso != null) return iso;
+    for (final format in [
+      DateFormat.jm(),
+      DateFormat('h:mm a'),
+      DateFormat(core.DateUtil.timeFormat2),
+      DateFormat('HH:mm'),
+      DateFormat('H:mm'),
+    ]) {
+      try {
+        return format.parse(trimmed);
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  double? _diffTimeOfDayHours(String? fromRaw, String? toRaw) {
+    final start = _parseTimeOfDay(fromRaw);
+    final end = _parseTimeOfDay(toRaw);
+    if (start == null || end == null) return null;
+    var minutes = end.difference(start).inMinutes;
+    if (minutes <= 0 && fromRaw?.trim() != toRaw?.trim()) {
+      minutes += 1440; // Overnight shift wrap
+    }
+    if (minutes <= 0) return null;
+    return (minutes / 60.0).clamp(0.0, 24.0);
+  }
+
+  double _resolveWorkedHours(AttendanceEntity a, double expectedShiftHours) {
+    final status = _classifyStatus(a.status);
+    if (status == _StaffAttendanceStatus.absent ||
+        status == _StaffAttendanceStatus.leave) {
+      return 0.0;
+    }
+    final fromDuration =
+        _parseHoursString(a.employeeWorkingDurations) ??
+        _parseHoursString(a.workingTimeDurations) ??
+        _parseHoursString(a.notes);
+    if (fromDuration != null) return fromDuration;
+
+    final diffHours = _diffTimeOfDayHours(a.checkIn, a.checkOut);
+    if (diffHours != null) return diffHours;
+
+    if (status == _StaffAttendanceStatus.halfDay) {
+      return (expectedShiftHours * 0.5).clamp(0.0, 24.0);
+    }
+    return expectedShiftHours;
+  }
+
+  double _expectedHoursForEmployee(EmployeeEntity? employee) {
+    return _parseHoursString(employee?.workingHours) ??
+        _diffTimeOfDayHours(
+          employee?.startWorkingTime,
+          employee?.endWorkingTime,
+        ) ??
+        8.0;
   }
 
   List<AttendanceTrendData> _generateAttendanceTrendData(
@@ -937,39 +1009,71 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
     List<LeaveEntity> leaves,
   ) {
     final filtered = _filterAttendance(attendanceList);
-
-    if (filtered.isEmpty) {
-      return [];
+    final filteredLeaves = _filterLeaves(leaves);
+    if (filtered.isEmpty && filteredLeaves.isEmpty) {
+      return const [];
     }
 
     final Map<DateTime, Map<String, int>> map = {};
-    for (final a in filtered) {
-      final parsedDate = _parseDateTime(a.date);
-      final dayDate = parsedDate != null
-          ? DateTime(parsedDate.year, parsedDate.month, parsedDate.day)
-          : DateTime(2026, 1, 1);
+    final loggedLeaveKeys = <String>{};
 
-      map.putIfAbsent(dayDate, () => {'present': 0, 'absent': 0, 'leave': 0});
-      final status = (a.status ?? '1').toLowerCase();
-      if (status == 'present' || status == '1') {
-        map[dayDate]!['present'] = (map[dayDate]!['present'] ?? 0) + 1;
-      } else if (status == 'absent' || status == '2') {
-        map[dayDate]!['absent'] = (map[dayDate]!['absent'] ?? 0) + 1;
-      } else {
-        map[dayDate]!['leave'] = (map[dayDate]!['leave'] ?? 0) + 1;
+    for (final a in filtered) {
+      final parsedDate = _parseDateTime(a.date) ?? _parseDateTime(a.createdDate);
+      if (parsedDate == null) continue;
+      final dayDate = DateTime(parsedDate.year, parsedDate.month, parsedDate.day);
+
+      map.putIfAbsent(
+        dayDate,
+        () => {'present': 0, 'halfDay': 0, 'absent': 0, 'leave': 0},
+      );
+      switch (_classifyStatus(a.status)) {
+        case _StaffAttendanceStatus.present:
+          map[dayDate]!['present'] = (map[dayDate]!['present'] ?? 0) + 1;
+        case _StaffAttendanceStatus.halfDay:
+          map[dayDate]!['halfDay'] = (map[dayDate]!['halfDay'] ?? 0) + 1;
+        case _StaffAttendanceStatus.absent:
+          map[dayDate]!['absent'] = (map[dayDate]!['absent'] ?? 0) + 1;
+        case _StaffAttendanceStatus.leave:
+          map[dayDate]!['leave'] = (map[dayDate]!['leave'] ?? 0) + 1;
+          if (a.employeeId != null) {
+            loggedLeaveKeys.add(
+              '${a.employeeId}-${core.DateUtil.formatDateLabel(dayDate)}',
+            );
+          }
       }
+    }
+
+    for (final l in filteredLeaves) {
+      final statusLower = (l.status ?? '').trim().toLowerCase();
+      if (statusLower == 'rejected' || statusLower == '3') continue;
+      final parsed = _parseDateTime(
+        l.startDate ?? l.startDateTime ?? l.appliedDate ?? l.createdDate,
+      );
+      if (parsed == null) continue;
+      final dayDate = DateTime(parsed.year, parsed.month, parsed.day);
+      final key = l.employeeId != null
+          ? '${l.employeeId}-${core.DateUtil.formatDateLabel(dayDate)}'
+          : null;
+      if (key != null && !loggedLeaveKeys.add(key)) continue;
+
+      map.putIfAbsent(
+        dayDate,
+        () => {'present': 0, 'halfDay': 0, 'absent': 0, 'leave': 0},
+      );
+      map[dayDate]!['leave'] = (map[dayDate]!['leave'] ?? 0) + 1;
     }
 
     final sortedEntries = map.entries.toList()
       ..sort((a, b) => a.key.compareTo(b.key));
 
-    final dateFormat = DateFormat('MMM d');
+    final dateFormat = DateFormat.MMMd();
     return sortedEntries
         .map(
           (e) => AttendanceTrendData(
             date: e.key,
             periodLabel: dateFormat.format(e.key),
             present: e.value['present']!,
+            halfDay: e.value['halfDay'] ?? 0,
             absent: e.value['absent']!,
             leave: e.value['leave']!,
           ),
@@ -979,38 +1083,52 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
 
   List<WorkingHoursData> _generateWorkingHoursData(
     List<AttendanceEntity> attendanceList,
+    List<EmployeeEntity> employees,
   ) {
     final filtered = _filterAttendance(attendanceList);
     if (filtered.isEmpty) {
-      return [];
+      return const [];
     }
 
-    final Map<DateTime, double> workedMap = {};
-    for (final a in filtered) {
-      final parsedDate = _parseDateTime(a.date);
-      final dayDate = parsedDate != null
-          ? DateTime(parsedDate.year, parsedDate.month, parsedDate.day)
-          : DateTime(2026, 1, 1);
+    final employeeById = <int, EmployeeEntity>{
+      for (final e in employees)
+        if (e.id != null) e.id!: e,
+    };
 
-      final double durationHours =
-          double.tryParse(
-            a.employeeWorkingDurations ?? a.workingTimeDurations ?? '8.0',
-          ) ??
-          8.0;
-      workedMap[dayDate] = (workedMap[dayDate] ?? 0.0) + durationHours;
+    final workedMap = <DateTime, double>{};
+    final targetMap = <DateTime, double>{};
+    final seenStaffPerDay = <DateTime, Set<int>>{};
+
+    for (final a in filtered) {
+      final parsedDate = _parseDateTime(a.date) ?? _parseDateTime(a.createdDate);
+      if (parsedDate == null) continue;
+      final dayDate = DateTime(parsedDate.year, parsedDate.month, parsedDate.day);
+
+      final emp = a.employeeId != null ? employeeById[a.employeeId!] : null;
+      final expectedShift = _expectedHoursForEmployee(emp);
+      final worked = _resolveWorkedHours(a, expectedShift);
+
+      workedMap[dayDate] = (workedMap[dayDate] ?? 0.0) + worked;
+      final staffKey = a.employeeId ?? a.id ?? identityHashCode(a);
+      final seen = seenStaffPerDay.putIfAbsent(dayDate, () => <int>{});
+      if (seen.add(staffKey)) {
+        targetMap[dayDate] = (targetMap[dayDate] ?? 0.0) + expectedShift;
+      }
     }
 
     final sortedEntries = workedMap.entries.toList()
       ..sort((a, b) => a.key.compareTo(b.key));
 
-    final dateFormat = DateFormat('MMM d');
+    final dateFormat = DateFormat.MMMd();
     return sortedEntries
         .map(
           (e) => WorkingHoursData(
             date: e.key,
             periodLabel: dateFormat.format(e.key),
-            workedHours: e.value,
-            targetHours: 8.0,
+            workedHours: double.parse(e.value.toStringAsFixed(2)),
+            targetHours: double.parse(
+              (targetMap[e.key] ?? 8.0).toStringAsFixed(2),
+            ),
           ),
         )
         .toList();
@@ -1021,31 +1139,21 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
   ) {
     final filtered = _filterLeaves(leaves);
     if (filtered.isEmpty) {
-      return [];
+      return const [];
     }
 
-    final Map<String, int> counts = {};
+    final counts = <String, int>{};
+    final fallbackType = _tr(shared.LocaleKeys.casualLeave, 'Casual Leave');
     for (final l in filtered) {
-      final type = l.leaveType ?? 'Casual Leave';
+      final type = l.leaveType?.trim().isNotEmpty == true
+          ? l.leaveType!.trim()
+          : fallbackType;
       counts[type] = (counts[type] ?? 0) + 1;
     }
-    final colors = [
-      Colors.blue.shade600,
-      Colors.orange.shade600,
-      Colors.teal.shade600,
-      Colors.purple.shade400,
-      Colors.pink.shade400,
-    ];
-    int i = 0;
-    return counts.entries.map((e) {
-      final color = colors[i % colors.length];
-      i++;
-      return LeaveDistributionData(
-        leaveType: e.key,
-        count: e.value,
-        color: color,
-      );
-    }).toList();
+    return counts.entries
+        .map((e) => LeaveDistributionData(leaveType: e.key, count: e.value))
+        .toList()
+      ..sort((a, b) => b.count.compareTo(a.count));
   }
 
   List<EmployeePerformanceData> _generateEmployeePerformanceData(
@@ -1053,29 +1161,91 @@ class _StaffReportSubScreenState extends State<StaffReportSubScreen>
     List<AttendanceEntity> attendanceList,
   ) {
     if (employees.isEmpty) {
-      return [];
+      return const [];
     }
 
     final filteredAttendance = _filterAttendance(attendanceList);
+    final selectedEmpId = _selectedEmployeeIdNotifier.value;
+    final scopedEmployees = selectedEmpId == null
+        ? employees
+        : employees.where((e) => e.id == selectedEmpId).toList();
 
-    return employees.where((e) => e.isDeleted != true).map((e) {
-      final name =
-          e.name ??
-          context.tr(
-            shared.LocaleKeys.staffIdFallback,
-            track: shared.TrackConstants.staffManagementPageTrack,
-            params: {'id': '${e.id}'},
-          ) ??
-          'Staff #${e.id}';
+    return scopedEmployees.map((e) {
+      final name = e.name?.trim().isNotEmpty == true
+          ? e.name!.trim()
+          : _tr(
+              shared.LocaleKeys.staffIdFallback,
+              'Staff #${e.id}',
+              params: {'id': '${e.id}'},
+            );
       final empAttendance = filteredAttendance.where(
         (a) => a.employeeId == e.id,
       );
+      int present = 0;
+      int halfDays = 0;
+      int absent = 0;
+      int leave = 0;
+      for (final a in empAttendance) {
+        switch (_classifyStatus(a.status)) {
+          case _StaffAttendanceStatus.present:
+            present++;
+          case _StaffAttendanceStatus.halfDay:
+            halfDays++;
+          case _StaffAttendanceStatus.absent:
+            absent++;
+          case _StaffAttendanceStatus.leave:
+            leave++;
+        }
+      }
       final total = empAttendance.length;
-      final present = empAttendance
-          .where((a) => a.status?.toLowerCase() == 'present' || a.status == '1')
-          .length;
-      final rate = total > 0 ? (present / total) * 100 : 0.0;
-      return EmployeePerformanceData(employeeName: name, attendanceRate: rate);
+      final rate = total > 0 ? ((present + halfDays * 0.5) / total) * 100 : 0.0;
+      return EmployeePerformanceData(
+        employeeName: name,
+        attendanceRate: rate,
+        presentDays: present,
+        halfDays: halfDays,
+        absentDays: absent,
+        leaveDays: leave,
+      );
     }).toList();
+  }
+
+  List<StaffPayrollRoleData> _generatePayrollRoleData(
+    List<EmployeeEntity> employees,
+  ) {
+    if (employees.isEmpty) return const [];
+    final selectedEmpId = _selectedEmployeeIdNotifier.value;
+    final scoped = selectedEmpId == null
+        ? employees
+        : employees.where((e) => e.id == selectedEmpId).toList();
+    if (scoped.isEmpty) return const [];
+
+    final fallbackRole =
+        context.tr(
+          shared.LocaleKeys.reportPageChartOthers,
+          track: shared.TrackConstants.reportPageTrack,
+        ) ??
+        'Others';
+
+    final roleCount = <String, int>{};
+    final rolePayroll = <String, double>{};
+    for (final e in scoped) {
+      final role = e.position?.trim().isNotEmpty == true
+          ? e.position!.trim()
+          : fallbackRole;
+      roleCount[role] = (roleCount[role] ?? 0) + 1;
+      rolePayroll[role] = (rolePayroll[role] ?? 0.0) + (e.salary ?? 0.0);
+    }
+
+    return roleCount.entries
+        .map(
+          (e) => StaffPayrollRoleData(
+            role: e.key,
+            staffCount: e.value,
+            totalPayroll: rolePayroll[e.key] ?? 0.0,
+          ),
+        )
+        .toList()
+      ..sort((a, b) => b.totalPayroll.compareTo(a.totalPayroll));
   }
 }

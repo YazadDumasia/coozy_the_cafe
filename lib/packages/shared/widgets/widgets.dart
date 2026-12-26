@@ -1,3 +1,8 @@
+// analytics
+export '../../shared/widgets/analytics/analytics_chart_card.dart';
+export '../../shared/widgets/analytics/analytics_kpi_strip.dart';
+export '../../shared/widgets/analytics/responsive_chart_grid.dart';
+
 // animated_hint_textfield
 export '../../shared/widgets/animated_hint_textfield/animated_hint_textfield.dart';
 

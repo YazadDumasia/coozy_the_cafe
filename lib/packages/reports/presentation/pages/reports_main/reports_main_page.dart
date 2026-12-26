@@ -105,6 +105,10 @@ class _ReportsMainPageState extends State<ReportsMainPage> {
     final crossAxisCount = shared.ResponsiveLayout.isDesktop(context)
         ? 4
         : (shared.ResponsiveLayout.isTablet(context) ? 3 : 2);
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final desktopHorizontalPad = screenWidth > 1440
+        ? (screenWidth - 1440) / 2
+        : 0.0;
 
     return PrimaryScrollController(
       controller: _scrollController,
@@ -142,11 +146,15 @@ class _ReportsMainPageState extends State<ReportsMainPage> {
                             sectionLabel.contains(normalizedQuery);
                       }).toList();
 
-                return CustomScrollView(
-                  controller: _scrollController,
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  slivers: [
+                return Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: desktopHorizontalPad,
+                  ),
+                  child: CustomScrollView(
+                    controller: _scrollController,
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    slivers: [
                     SliverToBoxAdapter(
                       child: Padding(
                         padding: const EdgeInsets.only(top: 16, bottom: 12),
@@ -337,7 +345,8 @@ class _ReportsMainPageState extends State<ReportsMainPage> {
                       ],
                     SliverToBoxAdapter(child: SizedBox(height: bottomPadding)),
                   ],
-                );
+                ),
+              );
               },
             ),
           ),
