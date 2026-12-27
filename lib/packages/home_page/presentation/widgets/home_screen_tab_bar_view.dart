@@ -6,6 +6,7 @@ import 'package:coozy_the_cafe/packages/kitchen_management/kitchen_management.da
 import 'package:coozy_the_cafe/packages/walk_in_waitlist/coozy_walk_in_waitlist.dart';
 
 import '../pages/home/home_tab.dart';
+import '../pages/today/today_invoices_page.dart';
 
 class HomeScreenTabBarView extends StatelessWidget {
   final TabController tabController;
@@ -31,15 +32,7 @@ class HomeScreenTabBarView extends StatelessWidget {
       controller: tabController,
       children: <Widget>[
         buildPageTransitionSwitcher(
-          screen: Center(
-            child: Text(
-              context.tr(
-                    shared.LocaleKeys.homeTabToday,
-                    track: shared.TrackConstants.commonTrack,
-                  ) ??
-                  'Today',
-            ),
-          ),
+          screen: const TodayInvoicesPage(),
           currentIndex: HomeTab.today.index,
         ),
         buildPageTransitionSwitcher(

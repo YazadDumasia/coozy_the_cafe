@@ -9,6 +9,7 @@ import 'data/repositories/home_repository_impl.dart';
 import 'domain/repositories/home_repository.dart';
 import 'domain/usecases/get_home_data_usecase.dart';
 import 'presentation/cubit/home_cubit.dart';
+import 'presentation/cubit/today_invoices_cubit.dart';
 
 void registerHomeDependencies(GetIt sl) {
   // Data sources
@@ -39,6 +40,17 @@ void registerHomeDependencies(GetIt sl) {
           ? sl<AuthDeviceInfoService>()
           : null,
       networkInfo: sl.isRegistered<NetworkInfo>() ? sl<NetworkInfo>() : null,
+    ),
+  );
+
+  sl.registerFactory(
+    () => TodayInvoicesCubit(
+      getInvoicesCursorFeedUseCase: sl(),
+      getDailyInvoiceSummariesUseCase: sl(),
+      getInvoiceDetailsUseCase: sl(),
+      authLocalDataSource: sl.isRegistered<AuthLocalDataSource>()
+          ? sl<AuthLocalDataSource>()
+          : null,
     ),
   );
 }

@@ -52,6 +52,7 @@ part 'database.g.dart';
     OrdersTable,
     OrderItemsTable,
     InvoicesTable,
+    DailyInvoiceSummariesTable,
     InvoiceItemsTable,
     PaymentModesTable,
     PaymentTransactionsTable,
@@ -109,6 +110,113 @@ class CoozyDatabase extends _$CoozyDatabase {
 
   CoozyDatabase.withQueryExecutor(super.e);
 
+  Future<void> _ensureInvoiceSummarySchema({required bool backfill}) async {
+    try {
+      await customStatement('ALTER TABLE invoices ADD COLUMN day_key TEXT;');
+    } catch (_) {
+      // Column may already exist.
+    }
+    try {
+      await customStatement(
+        'ALTER TABLE invoices ADD COLUMN created_at_ms INTEGER;',
+      );
+    } catch (_) {
+      // Column may already exist.
+    }
+
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS daily_invoice_summaries (
+        day_key TEXT NOT NULL PRIMARY KEY,
+        invoice_count INTEGER NOT NULL DEFAULT 0,
+        received_total REAL NOT NULL DEFAULT 0.0,
+        updated_at TEXT
+      );
+    ''');
+
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_invoices_feed_cursor ON invoices (is_deleted, day_key DESC, created_at_ms DESC, id DESC);',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_invoices_feed_cursor_active ON invoices (day_key DESC, created_at_ms DESC, id DESC) WHERE is_deleted = 0 OR is_deleted IS NULL;',
+    );
+
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS trg_invoices_summary_ai
+      AFTER INSERT ON invoices
+      WHEN COALESCE(NEW.is_deleted, 0) = 0
+        AND COALESCE(NULLIF(NEW.day_key, ''), substr(NEW.created_date, 1, 10)) IS NOT NULL
+        AND COALESCE(NULLIF(NEW.day_key, ''), substr(NEW.created_date, 1, 10)) != ''
+      BEGIN
+        INSERT INTO daily_invoice_summaries (day_key, invoice_count, received_total, updated_at)
+        VALUES (
+          COALESCE(NULLIF(NEW.day_key, ''), substr(NEW.created_date, 1, 10)),
+          1,
+          COALESCE(NEW.record_amount_paid, 0.0),
+          NEW.created_date
+        )
+        ON CONFLICT(day_key) DO UPDATE SET
+          invoice_count = invoice_count + 1,
+          received_total = received_total + COALESCE(NEW.record_amount_paid, 0.0),
+          updated_at = excluded.updated_at;
+      END;
+    ''');
+
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS trg_invoices_summary_au
+      AFTER UPDATE OF record_amount_paid, is_deleted, created_date, day_key ON invoices
+      BEGIN
+        UPDATE daily_invoice_summaries
+        SET invoice_count = invoice_count - 1,
+            received_total = received_total - COALESCE(OLD.record_amount_paid, 0.0)
+        WHERE COALESCE(OLD.is_deleted, 0) = 0
+          AND COALESCE(NULLIF(OLD.day_key, ''), substr(OLD.created_date, 1, 10)) IS NOT NULL
+          AND COALESCE(NULLIF(OLD.day_key, ''), substr(OLD.created_date, 1, 10)) != ''
+          AND day_key = COALESCE(NULLIF(OLD.day_key, ''), substr(OLD.created_date, 1, 10));
+
+        DELETE FROM daily_invoice_summaries
+        WHERE invoice_count <= 0
+          AND COALESCE(NULLIF(OLD.day_key, ''), substr(OLD.created_date, 1, 10)) IS NOT NULL
+          AND day_key = COALESCE(NULLIF(OLD.day_key, ''), substr(OLD.created_date, 1, 10));
+
+        INSERT INTO daily_invoice_summaries (day_key, invoice_count, received_total, updated_at)
+        SELECT
+          COALESCE(NULLIF(NEW.day_key, ''), substr(NEW.created_date, 1, 10)),
+          1,
+          COALESCE(NEW.record_amount_paid, 0.0),
+          COALESCE(NEW.modified_date, NEW.created_date)
+        WHERE COALESCE(NEW.is_deleted, 0) = 0
+          AND COALESCE(NULLIF(NEW.day_key, ''), substr(NEW.created_date, 1, 10)) IS NOT NULL
+          AND COALESCE(NULLIF(NEW.day_key, ''), substr(NEW.created_date, 1, 10)) != ''
+        ON CONFLICT(day_key) DO UPDATE SET
+          invoice_count = invoice_count + 1,
+          received_total = received_total + excluded.received_total,
+          updated_at = excluded.updated_at;
+      END;
+    ''');
+
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS trg_invoices_summary_ad
+      AFTER DELETE ON invoices
+      WHEN COALESCE(OLD.is_deleted, 0) = 0
+        AND COALESCE(NULLIF(OLD.day_key, ''), substr(OLD.created_date, 1, 10)) IS NOT NULL
+        AND COALESCE(NULLIF(OLD.day_key, ''), substr(OLD.created_date, 1, 10)) != ''
+      BEGIN
+        UPDATE daily_invoice_summaries
+        SET invoice_count = invoice_count - 1,
+            received_total = received_total - COALESCE(OLD.record_amount_paid, 0.0)
+        WHERE day_key = COALESCE(NULLIF(OLD.day_key, ''), substr(OLD.created_date, 1, 10));
+
+        DELETE FROM daily_invoice_summaries
+        WHERE invoice_count <= 0
+          AND day_key = COALESCE(NULLIF(OLD.day_key, ''), substr(OLD.created_date, 1, 10));
+      END;
+    ''');
+
+    if (backfill) {
+      await invoicesDao.rebuildDailyInvoiceSummaries();
+    }
+  }
+
   @override
   int get schemaVersion => 1;
 
@@ -134,6 +242,7 @@ class CoozyDatabase extends _$CoozyDatabase {
           await m.createView(entity);
         }
       }
+      await _ensureInvoiceSummarySchema(backfill: false);
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON;');
@@ -148,6 +257,7 @@ class CoozyDatabase extends _$CoozyDatabase {
       // from the current Drift schema; skip redundant legacy column/table patching.
       var needsLegacyPatch = false;
       var needsAiTablesPatch = false;
+      var needsInvoiceSummaryPatch = false;
       if (!details.wasCreated) {
         final orderCols = await customSelect("PRAGMA table_info('orders')")
             .get();
@@ -166,6 +276,53 @@ class CoozyDatabase extends _$CoozyDatabase {
           "SELECT name FROM sqlite_master WHERE type='table' AND name='ai_chat_messages'",
         ).get();
         needsAiTablesPatch = aiSessionsTable.isEmpty || aiMessagesTable.isEmpty;
+
+        final invoiceCols = await customSelect("PRAGMA table_info('invoices')")
+            .get();
+        final hasDayKey = invoiceCols.any(
+          (r) => r.read<String>('name') == 'day_key',
+        );
+        final hasCreatedAtMs = invoiceCols.any(
+          (r) => r.read<String>('name') == 'created_at_ms',
+        );
+        final summaryTable = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type='table' AND name='daily_invoice_summaries'",
+        ).get();
+        final triggerRows = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'trg_invoices_summary_%'",
+        ).get();
+        final activeCursorIdx = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type='index' AND name='idx_invoices_feed_cursor_active'",
+        ).get();
+        needsInvoiceSummaryPatch =
+            !hasDayKey ||
+            !hasCreatedAtMs ||
+            summaryTable.isEmpty ||
+            triggerRows.length < 3 ||
+            activeCursorIdx.isEmpty;
+      }
+
+      if (needsInvoiceSummaryPatch) {
+        await _ensureInvoiceSummarySchema(backfill: true);
+      } else if (!details.wasCreated) {
+        final missingKeys = await customSelect(
+          'SELECT 1 FROM invoices WHERE (day_key IS NULL OR created_at_ms IS NULL) LIMIT 1',
+        ).get();
+        if (missingKeys.isNotEmpty) {
+          await invoicesDao.rebuildDailyInvoiceSummaries();
+        } else {
+          final hasActiveInvoices = await customSelect(
+            'SELECT 1 FROM invoices WHERE COALESCE(is_deleted, 0) = 0 LIMIT 1',
+          ).get();
+          if (hasActiveInvoices.isNotEmpty) {
+            final hasSummaryRows = await customSelect(
+              'SELECT 1 FROM daily_invoice_summaries LIMIT 1',
+            ).get();
+            if (hasSummaryRows.isEmpty) {
+              await invoicesDao.rebuildDailyInvoiceSummaries();
+            }
+          }
+        }
       }
 
       if (needsAiTablesPatch) {

@@ -1855,6 +1855,13 @@ abstract class LocaleKeys {
   static const String checkoutChange = 'checkout_change';
   static const String checkoutChargeLabel = 'checkout_charge_label';
   static const String checkoutChargeRemaining = 'checkout_charge_remaining';
+  static const String checkoutClearOrderBtn = 'checkout_clear_order_btn';
+  static const String checkoutClearOrderCancel = 'checkout_clear_order_cancel';
+  static const String checkoutClearOrderConfirm =
+      'checkout_clear_order_confirm';
+  static const String checkoutClearOrderMessage =
+      'checkout_clear_order_message';
+  static const String checkoutClearOrderTitle = 'checkout_clear_order_title';
   static const String checkoutConfirmPayment = 'checkout_confirm_payment';
   static const String checkoutCustomTip = 'checkout_custom_tip';
   static const String checkoutCustomTipTitle = 'checkout_custom_tip_title';
@@ -4153,4 +4160,39 @@ abstract class LocaleKeys {
       'ai_assistant_unsupported_windows_arm64';
   static const String aiAssistantWelcomePromptHint =
       'ai_assistant_welcome_prompt_hint';
+
+  // Unauthorized & Today Tab Invoices
+  static const String unauthorizedTitle = 'unauthorized_title';
+  static const String unauthorizedSubtitle = 'unauthorized_subtitle';
+  static const String unauthorizedGoBack = 'unauthorized_go_back';
+
+  static const String todayTabAllLoaded = 'today_tab_all_loaded';
+  static const String todayTabBackToToday = 'today_tab_back_to_today';
+  static const String todayTabEmptySubtitle = 'today_tab_empty_subtitle';
+  static const String todayTabEmptyTitle = 'today_tab_empty_title';
+  static const String todayTabJumpToday = 'today_tab_jump_today';
+  static const String todayTabLatestFirst = 'today_tab_latest_first';
+  static const String todayTabLoadingMore = 'today_tab_loading_more';
+  static const String todayTabNextDayTooltip = 'today_tab_next_day_tooltip';
+  static const String todayTabPrevDayTooltip = 'today_tab_prev_day_tooltip';
+  static const String todayTabRolledOverHint = 'today_tab_rolled_over_hint';
+  static const String todayTabSummaryReceived = 'today_tab_summary_received';
+  static const String todayTabSummaryReceivedSingle =
+      'today_tab_summary_received_single';
+  static const String todayTabViewPrevDay = 'today_tab_view_prev_day';
+
+  static const String invoiceNetPaymentLabel = 'invoice_net_payment_label';
+  static const String invoiceOrderBadge = 'invoice_order_badge';
+  static const String invoiceSplitBillTotalLabel =
+      'invoice_split_bill_total_label';
+  static const String invoiceSplitCollectedLabel =
+      'invoice_split_collected_label';
+  static const String invoiceSplitDueLabel = 'invoice_split_due_label';
+  static const String invoiceSplitGuestsLabel = 'invoice_split_guests_label';
+  static const String invoiceSplitModeEqual = 'invoice_split_mode_equal';
+  static const String invoiceSplitModeItems = 'invoice_split_mode_items';
+  static const String invoiceSplitModeMulti = 'invoice_split_mode_multi';
+  static const String invoiceSplitPartialLabel = 'invoice_split_partial_label';
+  static const String invoiceSplitPendingLabel = 'invoice_split_pending_label';
+  static const String invoiceSplitTendersLabel = 'invoice_split_tenders_label';
 }

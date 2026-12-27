@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../database.dart';
+import 'invoice_date_keys.dart';
 
 /// Separate bulk data seeder for high-volume reporting datasets
 /// (100+ inventory items & thresholds, 1,200+ purchases & adjustments,
@@ -1485,6 +1486,8 @@ class FakeReportDataSeeder {
             changeAmount: Value(changeAmount),
             paymentModeId: Value(paymentModeId),
             createdDate: Value(orderDateStr),
+            dayKey: Value(InvoiceDateKeys.dayKeyFromIso(orderDateStr)),
+            createdAtMs: Value(InvoiceDateKeys.epochMsFromIso(orderDateStr)),
             customerId: Value(order.customerId),
             customerName: Value(order.customerName ?? 'Customer'),
             phoneNumber: Value(order.phoneNumber ?? '+91 9876543210'),
@@ -1672,6 +1675,8 @@ class FakeReportDataSeeder {
             changeAmount: const Value(0.0),
             paymentModeId: Value(paymentModeId),
             createdDate: Value(iso),
+            dayKey: Value(InvoiceDateKeys.dayKeyFromIso(iso)),
+            createdAtMs: Value(InvoiceDateKeys.epochMsFromIso(iso)),
             customerName: const Value('Walk-in Customer'),
             paymentMethodName: Value(payMethod),
             isDeleted: const Value(false),

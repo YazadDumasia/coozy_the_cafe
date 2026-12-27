@@ -8,6 +8,7 @@ import '../../../../core/coozy_core.dart';
 import '../../../../kitchen_management/kitchen_management.dart';
 import '../../../../shared/coozy_shared.dart' as shared;
 import '../../../../walk_in_waitlist/coozy_walk_in_waitlist.dart';
+import '../../cubit/today_invoices_cubit.dart';
 import 'home_screen_drawer.dart';
 import 'home_tab.dart';
 import '../../widgets/home_screen_bottom_nav_bar.dart';
@@ -28,6 +29,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   final ValueNotifier<int> currentTabIndex = ValueNotifier<int>(
     HomeTab.waiter.index,
   );
+  int _previousTabIndex = HomeTab.waiter.index;
+  late final TodayInvoicesCubit _todayInvoicesCubit;
 
   DateTime? currentBackPressTime;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
@@ -35,6 +38,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    _todayInvoicesCubit = sl<TodayInvoicesCubit>();
     _scrollController = ScrollController();
     _tabController = TabController(
       length: HomeTab.values.length,
@@ -42,10 +46,20 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       initialIndex: HomeTab.waiter.index,
     );
 
-    _tabController.addListener(() {
-      currentTabIndex.value = _tabController.index;
-    });
+    _tabController.addListener(_onTabChanged);
     _scrollController!.addListener(_scrollListener);
+  }
+
+  void _onTabChanged() {
+    final nextIndex = _tabController.index;
+    currentTabIndex.value = nextIndex;
+    if (!_tabController.indexIsChanging) {
+      if (nextIndex == HomeTab.today.index &&
+          _previousTabIndex != HomeTab.today.index) {
+        _todayInvoicesCubit.silentRefresh();
+      }
+      _previousTabIndex = nextIndex;
+    }
   }
 
   void _scrollListener() {
@@ -72,6 +86,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         BlocProvider<WalkInWaitlistCubit>(
           create: (_) => sl<WalkInWaitlistCubit>()..startWatching(),
         ),
+        BlocProvider<TodayInvoicesCubit>.value(value: _todayInvoicesCubit),
       ],
       child: SafeArea(
         bottom: false,
@@ -140,8 +155,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   void dispose() {
     _scrollController?.removeListener(_scrollListener);
     _scrollController?.dispose();
+    _tabController.removeListener(_onTabChanged);
     _tabController.dispose();
     currentTabIndex.dispose();
+    _todayInvoicesCubit.close();
     super.dispose();
   }
 }

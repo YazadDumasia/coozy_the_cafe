@@ -99,6 +99,10 @@ final class CheckoutCleared extends CheckoutEvent {
   const CheckoutCleared();
 }
 
+final class CheckoutOrderDeleted extends CheckoutEvent {
+  const CheckoutOrderDeleted();
+}
+
 final class CheckoutCustomerDetailsUpdated extends CheckoutEvent {
   final CustomerDetails customerDetails;
   const CheckoutCustomerDetailsUpdated(this.customerDetails);

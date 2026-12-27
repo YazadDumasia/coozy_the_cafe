@@ -38,4 +38,15 @@ abstract class InvoiceManagementRepository {
   Future<Either<Failure, bool>> deleteInvoice(int invoiceId);
 
   Future<Either<Failure, List<PaymentMode>>> getPaymentModes();
+
+  Future<Either<Failure, InvoiceCursorFeedEntity>> getInvoicesCursorFeed({
+    required int limit,
+    String? maxDayKey,
+    String? cursorDayKey,
+    int? cursorCreatedAtMs,
+    int? cursorId,
+  });
+
+  Future<Either<Failure, Map<String, DailyInvoiceSummaryEntity>>>
+  getDailySummariesForKeys(List<String> dayKeys);
 }

@@ -42,6 +42,18 @@ abstract class InvoiceManagementRemoteDataSource {
   Future<List<PaymentMode>> getPaymentModes();
 
   Future<Order?> getOrderById(int orderId);
+
+  Future<({List<Invoice> rows, bool hasMore})> getInvoicesFeedCursor({
+    required int limit,
+    String? maxDayKey,
+    String? cursorDayKey,
+    int? cursorCreatedAtMs,
+    int? cursorId,
+  });
+
+  Future<Map<String, DailyInvoiceSummary>> getDailySummariesForKeys(
+    List<String> dayKeys,
+  );
 }
 
 class InvoiceManagementRemoteDataSourceImpl
@@ -140,5 +152,29 @@ class InvoiceManagementRemoteDataSourceImpl
     final orderWithItems = await invoicesDao.attachedDatabase.ordersDao
         .getOrderInfo(orderId);
     return orderWithItems?.order;
+  }
+
+  @override
+  Future<({List<Invoice> rows, bool hasMore})> getInvoicesFeedCursor({
+    required int limit,
+    String? maxDayKey,
+    String? cursorDayKey,
+    int? cursorCreatedAtMs,
+    int? cursorId,
+  }) {
+    return invoicesDao.getInvoicesFeedCursor(
+      limit: limit,
+      maxDayKey: maxDayKey,
+      cursorDayKey: cursorDayKey,
+      cursorCreatedAtMs: cursorCreatedAtMs,
+      cursorId: cursorId,
+    );
+  }
+
+  @override
+  Future<Map<String, DailyInvoiceSummary>> getDailySummariesForKeys(
+    List<String> dayKeys,
+  ) {
+    return invoicesDao.getDailySummariesForKeys(dayKeys);
   }
 }

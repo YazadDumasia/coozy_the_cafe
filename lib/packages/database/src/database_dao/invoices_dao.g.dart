@@ -12,6 +12,8 @@ mixin _$InvoicesDaoMixin on DatabaseAccessor<CoozyDatabase> {
       attachedDatabase.reservationsTable;
   $OrdersTableTable get ordersTable => attachedDatabase.ordersTable;
   $InvoicesTableTable get invoicesTable => attachedDatabase.invoicesTable;
+  $DailyInvoiceSummariesTableTable get dailyInvoiceSummariesTable =>
+      attachedDatabase.dailyInvoiceSummariesTable;
   $InvoiceItemsTableTable get invoiceItemsTable =>
       attachedDatabase.invoiceItemsTable;
   $PaymentTransactionsTableTable get paymentTransactionsTable =>
@@ -50,6 +52,12 @@ class InvoicesDaoManager {
       $$OrdersTableTableTableManager(_db.attachedDatabase, _db.ordersTable);
   $$InvoicesTableTableTableManager get invoicesTable =>
       $$InvoicesTableTableTableManager(_db.attachedDatabase, _db.invoicesTable);
+  $$DailyInvoiceSummariesTableTableTableManager
+  get dailyInvoiceSummariesTable =>
+      $$DailyInvoiceSummariesTableTableTableManager(
+        _db.attachedDatabase,
+        _db.dailyInvoiceSummariesTable,
+      );
   $$InvoiceItemsTableTableTableManager get invoiceItemsTable =>
       $$InvoiceItemsTableTableTableManager(
         _db.attachedDatabase,

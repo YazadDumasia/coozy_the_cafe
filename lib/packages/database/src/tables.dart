@@ -322,6 +322,10 @@ class PaymentModesTable extends BaseTable {
   columns: {#hashId, #customerName, #phoneNumber},
 )
 @TableIndex(name: 'idx_invoices_createdDate', columns: {#createdDate})
+@TableIndex(
+  name: 'idx_invoices_feed_cursor',
+  columns: {#isDeleted, #dayKey, #createdAtMs, #id},
+)
 class InvoicesTable extends BaseTable {
   @override
   String get tableName => 'invoices';
@@ -364,6 +368,22 @@ class InvoicesTable extends BaseTable {
       real().nullable().withDefault(const Constant(0.0))();
   BoolColumn get isDeleted =>
       boolean().nullable().withDefault(const Constant(false))();
+  TextColumn get dayKey => text().nullable()();
+  IntColumn get createdAtMs => integer().nullable()();
+}
+
+@DataClassName('DailyInvoiceSummary')
+class DailyInvoiceSummariesTable extends Table {
+  @override
+  String get tableName => 'daily_invoice_summaries';
+
+  TextColumn get dayKey => text()();
+  IntColumn get invoiceCount => integer().withDefault(const Constant(0))();
+  RealColumn get receivedTotal => real().withDefault(const Constant(0.0))();
+  TextColumn get updatedAt => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {dayKey};
 }
 
 @DataClassName('InvoiceItem')

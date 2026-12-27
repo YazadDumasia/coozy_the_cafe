@@ -46,17 +46,17 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
     ),
     AiToolSchema(
       name: 'get_sales_and_pnl',
-      description: 'Returns profit & loss summary, revenue trends, and payment method breakdown for a date range (YYYY-MM-DD).',
+      description: 'Returns profit & loss summary, revenue trends, and payment method breakdown for a date range (DD-MM-YYYY).',
       parameters: {
         'type': 'object',
         'properties': {
           'start_date': {
             'type': 'string',
-            'description': 'Start date YYYY-MM-DD. Defaults to 7 days ago.',
+            'description': 'Start date DD-MM-YYYY. Defaults to 7 days ago.',
           },
           'end_date': {
             'type': 'string',
-            'description': 'End date YYYY-MM-DD. Defaults to today.',
+            'description': 'End date DD-MM-YYYY. Defaults to today.',
           },
           'format': {
             'type': 'string',
@@ -71,8 +71,8 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
       parameters: {
         'type': 'object',
         'properties': {
-          'start_date': {'type': 'string', 'description': 'YYYY-MM-DD'},
-          'end_date': {'type': 'string', 'description': 'YYYY-MM-DD'},
+          'start_date': {'type': 'string', 'description': 'DD-MM-YYYY'},
+          'end_date': {'type': 'string', 'description': 'DD-MM-YYYY'},
           'limit': {
             'type': 'integer',
             'description': 'Max top items (1..15). Defaults to 5.',
@@ -86,8 +86,8 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
       parameters: {
         'type': 'object',
         'properties': {
-          'start_date': {'type': 'string', 'description': 'YYYY-MM-DD'},
-          'end_date': {'type': 'string', 'description': 'YYYY-MM-DD'},
+          'start_date': {'type': 'string', 'description': 'DD-MM-YYYY'},
+          'end_date': {'type': 'string', 'description': 'DD-MM-YYYY'},
         },
       },
     ),
@@ -110,8 +110,8 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
       parameters: {
         'type': 'object',
         'properties': {
-          'start_date': {'type': 'string', 'description': 'YYYY-MM-DD'},
-          'end_date': {'type': 'string', 'description': 'YYYY-MM-DD'},
+          'start_date': {'type': 'string', 'description': 'DD-MM-YYYY'},
+          'end_date': {'type': 'string', 'description': 'DD-MM-YYYY'},
         },
       },
     ),
@@ -126,8 +126,8 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
       parameters: {
         'type': 'object',
         'properties': {
-          'start_date': {'type': 'string', 'description': 'YYYY-MM-DD'},
-          'end_date': {'type': 'string', 'description': 'YYYY-MM-DD'},
+          'start_date': {'type': 'string', 'description': 'DD-MM-YYYY'},
+          'end_date': {'type': 'string', 'description': 'DD-MM-YYYY'},
         },
       },
     ),

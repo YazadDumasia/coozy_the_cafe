@@ -44,6 +44,9 @@ export 'pages/loading_page/loading_page.dart';
 // pages/no_internet_page
 export 'pages/no_internet_page/no_internet_page.dart';
 
+// pages/unauthorized_page
+export 'pages/unauthorized_page/unauthorized_page.dart';
+
 // theme
 export 'theme/material_theme.dart';
 export 'theme/theme_util.dart';

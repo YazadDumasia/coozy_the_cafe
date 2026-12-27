@@ -50,6 +50,7 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
     on<CheckoutRoundOffToggled>(_onRoundOffToggled);
     on<CheckoutTipUpdated>(_onTipUpdated);
     on<CheckoutCleared>(_onCleared);
+    on<CheckoutOrderDeleted>(_onOrderDeleted);
     on<CheckoutCustomerDetailsUpdated>(_onCustomerDetailsUpdated);
     on<CheckoutPaymentMethodAdded>(_onPaymentMethodAdded);
     on<CheckoutPaymentMethodToggled>(_onPaymentMethodToggled);
@@ -660,6 +661,38 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
     );
   }
 
+  Future<void> _onOrderDeleted(
+    CheckoutOrderDeleted event,
+    Emitter<CheckoutState> emit,
+  ) async {
+    final orderIdStr = state.orderId;
+    final orderId = orderIdStr != null ? int.tryParse(orderIdStr) : null;
+    if (orderId != null) {
+      try {
+        final db = sl<CoozyDatabase>();
+        await db.ordersDao.permanentlyDeleteOrder(orderId);
+      } catch (_) {}
+    }
+
+    _recalculateAndEmit(
+      emit,
+      state.copyWith(
+        cartItems: [],
+        appliedTaxes: [],
+        appliedDiscounts: [],
+        appliedOtherCharges: [],
+        isRoundOffEnabled: false,
+        customTipAmount: 0.0,
+        clearTipPercentage: true,
+        paidSoFar: 0.0,
+        recordedPayments: const [],
+        isSubmittingPayment: false,
+        isOrderCompleted: true,
+        clearSplitSession: true,
+      ),
+    );
+  }
+
   void _onCustomerDetailsUpdated(
     CheckoutCustomerDetailsUpdated event,
     Emitter<CheckoutState> emit,
@@ -1187,6 +1220,10 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
                   phoneNumber: Value(phoneNumber),
                   isoCode: Value(isoCode),
                   createdDate: Value(currentDate),
+                  dayKey: Value(InvoiceDateKeys.dayKeyFromIso(currentDate)),
+                  createdAtMs: Value(
+                    InvoiceDateKeys.epochMsFromIso(currentDate),
+                  ),
                 ),
               );
         }

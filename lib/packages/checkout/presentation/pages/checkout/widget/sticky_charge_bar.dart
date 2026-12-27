@@ -36,6 +36,63 @@ class StickyChargeBar extends StatelessWidget {
     }
   }
 
+  Future<void> _confirmAndClearOrder(BuildContext context) async {
+    final checkoutBloc = context.read<CheckoutBloc>();
+    final router = GoRouter.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          dialogContext.tr(
+                shared.LocaleKeys.checkoutClearOrderTitle,
+                track: shared.TrackConstants.checkoutPageTrack,
+              ) ??
+              'Clear Order?',
+        ),
+        content: Text(
+          dialogContext.tr(
+                shared.LocaleKeys.checkoutClearOrderMessage,
+                track: shared.TrackConstants.checkoutPageTrack,
+              ) ??
+              'Do you want to delete this record?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(
+              dialogContext.tr(
+                    shared.LocaleKeys.checkoutClearOrderCancel,
+                    track: shared.TrackConstants.checkoutPageTrack,
+                  ) ??
+                  'Cancel',
+            ),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: colorScheme.error,
+              foregroundColor: colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(
+              dialogContext.tr(
+                    shared.LocaleKeys.checkoutClearOrderConfirm,
+                    track: shared.TrackConstants.checkoutPageTrack,
+                  ) ??
+                  'Delete Permanently',
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && context.mounted) {
+      checkoutBloc.add(const CheckoutOrderDeleted());
+      router.go(core.AppRoutePath.homeRoute);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -66,12 +123,49 @@ class StickyChargeBar extends StatelessWidget {
                   ) ??
                   'Charge: $formattedAmount');
 
+        final hasOrder = state.orderId != null && state.orderId!.isNotEmpty;
+
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: SafeArea(
             top: false,
             child: Row(
               children: [
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: colorScheme.error,
+                    side: BorderSide(
+                      color: hasOrder
+                          ? colorScheme.error
+                          : colorScheme.outlineVariant,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 18,
+                      horizontal: 16,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: const Icon(Icons.delete_forever_outlined),
+                  label: Text(
+                    context.tr(
+                          shared.LocaleKeys.checkoutClearOrderBtn,
+                          track: shared.TrackConstants.checkoutPageTrack,
+                        ) ??
+                        'Clear',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: hasOrder
+                          ? colorScheme.error
+                          : colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  onPressed: (!hasOrder || state.isSubmittingPayment)
+                      ? null
+                      : () => _confirmAndClearOrder(context),
+                ),
+                const SizedBox(width: 10),
                 if (shared.LocalManager.instance.getBoolValue(
                   key: shared.PreferencesKeys.enableSplitBill,
                   defaultValue: true,

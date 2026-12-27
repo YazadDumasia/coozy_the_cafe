@@ -13012,6 +13012,26 @@ class $InvoicesTableTable extends InvoicesTable
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _dayKeyMeta = const VerificationMeta('dayKey');
+  @override
+  late final GeneratedColumn<String> dayKey = GeneratedColumn<String>(
+    'day_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMsMeta = const VerificationMeta(
+    'createdAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> createdAtMs = GeneratedColumn<int>(
+    'created_at_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     createdBy,
@@ -13041,6 +13061,8 @@ class $InvoicesTableTable extends InvoicesTable
     cashReceived,
     changeAmount,
     isDeleted,
+    dayKey,
+    createdAtMs,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -13261,6 +13283,21 @@ class $InvoicesTableTable extends InvoicesTable
         isDeleted.isAcceptableOrUnknown(data['is_deleted']!, _isDeletedMeta),
       );
     }
+    if (data.containsKey('day_key')) {
+      context.handle(
+        _dayKeyMeta,
+        dayKey.isAcceptableOrUnknown(data['day_key']!, _dayKeyMeta),
+      );
+    }
+    if (data.containsKey('created_at_ms')) {
+      context.handle(
+        _createdAtMsMeta,
+        createdAtMs.isAcceptableOrUnknown(
+          data['created_at_ms']!,
+          _createdAtMsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -13378,6 +13415,14 @@ class $InvoicesTableTable extends InvoicesTable
         DriftSqlType.bool,
         data['${effectivePrefix}is_deleted'],
       ),
+      dayKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day_key'],
+      ),
+      createdAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at_ms'],
+      ),
     );
   }
 
@@ -13415,6 +13460,8 @@ class Invoice extends DataClass implements Insertable<Invoice> {
   final double? cashReceived;
   final double? changeAmount;
   final bool? isDeleted;
+  final String? dayKey;
+  final int? createdAtMs;
   const Invoice({
     this.createdBy,
     this.updatedBy,
@@ -13443,6 +13490,8 @@ class Invoice extends DataClass implements Insertable<Invoice> {
     this.cashReceived,
     this.changeAmount,
     this.isDeleted,
+    this.dayKey,
+    this.createdAtMs,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -13505,6 +13554,12 @@ class Invoice extends DataClass implements Insertable<Invoice> {
     }
     if (!nullToAbsent || isDeleted != null) {
       map['is_deleted'] = Variable<bool>(isDeleted);
+    }
+    if (!nullToAbsent || dayKey != null) {
+      map['day_key'] = Variable<String>(dayKey);
+    }
+    if (!nullToAbsent || createdAtMs != null) {
+      map['created_at_ms'] = Variable<int>(createdAtMs);
     }
     return map;
   }
@@ -13570,6 +13625,12 @@ class Invoice extends DataClass implements Insertable<Invoice> {
       isDeleted: isDeleted == null && nullToAbsent
           ? const Value.absent()
           : Value(isDeleted),
+      dayKey: dayKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dayKey),
+      createdAtMs: createdAtMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(createdAtMs),
     );
   }
 
@@ -13610,6 +13671,8 @@ class Invoice extends DataClass implements Insertable<Invoice> {
       cashReceived: serializer.fromJson<double?>(json['cashReceived']),
       changeAmount: serializer.fromJson<double?>(json['changeAmount']),
       isDeleted: serializer.fromJson<bool?>(json['isDeleted']),
+      dayKey: serializer.fromJson<String?>(json['dayKey']),
+      createdAtMs: serializer.fromJson<int?>(json['createdAtMs']),
     );
   }
   @override
@@ -13643,6 +13706,8 @@ class Invoice extends DataClass implements Insertable<Invoice> {
       'cashReceived': serializer.toJson<double?>(cashReceived),
       'changeAmount': serializer.toJson<double?>(changeAmount),
       'isDeleted': serializer.toJson<bool?>(isDeleted),
+      'dayKey': serializer.toJson<String?>(dayKey),
+      'createdAtMs': serializer.toJson<int?>(createdAtMs),
     };
   }
 
@@ -13674,6 +13739,8 @@ class Invoice extends DataClass implements Insertable<Invoice> {
     Value<double?> cashReceived = const Value.absent(),
     Value<double?> changeAmount = const Value.absent(),
     Value<bool?> isDeleted = const Value.absent(),
+    Value<String?> dayKey = const Value.absent(),
+    Value<int?> createdAtMs = const Value.absent(),
   }) => Invoice(
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
@@ -13708,6 +13775,8 @@ class Invoice extends DataClass implements Insertable<Invoice> {
     cashReceived: cashReceived.present ? cashReceived.value : this.cashReceived,
     changeAmount: changeAmount.present ? changeAmount.value : this.changeAmount,
     isDeleted: isDeleted.present ? isDeleted.value : this.isDeleted,
+    dayKey: dayKey.present ? dayKey.value : this.dayKey,
+    createdAtMs: createdAtMs.present ? createdAtMs.value : this.createdAtMs,
   );
   Invoice copyWithCompanion(InvoicesTableCompanion data) {
     return Invoice(
@@ -13772,6 +13841,10 @@ class Invoice extends DataClass implements Insertable<Invoice> {
           ? data.changeAmount.value
           : this.changeAmount,
       isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
+      dayKey: data.dayKey.present ? data.dayKey.value : this.dayKey,
+      createdAtMs: data.createdAtMs.present
+          ? data.createdAtMs.value
+          : this.createdAtMs,
     );
   }
 
@@ -13804,7 +13877,9 @@ class Invoice extends DataClass implements Insertable<Invoice> {
           ..write('paymentMethodDetails: $paymentMethodDetails, ')
           ..write('cashReceived: $cashReceived, ')
           ..write('changeAmount: $changeAmount, ')
-          ..write('isDeleted: $isDeleted')
+          ..write('isDeleted: $isDeleted, ')
+          ..write('dayKey: $dayKey, ')
+          ..write('createdAtMs: $createdAtMs')
           ..write(')'))
         .toString();
   }
@@ -13838,6 +13913,8 @@ class Invoice extends DataClass implements Insertable<Invoice> {
     cashReceived,
     changeAmount,
     isDeleted,
+    dayKey,
+    createdAtMs,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -13869,7 +13946,9 @@ class Invoice extends DataClass implements Insertable<Invoice> {
           other.paymentMethodDetails == this.paymentMethodDetails &&
           other.cashReceived == this.cashReceived &&
           other.changeAmount == this.changeAmount &&
-          other.isDeleted == this.isDeleted);
+          other.isDeleted == this.isDeleted &&
+          other.dayKey == this.dayKey &&
+          other.createdAtMs == this.createdAtMs);
 }
 
 class InvoicesTableCompanion extends UpdateCompanion<Invoice> {
@@ -13900,6 +13979,8 @@ class InvoicesTableCompanion extends UpdateCompanion<Invoice> {
   final Value<double?> cashReceived;
   final Value<double?> changeAmount;
   final Value<bool?> isDeleted;
+  final Value<String?> dayKey;
+  final Value<int?> createdAtMs;
   const InvoicesTableCompanion({
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
@@ -13928,6 +14009,8 @@ class InvoicesTableCompanion extends UpdateCompanion<Invoice> {
     this.cashReceived = const Value.absent(),
     this.changeAmount = const Value.absent(),
     this.isDeleted = const Value.absent(),
+    this.dayKey = const Value.absent(),
+    this.createdAtMs = const Value.absent(),
   });
   InvoicesTableCompanion.insert({
     this.createdBy = const Value.absent(),
@@ -13957,6 +14040,8 @@ class InvoicesTableCompanion extends UpdateCompanion<Invoice> {
     this.cashReceived = const Value.absent(),
     this.changeAmount = const Value.absent(),
     this.isDeleted = const Value.absent(),
+    this.dayKey = const Value.absent(),
+    this.createdAtMs = const Value.absent(),
   });
   static Insertable<Invoice> custom({
     Expression<int>? createdBy,
@@ -13986,6 +14071,8 @@ class InvoicesTableCompanion extends UpdateCompanion<Invoice> {
     Expression<double>? cashReceived,
     Expression<double>? changeAmount,
     Expression<bool>? isDeleted,
+    Expression<String>? dayKey,
+    Expression<int>? createdAtMs,
   }) {
     return RawValuesInsertable({
       if (createdBy != null) 'created_by': createdBy,
@@ -14016,6 +14103,8 @@ class InvoicesTableCompanion extends UpdateCompanion<Invoice> {
       if (cashReceived != null) 'cash_received': cashReceived,
       if (changeAmount != null) 'change_amount': changeAmount,
       if (isDeleted != null) 'is_deleted': isDeleted,
+      if (dayKey != null) 'day_key': dayKey,
+      if (createdAtMs != null) 'created_at_ms': createdAtMs,
     });
   }
 
@@ -14047,6 +14136,8 @@ class InvoicesTableCompanion extends UpdateCompanion<Invoice> {
     Value<double?>? cashReceived,
     Value<double?>? changeAmount,
     Value<bool?>? isDeleted,
+    Value<String?>? dayKey,
+    Value<int?>? createdAtMs,
   }) {
     return InvoicesTableCompanion(
       createdBy: createdBy ?? this.createdBy,
@@ -14076,6 +14167,8 @@ class InvoicesTableCompanion extends UpdateCompanion<Invoice> {
       cashReceived: cashReceived ?? this.cashReceived,
       changeAmount: changeAmount ?? this.changeAmount,
       isDeleted: isDeleted ?? this.isDeleted,
+      dayKey: dayKey ?? this.dayKey,
+      createdAtMs: createdAtMs ?? this.createdAtMs,
     );
   }
 
@@ -14165,6 +14258,12 @@ class InvoicesTableCompanion extends UpdateCompanion<Invoice> {
     if (isDeleted.present) {
       map['is_deleted'] = Variable<bool>(isDeleted.value);
     }
+    if (dayKey.present) {
+      map['day_key'] = Variable<String>(dayKey.value);
+    }
+    if (createdAtMs.present) {
+      map['created_at_ms'] = Variable<int>(createdAtMs.value);
+    }
     return map;
   }
 
@@ -14197,7 +14296,339 @@ class InvoicesTableCompanion extends UpdateCompanion<Invoice> {
           ..write('paymentMethodDetails: $paymentMethodDetails, ')
           ..write('cashReceived: $cashReceived, ')
           ..write('changeAmount: $changeAmount, ')
-          ..write('isDeleted: $isDeleted')
+          ..write('isDeleted: $isDeleted, ')
+          ..write('dayKey: $dayKey, ')
+          ..write('createdAtMs: $createdAtMs')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DailyInvoiceSummariesTableTable extends DailyInvoiceSummariesTable
+    with TableInfo<$DailyInvoiceSummariesTableTable, DailyInvoiceSummary> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DailyInvoiceSummariesTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _dayKeyMeta = const VerificationMeta('dayKey');
+  @override
+  late final GeneratedColumn<String> dayKey = GeneratedColumn<String>(
+    'day_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _invoiceCountMeta = const VerificationMeta(
+    'invoiceCount',
+  );
+  @override
+  late final GeneratedColumn<int> invoiceCount = GeneratedColumn<int>(
+    'invoice_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _receivedTotalMeta = const VerificationMeta(
+    'receivedTotal',
+  );
+  @override
+  late final GeneratedColumn<double> receivedTotal = GeneratedColumn<double>(
+    'received_total',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0.0),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<String> updatedAt = GeneratedColumn<String>(
+    'updated_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    dayKey,
+    invoiceCount,
+    receivedTotal,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'daily_invoice_summaries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DailyInvoiceSummary> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('day_key')) {
+      context.handle(
+        _dayKeyMeta,
+        dayKey.isAcceptableOrUnknown(data['day_key']!, _dayKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayKeyMeta);
+    }
+    if (data.containsKey('invoice_count')) {
+      context.handle(
+        _invoiceCountMeta,
+        invoiceCount.isAcceptableOrUnknown(
+          data['invoice_count']!,
+          _invoiceCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('received_total')) {
+      context.handle(
+        _receivedTotalMeta,
+        receivedTotal.isAcceptableOrUnknown(
+          data['received_total']!,
+          _receivedTotalMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {dayKey};
+  @override
+  DailyInvoiceSummary map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DailyInvoiceSummary(
+      dayKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day_key'],
+      )!,
+      invoiceCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}invoice_count'],
+      )!,
+      receivedTotal: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}received_total'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_at'],
+      ),
+    );
+  }
+
+  @override
+  $DailyInvoiceSummariesTableTable createAlias(String alias) {
+    return $DailyInvoiceSummariesTableTable(attachedDatabase, alias);
+  }
+}
+
+class DailyInvoiceSummary extends DataClass
+    implements Insertable<DailyInvoiceSummary> {
+  final String dayKey;
+  final int invoiceCount;
+  final double receivedTotal;
+  final String? updatedAt;
+  const DailyInvoiceSummary({
+    required this.dayKey,
+    required this.invoiceCount,
+    required this.receivedTotal,
+    this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['day_key'] = Variable<String>(dayKey);
+    map['invoice_count'] = Variable<int>(invoiceCount);
+    map['received_total'] = Variable<double>(receivedTotal);
+    if (!nullToAbsent || updatedAt != null) {
+      map['updated_at'] = Variable<String>(updatedAt);
+    }
+    return map;
+  }
+
+  DailyInvoiceSummariesTableCompanion toCompanion(bool nullToAbsent) {
+    return DailyInvoiceSummariesTableCompanion(
+      dayKey: Value(dayKey),
+      invoiceCount: Value(invoiceCount),
+      receivedTotal: Value(receivedTotal),
+      updatedAt: updatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAt),
+    );
+  }
+
+  factory DailyInvoiceSummary.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DailyInvoiceSummary(
+      dayKey: serializer.fromJson<String>(json['dayKey']),
+      invoiceCount: serializer.fromJson<int>(json['invoiceCount']),
+      receivedTotal: serializer.fromJson<double>(json['receivedTotal']),
+      updatedAt: serializer.fromJson<String?>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'dayKey': serializer.toJson<String>(dayKey),
+      'invoiceCount': serializer.toJson<int>(invoiceCount),
+      'receivedTotal': serializer.toJson<double>(receivedTotal),
+      'updatedAt': serializer.toJson<String?>(updatedAt),
+    };
+  }
+
+  DailyInvoiceSummary copyWith({
+    String? dayKey,
+    int? invoiceCount,
+    double? receivedTotal,
+    Value<String?> updatedAt = const Value.absent(),
+  }) => DailyInvoiceSummary(
+    dayKey: dayKey ?? this.dayKey,
+    invoiceCount: invoiceCount ?? this.invoiceCount,
+    receivedTotal: receivedTotal ?? this.receivedTotal,
+    updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
+  );
+  DailyInvoiceSummary copyWithCompanion(
+    DailyInvoiceSummariesTableCompanion data,
+  ) {
+    return DailyInvoiceSummary(
+      dayKey: data.dayKey.present ? data.dayKey.value : this.dayKey,
+      invoiceCount: data.invoiceCount.present
+          ? data.invoiceCount.value
+          : this.invoiceCount,
+      receivedTotal: data.receivedTotal.present
+          ? data.receivedTotal.value
+          : this.receivedTotal,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyInvoiceSummary(')
+          ..write('dayKey: $dayKey, ')
+          ..write('invoiceCount: $invoiceCount, ')
+          ..write('receivedTotal: $receivedTotal, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(dayKey, invoiceCount, receivedTotal, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DailyInvoiceSummary &&
+          other.dayKey == this.dayKey &&
+          other.invoiceCount == this.invoiceCount &&
+          other.receivedTotal == this.receivedTotal &&
+          other.updatedAt == this.updatedAt);
+}
+
+class DailyInvoiceSummariesTableCompanion
+    extends UpdateCompanion<DailyInvoiceSummary> {
+  final Value<String> dayKey;
+  final Value<int> invoiceCount;
+  final Value<double> receivedTotal;
+  final Value<String?> updatedAt;
+  final Value<int> rowid;
+  const DailyInvoiceSummariesTableCompanion({
+    this.dayKey = const Value.absent(),
+    this.invoiceCount = const Value.absent(),
+    this.receivedTotal = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DailyInvoiceSummariesTableCompanion.insert({
+    required String dayKey,
+    this.invoiceCount = const Value.absent(),
+    this.receivedTotal = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : dayKey = Value(dayKey);
+  static Insertable<DailyInvoiceSummary> custom({
+    Expression<String>? dayKey,
+    Expression<int>? invoiceCount,
+    Expression<double>? receivedTotal,
+    Expression<String>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (dayKey != null) 'day_key': dayKey,
+      if (invoiceCount != null) 'invoice_count': invoiceCount,
+      if (receivedTotal != null) 'received_total': receivedTotal,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DailyInvoiceSummariesTableCompanion copyWith({
+    Value<String>? dayKey,
+    Value<int>? invoiceCount,
+    Value<double>? receivedTotal,
+    Value<String?>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return DailyInvoiceSummariesTableCompanion(
+      dayKey: dayKey ?? this.dayKey,
+      invoiceCount: invoiceCount ?? this.invoiceCount,
+      receivedTotal: receivedTotal ?? this.receivedTotal,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (dayKey.present) {
+      map['day_key'] = Variable<String>(dayKey.value);
+    }
+    if (invoiceCount.present) {
+      map['invoice_count'] = Variable<int>(invoiceCount.value);
+    }
+    if (receivedTotal.present) {
+      map['received_total'] = Variable<double>(receivedTotal.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyInvoiceSummariesTableCompanion(')
+          ..write('dayKey: $dayKey, ')
+          ..write('invoiceCount: $invoiceCount, ')
+          ..write('receivedTotal: $receivedTotal, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
           ..write(')'))
         .toString();
   }
@@ -35724,6 +36155,8 @@ abstract class _$CoozyDatabase extends GeneratedDatabase {
   late final $PaymentModesTableTable paymentModesTable =
       $PaymentModesTableTable(this);
   late final $InvoicesTableTable invoicesTable = $InvoicesTableTable(this);
+  late final $DailyInvoiceSummariesTableTable dailyInvoiceSummariesTable =
+      $DailyInvoiceSummariesTableTable(this);
   late final $InvoiceItemsTableTable invoiceItemsTable =
       $InvoiceItemsTableTable(this);
   late final $PaymentTransactionsTableTable paymentTransactionsTable =
@@ -35914,6 +36347,10 @@ abstract class _$CoozyDatabase extends GeneratedDatabase {
   late final Index idxInvoicesCreatedDate = Index(
     'idx_invoices_createdDate',
     'CREATE INDEX idx_invoices_createdDate ON invoices (created_date)',
+  );
+  late final Index idxInvoicesFeedCursor = Index(
+    'idx_invoices_feed_cursor',
+    'CREATE INDEX idx_invoices_feed_cursor ON invoices (is_deleted, day_key, created_at_ms, id)',
   );
   late final Index idxInvoiceItemsInvoiceId = Index(
     'idx_invoiceItems_invoiceId',
@@ -36254,6 +36691,7 @@ abstract class _$CoozyDatabase extends GeneratedDatabase {
     orderItemsTable,
     paymentModesTable,
     invoicesTable,
+    dailyInvoiceSummariesTable,
     invoiceItemsTable,
     paymentTransactionsTable,
     recipesTable,
@@ -36316,6 +36754,7 @@ abstract class _$CoozyDatabase extends GeneratedDatabase {
     idxInvoicesPaymentModeId,
     idxInvoicesSearch,
     idxInvoicesCreatedDate,
+    idxInvoicesFeedCursor,
     idxInvoiceItemsInvoiceId,
     idxInvoiceItemsItemId,
     idxPaymentModesName,
@@ -46274,6 +46713,8 @@ typedef $$InvoicesTableTableCreateCompanionBuilder =
       Value<double?> cashReceived,
       Value<double?> changeAmount,
       Value<bool?> isDeleted,
+      Value<String?> dayKey,
+      Value<int?> createdAtMs,
     });
 typedef $$InvoicesTableTableUpdateCompanionBuilder =
     InvoicesTableCompanion Function({
@@ -46304,6 +46745,8 @@ typedef $$InvoicesTableTableUpdateCompanionBuilder =
       Value<double?> cashReceived,
       Value<double?> changeAmount,
       Value<bool?> isDeleted,
+      Value<String?> dayKey,
+      Value<int?> createdAtMs,
     });
 
 final class $$InvoicesTableTableReferences
@@ -46564,6 +47007,16 @@ class $$InvoicesTableTableFilterComposer
 
   ColumnFilters<bool> get isDeleted => $composableBuilder(
     column: $table.isDeleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dayKey => $composableBuilder(
+    column: $table.dayKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAtMs => $composableBuilder(
+    column: $table.createdAtMs,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -46845,6 +47298,16 @@ class $$InvoicesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get dayKey => $composableBuilder(
+    column: $table.dayKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAtMs => $composableBuilder(
+    column: $table.createdAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$OrdersTableTableOrderingComposer get orderId {
     final $$OrdersTableTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -47025,6 +47488,14 @@ class $$InvoicesTableTableAnnotationComposer
 
   GeneratedColumn<bool> get isDeleted =>
       $composableBuilder(column: $table.isDeleted, builder: (column) => column);
+
+  GeneratedColumn<String> get dayKey =>
+      $composableBuilder(column: $table.dayKey, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAtMs => $composableBuilder(
+    column: $table.createdAtMs,
+    builder: (column) => column,
+  );
 
   $$OrdersTableTableAnnotationComposer get orderId {
     final $$OrdersTableTableAnnotationComposer composer = $composerBuilder(
@@ -47241,6 +47712,8 @@ class $$InvoicesTableTableTableManager
                 Value<double?> cashReceived = const Value.absent(),
                 Value<double?> changeAmount = const Value.absent(),
                 Value<bool?> isDeleted = const Value.absent(),
+                Value<String?> dayKey = const Value.absent(),
+                Value<int?> createdAtMs = const Value.absent(),
               }) => InvoicesTableCompanion(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
@@ -47269,6 +47742,8 @@ class $$InvoicesTableTableTableManager
                 cashReceived: cashReceived,
                 changeAmount: changeAmount,
                 isDeleted: isDeleted,
+                dayKey: dayKey,
+                createdAtMs: createdAtMs,
               ),
           createCompanionCallback:
               ({
@@ -47299,6 +47774,8 @@ class $$InvoicesTableTableTableManager
                 Value<double?> cashReceived = const Value.absent(),
                 Value<double?> changeAmount = const Value.absent(),
                 Value<bool?> isDeleted = const Value.absent(),
+                Value<String?> dayKey = const Value.absent(),
+                Value<int?> createdAtMs = const Value.absent(),
               }) => InvoicesTableCompanion.insert(
                 createdBy: createdBy,
                 updatedBy: updatedBy,
@@ -47327,6 +47804,8 @@ class $$InvoicesTableTableTableManager
                 cashReceived: cashReceived,
                 changeAmount: changeAmount,
                 isDeleted: isDeleted,
+                dayKey: dayKey,
+                createdAtMs: createdAtMs,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -47496,6 +47975,222 @@ typedef $$InvoicesTableTableProcessedTableManager =
         bool paymentTransactionsTableRefs,
         bool loyaltyTransactionsTableRefs,
       })
+    >;
+typedef $$DailyInvoiceSummariesTableTableCreateCompanionBuilder =
+    DailyInvoiceSummariesTableCompanion Function({
+      required String dayKey,
+      Value<int> invoiceCount,
+      Value<double> receivedTotal,
+      Value<String?> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$DailyInvoiceSummariesTableTableUpdateCompanionBuilder =
+    DailyInvoiceSummariesTableCompanion Function({
+      Value<String> dayKey,
+      Value<int> invoiceCount,
+      Value<double> receivedTotal,
+      Value<String?> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$DailyInvoiceSummariesTableTableFilterComposer
+    extends Composer<_$CoozyDatabase, $DailyInvoiceSummariesTableTable> {
+  $$DailyInvoiceSummariesTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get dayKey => $composableBuilder(
+    column: $table.dayKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get invoiceCount => $composableBuilder(
+    column: $table.invoiceCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get receivedTotal => $composableBuilder(
+    column: $table.receivedTotal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DailyInvoiceSummariesTableTableOrderingComposer
+    extends Composer<_$CoozyDatabase, $DailyInvoiceSummariesTableTable> {
+  $$DailyInvoiceSummariesTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get dayKey => $composableBuilder(
+    column: $table.dayKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get invoiceCount => $composableBuilder(
+    column: $table.invoiceCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get receivedTotal => $composableBuilder(
+    column: $table.receivedTotal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DailyInvoiceSummariesTableTableAnnotationComposer
+    extends Composer<_$CoozyDatabase, $DailyInvoiceSummariesTableTable> {
+  $$DailyInvoiceSummariesTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get dayKey =>
+      $composableBuilder(column: $table.dayKey, builder: (column) => column);
+
+  GeneratedColumn<int> get invoiceCount => $composableBuilder(
+    column: $table.invoiceCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get receivedTotal => $composableBuilder(
+    column: $table.receivedTotal,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$DailyInvoiceSummariesTableTableTableManager
+    extends
+        RootTableManager<
+          _$CoozyDatabase,
+          $DailyInvoiceSummariesTableTable,
+          DailyInvoiceSummary,
+          $$DailyInvoiceSummariesTableTableFilterComposer,
+          $$DailyInvoiceSummariesTableTableOrderingComposer,
+          $$DailyInvoiceSummariesTableTableAnnotationComposer,
+          $$DailyInvoiceSummariesTableTableCreateCompanionBuilder,
+          $$DailyInvoiceSummariesTableTableUpdateCompanionBuilder,
+          (
+            DailyInvoiceSummary,
+            BaseReferences<
+              _$CoozyDatabase,
+              $DailyInvoiceSummariesTableTable,
+              DailyInvoiceSummary
+            >,
+          ),
+          DailyInvoiceSummary,
+          PrefetchHooks Function()
+        > {
+  $$DailyInvoiceSummariesTableTableTableManager(
+    _$CoozyDatabase db,
+    $DailyInvoiceSummariesTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DailyInvoiceSummariesTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$DailyInvoiceSummariesTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$DailyInvoiceSummariesTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> dayKey = const Value.absent(),
+                Value<int> invoiceCount = const Value.absent(),
+                Value<double> receivedTotal = const Value.absent(),
+                Value<String?> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DailyInvoiceSummariesTableCompanion(
+                dayKey: dayKey,
+                invoiceCount: invoiceCount,
+                receivedTotal: receivedTotal,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String dayKey,
+                Value<int> invoiceCount = const Value.absent(),
+                Value<double> receivedTotal = const Value.absent(),
+                Value<String?> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DailyInvoiceSummariesTableCompanion.insert(
+                dayKey: dayKey,
+                invoiceCount: invoiceCount,
+                receivedTotal: receivedTotal,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $DailyInvoiceSummariesTableTable,
+                    DailyInvoiceSummary
+                  >(table),
+                  BaseReferences<
+                    _$CoozyDatabase,
+                    $DailyInvoiceSummariesTableTable,
+                    DailyInvoiceSummary
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DailyInvoiceSummariesTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$CoozyDatabase,
+      $DailyInvoiceSummariesTableTable,
+      DailyInvoiceSummary,
+      $$DailyInvoiceSummariesTableTableFilterComposer,
+      $$DailyInvoiceSummariesTableTableOrderingComposer,
+      $$DailyInvoiceSummariesTableTableAnnotationComposer,
+      $$DailyInvoiceSummariesTableTableCreateCompanionBuilder,
+      $$DailyInvoiceSummariesTableTableUpdateCompanionBuilder,
+      (
+        DailyInvoiceSummary,
+        BaseReferences<
+          _$CoozyDatabase,
+          $DailyInvoiceSummariesTableTable,
+          DailyInvoiceSummary
+        >,
+      ),
+      DailyInvoiceSummary,
+      PrefetchHooks Function()
     >;
 typedef $$InvoiceItemsTableTableCreateCompanionBuilder =
     InvoiceItemsTableCompanion Function({
@@ -60716,6 +61411,12 @@ class $CoozyDatabaseManager {
       $$PaymentModesTableTableTableManager(_db, _db.paymentModesTable);
   $$InvoicesTableTableTableManager get invoicesTable =>
       $$InvoicesTableTableTableManager(_db, _db.invoicesTable);
+  $$DailyInvoiceSummariesTableTableTableManager
+  get dailyInvoiceSummariesTable =>
+      $$DailyInvoiceSummariesTableTableTableManager(
+        _db,
+        _db.dailyInvoiceSummariesTable,
+      );
   $$InvoiceItemsTableTableTableManager get invoiceItemsTable =>
       $$InvoiceItemsTableTableTableManager(_db, _db.invoiceItemsTable);
   $$PaymentTransactionsTableTableTableManager get paymentTransactionsTable =>

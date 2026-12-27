@@ -239,4 +239,46 @@ class InvoiceManagementRepositoryImpl implements InvoiceManagementRepository {
       return Left(DatabaseFailure(message: e.toString()));
     }
   }
+
+  @override
+  Future<Either<Failure, InvoiceCursorFeedEntity>> getInvoicesCursorFeed({
+    required int limit,
+    String? maxDayKey,
+    String? cursorDayKey,
+    int? cursorCreatedAtMs,
+    int? cursorId,
+  }) async {
+    try {
+      final result = await remoteDataSource.getInvoicesFeedCursor(
+        limit: limit,
+        maxDayKey: maxDayKey,
+        cursorDayKey: cursorDayKey,
+        cursorCreatedAtMs: cursorCreatedAtMs,
+        cursorId: cursorId,
+      );
+      return Right(
+        InvoiceCursorFeedEntity(
+          invoices: result.rows.map(InvoiceEntity.fromDrift).toList(),
+          hasMore: result.hasMore,
+        ),
+      );
+    } catch (e) {
+      return Left(DatabaseFailure(message: e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Map<String, DailyInvoiceSummaryEntity>>>
+  getDailySummariesForKeys(List<String> dayKeys) async {
+    try {
+      final rows = await remoteDataSource.getDailySummariesForKeys(dayKeys);
+      final mapped = <String, DailyInvoiceSummaryEntity>{
+        for (final entry in rows.entries)
+          entry.key: DailyInvoiceSummaryEntity.fromDrift(entry.value),
+      };
+      return Right(mapped);
+    } catch (e) {
+      return Left(DatabaseFailure(message: e.toString()));
+    }
+  }
 }

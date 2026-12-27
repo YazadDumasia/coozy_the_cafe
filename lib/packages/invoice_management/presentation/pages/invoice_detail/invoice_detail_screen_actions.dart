@@ -133,11 +133,19 @@ class InvoiceDetailScreenActions {
     );
 
     if (reason != null && context.mounted) {
-      context.read<InvoiceManagementBloc>().add(DeleteInvoiceEvent(invoiceId));
+      final bloc = context.read<InvoiceManagementBloc>();
+      final deleteResult = await bloc.deleteInvoiceUseCase(invoiceId);
+      if (!context.mounted) return;
+      final deleted = deleteResult.fold((failure) {
+        shared.SnackBarUtils.showError(context, message: failure.message);
+        return false;
+      }, (ok) => ok);
+      if (!deleted) return;
+
       if (fromCheckout) {
         context.go(core.AppRoutePath.homeRoute);
       } else if (Navigator.of(context).canPop()) {
-        context.pop();
+        context.pop(true);
       } else {
         context.go(core.AppRoutePath.homeRoute);
       }

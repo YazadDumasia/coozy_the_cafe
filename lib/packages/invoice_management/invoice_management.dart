@@ -1,7 +1,11 @@
 export 'domain/entities/invoice_management_entity.dart';
+export 'domain/entities/invoice_split_summary.dart';
+export 'domain/policies/invoice_access_policy.dart';
 export 'domain/repositories/invoice_management_repository.dart';
 export 'domain/services/invoice_pdf_generator.dart';
 export 'domain/usecases/get_paginated_invoices_usecase.dart';
+export 'domain/usecases/get_invoices_cursor_feed_usecase.dart';
+export 'domain/usecases/get_daily_invoice_summaries_usecase.dart';
 export 'domain/usecases/get_invoice_details_usecase.dart';
 export 'domain/usecases/get_invoice_details_by_order_id_usecase.dart';
 export 'domain/usecases/get_invoice_details_by_order_hash_id_usecase.dart';

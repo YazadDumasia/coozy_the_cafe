@@ -1,6 +1,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
 
+import 'invoice_split_summary.dart';
+
 class InvoiceEntity extends Equatable {
   final int id;
   final int? orderId;
@@ -25,6 +27,9 @@ class InvoiceEntity extends Equatable {
   final double? cashReceived;
   final double? changeAmount;
   final bool isDeleted;
+  final String? dayKey;
+  final int? createdAtMs;
+  final InvoiceSplitSummary? splitSummary;
 
   const InvoiceEntity({
     required this.id,
@@ -50,9 +55,17 @@ class InvoiceEntity extends Equatable {
     this.cashReceived,
     this.changeAmount,
     this.isDeleted = false,
+    this.dayKey,
+    this.createdAtMs,
+    this.splitSummary,
   });
 
   factory InvoiceEntity.fromDrift(Invoice data) {
+    final resolvedDayKey = (data.dayKey != null && data.dayKey!.isNotEmpty)
+        ? data.dayKey
+        : InvoiceDateKeys.dayKeyFromIso(data.createdDate);
+    final resolvedMs =
+        data.createdAtMs ?? InvoiceDateKeys.epochMsFromIso(data.createdDate);
     return InvoiceEntity(
       id: data.id,
       orderId: data.orderId,
@@ -77,6 +90,13 @@ class InvoiceEntity extends Equatable {
       cashReceived: data.cashReceived,
       changeAmount: data.changeAmount,
       isDeleted: data.isDeleted ?? false,
+      dayKey: resolvedDayKey,
+      createdAtMs: resolvedMs,
+      splitSummary: InvoiceSplitSummary.tryParse(
+        paymentMethodDetails: data.paymentMethodDetails,
+        recordAmountPaid: data.recordAmountPaid,
+        netPaymentAmount: data.netPaymentAmount,
+      ),
     );
   }
 
@@ -104,6 +124,9 @@ class InvoiceEntity extends Equatable {
     double? cashReceived,
     double? changeAmount,
     bool? isDeleted,
+    String? dayKey,
+    int? createdAtMs,
+    InvoiceSplitSummary? splitSummary,
   }) {
     return InvoiceEntity(
       id: id ?? this.id,
@@ -129,6 +152,9 @@ class InvoiceEntity extends Equatable {
       cashReceived: cashReceived ?? this.cashReceived,
       changeAmount: changeAmount ?? this.changeAmount,
       isDeleted: isDeleted ?? this.isDeleted,
+      dayKey: dayKey ?? this.dayKey,
+      createdAtMs: createdAtMs ?? this.createdAtMs,
+      splitSummary: splitSummary ?? this.splitSummary,
     );
   }
 
@@ -157,6 +183,9 @@ class InvoiceEntity extends Equatable {
     cashReceived,
     changeAmount,
     isDeleted,
+    dayKey,
+    createdAtMs,
+    splitSummary,
   ];
 }
 
@@ -260,4 +289,43 @@ class PaginatedInvoicesEntity extends Equatable {
 
   @override
   List<Object?> get props => [invoices, totalCount];
+}
+
+class InvoiceCursorFeedEntity extends Equatable {
+  final List<InvoiceEntity> invoices;
+  final bool hasMore;
+
+  const InvoiceCursorFeedEntity({
+    required this.invoices,
+    required this.hasMore,
+  });
+
+  @override
+  List<Object?> get props => [invoices, hasMore];
+}
+
+class DailyInvoiceSummaryEntity extends Equatable {
+  final String dayKey;
+  final int invoiceCount;
+  final double receivedTotal;
+  final String? updatedAt;
+
+  const DailyInvoiceSummaryEntity({
+    required this.dayKey,
+    required this.invoiceCount,
+    required this.receivedTotal,
+    this.updatedAt,
+  });
+
+  factory DailyInvoiceSummaryEntity.fromDrift(DailyInvoiceSummary data) {
+    return DailyInvoiceSummaryEntity(
+      dayKey: data.dayKey,
+      invoiceCount: data.invoiceCount,
+      receivedTotal: data.receivedTotal,
+      updatedAt: data.updatedAt,
+    );
+  }
+
+  @override
+  List<Object?> get props => [dayKey, invoiceCount, receivedTotal, updatedAt];
 }

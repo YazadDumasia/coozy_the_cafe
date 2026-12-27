@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../database.dart';
 import '../tables.dart';
+import '../utils/invoice_date_keys.dart';
 
 part 'invoices_dao.g.dart';
 
@@ -12,6 +13,7 @@ part 'invoices_dao.g.dart';
   tables: [
     PaymentModesTable,
     InvoicesTable,
+    DailyInvoiceSummariesTable,
     InvoiceItemsTable,
     PaymentTransactionsTable,
     OrdersTable,
@@ -42,7 +44,32 @@ class InvoicesDao extends DatabaseAccessor<CoozyDatabase>
     bool queueForSync = true,
   }) async {
     return transaction(() async {
-      final invoiceId = await into(invoicesTable).insert(invoice);
+      final now = DateTime.now();
+      final createdIso =
+          (invoice.createdDate.present &&
+              invoice.createdDate.value != null &&
+              invoice.createdDate.value!.trim().isNotEmpty)
+          ? invoice.createdDate.value!
+          : now.toUtc().toIso8601String();
+      final resolvedDayKey =
+          (invoice.dayKey.present &&
+              invoice.dayKey.value != null &&
+              invoice.dayKey.value!.isNotEmpty)
+          ? invoice.dayKey.value!
+          : (InvoiceDateKeys.dayKeyFromIso(createdIso) ??
+                InvoiceDateKeys.toLocalDayKey(now));
+      final resolvedCreatedAtMs =
+          (invoice.createdAtMs.present && invoice.createdAtMs.value != null)
+          ? invoice.createdAtMs.value!
+          : (InvoiceDateKeys.epochMsFromIso(createdIso) ??
+                now.toUtc().millisecondsSinceEpoch);
+
+      final normalizedInvoice = invoice.copyWith(
+        createdDate: Value(createdIso),
+        dayKey: Value(resolvedDayKey),
+        createdAtMs: Value(resolvedCreatedAtMs),
+      );
+      final invoiceId = await into(invoicesTable).insert(normalizedInvoice);
       for (final item in items) {
         await into(invoiceItemsTable)
             .insert(item.copyWith(invoiceId: Value(invoiceId)));
@@ -302,10 +329,28 @@ class InvoicesDao extends DatabaseAccessor<CoozyDatabase>
         invoicesTable,
       )..where((t) => t.id.equals(id))).getSingleOrNull();
 
-      // 2. Update invoice record
+      // 2. Update invoice record (keep day_key and created_at_ms in sync if createdDate changes)
+      InvoicesTableCompanion normalizedInvoice = invoice;
+      if (invoice.createdDate.present) {
+        final rawIso = invoice.createdDate.value;
+        final derivedDayKey = invoice.dayKey.present
+            ? invoice.dayKey.value
+            : InvoiceDateKeys.dayKeyFromIso(rawIso);
+        final derivedCreatedAtMs = invoice.createdAtMs.present
+            ? invoice.createdAtMs.value
+            : InvoiceDateKeys.epochMsFromIso(rawIso);
+        normalizedInvoice = invoice.copyWith(
+          dayKey: derivedDayKey != null
+              ? Value(derivedDayKey)
+              : const Value.absent(),
+          createdAtMs: derivedCreatedAtMs != null
+              ? Value(derivedCreatedAtMs)
+              : const Value.absent(),
+        );
+      }
       final rowsUpdated = await (update(
         invoicesTable,
-      )..where((t) => t.id.equals(id))).write(invoice);
+      )..where((t) => t.id.equals(id))).write(normalizedInvoice);
       if (rowsUpdated <= 0) return false;
 
       // 2b. Sync invoice items if provided
@@ -513,5 +558,120 @@ class InvoicesDao extends DatabaseAccessor<CoozyDatabase>
     query.addColumns([countExpr]);
     final row = await query.getSingle();
     return row.read(countExpr) ?? 0;
+  }
+
+  /// Keyset-cursor pagination for the Today tab feed. Fetches [limit] + 1 rows
+  /// ordered by `day_key DESC, created_at_ms DESC, id DESC` (no `OFFSET`, no `COUNT(*)`).
+  Future<({List<Invoice> rows, bool hasMore})> getInvoicesFeedCursor({
+    required int limit,
+    String? maxDayKey,
+    String? cursorDayKey,
+    int? cursorCreatedAtMs,
+    int? cursorId,
+  }) async {
+    Expression<bool> expr =
+        invoicesTable.isDeleted.equals(false) |
+        invoicesTable.isDeleted.isNull();
+
+    if (maxDayKey != null && maxDayKey.isNotEmpty) {
+      expr = expr & invoicesTable.dayKey.isSmallerOrEqualValue(maxDayKey);
+    }
+
+    if (cursorDayKey != null && cursorCreatedAtMs != null && cursorId != null) {
+      expr =
+          expr &
+          (invoicesTable.dayKey.isSmallerThanValue(cursorDayKey) |
+              (invoicesTable.dayKey.equals(cursorDayKey) &
+                  invoicesTable.createdAtMs.isSmallerThanValue(
+                    cursorCreatedAtMs,
+                  )) |
+              (invoicesTable.dayKey.equals(cursorDayKey) &
+                  invoicesTable.createdAtMs.equals(cursorCreatedAtMs) &
+                  invoicesTable.id.isSmallerThanValue(cursorId)));
+    }
+
+    final query = select(invoicesTable)
+      ..where((_) => expr)
+      ..orderBy([
+        (t) => OrderingTerm(expression: t.dayKey, mode: OrderingMode.desc),
+        (t) => OrderingTerm(expression: t.createdAtMs, mode: OrderingMode.desc),
+        (t) => OrderingTerm(expression: t.id, mode: OrderingMode.desc),
+      ])
+      ..limit(limit + 1);
+
+    final rawRows = await query.get();
+    final hasMore = rawRows.length > limit;
+    final rows = hasMore ? rawRows.sublist(0, limit) : rawRows;
+    return (rows: rows, hasMore: hasMore);
+  }
+
+  /// O(1) primary-key lookup of a single day's invoice summary.
+  Future<DailyInvoiceSummary?> getDailySummary(String dayKey) {
+    return (select(
+      dailyInvoiceSummariesTable,
+    )..where((t) => t.dayKey.equals(dayKey))).getSingleOrNull();
+  }
+
+  /// Batch primary-key lookup for a set of local `YYYY-MM-DD` keys.
+  Future<Map<String, DailyInvoiceSummary>> getDailySummariesForKeys(
+    List<String> dayKeys,
+  ) async {
+    final cleanKeys = dayKeys
+        .where((k) => k.trim().isNotEmpty)
+        .toSet()
+        .toList();
+    if (cleanKeys.isEmpty) return const {};
+
+    final rows = await (select(
+      dailyInvoiceSummariesTable,
+    )..where((t) => t.dayKey.isIn(cleanKeys))).get();
+    return {for (final row in rows) row.dayKey: row};
+  }
+
+  /// Backfills missing `day_key` / `created_at_ms` columns from `created_date`
+  /// and rebuilds `daily_invoice_summaries` from active invoices' `record_amount_paid`.
+  Future<void> rebuildDailyInvoiceSummaries() async {
+    await transaction(() async {
+      final rowsNeedingKeys =
+          await (select(invoicesTable)..where(
+                (t) =>
+                    t.dayKey.isNull() |
+                    t.dayKey.equals('') |
+                    t.createdAtMs.isNull(),
+              ))
+              .get();
+
+      final now = DateTime.now();
+      for (final row in rowsNeedingKeys) {
+        final derivedDayKey =
+            InvoiceDateKeys.dayKeyFromIso(row.createdDate) ??
+            InvoiceDateKeys.toLocalDayKey(now);
+        final derivedMs =
+            InvoiceDateKeys.epochMsFromIso(row.createdDate) ??
+            now.toUtc().millisecondsSinceEpoch;
+        await (update(invoicesTable)..where((t) => t.id.equals(row.id))).write(
+          InvoicesTableCompanion(
+            dayKey: Value(derivedDayKey),
+            createdAtMs: Value(derivedMs),
+          ),
+        );
+      }
+
+      // Clear and recompute after updating invoices so update triggers never double-count.
+      await customStatement('DELETE FROM daily_invoice_summaries;');
+      await customStatement('''
+        INSERT INTO daily_invoice_summaries (day_key, invoice_count, received_total, updated_at)
+        SELECT
+          day_key,
+          COUNT(id),
+          COALESCE(SUM(COALESCE(record_amount_paid, 0.0)), 0.0),
+          MAX(COALESCE(modified_date, created_date))
+        FROM invoices
+        WHERE COALESCE(is_deleted, 0) = 0
+          AND day_key IS NOT NULL
+          AND day_key != ''
+        GROUP BY day_key;
+      ''');
+    });
   }
 }
