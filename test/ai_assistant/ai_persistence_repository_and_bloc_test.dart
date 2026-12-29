@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:coozy_the_cafe/packages/ai_assistant/coozy_ai_assistant.dart';
 import 'package:coozy_the_cafe/packages/auth/data/datasources/auth_local_data_source.dart';
@@ -162,6 +163,7 @@ class _FakeEngineDataSource implements AiEngineDataSource {
     required AiInferenceBackend preferredBackend,
     required AiCafeToolExecutor toolExecutor,
     required AiModelPreset? activePreset,
+    Uint8List? imageBytes,
     bool supportsGpu = true,
   }) async* {
     runTurnCallCount++;

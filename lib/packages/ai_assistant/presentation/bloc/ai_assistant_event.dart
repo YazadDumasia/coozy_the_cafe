@@ -98,12 +98,20 @@ final class DeleteAiSessionEvent extends AiAssistantEvent {
 }
 
 final class SendAiPromptEvent extends AiAssistantEvent {
-  const SendAiPromptEvent(this.prompt, {this.startNewSession = false});
+  const SendAiPromptEvent(
+    this.prompt, {
+    this.startNewSession = false,
+    this.imageBytes,
+    this.imagePath,
+  });
+
   final String prompt;
   final bool startNewSession;
+  final List<int>? imageBytes;
+  final String? imagePath;
 
   @override
-  List<Object?> get props => [prompt, startNewSession];
+  List<Object?> get props => [prompt, startNewSession, imageBytes, imagePath];
 }
 
 final class StopAiGenerationEvent extends AiAssistantEvent {

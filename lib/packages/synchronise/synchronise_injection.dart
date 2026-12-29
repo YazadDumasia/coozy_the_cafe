@@ -1,7 +1,9 @@
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
 
+import 'data/datasources/configurable_sync_remote_data_source_impl.dart';
 import 'data/datasources/sync_local_data_source.dart';
 import 'data/datasources/sync_mock_remote_data_source_impl.dart';
 import 'data/datasources/sync_remote_data_source.dart';
@@ -26,7 +28,14 @@ Future<void> initSynchroniseInjection() async {
   );
 
   sl.registerLazySingleton<SyncRemoteDataSource>(
-    () => SyncMockRemoteDataSourceImpl(),
+    () => sl.isRegistered<BackendConnectionService>()
+        ? ConfigurableSyncRemoteDataSource(
+            connectionService: sl<BackendConnectionService>(),
+            httpClient: sl.isRegistered<http.Client>()
+                ? sl<http.Client>()
+                : http.Client(),
+          )
+        : SyncMockRemoteDataSourceImpl(),
   );
 
   // 2. Repository

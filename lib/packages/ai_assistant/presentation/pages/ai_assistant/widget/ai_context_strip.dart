@@ -13,6 +13,9 @@ class AiContextStrip extends StatelessWidget {
     required this.backendLabel,
     required this.onOpenModels,
     required this.onOpenPolicy,
+    this.mcpEnabled = false,
+    this.mcpConfigured = false,
+    this.onOpenMcpSettings,
   });
 
   final bool hasActiveModel;
@@ -20,6 +23,9 @@ class AiContextStrip extends StatelessWidget {
   final String backendLabel;
   final VoidCallback onOpenModels;
   final VoidCallback onOpenPolicy;
+  final bool mcpEnabled;
+  final bool mcpConfigured;
+  final VoidCallback? onOpenMcpSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -114,7 +120,98 @@ class AiContextStrip extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                if (onOpenMcpSettings != null) ...[
+                  const SizedBox(width: 8),
+                  Material(
+                    color: mcpEnabled
+                        ? (mcpConfigured
+                              ? colorScheme.tertiaryContainer.withValues(
+                                  alpha: 0.65,
+                                )
+                              : colorScheme.surfaceContainerHighest)
+                        : colorScheme.surfaceContainerLowest,
+                    borderRadius: BorderRadius.circular(999),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        HapticFeedback.selectionClick();
+                        onOpenMcpSettings!();
+                      },
+                      borderRadius: BorderRadius.circular(999),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 40),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: colorScheme.outlineVariant.withValues(
+                              alpha: 0.75,
+                            ),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              mcpEnabled && mcpConfigured
+                                  ? Icons.hub_outlined
+                                  : Icons.cloud_off_outlined,
+                              size: 15,
+                              color: mcpEnabled && mcpConfigured
+                                  ? colorScheme.onTertiaryContainer
+                                  : colorScheme.onSurfaceVariant,
+                            ),
+                            if (!shared.ResponsiveLayout.isMobile(context)) ...[
+                              const SizedBox(width: 5),
+                              Text(
+                                !mcpEnabled
+                                    ? (context.tr(
+                                            shared
+                                                .LocaleKeys
+                                                .aiAssistantMcpDisabledPill,
+                                            track: shared
+                                                .TrackConstants
+                                                .aiAssistantPageTrack,
+                                          ) ??
+                                          'MCP Off')
+                                    : (mcpConfigured
+                                          ? (context.tr(
+                                                  shared
+                                                      .LocaleKeys
+                                                      .aiAssistantMcpConfiguredPill,
+                                                  track: shared
+                                                      .TrackConstants
+                                                      .aiAssistantPageTrack,
+                                                ) ??
+                                                'Global MCP Ready')
+                                          : (context.tr(
+                                                  shared
+                                                      .LocaleKeys
+                                                      .aiAssistantMcpUnconfiguredPill,
+                                                  track: shared
+                                                      .TrackConstants
+                                                      .aiAssistantPageTrack,
+                                                ) ??
+                                                'MCP Setup Needed')),
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: mcpEnabled && mcpConfigured
+                                      ? colorScheme.onTertiaryContainer
+                                      : colorScheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(width: 8),
                 Material(
                   type: MaterialType.transparency,
                   borderRadius: BorderRadius.circular(999),

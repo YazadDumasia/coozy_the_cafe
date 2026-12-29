@@ -1047,6 +1047,7 @@ class AiChatMessagesTable extends Table {
   TextColumn get content => text()();
   TextColumn get toolSummariesJson => text().nullable()();
   TextColumn get thinkingContent => text().nullable()();
+  TextColumn get imagePath => text().nullable()();
   BoolColumn get isError => boolean().withDefault(const Constant(false))();
   TextColumn get createdAt =>
       text().clientDefault(() => DateTime.now().toUtc().toIso8601String())();

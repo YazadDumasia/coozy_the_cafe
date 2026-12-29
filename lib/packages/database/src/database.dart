@@ -257,6 +257,7 @@ class CoozyDatabase extends _$CoozyDatabase {
       // from the current Drift schema; skip redundant legacy column/table patching.
       var needsLegacyPatch = false;
       var needsAiTablesPatch = false;
+      var needsAiImageColumnPatch = false;
       var needsInvoiceSummaryPatch = false;
       if (!details.wasCreated) {
         final orderCols = await customSelect("PRAGMA table_info('orders')")
@@ -276,6 +277,14 @@ class CoozyDatabase extends _$CoozyDatabase {
           "SELECT name FROM sqlite_master WHERE type='table' AND name='ai_chat_messages'",
         ).get();
         needsAiTablesPatch = aiSessionsTable.isEmpty || aiMessagesTable.isEmpty;
+        if (!needsAiTablesPatch) {
+          final aiMsgCols = await customSelect(
+            "PRAGMA table_info('ai_chat_messages')",
+          ).get();
+          needsAiImageColumnPatch = !aiMsgCols.any(
+            (r) => r.read<String>('name') == 'image_path',
+          );
+        }
 
         final invoiceCols = await customSelect("PRAGMA table_info('invoices')")
             .get();
@@ -353,6 +362,7 @@ class CoozyDatabase extends _$CoozyDatabase {
             content TEXT NOT NULL,
             tool_summaries_json TEXT,
             thinking_content TEXT,
+            image_path TEXT,
             is_error INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL
           );
@@ -363,6 +373,12 @@ class CoozyDatabase extends _$CoozyDatabase {
         await customStatement(
           'CREATE INDEX IF NOT EXISTS idx_ai_chat_messages_created_at ON ai_chat_messages (created_at);',
         );
+      } else if (needsAiImageColumnPatch) {
+        try {
+          await customStatement(
+            'ALTER TABLE ai_chat_messages ADD COLUMN image_path TEXT;',
+          );
+        } catch (_) {}
       }
 
       if (needsLegacyPatch) {

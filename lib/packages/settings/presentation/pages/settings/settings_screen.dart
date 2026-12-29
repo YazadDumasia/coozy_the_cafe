@@ -14,6 +14,7 @@ import '../../../../kitchen_management/presentation/widgets/thermal_kitchen_slip
 import 'widget/thermal_printer_config_dialog.dart';
 import 'widget/invoice_share_config_dialog.dart';
 import 'widget/local_p2p_sync_config_dialog.dart';
+import 'widget/backend_mcp_config_dialog.dart';
 import 'widget/loyalty_tier_setup_dialog.dart';
 import '../../../../customer/domain/entities/loyalty_tier_config.dart';
 import '../../../../home_page/presentation/widgets/database_backup_helper.dart';
@@ -2472,6 +2473,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   ),
                                 ),
                               );
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            icon: const Icon(Icons.hub_outlined, size: 18),
+                            label: Text(
+                              _tr(
+                                context,
+                                shared.LocaleKeys.settingsBackendMcpBtn,
+                                'Backend Sync & MCP Server',
+                              ),
+                            ),
+                            onPressed: () {
+                              BackendMcpConfigDialog.show(context);
                             },
                           ),
                         ),

@@ -90,6 +90,7 @@ class AiModelCatalogData {
       supportsTools: true,
       supportsThinking: true,
       isSingleTurnToolModel: false,
+      supportsImage: true,
       licenseLabel: 'Gemma Terms of Use',
     ),
     AiModelPreset(
@@ -112,6 +113,7 @@ class AiModelCatalogData {
       supportsTools: true,
       supportsThinking: true,
       isSingleTurnToolModel: false,
+      supportsImage: true,
       licenseLabel: 'Gemma Terms of Use',
     ),
     AiModelPreset(
@@ -186,6 +188,7 @@ class AiModelCatalogData {
       supportsTools: true,
       supportsThinking: true,
       isSingleTurnToolModel: false,
+      supportsImage: true,
       requiresGpuArtisanBuild: true,
       licenseLabel: 'Gemma Terms of Use',
     ),

@@ -5,32 +5,35 @@ import 'package:uuid/uuid.dart';
 
 import '../../data/models/sync_batch_dto.dart';
 import '../../data/models/sync_chunk_dto.dart';
+import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
 import 'sync_remote_data_source.dart';
 
 /// Live HTTP REST API Implementation of the Sync Remote Data Source.
-/// Connects to your backend when baseUrl and authToken are configured.
+/// Connects to your backend when baseUrl and credentials are configured.
 class SyncRemoteDataSourceImpl implements SyncRemoteDataSource {
   static const Duration _requestTimeout = Duration(seconds: 20);
 
   final http.Client client;
   final String baseUrl;
+  final bool allowLocalHttp;
   final String? Function()? getAuthToken;
+  final String? Function()? getApiKey;
 
   SyncRemoteDataSourceImpl({
     required this.client,
     required this.baseUrl,
+    this.allowLocalHttp = false,
     this.getAuthToken,
+    this.getApiKey,
   });
 
   Uri _validatedUri(String path, {Map<String, String>? queryParameters}) {
-    final base = Uri.parse(baseUrl);
-    final isLoopback =
-        base.host == 'localhost' ||
-        base.host == '127.0.0.1' ||
-        base.host == '::1';
-    if (base.scheme != 'https' && !(base.scheme == 'http' && isLoopback)) {
+    if (!BackendConnectionConfig.isAllowedBackendUrl(
+      baseUrl,
+      allowLocalHttp: allowLocalHttp,
+    )) {
       throw StateError(
-        'Sync requests require HTTPS except for localhost development.',
+        'Sync requests require HTTPS except for localhost or explicitly allowed local development.',
       );
     }
     final resolved = Uri.parse('$baseUrl$path');
@@ -70,6 +73,11 @@ class SyncRemoteDataSourceImpl implements SyncRemoteDataSource {
     final token = getAuthToken?.call();
     if (token != null && token.isNotEmpty) {
       headers['Authorization'] = 'Bearer $token';
+    } else {
+      final apiKey = getApiKey?.call();
+      if (apiKey != null && apiKey.isNotEmpty) {
+        headers['X-Api-Key'] = apiKey;
+      }
     }
     return headers;
   }

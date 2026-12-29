@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:coozy_the_cafe/packages/core/error/failures.dart';
 import 'package:dartz/dartz.dart';
 
@@ -163,10 +165,14 @@ class SendAiMessageUseCase {
     required int sessionId,
     required String userPrompt,
     required String userRole,
+    Uint8List? imageBytes,
+    String? imagePath,
   }) => repository.sendMessage(
     sessionId: sessionId,
     userPrompt: userPrompt,
     userRole: userRole,
+    imageBytes: imageBytes,
+    imagePath: imagePath,
   );
 
   Future<Either<Failure, void>> stopGeneration({

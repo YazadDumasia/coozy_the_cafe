@@ -1,9 +1,11 @@
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../domain/entities/ai_chat_models.dart';
+import 'ai_image_preview.dart';
 
 class AiChatMessageBubble extends StatelessWidget {
   const AiChatMessageBubble({
@@ -11,6 +13,7 @@ class AiChatMessageBubble extends StatelessWidget {
     required this.role,
     required this.content,
     required this.createdAt,
+    this.imagePath,
     this.toolSummaries = const [],
     this.thinkingContent,
     this.isError = false,
@@ -21,6 +24,7 @@ class AiChatMessageBubble extends StatelessWidget {
   final AiMessageRole role;
   final String content;
   final DateTime createdAt;
+  final String? imagePath;
   final List<AiToolExecutionSummary> toolSummaries;
   final String? thinkingContent;
   final bool isError;
@@ -173,35 +177,70 @@ class AiChatMessageBubble extends StatelessWidget {
                   ],
                 ],
               ),
+              if (isUser && !kIsWeb && imagePath.isUsable) ...[
+                const SizedBox(height: 8),
+                buildAiImageFilePreview(
+                  imagePath: imagePath!.trim(),
+                  maxWidth: isMobile ? 220 : 280,
+                  maxHeight: 220,
+                ),
+              ],
               if (!isUser && toolSummaries.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 6,
                   runSpacing: 4,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colorScheme.primary.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        context.tr(
-                              shared.LocaleKeys.aiAssistantToolVerifiedBadge,
-                              track: shared.TrackConstants.aiAssistantPageTrack,
-                            ) ??
-                            'Verified Local DB',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: colorScheme.primary,
-                          fontWeight: FontWeight.w600,
+                    if (toolSummaries.any((s) => !s.isRemoteMcp))
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colorScheme.primary.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          context.tr(
+                                shared.LocaleKeys.aiAssistantToolVerifiedBadge,
+                                track:
+                                    shared.TrackConstants.aiAssistantPageTrack,
+                              ) ??
+                              'Verified Local DB',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colorScheme.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
+                    if (toolSummaries.any((s) => s.isRemoteMcp))
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colorScheme.tertiary.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          context.tr(
+                                shared.LocaleKeys.aiAssistantToolMcpBadge,
+                                track:
+                                    shared.TrackConstants.aiAssistantPageTrack,
+                              ) ??
+                              'Verified Global MCP',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colorScheme.tertiary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ],
@@ -390,9 +429,13 @@ class _ToolSummaryCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Icon(
-                  Icons.analytics_outlined,
+                  summary.isRemoteMcp
+                      ? Icons.cloud_done_outlined
+                      : Icons.analytics_outlined,
                   size: 16,
-                  color: colorScheme.primary,
+                  color: summary.isRemoteMcp
+                      ? colorScheme.tertiary
+                      : colorScheme.primary,
                 ),
               ),
               const SizedBox(width: 6),

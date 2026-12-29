@@ -136,6 +136,7 @@ class ModelManagerCatalogCard extends StatelessWidget {
                     ],
                   ),
                   if (preset.supportsTools ||
+                      preset.supportsImage ||
                       preset.supportsThinking ||
                       preset.isSingleTurnToolModel ||
                       hasLowStorage ||
@@ -156,6 +157,18 @@ class ModelManagerCatalogCard extends StatelessWidget {
                                       .aiAssistantPageTrack,
                                 ) ??
                                 'DB Tools',
+                          ),
+                        if (preset.supportsImage)
+                          _MicroTag(
+                            icon: Icons.image_search_outlined,
+                            label:
+                                context.tr(
+                                  shared.LocaleKeys.aiAssistantBadgeVision,
+                                  track: shared
+                                      .TrackConstants
+                                      .aiAssistantPageTrack,
+                                ) ??
+                                'Vision',
                           ),
                         if (preset.supportsThinking)
                           _MicroTag(

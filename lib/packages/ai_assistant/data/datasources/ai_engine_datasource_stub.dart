@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../domain/entities/ai_chat_models.dart';
 import '../../domain/entities/ai_model_preset.dart';
 import '../../domain/entities/ai_ram_tier.dart';
@@ -56,6 +58,7 @@ class _WebStubAiEngineDataSource implements AiEngineDataSource {
     required AiCafeToolExecutor toolExecutor,
     required AiModelPreset? activePreset,
     bool supportsGpu = true,
+    Uint8List? imageBytes,
   }) async* {
     yield const AiTurnFailed('Local AI is not supported on Web.');
   }

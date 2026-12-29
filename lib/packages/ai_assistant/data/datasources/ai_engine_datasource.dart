@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../domain/entities/ai_chat_models.dart';
 import '../../domain/entities/ai_model_preset.dart';
 import '../../domain/entities/ai_ram_tier.dart';
@@ -33,6 +35,7 @@ abstract interface class AiEngineDataSource {
     required AiCafeToolExecutor toolExecutor,
     required AiModelPreset? activePreset,
     bool supportsGpu = true,
+    Uint8List? imageBytes,
   });
 
   Future<void> stopGeneration();

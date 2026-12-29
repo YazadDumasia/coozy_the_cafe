@@ -56,6 +56,7 @@ class AiChatLocalDataSource {
     required String content,
     String? toolSummariesJson,
     String? thinkingContent,
+    String? imagePath,
     bool isError = false,
   }) {
     return dao.insertMessage(
@@ -65,6 +66,7 @@ class AiChatLocalDataSource {
         content: content,
         toolSummariesJson: Value(toolSummariesJson),
         thinkingContent: Value(thinkingContent),
+        imagePath: Value(imagePath),
         isError: Value(isError),
         createdAt: Value(DateTime.now().toUtc().toIso8601String()),
       ),

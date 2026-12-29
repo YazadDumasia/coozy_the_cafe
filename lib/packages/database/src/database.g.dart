@@ -35647,6 +35647,17 @@ class $AiChatMessagesTableTable extends AiChatMessagesTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _imagePathMeta = const VerificationMeta(
+    'imagePath',
+  );
+  @override
+  late final GeneratedColumn<String> imagePath = GeneratedColumn<String>(
+    'image_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _isErrorMeta = const VerificationMeta(
     'isError',
   );
@@ -35683,6 +35694,7 @@ class $AiChatMessagesTableTable extends AiChatMessagesTable
     content,
     toolSummariesJson,
     thinkingContent,
+    imagePath,
     isError,
     createdAt,
   ];
@@ -35749,6 +35761,12 @@ class $AiChatMessagesTableTable extends AiChatMessagesTable
         ),
       );
     }
+    if (data.containsKey('image_path')) {
+      context.handle(
+        _imagePathMeta,
+        imagePath.isAcceptableOrUnknown(data['image_path']!, _imagePathMeta),
+      );
+    }
     if (data.containsKey('is_error')) {
       context.handle(
         _isErrorMeta,
@@ -35798,6 +35816,10 @@ class $AiChatMessagesTableTable extends AiChatMessagesTable
         DriftSqlType.string,
         data['${effectivePrefix}thinking_content'],
       ),
+      imagePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}image_path'],
+      ),
       isError: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_error'],
@@ -35824,6 +35846,7 @@ class AiChatMessageData extends DataClass
   final String content;
   final String? toolSummariesJson;
   final String? thinkingContent;
+  final String? imagePath;
   final bool isError;
   final String createdAt;
   const AiChatMessageData({
@@ -35834,6 +35857,7 @@ class AiChatMessageData extends DataClass
     required this.content,
     this.toolSummariesJson,
     this.thinkingContent,
+    this.imagePath,
     required this.isError,
     required this.createdAt,
   });
@@ -35850,6 +35874,9 @@ class AiChatMessageData extends DataClass
     }
     if (!nullToAbsent || thinkingContent != null) {
       map['thinking_content'] = Variable<String>(thinkingContent);
+    }
+    if (!nullToAbsent || imagePath != null) {
+      map['image_path'] = Variable<String>(imagePath);
     }
     map['is_error'] = Variable<bool>(isError);
     map['created_at'] = Variable<String>(createdAt);
@@ -35869,6 +35896,9 @@ class AiChatMessageData extends DataClass
       thinkingContent: thinkingContent == null && nullToAbsent
           ? const Value.absent()
           : Value(thinkingContent),
+      imagePath: imagePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(imagePath),
       isError: Value(isError),
       createdAt: Value(createdAt),
     );
@@ -35889,6 +35919,7 @@ class AiChatMessageData extends DataClass
         json['toolSummariesJson'],
       ),
       thinkingContent: serializer.fromJson<String?>(json['thinkingContent']),
+      imagePath: serializer.fromJson<String?>(json['imagePath']),
       isError: serializer.fromJson<bool>(json['isError']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
     );
@@ -35904,6 +35935,7 @@ class AiChatMessageData extends DataClass
       'content': serializer.toJson<String>(content),
       'toolSummariesJson': serializer.toJson<String?>(toolSummariesJson),
       'thinkingContent': serializer.toJson<String?>(thinkingContent),
+      'imagePath': serializer.toJson<String?>(imagePath),
       'isError': serializer.toJson<bool>(isError),
       'createdAt': serializer.toJson<String>(createdAt),
     };
@@ -35917,6 +35949,7 @@ class AiChatMessageData extends DataClass
     String? content,
     Value<String?> toolSummariesJson = const Value.absent(),
     Value<String?> thinkingContent = const Value.absent(),
+    Value<String?> imagePath = const Value.absent(),
     bool? isError,
     String? createdAt,
   }) => AiChatMessageData(
@@ -35931,6 +35964,7 @@ class AiChatMessageData extends DataClass
     thinkingContent: thinkingContent.present
         ? thinkingContent.value
         : this.thinkingContent,
+    imagePath: imagePath.present ? imagePath.value : this.imagePath,
     isError: isError ?? this.isError,
     createdAt: createdAt ?? this.createdAt,
   );
@@ -35947,6 +35981,7 @@ class AiChatMessageData extends DataClass
       thinkingContent: data.thinkingContent.present
           ? data.thinkingContent.value
           : this.thinkingContent,
+      imagePath: data.imagePath.present ? data.imagePath.value : this.imagePath,
       isError: data.isError.present ? data.isError.value : this.isError,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
@@ -35962,6 +35997,7 @@ class AiChatMessageData extends DataClass
           ..write('content: $content, ')
           ..write('toolSummariesJson: $toolSummariesJson, ')
           ..write('thinkingContent: $thinkingContent, ')
+          ..write('imagePath: $imagePath, ')
           ..write('isError: $isError, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -35977,6 +36013,7 @@ class AiChatMessageData extends DataClass
     content,
     toolSummariesJson,
     thinkingContent,
+    imagePath,
     isError,
     createdAt,
   );
@@ -35991,6 +36028,7 @@ class AiChatMessageData extends DataClass
           other.content == this.content &&
           other.toolSummariesJson == this.toolSummariesJson &&
           other.thinkingContent == this.thinkingContent &&
+          other.imagePath == this.imagePath &&
           other.isError == this.isError &&
           other.createdAt == this.createdAt);
 }
@@ -36003,6 +36041,7 @@ class AiChatMessagesTableCompanion extends UpdateCompanion<AiChatMessageData> {
   final Value<String> content;
   final Value<String?> toolSummariesJson;
   final Value<String?> thinkingContent;
+  final Value<String?> imagePath;
   final Value<bool> isError;
   final Value<String> createdAt;
   const AiChatMessagesTableCompanion({
@@ -36013,6 +36052,7 @@ class AiChatMessagesTableCompanion extends UpdateCompanion<AiChatMessageData> {
     this.content = const Value.absent(),
     this.toolSummariesJson = const Value.absent(),
     this.thinkingContent = const Value.absent(),
+    this.imagePath = const Value.absent(),
     this.isError = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
@@ -36024,6 +36064,7 @@ class AiChatMessagesTableCompanion extends UpdateCompanion<AiChatMessageData> {
     required String content,
     this.toolSummariesJson = const Value.absent(),
     this.thinkingContent = const Value.absent(),
+    this.imagePath = const Value.absent(),
     this.isError = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : sessionId = Value(sessionId),
@@ -36037,6 +36078,7 @@ class AiChatMessagesTableCompanion extends UpdateCompanion<AiChatMessageData> {
     Expression<String>? content,
     Expression<String>? toolSummariesJson,
     Expression<String>? thinkingContent,
+    Expression<String>? imagePath,
     Expression<bool>? isError,
     Expression<String>? createdAt,
   }) {
@@ -36048,6 +36090,7 @@ class AiChatMessagesTableCompanion extends UpdateCompanion<AiChatMessageData> {
       if (content != null) 'content': content,
       if (toolSummariesJson != null) 'tool_summaries_json': toolSummariesJson,
       if (thinkingContent != null) 'thinking_content': thinkingContent,
+      if (imagePath != null) 'image_path': imagePath,
       if (isError != null) 'is_error': isError,
       if (createdAt != null) 'created_at': createdAt,
     });
@@ -36061,6 +36104,7 @@ class AiChatMessagesTableCompanion extends UpdateCompanion<AiChatMessageData> {
     Value<String>? content,
     Value<String?>? toolSummariesJson,
     Value<String?>? thinkingContent,
+    Value<String?>? imagePath,
     Value<bool>? isError,
     Value<String>? createdAt,
   }) {
@@ -36072,6 +36116,7 @@ class AiChatMessagesTableCompanion extends UpdateCompanion<AiChatMessageData> {
       content: content ?? this.content,
       toolSummariesJson: toolSummariesJson ?? this.toolSummariesJson,
       thinkingContent: thinkingContent ?? this.thinkingContent,
+      imagePath: imagePath ?? this.imagePath,
       isError: isError ?? this.isError,
       createdAt: createdAt ?? this.createdAt,
     );
@@ -36101,6 +36146,9 @@ class AiChatMessagesTableCompanion extends UpdateCompanion<AiChatMessageData> {
     if (thinkingContent.present) {
       map['thinking_content'] = Variable<String>(thinkingContent.value);
     }
+    if (imagePath.present) {
+      map['image_path'] = Variable<String>(imagePath.value);
+    }
     if (isError.present) {
       map['is_error'] = Variable<bool>(isError.value);
     }
@@ -36120,6 +36168,7 @@ class AiChatMessagesTableCompanion extends UpdateCompanion<AiChatMessageData> {
           ..write('content: $content, ')
           ..write('toolSummariesJson: $toolSummariesJson, ')
           ..write('thinkingContent: $thinkingContent, ')
+          ..write('imagePath: $imagePath, ')
           ..write('isError: $isError, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -60968,6 +61017,7 @@ typedef $$AiChatMessagesTableTableCreateCompanionBuilder =
       required String content,
       Value<String?> toolSummariesJson,
       Value<String?> thinkingContent,
+      Value<String?> imagePath,
       Value<bool> isError,
       Value<String> createdAt,
     });
@@ -60980,6 +61030,7 @@ typedef $$AiChatMessagesTableTableUpdateCompanionBuilder =
       Value<String> content,
       Value<String?> toolSummariesJson,
       Value<String?> thinkingContent,
+      Value<String?> imagePath,
       Value<bool> isError,
       Value<String> createdAt,
     });
@@ -61052,6 +61103,11 @@ class $$AiChatMessagesTableTableFilterComposer
 
   ColumnFilters<String> get thinkingContent => $composableBuilder(
     column: $table.thinkingContent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get imagePath => $composableBuilder(
+    column: $table.imagePath,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -61128,6 +61184,11 @@ class $$AiChatMessagesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get imagePath => $composableBuilder(
+    column: $table.imagePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isError => $composableBuilder(
     column: $table.isError,
     builder: (column) => ColumnOrderings(column),
@@ -61193,6 +61254,9 @@ class $$AiChatMessagesTableTableAnnotationComposer
     column: $table.thinkingContent,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get imagePath =>
+      $composableBuilder(column: $table.imagePath, builder: (column) => column);
 
   GeneratedColumn<bool> get isError =>
       $composableBuilder(column: $table.isError, builder: (column) => column);
@@ -61268,6 +61332,7 @@ class $$AiChatMessagesTableTableTableManager
                 Value<String> content = const Value.absent(),
                 Value<String?> toolSummariesJson = const Value.absent(),
                 Value<String?> thinkingContent = const Value.absent(),
+                Value<String?> imagePath = const Value.absent(),
                 Value<bool> isError = const Value.absent(),
                 Value<String> createdAt = const Value.absent(),
               }) => AiChatMessagesTableCompanion(
@@ -61278,6 +61343,7 @@ class $$AiChatMessagesTableTableTableManager
                 content: content,
                 toolSummariesJson: toolSummariesJson,
                 thinkingContent: thinkingContent,
+                imagePath: imagePath,
                 isError: isError,
                 createdAt: createdAt,
               ),
@@ -61290,6 +61356,7 @@ class $$AiChatMessagesTableTableTableManager
                 required String content,
                 Value<String?> toolSummariesJson = const Value.absent(),
                 Value<String?> thinkingContent = const Value.absent(),
+                Value<String?> imagePath = const Value.absent(),
                 Value<bool> isError = const Value.absent(),
                 Value<String> createdAt = const Value.absent(),
               }) => AiChatMessagesTableCompanion.insert(
@@ -61300,6 +61367,7 @@ class $$AiChatMessagesTableTableTableManager
                 content: content,
                 toolSummariesJson: toolSummariesJson,
                 thinkingContent: thinkingContent,
+                imagePath: imagePath,
                 isError: isError,
                 createdAt: createdAt,
               ),

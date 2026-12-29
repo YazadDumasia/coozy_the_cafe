@@ -13,11 +13,16 @@ import 'package:coozy_the_cafe/packages/reports/domain/entities/sales_trend_entr
 import 'package:coozy_the_cafe/packages/reports/domain/entities/staff_attendance_entry.dart';
 import 'package:coozy_the_cafe/packages/reports/domain/entities/top_item_entry.dart';
 import 'package:coozy_the_cafe/packages/reports/domain/repositories/reports_repository.dart';
+import 'package:coozy_the_cafe/packages/synchronise/data/datasources/sync_local_data_source.dart';
+import 'package:coozy_the_cafe/packages/synchronise/domain/repositories/sync_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../domain/entities/ai_chat_models.dart';
 import '../../domain/services/ai_cafe_tool_executor.dart';
+import 'mcp_backend_data_source.dart';
 
-/// Read-only registry exposing 8 scoped Drift and report tools for owner/manager Q&A.
+/// Read-only registry exposing 8 scoped Drift/report tools locally, plus
+/// optional feature-flagged backend MCP tools for unobtainable global data and sync.
 class AiCafeToolRegistry implements AiCafeToolExecutor {
   AiCafeToolRegistry({
     required this.reportsRepository,
@@ -26,6 +31,10 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
     required this.walkInWaitlistDao,
     required this.reservationsDao,
     required this.menuItemsDao,
+    this.mcpDataSource,
+    this.syncLocalDataSource,
+    this.syncRepository,
+    this.sharedPreferences,
   });
 
   final ReportsRepository reportsRepository;
@@ -34,11 +43,16 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
   final WalkInWaitlistDao walkInWaitlistDao;
   final ReservationsDao reservationsDao;
   final MenuItemsDao menuItemsDao;
+  final McpBackendDataSource? mcpDataSource;
+  final SyncLocalDataSource? syncLocalDataSource;
+  final SyncRepository? syncRepository;
+  final SharedPreferences? sharedPreferences;
 
   static const int _maxListItems = 15;
+  static const String _prefSyncCursorKey = 'sync_delta_cursor';
+  static const String _prefSyncDeviceIdKey = 'sync_device_id';
 
-  @override
-  List<AiToolSchema> get toolSchemas => const [
+  static const List<AiToolSchema> _localToolSchemas = [
     AiToolSchema(
       name: 'get_business_overview',
       description: 'Returns today vs yesterday revenue, orders, average order value, net profit, expenses, and low-stock alert count.',
@@ -133,6 +147,87 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
     ),
   ];
 
+  static const List<AiToolSchema> _mcpToolSchemas = [
+    AiToolSchema(
+      name: 'mcp_get_global_cafe_data',
+      description:
+          'Queries the backend MCP server for global cross-terminal data unobtainable in local DB: overview, inventory, customers, orders, report, or sync_status.',
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'topic': {
+            'type': 'string',
+            'description':
+                'One of: overview, inventory, customers, orders, report, sync_status.',
+          },
+          'query': {
+            'type': 'string',
+            'description': 'Optional search text (customer, item, order/invoice #).',
+          },
+          'report_name': {
+            'type': 'string',
+            'description':
+                'Required when topic=report (e.g. profit-loss, sales-trends, demand-insights, menu-engineering).',
+          },
+          'from': {'type': 'string', 'description': 'DD-MM-YYYY start date'},
+          'to': {'type': 'string', 'description': 'DD-MM-YYYY end date'},
+          'only_low_stock': {'type': 'boolean'},
+          'only_open_orders': {'type': 'boolean'},
+          'limit': {'type': 'integer'},
+        },
+        'required': ['topic'],
+      },
+    ),
+    AiToolSchema(
+      name: 'mcp_search_global_records',
+      description:
+          'Searches the global backend across menu items, categories, customers, users, and void/refund logs (ideal for looking up items or receipts spotted in an image).',
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'query': {
+            'type': 'string',
+            'description': 'Text query to search globally.',
+          },
+          'scope': {
+            'type': 'string',
+            'description':
+                'Optional: all, menu_categories, menu_items, customers, users, void_refund_logs.',
+          },
+          'limit': {'type': 'integer'},
+        },
+        'required': ['query'],
+      },
+    ),
+    AiToolSchema(
+      name: 'mcp_sync_global_state',
+      description:
+          'Synchronizes missing or updated global backend records into the local Flutter Drift database via MCP pull_sync_delta or full snapshot sync.',
+      parameters: {
+        'type': 'object',
+        'properties': {
+          'entity_types': {
+            'type': 'string',
+            'description':
+                'Optional comma-separated entity types (e.g. menu_items,inventory,customers,orders,invoices).',
+          },
+          'full_snapshot': {
+            'type': 'boolean',
+            'description': 'Set true to run a full snapshot sync via SyncRepository.',
+          },
+        },
+      },
+    ),
+  ];
+
+  @override
+  List<AiToolSchema> get toolSchemas {
+    if (mcpDataSource?.isAvailable ?? false) {
+      return [..._localToolSchemas, ..._mcpToolSchemas];
+    }
+    return _localToolSchemas;
+  }
+
   @override
   Future<AiToolExecutionResult> execute(
     String toolName,
@@ -155,6 +250,12 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
         return _runLiveOperations();
       case 'get_staff_attendance':
         return _runStaffAttendance(arguments);
+      case 'mcp_get_global_cafe_data':
+        return _runMcpGlobalCafeData(arguments);
+      case 'mcp_search_global_records':
+        return _runMcpSearchGlobalRecords(arguments);
+      case 'mcp_sync_global_state':
+        return _runMcpSyncGlobalState(arguments);
       default:
         return AiToolExecutionResult(
           modelPayload: {'error': 'Unknown read-only tool: $toolName'},
@@ -848,6 +949,340 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
           ),
         );
       },
+    );
+  }
+
+  Future<AiToolExecutionResult> _runMcpGlobalCafeData(
+    Map<String, dynamic> args,
+  ) async {
+    final client = mcpDataSource;
+    if (client == null || !client.isAvailable) {
+      return _mcpFailureResult(
+        'mcp_get_global_cafe_data',
+        'Online MCP service is disabled or not configured.',
+      );
+    }
+
+    final topic = (args['topic'] as String? ?? 'overview').trim().toLowerCase();
+    final query = (args['query'] as String?)?.trim();
+    final limit = (args['limit'] as num?)?.toInt();
+
+    late final String remoteTool;
+    late final Map<String, dynamic> remoteArgs;
+    late final String title;
+
+    switch (topic) {
+      case 'overview':
+        remoteTool = 'get_global_business_overview';
+        remoteArgs = {};
+        title = 'Global Business Overview (MCP)';
+      case 'inventory':
+        remoteTool = 'get_global_inventory_status';
+        remoteArgs = {
+          if (query != null && query.isNotEmpty) 'query': query,
+          if (args['only_low_stock'] != null)
+            'only_low_stock': _parseBoolArg(
+              args['only_low_stock'],
+              fallback: false,
+            ),
+          'limit': ?limit,
+        };
+        title = 'Global Inventory Status (MCP)';
+      case 'customers':
+        remoteTool = 'get_global_customer_loyalty';
+        remoteArgs = {
+          if (query != null && query.isNotEmpty) 'query': query,
+          'limit': ?limit,
+        };
+        title = 'Global Customer Loyalty (MCP)';
+      case 'orders':
+        remoteTool = 'get_global_orders_and_invoices';
+        remoteArgs = {
+          if (query != null && query.isNotEmpty) 'query': query,
+          if (args['only_open_orders'] != null)
+            'only_open_orders': _parseBoolArg(
+              args['only_open_orders'],
+              fallback: false,
+            ),
+          'limit': ?limit,
+        };
+        title = 'Global Orders & Invoices (MCP)';
+      case 'report':
+        final reportName = (args['report_name'] as String? ?? 'sales-trends')
+            .trim();
+        remoteTool = 'query_global_report';
+        remoteArgs = {
+          'report_name': reportName,
+          if (args['from'] is String) 'from': args['from'],
+          if (args['to'] is String) 'to': args['to'],
+          'limit': ?limit,
+        };
+        title = 'Global Report: $reportName (MCP)';
+      case 'sync_status':
+        remoteTool = 'get_global_sync_status';
+        final deviceId = sharedPreferences?.getString(_prefSyncDeviceIdKey);
+        remoteArgs = {
+          if (deviceId != null && deviceId.isNotEmpty) 'device_id': deviceId,
+        };
+        title = 'Global Sync Status (MCP)';
+      default:
+        return _mcpFailureResult(
+          'mcp_get_global_cafe_data',
+          'Unsupported MCP topic `$topic`.',
+        );
+    }
+
+    try {
+      final payload = await client.callTool(remoteTool, remoteArgs);
+      final metrics = <AiToolMetricItem>[];
+      final highlights = <String>[];
+
+      if (topic == 'overview') {
+        final rev = payload['today_revenue'];
+        final orders = payload['today_orders'];
+        final profit = payload['today_net_profit'];
+        if (rev != null) {
+          metrics.add(AiToolMetricItem(label: 'Global Today Sales', value: '$rev'));
+        }
+        if (orders != null) {
+          metrics.add(AiToolMetricItem(label: 'Global Orders', value: '$orders'));
+        }
+        if (profit != null) {
+          metrics.add(AiToolMetricItem(label: 'Global Net Profit', value: '$profit'));
+        }
+      } else if (topic == 'inventory') {
+        metrics.add(
+          AiToolMetricItem(
+            label: 'Matched Items',
+            value: '${payload['items_count'] ?? 0}',
+          ),
+        );
+        metrics.add(
+          AiToolMetricItem(
+            label: 'Active Alerts',
+            value: '${payload['active_alerts_count'] ?? 0}',
+          ),
+        );
+      } else if (topic == 'customers') {
+        metrics.add(
+          AiToolMetricItem(
+            label: 'Customers',
+            value: '${payload['count'] ?? 0}',
+          ),
+        );
+      } else if (topic == 'orders') {
+        metrics.add(
+          AiToolMetricItem(
+            label: 'Orders',
+            value: '${payload['orders_count'] ?? 0}',
+          ),
+        );
+        metrics.add(
+          AiToolMetricItem(
+            label: 'Invoices',
+            value: '${payload['invoices_count'] ?? 0}',
+          ),
+        );
+      } else if (topic == 'sync_status') {
+        metrics.add(
+          AiToolMetricItem(
+            label: 'Open Conflicts',
+            value: '${payload['open_conflicts_count'] ?? 0}',
+          ),
+        );
+        metrics.add(
+          AiToolMetricItem(
+            label: 'Tombstones',
+            value: '${payload['total_tombstones'] ?? 0}',
+          ),
+        );
+      }
+
+      if (metrics.isEmpty) {
+        highlights.add('Retrieved global $topic data from backend MCP.');
+      }
+
+      return AiToolExecutionResult(
+        modelPayload: payload,
+        uiSummary: AiToolExecutionSummary(
+          toolName: 'mcp_get_global_cafe_data',
+          title: title,
+          metrics: metrics,
+          highlights: highlights,
+          isRemoteMcp: true,
+        ),
+      );
+    } catch (e) {
+      return _mcpFailureResult('mcp_get_global_cafe_data', e.toString());
+    }
+  }
+
+  Future<AiToolExecutionResult> _runMcpSearchGlobalRecords(
+    Map<String, dynamic> args,
+  ) async {
+    final client = mcpDataSource;
+    if (client == null || !client.isAvailable) {
+      return _mcpFailureResult(
+        'mcp_search_global_records',
+        'Online MCP service is disabled or not configured.',
+      );
+    }
+
+    final query = (args['query'] as String? ?? '').trim();
+    if (query.isEmpty) {
+      return _mcpFailureResult(
+        'mcp_search_global_records',
+        'Search query cannot be empty.',
+      );
+    }
+
+    try {
+      final payload = await client.callTool('search_global_records', {
+        'query': query,
+        if (args['scope'] is String) 'scope': args['scope'],
+        if (args['limit'] is num) 'limit': (args['limit'] as num).toInt(),
+      });
+      final count = payload['count'] ?? 0;
+      final suggestions = payload['suggestions'] as List<dynamic>? ?? const [];
+      final highlights = suggestions
+          .whereType<Map<String, dynamic>>()
+          .take(4)
+          .map(
+            (item) =>
+                '${item['label'] ?? ''} (${item['resource'] ?? 'record'})',
+          )
+          .where((s) => s.trim().isNotEmpty)
+          .toList();
+
+      return AiToolExecutionResult(
+        modelPayload: payload,
+        uiSummary: AiToolExecutionSummary(
+          toolName: 'mcp_search_global_records',
+          title: 'Global Search: "$query"',
+          metrics: [AiToolMetricItem(label: 'Matches', value: '$count')],
+          highlights: highlights,
+          isRemoteMcp: true,
+        ),
+      );
+    } catch (e) {
+      return _mcpFailureResult('mcp_search_global_records', e.toString());
+    }
+  }
+
+  Future<AiToolExecutionResult> _runMcpSyncGlobalState(
+    Map<String, dynamic> args,
+  ) async {
+    final client = mcpDataSource;
+    if (client == null || !client.isAvailable) {
+      return _mcpFailureResult(
+        'mcp_sync_global_state',
+        'Online MCP service is disabled or not configured.',
+      );
+    }
+
+    final fullSnapshot = _parseBoolArg(args['full_snapshot'], fallback: false);
+    if (fullSnapshot && syncRepository != null) {
+      final res = await syncRepository!.performFullSnapshotSync();
+      return res.fold(
+        (failure) =>
+            _mcpFailureResult('mcp_sync_global_state', failure.message),
+        (syncRes) => AiToolExecutionResult(
+          modelPayload: {
+            'mode': 'full_snapshot',
+            'processed_count': syncRes.processedCount,
+            'message': syncRes.message,
+          },
+          uiSummary: AiToolExecutionSummary(
+            toolName: 'mcp_sync_global_state',
+            title: 'Global Snapshot Synced (MCP)',
+            metrics: [
+              AiToolMetricItem(
+                label: 'Synced Records',
+                value: '${syncRes.processedCount}',
+              ),
+            ],
+            highlights: [syncRes.message],
+            isRemoteMcp: true,
+          ),
+        ),
+      );
+    }
+
+    try {
+      final cursor = sharedPreferences?.getString(_prefSyncCursorKey);
+      final deviceId = sharedPreferences?.getString(_prefSyncDeviceIdKey);
+      final delta = await client.callTool('pull_sync_delta', {
+        if (args['entity_types'] is String)
+          'entity_types': args['entity_types'],
+        if (cursor != null && cursor.isNotEmpty) 'since_cursor': cursor,
+        if (deviceId != null && deviceId.isNotEmpty) 'device_id': deviceId,
+        'limit': 150,
+      });
+
+      final items = (delta['items'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .toList();
+      final tombstones = (delta['tombstones'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .toList();
+
+      int importedCount = 0;
+      if (items.isNotEmpty && syncLocalDataSource != null) {
+        final grouped = <String, List<Map<String, dynamic>>>{};
+        for (final entry in items) {
+          final entityType = entry['entity_type'] as String?;
+          final payload = entry['payload'];
+          if (entityType != null && payload is Map<String, dynamic>) {
+            grouped.putIfAbsent(entityType, () => []).add(payload);
+          }
+        }
+        if (grouped.isNotEmpty) {
+          importedCount = await syncLocalDataSource!.ingestSnapshot(grouped);
+        }
+      }
+
+      final nextCursor = delta['cursor'] as String?;
+      if (nextCursor != null && nextCursor.isNotEmpty) {
+        await sharedPreferences?.setString(_prefSyncCursorKey, nextCursor);
+      }
+
+      return AiToolExecutionResult(
+        modelPayload: {
+          'mode': 'mcp_delta',
+          'pulled_items': items.length,
+          'imported_records': importedCount,
+          'tombstones_count': tombstones.length,
+          'has_more': delta['has_more'] ?? false,
+          'cursor': nextCursor,
+        },
+        uiSummary: AiToolExecutionSummary(
+          toolName: 'mcp_sync_global_state',
+          title: 'Global Delta Synced (MCP)',
+          metrics: [
+            AiToolMetricItem(label: 'Pulled', value: '${items.length}'),
+            AiToolMetricItem(label: 'Merged Local', value: '$importedCount'),
+            AiToolMetricItem(
+              label: 'Deletions',
+              value: '${tombstones.length}',
+            ),
+          ],
+          isRemoteMcp: true,
+        ),
+      );
+    } catch (e) {
+      return _mcpFailureResult('mcp_sync_global_state', e.toString());
+    }
+  }
+
+  AiToolExecutionResult _mcpFailureResult(String toolName, String message) {
+    return AiToolExecutionResult(
+      modelPayload: {'error': message},
+      uiSummary: AiToolExecutionSummary(
+        toolName: toolName,
+        title: toolName,
+        highlights: [message],
+        isRemoteMcp: true,
+      ),
     );
   }
 

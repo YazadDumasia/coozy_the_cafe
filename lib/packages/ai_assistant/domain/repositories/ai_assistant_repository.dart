@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:coozy_the_cafe/packages/core/error/failures.dart';
 import 'package:dartz/dartz.dart';
 
@@ -79,6 +81,8 @@ abstract interface class AiAssistantRepository {
     required int sessionId,
     required String userPrompt,
     required String userRole,
+    Uint8List? imageBytes,
+    String? imagePath,
   });
 
   Future<Either<Failure, void>> stopGeneration({

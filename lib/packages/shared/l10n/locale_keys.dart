@@ -1521,6 +1521,55 @@ abstract class LocaleKeys {
       'settings_auto_print_customer_receipt_enabled';
   static const String settingsAutoPrintCustomerReceiptDisabled =
       'settings_auto_print_customer_receipt_disabled';
+  static const String settingsBackendMcpAllowHttpLabel =
+      'settings_backend_mcp_allow_http_label';
+  static const String settingsBackendMcpAllowHttpSubtitle =
+      'settings_backend_mcp_allow_http_subtitle';
+  static const String settingsBackendMcpAuthApiKey =
+      'settings_backend_mcp_auth_api_key';
+  static const String settingsBackendMcpAuthBearer =
+      'settings_backend_mcp_auth_bearer';
+  static const String settingsBackendMcpAuthModeLabel =
+      'settings_backend_mcp_auth_mode_label';
+  static const String settingsBackendMcpBaseUrlHint =
+      'settings_backend_mcp_base_url_hint';
+  static const String settingsBackendMcpBaseUrlInvalid =
+      'settings_backend_mcp_base_url_invalid';
+  static const String settingsBackendMcpBaseUrlLabel =
+      'settings_backend_mcp_base_url_label';
+  static const String settingsBackendMcpBtn = 'settings_backend_mcp_btn';
+  static const String settingsBackendMcpClearBtn =
+      'settings_backend_mcp_clear_btn';
+  static const String settingsBackendMcpClearedMsg =
+      'settings_backend_mcp_cleared_msg';
+  static const String settingsBackendMcpDialogSubtitle =
+      'settings_backend_mcp_dialog_subtitle';
+  static const String settingsBackendMcpDialogTitle =
+      'settings_backend_mcp_dialog_title';
+  static const String settingsBackendMcpFlagOffBanner =
+      'settings_backend_mcp_flag_off_banner';
+  static const String settingsBackendMcpFlagOnBanner =
+      'settings_backend_mcp_flag_on_banner';
+  static const String settingsBackendMcpMcpPathHint =
+      'settings_backend_mcp_mcp_path_hint';
+  static const String settingsBackendMcpMcpPathLabel =
+      'settings_backend_mcp_mcp_path_label';
+  static const String settingsBackendMcpOnlineSyncLabel =
+      'settings_backend_mcp_online_sync_label';
+  static const String settingsBackendMcpOnlineSyncSubtitle =
+      'settings_backend_mcp_online_sync_subtitle';
+  static const String settingsBackendMcpSaveBtn =
+      'settings_backend_mcp_save_btn';
+  static const String settingsBackendMcpSavedMsg =
+      'settings_backend_mcp_saved_msg';
+  static const String settingsBackendMcpSecretHint =
+      'settings_backend_mcp_secret_hint';
+  static const String settingsBackendMcpSecretLabel =
+      'settings_backend_mcp_secret_label';
+  static const String settingsBackendMcpSecretSavedHint =
+      'settings_backend_mcp_secret_saved_hint';
+  static const String settingsBackendMcpTestBtn =
+      'settings_backend_mcp_test_btn';
   static const String settingsThermalPrintersBtn =
       'settings_thermal_printers_btn';
   static const String settingsCheckoutFeaturesSection =
@@ -3913,6 +3962,17 @@ abstract class LocaleKeys {
   static const String stockAlertsUnitLabel = 'stock_alerts_unit_label';
 
   // ai_assistant_page
+  static const String aiAssistantAttachCamera = 'ai_assistant_attach_camera';
+  static const String aiAssistantAttachFiles = 'ai_assistant_attach_files';
+  static const String aiAssistantAttachGallery = 'ai_assistant_attach_gallery';
+  static const String aiAssistantAttachImageTooltip =
+      'ai_assistant_attach_image_tooltip';
+  static const String aiAssistantAttachPickerTitle =
+      'ai_assistant_attach_picker_title';
+  static const String aiAssistantAttachReadError =
+      'ai_assistant_attach_read_error';
+  static const String aiAssistantAttachVisionUnsupported =
+      'ai_assistant_attach_vision_unsupported';
   static const String aiAssistantAvailableRamBadge =
       'ai_assistant_available_ram_badge';
   static const String aiAssistantAvailableRamLabel =
@@ -3936,6 +3996,7 @@ abstract class LocaleKeys {
       'ai_assistant_badge_single_turn';
   static const String aiAssistantBadgeThinking = 'ai_assistant_badge_thinking';
   static const String aiAssistantBadgeTools = 'ai_assistant_badge_tools';
+  static const String aiAssistantBadgeVision = 'ai_assistant_badge_vision';
   static const String aiAssistantBrowseCatalogBtn =
       'ai_assistant_browse_catalog_btn';
   static const String aiAssistantBrowseModelsBtn =
@@ -3949,12 +4010,16 @@ abstract class LocaleKeys {
   static const String aiAssistantChatDisclaimerShort =
       'ai_assistant_chat_disclaimer_short';
   static const String aiAssistantComposerHint = 'ai_assistant_composer_hint';
+  static const String aiAssistantComposerImageHint =
+      'ai_assistant_composer_image_hint';
   static const String aiAssistantConfirmActionBtn =
       'ai_assistant_confirm_action_btn';
   static const String aiAssistantCopiedMsg = 'ai_assistant_copied_msg';
   static const String aiAssistantCopyTooltip = 'ai_assistant_copy_tooltip';
   static const String aiAssistantCpuFallbackLabel =
       'ai_assistant_cpu_fallback_label';
+  static const String aiAssistantDefaultImagePrompt =
+      'ai_assistant_default_image_prompt';
   static const String aiAssistantDeleteBtn = 'ai_assistant_delete_btn';
   static const String aiAssistantDeleteModelConfirm =
       'ai_assistant_delete_model_confirm';
@@ -4035,6 +4100,8 @@ abstract class LocaleKeys {
       'ai_assistant_heavy_warning_title';
   static const String aiAssistantHistoryTooltip =
       'ai_assistant_history_tooltip';
+  static const String aiAssistantImagePreviewMissing =
+      'ai_assistant_image_preview_missing';
   static const String aiAssistantImportDropzoneSubtitle =
       'ai_assistant_import_dropzone_subtitle';
   static const String aiAssistantImportFamilyHint =
@@ -4058,6 +4125,12 @@ abstract class LocaleKeys {
       'ai_assistant_low_storage_warning_body';
   static const String aiAssistantLowStorageWarningTitle =
       'ai_assistant_low_storage_warning_title';
+  static const String aiAssistantMcpConfiguredPill =
+      'ai_assistant_mcp_configured_pill';
+  static const String aiAssistantMcpDisabledPill =
+      'ai_assistant_mcp_disabled_pill';
+  static const String aiAssistantMcpUnconfiguredPill =
+      'ai_assistant_mcp_unconfigured_pill';
   static const String aiAssistantMinRamLabel = 'ai_assistant_min_ram_label';
   static const String aiAssistantMinRamShort = 'ai_assistant_min_ram_short';
   static const String aiAssistantMissingModelBanner =
@@ -4107,6 +4180,8 @@ abstract class LocaleKeys {
   static const String aiAssistantReadOnlyBadge = 'ai_assistant_read_only_badge';
   static const String aiAssistantRemainingMbLabel =
       'ai_assistant_remaining_mb_label';
+  static const String aiAssistantRemoveImageTooltip =
+      'ai_assistant_remove_image_tooltip';
   static const String aiAssistantRoleAssistant = 'ai_assistant_role_assistant';
   static const String aiAssistantRoleYou = 'ai_assistant_role_you';
   static const String aiAssistantSafeBudgetBadge =
@@ -4142,6 +4217,7 @@ abstract class LocaleKeys {
   static const String aiAssistantThinkingStreaming =
       'ai_assistant_thinking_streaming';
   static const String aiAssistantToolRunning = 'ai_assistant_tool_running';
+  static const String aiAssistantToolMcpBadge = 'ai_assistant_tool_mcp_badge';
   static const String aiAssistantToolVerifiedBadge =
       'ai_assistant_tool_verified_badge';
   static const String aiAssistantTotalRamLabel = 'ai_assistant_total_ram_label';

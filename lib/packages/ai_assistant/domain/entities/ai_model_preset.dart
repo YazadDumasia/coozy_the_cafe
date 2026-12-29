@@ -19,6 +19,7 @@ class AiModelPreset extends Equatable {
     required this.supportsTools,
     required this.supportsThinking,
     required this.isSingleTurnToolModel,
+    this.supportsImage = false,
     this.requiresGpuArtisanBuild = false,
     this.hfRepoForResolution,
     this.licenseLabel = '',
@@ -38,6 +39,7 @@ class AiModelPreset extends Equatable {
   final bool supportsTools;
   final bool supportsThinking;
   final bool isSingleTurnToolModel;
+  final bool supportsImage;
   final bool requiresGpuArtisanBuild;
   final String? hfRepoForResolution;
   final String licenseLabel;
@@ -58,6 +60,7 @@ class AiModelPreset extends Equatable {
     supportsTools,
     supportsThinking,
     isSingleTurnToolModel,
+    supportsImage,
     requiresGpuArtisanBuild,
     hfRepoForResolution,
     licenseLabel,

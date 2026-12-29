@@ -158,10 +158,11 @@ dependencies:
   open_filex: ^5.0.0
   timelines_plus: ^2.0.1
   easy_stepper: ^1.2.1
-  # MCP Support for testing
+  # MCP Support for testing & online MCP client
   marionette_flutter: ^1.1.0
   marionette_mcp: ^1.1.0
   marionette_logging: ^1.1.0
+  mcp_dart: ^2.4.5
   #
   file_picker: ^13.6.2
   desktop_drop: ^0.8.4

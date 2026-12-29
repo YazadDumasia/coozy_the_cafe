@@ -11,6 +11,7 @@ class FeatureFlags {
   static bool isKitchenOrderEnabled = true;
   static bool isLeaveEnabled = true;
   static bool isMenuItemEnabled = true;
+  static bool isOnlineMcpEnabled = false;
   static bool isOrderEnabled = true;
   static bool isRecipeEnabled = true;
   static bool isReportEnabled = true;

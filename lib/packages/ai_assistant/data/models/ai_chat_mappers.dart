@@ -33,6 +33,7 @@ class AiChatMappers {
       content: row.content,
       toolSummaries: decodeToolSummaries(row.toolSummariesJson),
       thinkingContent: row.thinkingContent,
+      imagePath: row.imagePath,
       isError: row.isError,
       createdAt: DateTime.tryParse(row.createdAt) ?? DateTime.now().toUtc(),
     );

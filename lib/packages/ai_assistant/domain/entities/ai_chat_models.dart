@@ -30,18 +30,21 @@ class AiToolExecutionSummary extends Equatable {
     required this.title,
     this.metrics = const [],
     this.highlights = const [],
+    this.isRemoteMcp = false,
   });
 
   final String toolName;
   final String title;
   final List<AiToolMetricItem> metrics;
   final List<String> highlights;
+  final bool isRemoteMcp;
 
   Map<String, dynamic> toJson() => {
     'toolName': toolName,
     'title': title,
     'metrics': metrics.map((m) => m.toJson()).toList(),
     'highlights': highlights,
+    if (isRemoteMcp) 'isRemoteMcp': true,
   };
 
   factory AiToolExecutionSummary.fromJson(Map<String, dynamic> json) {
@@ -55,11 +58,18 @@ class AiToolExecutionSummary extends Equatable {
           .map(AiToolMetricItem.fromJson)
           .toList(),
       highlights: rawHighlights.whereType<String>().toList(),
+      isRemoteMcp: (json['isRemoteMcp'] as bool?) ?? false,
     );
   }
 
   @override
-  List<Object?> get props => [toolName, title, metrics, highlights];
+  List<Object?> get props => [
+    toolName,
+    title,
+    metrics,
+    highlights,
+    isRemoteMcp,
+  ];
 }
 
 /// Persisted conversation thread metadata.
@@ -124,6 +134,7 @@ class AiChatMessage extends Equatable {
     required this.content,
     this.toolSummaries = const [],
     this.thinkingContent,
+    this.imagePath,
     this.isError = false,
     required this.createdAt,
   });
@@ -135,6 +146,7 @@ class AiChatMessage extends Equatable {
   final String content;
   final List<AiToolExecutionSummary> toolSummaries;
   final String? thinkingContent;
+  final String? imagePath;
   final bool isError;
   final DateTime createdAt;
 
@@ -147,6 +159,7 @@ class AiChatMessage extends Equatable {
     content,
     toolSummaries,
     thinkingContent,
+    imagePath,
     isError,
     createdAt,
   ];

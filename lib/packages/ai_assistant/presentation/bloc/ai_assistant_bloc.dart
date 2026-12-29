@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:coozy_the_cafe/packages/auth/data/datasources/auth_local_data_source.dart';
 import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../data/datasources/ai_image_attachment_helper.dart';
 
 import '../../domain/entities/ai_chat_models.dart';
 import '../../domain/entities/ai_device_capability.dart';
@@ -32,6 +35,7 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
     required this.getAiMessagesUseCase,
     required this.sendAiMessageUseCase,
     required this.authLocalDataSource,
+    this.imageAttachmentHelper,
   }) : super(const AiAssistantInitial()) {
     on<InitializeAiAssistantEvent>(_onInitialize);
     on<AcceptAiPolicyConsentEvent>(_onAcceptPolicyConsent);
@@ -68,6 +72,7 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
   final GetAiMessagesUseCase getAiMessagesUseCase;
   final SendAiMessageUseCase sendAiMessageUseCase;
   final AuthLocalDataSource authLocalDataSource;
+  final AiImageAttachmentHelper? imageAttachmentHelper;
 
   StreamSubscription<Either<dynamic, List<AiChatSession>>>? _sessionsSub;
   StreamSubscription<AiModelDownloadProgress>? _downloadSub;
@@ -558,8 +563,29 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
   ) async {
     final current = state;
     if (current is! AiAssistantLoaded || current.isGenerating) return;
-    final trimmed = event.prompt.trim();
+    final rawBytes = event.imageBytes;
+    final hasImage = rawBytes != null && rawBytes.isNotEmpty;
+    var trimmed = event.prompt.trim();
+    if (trimmed.isEmpty && hasImage) {
+      trimmed = 'Analyze this image and answer using relevant cafe data.';
+    }
     if (trimmed.isEmpty) return;
+
+    Uint8List? preparedImageBytes = hasImage
+        ? (rawBytes is Uint8List ? rawBytes : Uint8List.fromList(rawBytes))
+        : null;
+    String? persistedImagePath = event.imagePath;
+    if (preparedImageBytes != null &&
+        persistedImagePath == null &&
+        imageAttachmentHelper != null) {
+      try {
+        final prepared = await imageAttachmentHelper!.prepareAndPersist(
+          preparedImageBytes,
+        );
+        preparedImageBytes = prepared.bytes;
+        persistedImagePath = prepared.persistedPath;
+      } catch (_) {}
+    }
 
     int? sessionId = event.startNewSession ? null : current.activeSessionId;
     if (sessionId == null) {
@@ -591,6 +617,7 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
       sessionId: sessionId,
       role: AiMessageRole.user,
       content: trimmed,
+      imagePath: persistedImagePath,
       createdAt: DateTime.now().toUtc(),
     );
 
@@ -619,6 +646,8 @@ class AiAssistantBloc extends Bloc<AiAssistantEvent, AiAssistantState> {
           sessionId: targetSessionId,
           userPrompt: trimmed,
           userRole: current.userRole,
+          imageBytes: preparedImageBytes,
+          imagePath: persistedImagePath,
         ).listen(
           (turnEvent) => add(
             _AiChatTurnEventReceived(targetSessionId, turnToken, turnEvent),

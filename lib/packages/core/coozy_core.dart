@@ -11,6 +11,8 @@ export 'navigation/app_routes.dart';
 export 'navigation/navigation_service.dart';
 
 // network
+export 'network/backend_connection_config.dart';
+export 'network/backend_connection_service.dart';
 export 'network/network_info.dart';
 
 // usecases

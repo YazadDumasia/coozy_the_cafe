@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
@@ -24,6 +25,8 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
   int? _activeChatSessionId;
   String? _activeLoadedModelName;
   AiInferenceBackend? _activeLoadedBackend;
+  bool? _activeLoadedSupportImage;
+  int _activeLoadedToolCount = -1;
   bool _stopRequested = false;
   bool _isGenerating = false;
 
@@ -301,6 +304,7 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
     required AiCafeToolExecutor toolExecutor,
     required AiModelPreset? activePreset,
     bool supportsGpu = true,
+    Uint8List? imageBytes,
   }) async* {
     _stopRequested = false;
     _isGenerating = true;
@@ -317,6 +321,15 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
       final modelName = spec?.name ?? '';
       final resolvedPreset =
           activePreset ?? AiModelCatalogData.findByAnyKey(modelName);
+      final hasImage = imageBytes != null && imageBytes.isNotEmpty;
+      if (hasImage && resolvedPreset != null && !resolvedPreset.supportsImage) {
+        yield AiTurnFailed(
+          '${resolvedPreset.displayName} is text-only and does not support image input. Switch to a vision-capable model (such as Gemma 4 E2B or E4B) in Models & RAM.',
+        );
+        return;
+      }
+
+      final wantImage = (resolvedPreset?.supportsImage ?? false) || hasImage;
       final maxTokens = (resolvedPreset?.recommendedMaxTokens ?? 4096).clamp(
         1024,
         8192,
@@ -337,7 +350,8 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
           _activeModel == null ||
           _activeModel!.isClosed ||
           _activeLoadedModelName != modelName ||
-          _activeLoadedBackend != preferredBackend;
+          _activeLoadedBackend != preferredBackend ||
+          _activeLoadedSupportImage != wantImage;
 
       if (needsModelReload) {
         await _disposeModelAndChat();
@@ -345,21 +359,25 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
         _activeModel = await FlutterEdgeAi.getActiveModel(
           maxTokens: maxTokens,
           preferredBackend: sdkBackend,
-          supportImage: false,
+          supportImage: wantImage,
+          maxNumImages: wantImage ? 1 : null,
           supportAudio: false,
         );
         _activeLoadedModelName = modelName;
         _activeLoadedBackend = preferredBackend;
+        _activeLoadedSupportImage = wantImage;
       }
 
       if (_stopRequested) return;
+      final currentSchemas = toolExecutor.toolSchemas;
       final isSingleTurn = resolvedPreset?.isSingleTurnToolModel ?? false;
       if (isSingleTurn ||
           _activeChat == null ||
-          _activeChatSessionId != sessionId) {
+          _activeChatSessionId != sessionId ||
+          _activeLoadedToolCount != currentSchemas.length) {
         await _closeActiveChat();
         if (_stopRequested) return;
-        final sdkTools = toolExecutor.toolSchemas
+        final sdkTools = currentSchemas
             .map(
               (s) => Tool(
                 name: s.name,
@@ -382,11 +400,20 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
           maxOutputTokens: maxOutputTokens,
         );
         _activeChatSessionId = sessionId;
+        _activeLoadedToolCount = currentSchemas.length;
       }
 
       if (_stopRequested) return;
       final chat = _activeChat!;
-      await chat.addQueryChunk(Message.text(text: userPrompt, isUser: true));
+      await chat.addQueryChunk(
+        hasImage
+            ? Message.withImage(
+                text: userPrompt,
+                imageBytes: imageBytes,
+                isUser: true,
+              )
+            : Message.text(text: userPrompt, isUser: true),
+      );
 
       var endedWithPendingToolCalls = false;
       const maxToolHops = 5;
@@ -471,7 +498,9 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
       final errorText = e.toString();
       if (e is TimeoutException ||
           errorText.contains('did not end a cancelled generation') ||
-          errorText.contains('remains locked')) {
+          errorText.contains('remains locked') ||
+          errorText.contains('visionBackend') ||
+          errorText.contains('supportImage')) {
         // Drop cached chat/model handles so the next turn or new chat opens a
         // fresh session instead of reusing a poisoned handle.
         _activeChat = null;
@@ -479,8 +508,17 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
         _activeModel = null;
         _activeLoadedModelName = null;
         _activeLoadedBackend = null;
+        _activeLoadedSupportImage = null;
+        _activeLoadedToolCount = -1;
       }
-      yield AiTurnFailed(errorText);
+      if (errorText.contains('visionBackend') ||
+          errorText.contains('supportImage')) {
+        yield const AiTurnFailed(
+          'This model cannot process images. Select a vision-capable model (such as Gemma 4 E2B or E4B) in Models & RAM.',
+        );
+      } else {
+        yield AiTurnFailed(errorText);
+      }
     } finally {
       _isGenerating = false;
     }
@@ -506,6 +544,7 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
     _activeModel = null;
     _activeLoadedModelName = null;
     _activeLoadedBackend = null;
+    _activeLoadedSupportImage = null;
     if (model != null && !model.isClosed) {
       try {
         await model.close();
@@ -517,6 +556,7 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
     final chat = _activeChat;
     _activeChat = null;
     _activeChatSessionId = null;
+    _activeLoadedToolCount = -1;
     if (chat != null) {
       try {
         await chat.close();

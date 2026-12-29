@@ -40,6 +40,15 @@ Future<void> initDI() async {
     sl.registerSingleton<SharedPreferences>(sharedPreferences);
   }
 
+  // Runtime Backend / MCP Connection Service (zero hardcoding)
+  if (!sl.isRegistered<BackendConnectionService>()) {
+    final backendConnectionService = BackendConnectionService(
+      sharedPreferences: sl<SharedPreferences>(),
+    );
+    await backendConnectionService.initialize();
+    sl.registerSingleton<BackendConnectionService>(backendConnectionService);
+  }
+
   // Auth Package Dependencies
   registerAuthDependencies(sl);
 
@@ -115,12 +124,12 @@ Future<void> initDI() async {
   // Void & Refund Log Package Dependencies
   registerVoidRefundLogDependencies(sl);
 
+  // Synchronise Package Dependencies (before AI Assistant so MCP sync bridge can resolve them)
+  await initSynchroniseInjection();
+
   // AI Assistant Package Dependencies
   registerAiAssistantDependencies(sl);
   await warmUpAiCapabilityCache(sl);
-
-  // Synchronise Package Dependencies
-  await initSynchroniseInjection();
 
   // Initialize Local Wi-Fi Peer-to-Peer Sync Service with Database
   if (sl.isRegistered<CoozyDatabase>()) {

@@ -1,15 +1,22 @@
 import 'package:coozy_the_cafe/packages/auth/data/datasources/auth_local_data_source.dart';
+import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
 import 'package:coozy_the_cafe/packages/reports/domain/repositories/reports_repository.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
+import 'package:coozy_the_cafe/packages/synchronise/data/datasources/sync_local_data_source.dart';
+import 'package:coozy_the_cafe/packages/synchronise/domain/repositories/sync_repository.dart';
 import 'package:get_it/get_it.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data/datasources/ai_cafe_tool_registry.dart';
 import 'data/datasources/ai_chat_local_datasource.dart';
 import 'data/datasources/ai_device_capability_datasource.dart';
 import 'data/datasources/ai_engine_datasource.dart';
 import 'data/datasources/ai_engine_datasource_factory.dart';
+import 'data/datasources/ai_image_attachment_helper.dart';
 import 'data/datasources/ai_model_download_notifier.dart';
+import 'data/datasources/mcp_backend_data_source.dart';
 import 'data/repositories/ai_assistant_repository_impl.dart';
 import 'domain/repositories/ai_assistant_repository.dart';
 import 'domain/services/ai_cafe_tool_executor.dart';
@@ -37,6 +44,21 @@ void registerAiAssistantDependencies(GetIt sl) {
   }
 
   // DAOs & Scoped Tool Executor
+  if (!sl.isRegistered<AiImageAttachmentHelper>()) {
+    sl.registerLazySingleton<AiImageAttachmentHelper>(
+      createAiImageAttachmentHelper,
+    );
+  }
+  if (!sl.isRegistered<McpBackendDataSource>() &&
+      sl.isRegistered<BackendConnectionService>()) {
+    sl.registerLazySingleton<McpBackendDataSource>(
+      () => McpBackendDataSource(
+        connectionService: sl<BackendConnectionService>(),
+        httpClient: sl.isRegistered<http.Client>() ? sl<http.Client>() : null,
+      ),
+      dispose: (ds) => ds.dispose(),
+    );
+  }
   if (!sl.isRegistered<AiAssistantDao>()) {
     sl.registerLazySingleton<AiAssistantDao>(
       () => sl<CoozyDatabase>().aiAssistantDao,
@@ -61,6 +83,18 @@ void registerAiAssistantDependencies(GetIt sl) {
         menuItemsDao: sl.isRegistered<MenuItemsDao>()
             ? sl<MenuItemsDao>()
             : sl<CoozyDatabase>().menuItemsDao,
+        mcpDataSource: sl.isRegistered<McpBackendDataSource>()
+            ? sl<McpBackendDataSource>()
+            : null,
+        syncLocalDataSource: sl.isRegistered<SyncLocalDataSource>()
+            ? sl<SyncLocalDataSource>()
+            : null,
+        syncRepository: sl.isRegistered<SyncRepository>()
+            ? sl<SyncRepository>()
+            : null,
+        sharedPreferences: sl.isRegistered<SharedPreferences>()
+            ? sl<SharedPreferences>()
+            : null,
       ),
     );
   }
@@ -99,6 +133,12 @@ void registerAiAssistantDependencies(GetIt sl) {
         localDataSource: sl<AiChatLocalDataSource>(),
         toolExecutor: sl<AiCafeToolExecutor>(),
         ramCatalogService: sl<AiRamCatalogService>(),
+        imageAttachmentHelper: sl.isRegistered<AiImageAttachmentHelper>()
+            ? sl<AiImageAttachmentHelper>()
+            : null,
+        mcpDataSource: sl.isRegistered<McpBackendDataSource>()
+            ? sl<McpBackendDataSource>()
+            : null,
         downloadNotifier: sl<AiModelDownloadNotifier>(),
       ),
       dispose: (repo) async {
@@ -143,6 +183,9 @@ void registerAiAssistantDependencies(GetIt sl) {
       getAiMessagesUseCase: sl(),
       sendAiMessageUseCase: sl(),
       authLocalDataSource: sl<AuthLocalDataSource>(),
+      imageAttachmentHelper: sl.isRegistered<AiImageAttachmentHelper>()
+          ? sl<AiImageAttachmentHelper>()
+          : null,
     ),
   );
 }

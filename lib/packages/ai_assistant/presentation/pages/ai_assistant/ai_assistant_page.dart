@@ -1,9 +1,12 @@
+import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 
+import '../../../../settings/presentation/pages/settings/widget/backend_mcp_config_dialog.dart';
 import '../../../domain/entities/ai_chat_models.dart';
 import '../../../domain/entities/ai_model_preset.dart';
 import '../../../domain/entities/ai_policy_consent.dart';
@@ -377,18 +380,43 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
           currentPolicyVersion: AiPolicyConstants.currentPolicyVersion,
         );
 
+    final backendService = GetIt.I.isRegistered<core.BackendConnectionService>()
+        ? GetIt.I<core.BackendConnectionService>()
+        : null;
+
     return SafeArea(
       bottom: false,
       child: Column(
         children: [
-          AiContextStrip(
-            hasActiveModel: hasActiveModel,
-            modelLabel: activeModelLabel,
-            backendLabel: backendLabel,
-            onOpenModels: () => AiAssistantActions.openModelManager(context),
-            onOpenPolicy: () =>
-                AiAssistantActions.openPolicyModal(context, consentStatus),
-          ),
+          if (backendService != null)
+            ValueListenableBuilder<core.BackendConnectionConfig>(
+              valueListenable: backendService.configNotifier,
+              builder: (context, _, _) {
+                return AiContextStrip(
+                  hasActiveModel: hasActiveModel,
+                  modelLabel: activeModelLabel,
+                  backendLabel: backendLabel,
+                  mcpEnabled: core.FeatureFlags.isOnlineMcpEnabled,
+                  mcpConfigured: backendService.isMcpReady,
+                  onOpenMcpSettings: () =>
+                      BackendMcpConfigDialog.show(context),
+                  onOpenModels: () => AiAssistantActions.openModelManager(context),
+                  onOpenPolicy: () => AiAssistantActions.openPolicyModal(
+                    context,
+                    consentStatus,
+                  ),
+                );
+              },
+            )
+          else
+            AiContextStrip(
+              hasActiveModel: hasActiveModel,
+              modelLabel: activeModelLabel,
+              backendLabel: backendLabel,
+              onOpenModels: () => AiAssistantActions.openModelManager(context),
+              onOpenPolicy: () =>
+                  AiAssistantActions.openPolicyModal(context, consentStatus),
+            ),
           if (state.errorMessage.isUsable)
             Container(
               width: double.infinity,
@@ -528,6 +556,7 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
                                       role: message.role,
                                       content: message.content,
                                       createdAt: message.createdAt,
+                                      imagePath: message.imagePath,
                                       toolSummaries: message.toolSummaries,
                                       thinkingContent: message.thinkingContent,
                                       isError: message.isError,
@@ -557,9 +586,11 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
           AiChatInputBar(
             isGenerating: state.isGenerating,
             hasActiveModel: hasActiveModel,
+            supportsImage: activePreset?.supportsImage ?? false,
             initialPrompt: hasActiveModel ? null : widget.initialPrompt,
-            onSend: (prompt) =>
-                context.read<AiAssistantBloc>().add(SendAiPromptEvent(prompt)),
+            onSend: (prompt, {imageBytes}) => context
+                .read<AiAssistantBloc>()
+                .add(SendAiPromptEvent(prompt, imageBytes: imageBytes)),
             onStop: () => context.read<AiAssistantBloc>().add(
               const StopAiGenerationEvent(),
             ),
