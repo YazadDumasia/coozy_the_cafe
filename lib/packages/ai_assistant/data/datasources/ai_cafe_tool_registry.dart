@@ -150,24 +150,22 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
   static const List<AiToolSchema> _mcpToolSchemas = [
     AiToolSchema(
       name: 'mcp_get_global_cafe_data',
-      description:
-          'Queries the backend MCP server for global cross-terminal data unobtainable in local DB: overview, inventory, customers, orders, report, or sync_status.',
+      description: 'Queries the backend MCP server for global cross-terminal data unobtainable in local DB: overview, inventory, customers, orders, report, or sync_status.',
       parameters: {
         'type': 'object',
         'properties': {
           'topic': {
             'type': 'string',
-            'description':
-                'One of: overview, inventory, customers, orders, report, sync_status.',
+            'description': 'One of: overview, inventory, customers, orders, report, sync_status.',
           },
           'query': {
             'type': 'string',
-            'description': 'Optional search text (customer, item, order/invoice #).',
+            'description':
+                'Optional search text (customer, item, order/invoice #).',
           },
           'report_name': {
             'type': 'string',
-            'description':
-                'Required when topic=report (e.g. profit-loss, sales-trends, demand-insights, menu-engineering).',
+            'description': 'Required when topic=report (e.g. profit-loss, sales-trends, demand-insights, menu-engineering).',
           },
           'from': {'type': 'string', 'description': 'DD-MM-YYYY start date'},
           'to': {'type': 'string', 'description': 'DD-MM-YYYY end date'},
@@ -180,8 +178,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
     ),
     AiToolSchema(
       name: 'mcp_search_global_records',
-      description:
-          'Searches the global backend across menu items, categories, customers, users, and void/refund logs (ideal for looking up items or receipts spotted in an image).',
+      description: 'Searches the global backend across menu items, categories, customers, users, and void/refund logs (ideal for looking up items or receipts spotted in an image).',
       parameters: {
         'type': 'object',
         'properties': {
@@ -191,8 +188,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
           },
           'scope': {
             'type': 'string',
-            'description':
-                'Optional: all, menu_categories, menu_items, customers, users, void_refund_logs.',
+            'description': 'Optional: all, menu_categories, menu_items, customers, users, void_refund_logs.',
           },
           'limit': {'type': 'integer'},
         },
@@ -201,19 +197,18 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
     ),
     AiToolSchema(
       name: 'mcp_sync_global_state',
-      description:
-          'Synchronizes missing or updated global backend records into the local Flutter Drift database via MCP pull_sync_delta or full snapshot sync.',
+      description: 'Synchronizes missing or updated global backend records into the local Flutter Drift database via MCP pull_sync_delta or full snapshot sync.',
       parameters: {
         'type': 'object',
         'properties': {
           'entity_types': {
             'type': 'string',
-            'description':
-                'Optional comma-separated entity types (e.g. menu_items,inventory,customers,orders,invoices).',
+            'description': 'Optional comma-separated entity types (e.g. menu_items,inventory,customers,orders,invoices).',
           },
           'full_snapshot': {
             'type': 'boolean',
-            'description': 'Set true to run a full snapshot sync via SyncRepository.',
+            'description':
+                'Set true to run a full snapshot sync via SyncRepository.',
           },
         },
       },
@@ -1042,13 +1037,19 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
         final orders = payload['today_orders'];
         final profit = payload['today_net_profit'];
         if (rev != null) {
-          metrics.add(AiToolMetricItem(label: 'Global Today Sales', value: '$rev'));
+          metrics.add(
+            AiToolMetricItem(label: 'Global Today Sales', value: '$rev'),
+          );
         }
         if (orders != null) {
-          metrics.add(AiToolMetricItem(label: 'Global Orders', value: '$orders'));
+          metrics.add(
+            AiToolMetricItem(label: 'Global Orders', value: '$orders'),
+          );
         }
         if (profit != null) {
-          metrics.add(AiToolMetricItem(label: 'Global Net Profit', value: '$profit'));
+          metrics.add(
+            AiToolMetricItem(label: 'Global Net Profit', value: '$profit'),
+          );
         }
       } else if (topic == 'inventory') {
         metrics.add(
@@ -1261,10 +1262,7 @@ class AiCafeToolRegistry implements AiCafeToolExecutor {
           metrics: [
             AiToolMetricItem(label: 'Pulled', value: '${items.length}'),
             AiToolMetricItem(label: 'Merged Local', value: '$importedCount'),
-            AiToolMetricItem(
-              label: 'Deletions',
-              value: '${tombstones.length}',
-            ),
+            AiToolMetricItem(label: 'Deletions', value: '${tombstones.length}'),
           ],
           isRemoteMcp: true,
         ),

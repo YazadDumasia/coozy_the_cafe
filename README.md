@@ -36,7 +36,7 @@
 
 Bridging front-of-house hospitality with back-of-house supply chain logistics, Coozy delivers an end-to-end POS, walk-in waitlist, daily sold-out board, Kitchen Display System (KDS), split-bill & multi-tender checkout, void/refund audit trail, inventory & waste intelligence, dynamic loyalty rewards, peer-to-peer (P2P) LAN synchronization, an offline-first outbox sync engine with Conflict Center (`synchronise`), and a native on-device local AI operations assistant (`ai_assistant`).
 
-Engineered with **Strict Modular Clean Architecture (29 feature packages + 3 core packages)**, **Drift ORM (42 tables & 19 DAOs across native SQLite & WebAssembly)**, and **BLoC/Cubit State Management**, this codebase serves as a comprehensive reference for cross-platform Flutter engineering, zero-cloud-lock-in operations, and AI-augmented developer workflows.
+Engineered with **Strict Modular Clean Architecture (31 feature packages + 3 core packages)**, **Drift ORM (46 tables & 20 DAOs across native SQLite & WebAssembly)**, and **BLoC/Cubit State Management**, this codebase serves as a comprehensive reference for cross-platform Flutter engineering, zero-cloud-lock-in operations, and AI-augmented developer workflows.
 
 ---
 
@@ -76,7 +76,8 @@ Explore the app online here (compiled to WebAssembly / CanvasKit via [GitHub Act
 - **Staff & Shift Management**: Employee directory, attendance logs, leave request tracking, role-based permissions, and 5-chart **Staff Analytics** (`StaffReportSubScreen`: Attendance Trend with `0.5`-weighted Half-Days & merged Leave records, Working Hours vs Target, Leave Distribution, Employee Performance, and Payroll & Headcount by Role).
 - **Business Profile & Dual Currency**: Dedicated configuration for cafe branding, legal registration/tax IDs, contact information, social links, locale-aware default currency detection (`WorldCountry`) with non-blocking background IP geolocation (`IpLocationRepositoryImpl` 5-min TTL cache), primary/secondary currency formatting (`CurrencyFormatter`), and exchange rate caching.
 - **Local Wi-Fi P2P Multi-Device Sync**: Decentralized peer-to-peer LAN sync (`LocalP2pSyncService`) between a primary POS Hub and client waitstaff/kitchen terminals with constant-time pairing token WebSocket authentication (`x-coozy-sync-token`), private LAN/loopback host & port validation, UDP beacon sender-IP verification, and strict payload/client/outbox bounds (`256 KB` payload, `64` clients, `500` outbox entries) — completely offline without cloud lock-in.
-- **Offline-First Edge Sync Engine & Conflict Center** (`synchronise`): Persistent mutation outbox queue (`SyncQueueTable` & `SyncDispatcher`), automatic/manual queue flush and full sync across **31 synced entity types** supporting `CREATE`, `UPDATE`, `DELETE`, `REORDER`, `VOID`, and `REFUND` operations, delta cursor pull (`GET /api/v1/sync/pull?cursor=...&entityType=...`), per-mutation `mutationIds` chunk acknowledgments, transactional offline invoice/order enqueueing (`InvoicesDao.createInvoice`, `WaiterOrderPlacementLocalDataSourceImpl`), HTTPS-enforced `SyncRemoteDataSourceImpl` (20s timeout, `X-Transaction-ID`, sanitized errors), configurable sync interval, live Sync Indicator, and **Sync Conflict Center** (`SyncConflictCenterWidget` inside `SyncDashboardPage`, classifying failures as `transient`, `validation`, `conflict`, `unsupported`, or `unknown` with retry for transient errors and discard protection blocking removal of financial `invoices` mutations).
+- **User Activity Audit Timeline & RBAC History Inspector** (`activity_tracking` & `rbac_management`): Dedicated `UserActivityLogsTable` (9 composite & lookup indexes) & `UserActivityLogsDao` tracking mutating operations (`create`, `update`/`edit`, `delete`, `void_refund`, `rbac`, `auth`) across the app with dual actor/target provenance, automatic `[REDACTED]` credential/secret diff scrubbing, multi-user PBKDF2 authentication, and strict authority-tier visibility (Tier 1 `owner`/`superuser`/`admin` sees all tiers; Tier 2 `manager` & custom roles see strictly below-owner tier; Tier 3 blocked; log single-delete & range-purge strictly locked to `owner`/`superuser` behind confirmation dialogs). Built with `shared.ResponsiveLayout` across Mobile Portrait, Phone Landscape, Tablet, and Desktop/Web, 12-hour AM/PM timestamps (`DateUtil`), per-person Permissions-first + History-on-top views (both standalone `/activity-timeline` and embedded inside `RbacManagementPage`), JSON backup export/import, and 20-item chunked backend push & paginated delta/tombstone sync.
+- **Offline-First Edge Sync Engine & Conflict Center** (`synchronise`): Persistent mutation outbox queue (`SyncQueueTable` & `SyncDispatcher`), automatic/manual queue flush and full sync across **32 synced entity types** supporting `CREATE`, `UPDATE`, `DELETE`, `REORDER`, `VOID`, and `REFUND` operations, chunked batch sync for `orders`, `invoices`, and `user_activity_logs` (`/api/v1/sync/*/batch`, chunks of 20), paginated delta cursor & tombstone pull (`GET /api/v1/sync/pull?cursor=...&entity_types=...` with tier-isolated client cursors), per-mutation `mutationIds` chunk acknowledgments, transactional offline invoice/order enqueueing (`InvoicesDao.createInvoice`, `WaiterOrderPlacementLocalDataSourceImpl`), HTTPS-enforced `SyncRemoteDataSourceImpl` (20s timeout, `X-Transaction-ID`, sanitized errors), configurable sync interval, live Sync Indicator, and **Sync Conflict Center** (`SyncConflictCenterWidget` inside `SyncDashboardPage`, classifying failures as `transient`, `validation`, `conflict`, `unsupported`, or `unknown` with retry for transient errors and discard protection blocking removal of financial `invoices` mutations).
 - **Hardware & Thermal Printing**: ESC/POS customer receipt and KOT printing support via Bluetooth, USB, and network thermal printers (`esc_pos_utils_plus`, `print_bluetooth_thermal`, `flutter_thermal_printer`), plus barcode generation.
 
 ### 📊 Analytics, Reliability & Developer Experience
@@ -118,11 +119,11 @@ lib/
 ├── injection.dart               # Central Service Locator (GetIt) coordinator
 └── packages/
     ├── core/                    # Shared utilities, failure types, DateUtil, CurrencyFormatter, GoRouter, DI (sl)
-    ├── database/                # Drift ORM (42 tables, 19 DAOs), web WASM sync, backup, JSON export & seeders
+    ├── database/                # Drift ORM (46 tables, 20 DAOs), web WASM sync, backup, JSON export & seeders
     └── shared/                  # Design tokens, MaterialTheme, AppThemeExtension, i18n, analytics shells & shared widgets
 ```
 
-### 2. Complete Inventory of Feature Packages (29 Feature Modules)
+### 2. Complete Inventory of Feature Packages (31 Feature Modules)
 
 ```
 lib/packages/
@@ -153,17 +154,19 @@ lib/packages/
 │   ├── purchase/                # Vendor management, purchase orders & receiving logs
 │   └── expenditure/             # Cafe operating expenses & cash outflow logging
 │
-├── 👥 Staff, Administration & Sync (6)
+├── 👥 Staff, Administration & Sync (7)
 │   ├── staff_management/        # Staff directory, attendance, leaves, role tracking & 5-chart payroll/attendance analytics
+│   ├── rbac_management/         # Role & direct-permission workspace, multi-user login seeding & embedded User History tab
 │   ├── business_profile/        # Cafe branding, legal tax IDs, contact & business onboarding
 │   ├── settings/                # App config, checkout toggles, P2P hub setup & thermal printer settings
 │   ├── auth/                    # Authentication, OTP/phone login, onboarding & role permissions
 │   ├── home_page/               # Central dashboard, KPI cards & drawer/bottom navigation
-│   └── synchronise/             # Offline mutation outbox queue, SyncDispatcher & Sync Dashboard
+│   └── synchronise/             # Offline mutation outbox queue, chunked batch push/pull sync, SyncDispatcher & Sync Dashboard
 │
-├── 📊 Reporting & Audit Intelligence (2)
+├── 📊 Reporting & Audit Intelligence (3)
 │   ├── reports/                 # 21 BI reports, 9 drill-downs, seasonal/dish/reorder/combo insights, what-if simulator & XLSX/CSV/PDF export
-│   └── void_refund_log/         # Immutable void, cancellation, refund & invoice-edit audit log
+│   ├── void_refund_log/         # Immutable void, cancellation, refund & invoice-edit audit log
+│   └── activity_tracking/       # User activity audit timeline, AM/PM diff viewer, Permissions-first History & chunked backend sync
 │
 └── 🤖 On-Device Local AI (1)
     └── ai_assistant/            # All-native LiteRT-LM chatbox, 9 RAM tiers, 10 presets, background downloads, 8 DB tools & policy gate
@@ -229,7 +232,7 @@ lib/packages/<feature_name>/
   - BLoC `copyWith` supports explicit clearing flags (`bool clearFilter = false`) for nullable filters and types filter states as enums rather than raw strings.
   - Lightweight UI state uses `ValueNotifier` / `ValueListenableBuilder`.
 - **Type-Safe Persistence (Drift ORM & SQLite)**:
-  - **42 tables** and **19 DAOs** in `CoozyDatabase` (40 operational/syncable tables plus 2 local-only AI chat tables: `ai_chat_sessions`, `ai_chat_messages`) with reactive SQL queries, indexed lookups, and pagination (`LIMIT` / `OFFSET`).
+  - **46 tables** and **20 DAOs** in `CoozyDatabase` (43 operational/syncable tables, `user_activity_logs` audit table, plus 2 local-only AI chat tables: `ai_chat_sessions`, `ai_chat_messages`) with reactive SQL queries, indexed lookups, and pagination (`LIMIT` / `OFFSET`).
   - Multi-platform support: native SQLite on Mobile/Desktop, and OPFS / Web Workers (`sqlite3.wasm` + `drift_worker.js`) on WebAssembly.
   - Synchronized web database assets via `dart run scripts/sync_drift_web_assets.dart`.
   - Built-in full database JSON export, snapshot restore, and transactional chunk-batched seeders (`FakeDataHelper`, `FakeReportDataSeeder`, `FakeFeatureDataSeeder`) with single-query dataset counts and parameterized cleanup.
@@ -440,11 +443,13 @@ dart analyze
 flutter test
 ```
 
-### Existing Unit Test Coverage (`test/` — 110 tests across 13 files)
+### Existing Unit & Widget Test Coverage (`test/`)
+- `test/activity_tracking/` — `user_activity_logs` schema & 9-index checks, diff redaction, Tier 1/2/3 visibility & owner/superuser-only delete guards (excluding admin), JSON backup round-trip, `shared.ResponsiveLayout` AM/PM UI & orientation checks, RBAC `UserActivityHistoryView`, and 20-item chunked push/pull sync tests
 - `test/ai_assistant/` — Local AI domain, 9-tier RAM catalog & 512 MB headroom scoring, 8 read-only tool executors, policy/PII guardrails, persistence, repository & BLoC tests
 - `test/checkout/` — Checkout BLoC, calculator & split-bill allocation tests
 - `test/core/` — Routing & checkout settings tests
 - `test/inventory_intelligence/` — Stock threshold & alert intelligence business-logic tests
+- `test/rbac_management/` — RBAC drift seeding, scope ceilings, multi-user active-session provenance & responsive UI tests
 - `test/reports/` — Analytics, BI report & demand-insights repository/cubit business-logic tests
 - `test/security/` — Auth/PBKDF2/OTP/router redirect, AES-256-GCM `CZBK2`/`CZBK3` backup crypto, CSV formula neutralization, JSON PII redaction, P2P sync, ESC/POS, path/URL, printer hostname & checkout guard security tests
 - `test/synchronise/` — Sync queue, Conflict Center retry/discard rules, delta cursor, dispatcher & Drift real-record sync tests

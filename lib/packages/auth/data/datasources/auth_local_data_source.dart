@@ -10,6 +10,14 @@ abstract class AuthLocalDataSource {
 
   Future<void> saveSuperUserFlag(bool isSuperUser);
   bool getSuperUserFlag();
+  Future<void> saveActiveUserSession({
+    int? userId,
+    String? username,
+    String? displayName,
+  });
+  int? getActiveUserId();
+  String? getActiveUsername();
+  String? getActiveUserDisplayName();
   Future<void> clear();
 
   Future<bool> hasCredentials();
@@ -21,6 +29,7 @@ abstract class AuthLocalDataSource {
   String hashPassword(String plainPassword);
   Future<String> hashPasswordAsync(String plainPassword);
   Future<bool> verifyPassword(String candidatePassword);
+  Future<bool> verifyPasswordHash(String candidatePassword, String storedHash);
   Future<void> savePassword(String newPassword);
   Future<String?> getStoredEmail();
   Future<String?> getStoredAccountRole();
@@ -66,6 +75,15 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
   @override
   Future<bool> verifyPassword(String candidatePassword) =>
       _securityStorageService.verifyPassword(candidatePassword);
+
+  @override
+  Future<bool> verifyPasswordHash(
+    String candidatePassword,
+    String storedHash,
+  ) => _securityStorageService.verifyPasswordHashAsync(
+    candidatePassword,
+    storedHash,
+  );
 
   @override
   Future<void> savePassword(String newPassword) =>
@@ -142,6 +160,53 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
   }
 
   @override
+  Future<void> saveActiveUserSession({
+    int? userId,
+    String? username,
+    String? displayName,
+  }) async {
+    await shared.LocalManager.instance.setIntValue(
+      key: shared.PreferencesKeys.activeUserId,
+      value: userId ?? 0,
+    );
+    await shared.LocalManager.instance.setLocaleKeys(
+      key: shared.PreferencesKeys.activeUsername,
+      value: username?.trim() ?? '',
+    );
+    await shared.LocalManager.instance.setLocaleKeys(
+      key: shared.PreferencesKeys.activeUserDisplayName,
+      value: displayName?.trim() ?? '',
+    );
+  }
+
+  @override
+  int? getActiveUserId() {
+    final value = shared.LocalManager.instance.getIntValue(
+      key: shared.PreferencesKeys.activeUserId,
+    );
+    if (value == null || value <= 0) return null;
+    return value;
+  }
+
+  @override
+  String? getActiveUsername() {
+    final value = shared.LocalManager.instance.getLocaleKeys(
+      key: shared.PreferencesKeys.activeUsername,
+    );
+    if (value == null || value.trim().isEmpty) return null;
+    return value.trim();
+  }
+
+  @override
+  String? getActiveUserDisplayName() {
+    final value = shared.LocalManager.instance.getLocaleKeys(
+      key: shared.PreferencesKeys.activeUserDisplayName,
+    );
+    if (value == null || value.trim().isEmpty) return null;
+    return value.trim();
+  }
+
+  @override
   Future<void> clear() async {
     await shared.LocalManager.instance.setBoolValue(
       key: shared.PreferencesKeys.isLoggedIn,
@@ -158,6 +223,18 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
     await shared.LocalManager.instance.setBoolValue(
       key: shared.PreferencesKeys.isSuperUser,
       value: false,
+    );
+    await shared.LocalManager.instance.setIntValue(
+      key: shared.PreferencesKeys.activeUserId,
+      value: 0,
+    );
+    await shared.LocalManager.instance.setLocaleKeys(
+      key: shared.PreferencesKeys.activeUsername,
+      value: '',
+    );
+    await shared.LocalManager.instance.setLocaleKeys(
+      key: shared.PreferencesKeys.activeUserDisplayName,
+      value: '',
     );
     await shared.LocalManager.instance.setLocaleKeys(
       key: shared.PreferencesKeys.aiPolicyConsentVersion,

@@ -23,6 +23,7 @@ import 'database_dao/recipes_dao.dart';
 import 'database_dao/reports_dao.dart';
 import 'database_dao/reservations_dao.dart';
 import 'database_dao/user_logins_dao.dart';
+import 'database_dao/user_activity_logs_dao.dart';
 import 'database_dao/combos_dao.dart';
 import 'database_dao/stock_alerts_dao.dart';
 import 'database_dao/sync_queue_dao.dart';
@@ -82,6 +83,7 @@ part 'database.g.dart';
     VoidRefundLogsTable,
     AiChatSessionsTable,
     AiChatMessagesTable,
+    UserActivityLogsTable,
   ],
   daos: [
     CategoriesDao,
@@ -103,6 +105,7 @@ part 'database.g.dart';
     WalkInWaitlistDao,
     VoidRefundLogsDao,
     AiAssistantDao,
+    UserActivityLogsDao,
   ],
 )
 class CoozyDatabase extends _$CoozyDatabase {
@@ -215,6 +218,224 @@ class CoozyDatabase extends _$CoozyDatabase {
     if (backfill) {
       await invoicesDao.rebuildDailyInvoiceSummaries();
     }
+  }
+
+  Future<void> _ensureUserActivitySchema() async {
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS user_activity_logs (
+        created_by INTEGER,
+        updated_by INTEGER,
+        is_dirty INTEGER NOT NULL DEFAULT 1,
+        last_synced_at TEXT,
+        id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+        hash_id TEXT NOT NULL UNIQUE,
+        actor_user_id INTEGER REFERENCES user_logins (id) ON DELETE SET NULL,
+        actor_user_hash_id TEXT,
+        actor_username TEXT NOT NULL,
+        actor_display_name TEXT NOT NULL,
+        actor_role_name TEXT NOT NULL,
+        actor_tier INTEGER NOT NULL,
+        target_user_id INTEGER REFERENCES user_logins (id) ON DELETE SET NULL,
+        target_user_hash_id TEXT,
+        target_username TEXT,
+        target_tier INTEGER,
+        operation_type TEXT NOT NULL,
+        module TEXT NOT NULL,
+        entity_type TEXT NOT NULL,
+        entity_id TEXT,
+        title TEXT NOT NULL,
+        summary TEXT NOT NULL,
+        before_after_json TEXT,
+        day_key TEXT NOT NULL,
+        created_at_ms INTEGER NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+    ''');
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_user_activity_logs_created ON user_activity_logs (created_at_ms DESC, id DESC);',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_user_activity_logs_tier_created ON user_activity_logs (actor_tier, target_tier, created_at_ms DESC, id DESC);',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_user_activity_logs_day_created ON user_activity_logs (day_key, created_at_ms DESC, id DESC);',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_user_activity_logs_day_tier_created ON user_activity_logs (day_key, actor_tier, created_at_ms DESC, id DESC);',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_user_activity_logs_actor_created ON user_activity_logs (actor_user_id, created_at_ms DESC, id DESC);',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_user_activity_logs_target_created ON user_activity_logs (target_user_id, created_at_ms DESC, id DESC);',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_user_activity_logs_op_created ON user_activity_logs (operation_type, created_at_ms DESC, id DESC);',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_user_activity_logs_module_created ON user_activity_logs (module, created_at_ms DESC, id DESC);',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_user_activity_logs_dirty ON user_activity_logs (is_dirty, created_at_ms);',
+    );
+  }
+
+  Future<void> _ensureRbacSchemaAndSeeds() async {
+    final userLoginCols = await customSelect("PRAGMA table_info('user_logins')")
+        .get();
+    final colNames = userLoginCols.map((r) => r.read<String>('name')).toSet();
+    if (!colNames.contains('is_active')) {
+      try {
+        await customStatement(
+          'ALTER TABLE user_logins ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1;',
+        );
+      } catch (_) {}
+    }
+    if (!colNames.contains('last_login_at')) {
+      try {
+        await customStatement(
+          'ALTER TABLE user_logins ADD COLUMN last_login_at TEXT;',
+        );
+      } catch (_) {}
+    }
+    if (!colNames.contains('created_by_username')) {
+      try {
+        await customStatement(
+          'ALTER TABLE user_logins ADD COLUMN created_by_username TEXT;',
+        );
+      } catch (_) {}
+    }
+
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS user_roles (
+        user_id INTEGER NOT NULL REFERENCES user_logins (id) ON DELETE CASCADE,
+        role_id INTEGER NOT NULL REFERENCES roles (id) ON DELETE CASCADE,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, role_id)
+      );
+    ''');
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_user_roles_role_id ON user_roles (role_id);',
+    );
+
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS user_permissions (
+        user_id INTEGER NOT NULL REFERENCES user_logins (id) ON DELETE CASCADE,
+        permission_id INTEGER NOT NULL REFERENCES permissions (id) ON DELETE CASCADE,
+        granted_by_username TEXT,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, permission_id)
+      );
+    ''');
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_user_permissions_perm_user ON user_permissions (permission_id, user_id);',
+    );
+
+    // Remove system-admin, API-key, and legacy placeholder permissions if present.
+    const removedPermSqlList =
+        "('api_keys:manage','system:admin','manage_menu','take_orders','kitchen_view','billing','manage_inventory','manage_employees','manage_reservations','view_reports','admin_settings')";
+    await customStatement('''
+      DELETE FROM role_permissions WHERE permission_id IN (
+        SELECT id FROM permissions WHERE name IN $removedPermSqlList
+      );
+    ''');
+    await customStatement('''
+      DELETE FROM user_permissions WHERE permission_id IN (
+        SELECT id FROM permissions WHERE name IN $removedPermSqlList
+      );
+    ''');
+    await customStatement('''
+      DELETE FROM permissions WHERE name IN $removedPermSqlList;
+    ''');
+
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    for (final entry
+        in db_constants.DbConstants.appPermissionDescriptions.entries) {
+      await customStatement(
+        '''
+        INSERT INTO permissions (name, description, created_at)
+        VALUES (?, ?, ?)
+        ON CONFLICT(name) DO UPDATE SET description = excluded.description
+        ''',
+        [entry.key, entry.value, nowIso],
+      );
+    }
+
+    for (final entry
+        in db_constants.DbConstants.defaultRoleDescriptions.entries) {
+      await customStatement(
+        '''
+        INSERT INTO roles (name, description, created_at, updated_at)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(name) DO NOTHING
+        ''',
+        [entry.key, entry.value, nowIso, nowIso],
+      );
+    }
+
+    final roleRows = await select(rolesTable).get();
+    final roleIdByName = {for (final r in roleRows) r.name: r.id};
+    final permRows = await select(permissionsTable).get();
+    final permIdByName = {for (final p in permRows) p.name: p.id};
+
+    final unassignedBackfillPerms = <String>{};
+    for (final permName
+        in db_constants.DbConstants.backfillableNewPermissions) {
+      final permId = permIdByName[permName];
+      if (permId == null) continue;
+      final assigned = await customSelect(
+        'SELECT 1 FROM role_permissions WHERE permission_id = ? LIMIT 1',
+        variables: [Variable<int>(permId)],
+      ).get();
+      if (assigned.isEmpty) {
+        unassignedBackfillPerms.add(permName);
+      }
+    }
+
+    for (final entry
+        in db_constants.DbConstants.defaultRolePermissionNames.entries) {
+      final roleId = roleIdByName[entry.key];
+      if (roleId == null) continue;
+      final existing = await customSelect(
+        'SELECT 1 FROM role_permissions WHERE role_id = ? LIMIT 1',
+        variables: [Variable<int>(roleId)],
+      ).get();
+      final Iterable<String> targetPerms;
+      if (existing.isNotEmpty && entry.key != 'superuser') {
+        if (unassignedBackfillPerms.isEmpty) {
+          continue;
+        }
+        targetPerms = entry.value.where(unassignedBackfillPerms.contains);
+      } else {
+        targetPerms = entry.value;
+      }
+      for (final permName in targetPerms) {
+        final permId = permIdByName[permName];
+        if (permId == null) continue;
+        await customStatement(
+          '''
+          INSERT OR IGNORE INTO role_permissions (role_id, permission_id, created_at)
+          SELECT ?, ?, ?
+          WHERE NOT EXISTS (
+            SELECT 1 FROM role_permissions WHERE role_id = ? AND permission_id = ?
+          )
+          ''',
+          [roleId, permId, nowIso, roleId, permId],
+        );
+      }
+    }
+
+    // Backfill user_roles from user_logins.role_id for legacy records.
+    await customStatement(
+      '''
+      INSERT OR IGNORE INTO user_roles (user_id, role_id, created_at)
+      SELECT id, role_id, COALESCE(created_at, ?)
+      FROM user_logins
+      WHERE role_id IS NOT NULL
+    ''',
+      [nowIso],
+    );
   }
 
   @override
@@ -615,24 +836,8 @@ class CoozyDatabase extends _$CoozyDatabase {
         );
       }
 
-      final existingPerms = details.wasCreated
-          ? const <UserPermission>[]
-          : await select(permissionsTable).get();
-      if (existingPerms.length <
-          db_constants.DbConstants.allPermissions.length) {
-        await batch((batch) {
-          for (final p in db_constants.DbConstants.allPermissions) {
-            batch.insert(
-              permissionsTable,
-              PermissionsTableCompanion(
-                name: Value(p),
-                description: Value('Allows access to $p features'),
-              ),
-              mode: InsertMode.insertOrIgnore,
-            );
-          }
-        });
-      }
+      await _ensureUserActivitySchema();
+      await _ensureRbacSchemaAndSeeds();
       // Seed initial default categories if table is empty
       final shouldSeedCategories =
           details.wasCreated ||

@@ -29,7 +29,8 @@ enum SyncEntityType {
   paymentMethods('payment_methods'),
   recipes('recipes'),
   walkInWaitlist('walk_in_waitlist'),
-  voidRefundLogs('void_refund_logs');
+  voidRefundLogs('void_refund_logs'),
+  userActivityLogs('user_activity_logs');
 
   final String key;
   const SyncEntityType(this.key);

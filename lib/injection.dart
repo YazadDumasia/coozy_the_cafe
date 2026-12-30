@@ -30,6 +30,8 @@ import 'package:coozy_the_cafe/packages/inventory_intelligence/inventory_intelli
 import 'package:coozy_the_cafe/packages/waste_and_shelf/coozy_waste_and_shelf.dart';
 import 'package:coozy_the_cafe/packages/sold_out_board/coozy_sold_out_board.dart';
 import 'package:coozy_the_cafe/packages/walk_in_waitlist/coozy_walk_in_waitlist.dart';
+import 'package:coozy_the_cafe/packages/rbac_management/coozy_rbac_management.dart';
+import 'package:coozy_the_cafe/packages/activity_tracking/coozy_activity_tracking.dart';
 import 'package:coozy_the_cafe/packages/void_refund_log/coozy_void_refund_log.dart';
 import 'package:coozy_the_cafe/packages/ai_assistant/coozy_ai_assistant.dart';
 
@@ -123,6 +125,12 @@ Future<void> initDI() async {
 
   // Void & Refund Log Package Dependencies
   registerVoidRefundLogDependencies(sl);
+
+  // RBAC User & Permission Management Package Dependencies
+  registerRbacManagementDependencies(sl);
+
+  // Activity Tracking Audit & Timeline Dependencies
+  registerActivityTrackingDependencies(sl);
 
   // Synchronise Package Dependencies (before AI Assistant so MCP sync bridge can resolve them)
   await initSynchroniseInjection();

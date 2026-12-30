@@ -36176,6 +36176,1499 @@ class AiChatMessagesTableCompanion extends UpdateCompanion<AiChatMessageData> {
   }
 }
 
+class $UserActivityLogsTableTable extends UserActivityLogsTable
+    with TableInfo<$UserActivityLogsTableTable, UserActivityLogData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UserActivityLogsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _createdByMeta = const VerificationMeta(
+    'createdBy',
+  );
+  @override
+  late final GeneratedColumn<int> createdBy = GeneratedColumn<int>(
+    'created_by',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedByMeta = const VerificationMeta(
+    'updatedBy',
+  );
+  @override
+  late final GeneratedColumn<int> updatedBy = GeneratedColumn<int>(
+    'updated_by',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
+    'lastSyncedAt',
+  );
+  @override
+  late final GeneratedColumn<String> lastSyncedAt = GeneratedColumn<String>(
+    'last_synced_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _hashIdMeta = const VerificationMeta('hashId');
+  @override
+  late final GeneratedColumn<String> hashId = GeneratedColumn<String>(
+    'hash_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+    clientDefault: () => const Uuid().v8(),
+  );
+  static const VerificationMeta _actorUserIdMeta = const VerificationMeta(
+    'actorUserId',
+  );
+  @override
+  late final GeneratedColumn<int> actorUserId = GeneratedColumn<int>(
+    'actor_user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES user_logins (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _actorUserHashIdMeta = const VerificationMeta(
+    'actorUserHashId',
+  );
+  @override
+  late final GeneratedColumn<String> actorUserHashId = GeneratedColumn<String>(
+    'actor_user_hash_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _actorUsernameMeta = const VerificationMeta(
+    'actorUsername',
+  );
+  @override
+  late final GeneratedColumn<String> actorUsername = GeneratedColumn<String>(
+    'actor_username',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _actorDisplayNameMeta = const VerificationMeta(
+    'actorDisplayName',
+  );
+  @override
+  late final GeneratedColumn<String> actorDisplayName = GeneratedColumn<String>(
+    'actor_display_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _actorRoleNameMeta = const VerificationMeta(
+    'actorRoleName',
+  );
+  @override
+  late final GeneratedColumn<String> actorRoleName = GeneratedColumn<String>(
+    'actor_role_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _actorTierMeta = const VerificationMeta(
+    'actorTier',
+  );
+  @override
+  late final GeneratedColumn<int> actorTier = GeneratedColumn<int>(
+    'actor_tier',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetUserIdMeta = const VerificationMeta(
+    'targetUserId',
+  );
+  @override
+  late final GeneratedColumn<int> targetUserId = GeneratedColumn<int>(
+    'target_user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES user_logins (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _targetUserHashIdMeta = const VerificationMeta(
+    'targetUserHashId',
+  );
+  @override
+  late final GeneratedColumn<String> targetUserHashId = GeneratedColumn<String>(
+    'target_user_hash_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _targetUsernameMeta = const VerificationMeta(
+    'targetUsername',
+  );
+  @override
+  late final GeneratedColumn<String> targetUsername = GeneratedColumn<String>(
+    'target_username',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _targetTierMeta = const VerificationMeta(
+    'targetTier',
+  );
+  @override
+  late final GeneratedColumn<int> targetTier = GeneratedColumn<int>(
+    'target_tier',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _operationTypeMeta = const VerificationMeta(
+    'operationType',
+  );
+  @override
+  late final GeneratedColumn<String> operationType = GeneratedColumn<String>(
+    'operation_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _moduleMeta = const VerificationMeta('module');
+  @override
+  late final GeneratedColumn<String> module = GeneratedColumn<String>(
+    'module',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entityTypeMeta = const VerificationMeta(
+    'entityType',
+  );
+  @override
+  late final GeneratedColumn<String> entityType = GeneratedColumn<String>(
+    'entity_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entityIdMeta = const VerificationMeta(
+    'entityId',
+  );
+  @override
+  late final GeneratedColumn<String> entityId = GeneratedColumn<String>(
+    'entity_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _summaryMeta = const VerificationMeta(
+    'summary',
+  );
+  @override
+  late final GeneratedColumn<String> summary = GeneratedColumn<String>(
+    'summary',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _beforeAfterJsonMeta = const VerificationMeta(
+    'beforeAfterJson',
+  );
+  @override
+  late final GeneratedColumn<String> beforeAfterJson = GeneratedColumn<String>(
+    'before_after_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dayKeyMeta = const VerificationMeta('dayKey');
+  @override
+  late final GeneratedColumn<String> dayKey = GeneratedColumn<String>(
+    'day_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMsMeta = const VerificationMeta(
+    'createdAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> createdAtMs = GeneratedColumn<int>(
+    'created_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now().toUtc().toIso8601String(),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<String> updatedAt = GeneratedColumn<String>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now().toUtc().toIso8601String(),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    createdBy,
+    updatedBy,
+    isDirty,
+    lastSyncedAt,
+    id,
+    hashId,
+    actorUserId,
+    actorUserHashId,
+    actorUsername,
+    actorDisplayName,
+    actorRoleName,
+    actorTier,
+    targetUserId,
+    targetUserHashId,
+    targetUsername,
+    targetTier,
+    operationType,
+    module,
+    entityType,
+    entityId,
+    title,
+    summary,
+    beforeAfterJson,
+    dayKey,
+    createdAtMs,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'user_activity_logs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<UserActivityLogData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('created_by')) {
+      context.handle(
+        _createdByMeta,
+        createdBy.isAcceptableOrUnknown(data['created_by']!, _createdByMeta),
+      );
+    }
+    if (data.containsKey('updated_by')) {
+      context.handle(
+        _updatedByMeta,
+        updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('last_synced_at')) {
+      context.handle(
+        _lastSyncedAtMeta,
+        lastSyncedAt.isAcceptableOrUnknown(
+          data['last_synced_at']!,
+          _lastSyncedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('hash_id')) {
+      context.handle(
+        _hashIdMeta,
+        hashId.isAcceptableOrUnknown(data['hash_id']!, _hashIdMeta),
+      );
+    }
+    if (data.containsKey('actor_user_id')) {
+      context.handle(
+        _actorUserIdMeta,
+        actorUserId.isAcceptableOrUnknown(
+          data['actor_user_id']!,
+          _actorUserIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('actor_user_hash_id')) {
+      context.handle(
+        _actorUserHashIdMeta,
+        actorUserHashId.isAcceptableOrUnknown(
+          data['actor_user_hash_id']!,
+          _actorUserHashIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('actor_username')) {
+      context.handle(
+        _actorUsernameMeta,
+        actorUsername.isAcceptableOrUnknown(
+          data['actor_username']!,
+          _actorUsernameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_actorUsernameMeta);
+    }
+    if (data.containsKey('actor_display_name')) {
+      context.handle(
+        _actorDisplayNameMeta,
+        actorDisplayName.isAcceptableOrUnknown(
+          data['actor_display_name']!,
+          _actorDisplayNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_actorDisplayNameMeta);
+    }
+    if (data.containsKey('actor_role_name')) {
+      context.handle(
+        _actorRoleNameMeta,
+        actorRoleName.isAcceptableOrUnknown(
+          data['actor_role_name']!,
+          _actorRoleNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_actorRoleNameMeta);
+    }
+    if (data.containsKey('actor_tier')) {
+      context.handle(
+        _actorTierMeta,
+        actorTier.isAcceptableOrUnknown(data['actor_tier']!, _actorTierMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_actorTierMeta);
+    }
+    if (data.containsKey('target_user_id')) {
+      context.handle(
+        _targetUserIdMeta,
+        targetUserId.isAcceptableOrUnknown(
+          data['target_user_id']!,
+          _targetUserIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('target_user_hash_id')) {
+      context.handle(
+        _targetUserHashIdMeta,
+        targetUserHashId.isAcceptableOrUnknown(
+          data['target_user_hash_id']!,
+          _targetUserHashIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('target_username')) {
+      context.handle(
+        _targetUsernameMeta,
+        targetUsername.isAcceptableOrUnknown(
+          data['target_username']!,
+          _targetUsernameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('target_tier')) {
+      context.handle(
+        _targetTierMeta,
+        targetTier.isAcceptableOrUnknown(data['target_tier']!, _targetTierMeta),
+      );
+    }
+    if (data.containsKey('operation_type')) {
+      context.handle(
+        _operationTypeMeta,
+        operationType.isAcceptableOrUnknown(
+          data['operation_type']!,
+          _operationTypeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_operationTypeMeta);
+    }
+    if (data.containsKey('module')) {
+      context.handle(
+        _moduleMeta,
+        module.isAcceptableOrUnknown(data['module']!, _moduleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_moduleMeta);
+    }
+    if (data.containsKey('entity_type')) {
+      context.handle(
+        _entityTypeMeta,
+        entityType.isAcceptableOrUnknown(data['entity_type']!, _entityTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityTypeMeta);
+    }
+    if (data.containsKey('entity_id')) {
+      context.handle(
+        _entityIdMeta,
+        entityId.isAcceptableOrUnknown(data['entity_id']!, _entityIdMeta),
+      );
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('summary')) {
+      context.handle(
+        _summaryMeta,
+        summary.isAcceptableOrUnknown(data['summary']!, _summaryMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_summaryMeta);
+    }
+    if (data.containsKey('before_after_json')) {
+      context.handle(
+        _beforeAfterJsonMeta,
+        beforeAfterJson.isAcceptableOrUnknown(
+          data['before_after_json']!,
+          _beforeAfterJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('day_key')) {
+      context.handle(
+        _dayKeyMeta,
+        dayKey.isAcceptableOrUnknown(data['day_key']!, _dayKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayKeyMeta);
+    }
+    if (data.containsKey('created_at_ms')) {
+      context.handle(
+        _createdAtMsMeta,
+        createdAtMs.isAcceptableOrUnknown(
+          data['created_at_ms']!,
+          _createdAtMsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMsMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  UserActivityLogData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UserActivityLogData(
+      createdBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_by'],
+      ),
+      updatedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_by'],
+      ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      lastSyncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_synced_at'],
+      ),
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      hashId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hash_id'],
+      )!,
+      actorUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}actor_user_id'],
+      ),
+      actorUserHashId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}actor_user_hash_id'],
+      ),
+      actorUsername: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}actor_username'],
+      )!,
+      actorDisplayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}actor_display_name'],
+      )!,
+      actorRoleName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}actor_role_name'],
+      )!,
+      actorTier: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}actor_tier'],
+      )!,
+      targetUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}target_user_id'],
+      ),
+      targetUserHashId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_user_hash_id'],
+      ),
+      targetUsername: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_username'],
+      ),
+      targetTier: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}target_tier'],
+      ),
+      operationType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation_type'],
+      )!,
+      module: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}module'],
+      )!,
+      entityType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_type'],
+      )!,
+      entityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_id'],
+      ),
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      summary: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}summary'],
+      )!,
+      beforeAfterJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}before_after_json'],
+      ),
+      dayKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day_key'],
+      )!,
+      createdAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at_ms'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $UserActivityLogsTableTable createAlias(String alias) {
+    return $UserActivityLogsTableTable(attachedDatabase, alias);
+  }
+}
+
+class UserActivityLogData extends DataClass
+    implements Insertable<UserActivityLogData> {
+  final int? createdBy;
+  final int? updatedBy;
+  final bool isDirty;
+  final String? lastSyncedAt;
+  final int id;
+  final String hashId;
+  final int? actorUserId;
+  final String? actorUserHashId;
+  final String actorUsername;
+  final String actorDisplayName;
+  final String actorRoleName;
+  final int actorTier;
+  final int? targetUserId;
+  final String? targetUserHashId;
+  final String? targetUsername;
+  final int? targetTier;
+  final String operationType;
+  final String module;
+  final String entityType;
+  final String? entityId;
+  final String title;
+  final String summary;
+  final String? beforeAfterJson;
+  final String dayKey;
+  final int createdAtMs;
+  final String createdAt;
+  final String updatedAt;
+  const UserActivityLogData({
+    this.createdBy,
+    this.updatedBy,
+    required this.isDirty,
+    this.lastSyncedAt,
+    required this.id,
+    required this.hashId,
+    this.actorUserId,
+    this.actorUserHashId,
+    required this.actorUsername,
+    required this.actorDisplayName,
+    required this.actorRoleName,
+    required this.actorTier,
+    this.targetUserId,
+    this.targetUserHashId,
+    this.targetUsername,
+    this.targetTier,
+    required this.operationType,
+    required this.module,
+    required this.entityType,
+    this.entityId,
+    required this.title,
+    required this.summary,
+    this.beforeAfterJson,
+    required this.dayKey,
+    required this.createdAtMs,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (!nullToAbsent || createdBy != null) {
+      map['created_by'] = Variable<int>(createdBy);
+    }
+    if (!nullToAbsent || updatedBy != null) {
+      map['updated_by'] = Variable<int>(updatedBy);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || lastSyncedAt != null) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt);
+    }
+    map['id'] = Variable<int>(id);
+    map['hash_id'] = Variable<String>(hashId);
+    if (!nullToAbsent || actorUserId != null) {
+      map['actor_user_id'] = Variable<int>(actorUserId);
+    }
+    if (!nullToAbsent || actorUserHashId != null) {
+      map['actor_user_hash_id'] = Variable<String>(actorUserHashId);
+    }
+    map['actor_username'] = Variable<String>(actorUsername);
+    map['actor_display_name'] = Variable<String>(actorDisplayName);
+    map['actor_role_name'] = Variable<String>(actorRoleName);
+    map['actor_tier'] = Variable<int>(actorTier);
+    if (!nullToAbsent || targetUserId != null) {
+      map['target_user_id'] = Variable<int>(targetUserId);
+    }
+    if (!nullToAbsent || targetUserHashId != null) {
+      map['target_user_hash_id'] = Variable<String>(targetUserHashId);
+    }
+    if (!nullToAbsent || targetUsername != null) {
+      map['target_username'] = Variable<String>(targetUsername);
+    }
+    if (!nullToAbsent || targetTier != null) {
+      map['target_tier'] = Variable<int>(targetTier);
+    }
+    map['operation_type'] = Variable<String>(operationType);
+    map['module'] = Variable<String>(module);
+    map['entity_type'] = Variable<String>(entityType);
+    if (!nullToAbsent || entityId != null) {
+      map['entity_id'] = Variable<String>(entityId);
+    }
+    map['title'] = Variable<String>(title);
+    map['summary'] = Variable<String>(summary);
+    if (!nullToAbsent || beforeAfterJson != null) {
+      map['before_after_json'] = Variable<String>(beforeAfterJson);
+    }
+    map['day_key'] = Variable<String>(dayKey);
+    map['created_at_ms'] = Variable<int>(createdAtMs);
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    return map;
+  }
+
+  UserActivityLogsTableCompanion toCompanion(bool nullToAbsent) {
+    return UserActivityLogsTableCompanion(
+      createdBy: createdBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(createdBy),
+      updatedBy: updatedBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedBy),
+      isDirty: Value(isDirty),
+      lastSyncedAt: lastSyncedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncedAt),
+      id: Value(id),
+      hashId: Value(hashId),
+      actorUserId: actorUserId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(actorUserId),
+      actorUserHashId: actorUserHashId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(actorUserHashId),
+      actorUsername: Value(actorUsername),
+      actorDisplayName: Value(actorDisplayName),
+      actorRoleName: Value(actorRoleName),
+      actorTier: Value(actorTier),
+      targetUserId: targetUserId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(targetUserId),
+      targetUserHashId: targetUserHashId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(targetUserHashId),
+      targetUsername: targetUsername == null && nullToAbsent
+          ? const Value.absent()
+          : Value(targetUsername),
+      targetTier: targetTier == null && nullToAbsent
+          ? const Value.absent()
+          : Value(targetTier),
+      operationType: Value(operationType),
+      module: Value(module),
+      entityType: Value(entityType),
+      entityId: entityId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(entityId),
+      title: Value(title),
+      summary: Value(summary),
+      beforeAfterJson: beforeAfterJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(beforeAfterJson),
+      dayKey: Value(dayKey),
+      createdAtMs: Value(createdAtMs),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory UserActivityLogData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UserActivityLogData(
+      createdBy: serializer.fromJson<int?>(json['createdBy']),
+      updatedBy: serializer.fromJson<int?>(json['updatedBy']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      lastSyncedAt: serializer.fromJson<String?>(json['lastSyncedAt']),
+      id: serializer.fromJson<int>(json['id']),
+      hashId: serializer.fromJson<String>(json['hashId']),
+      actorUserId: serializer.fromJson<int?>(json['actorUserId']),
+      actorUserHashId: serializer.fromJson<String?>(json['actorUserHashId']),
+      actorUsername: serializer.fromJson<String>(json['actorUsername']),
+      actorDisplayName: serializer.fromJson<String>(json['actorDisplayName']),
+      actorRoleName: serializer.fromJson<String>(json['actorRoleName']),
+      actorTier: serializer.fromJson<int>(json['actorTier']),
+      targetUserId: serializer.fromJson<int?>(json['targetUserId']),
+      targetUserHashId: serializer.fromJson<String?>(json['targetUserHashId']),
+      targetUsername: serializer.fromJson<String?>(json['targetUsername']),
+      targetTier: serializer.fromJson<int?>(json['targetTier']),
+      operationType: serializer.fromJson<String>(json['operationType']),
+      module: serializer.fromJson<String>(json['module']),
+      entityType: serializer.fromJson<String>(json['entityType']),
+      entityId: serializer.fromJson<String?>(json['entityId']),
+      title: serializer.fromJson<String>(json['title']),
+      summary: serializer.fromJson<String>(json['summary']),
+      beforeAfterJson: serializer.fromJson<String?>(json['beforeAfterJson']),
+      dayKey: serializer.fromJson<String>(json['dayKey']),
+      createdAtMs: serializer.fromJson<int>(json['createdAtMs']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'createdBy': serializer.toJson<int?>(createdBy),
+      'updatedBy': serializer.toJson<int?>(updatedBy),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'lastSyncedAt': serializer.toJson<String?>(lastSyncedAt),
+      'id': serializer.toJson<int>(id),
+      'hashId': serializer.toJson<String>(hashId),
+      'actorUserId': serializer.toJson<int?>(actorUserId),
+      'actorUserHashId': serializer.toJson<String?>(actorUserHashId),
+      'actorUsername': serializer.toJson<String>(actorUsername),
+      'actorDisplayName': serializer.toJson<String>(actorDisplayName),
+      'actorRoleName': serializer.toJson<String>(actorRoleName),
+      'actorTier': serializer.toJson<int>(actorTier),
+      'targetUserId': serializer.toJson<int?>(targetUserId),
+      'targetUserHashId': serializer.toJson<String?>(targetUserHashId),
+      'targetUsername': serializer.toJson<String?>(targetUsername),
+      'targetTier': serializer.toJson<int?>(targetTier),
+      'operationType': serializer.toJson<String>(operationType),
+      'module': serializer.toJson<String>(module),
+      'entityType': serializer.toJson<String>(entityType),
+      'entityId': serializer.toJson<String?>(entityId),
+      'title': serializer.toJson<String>(title),
+      'summary': serializer.toJson<String>(summary),
+      'beforeAfterJson': serializer.toJson<String?>(beforeAfterJson),
+      'dayKey': serializer.toJson<String>(dayKey),
+      'createdAtMs': serializer.toJson<int>(createdAtMs),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+    };
+  }
+
+  UserActivityLogData copyWith({
+    Value<int?> createdBy = const Value.absent(),
+    Value<int?> updatedBy = const Value.absent(),
+    bool? isDirty,
+    Value<String?> lastSyncedAt = const Value.absent(),
+    int? id,
+    String? hashId,
+    Value<int?> actorUserId = const Value.absent(),
+    Value<String?> actorUserHashId = const Value.absent(),
+    String? actorUsername,
+    String? actorDisplayName,
+    String? actorRoleName,
+    int? actorTier,
+    Value<int?> targetUserId = const Value.absent(),
+    Value<String?> targetUserHashId = const Value.absent(),
+    Value<String?> targetUsername = const Value.absent(),
+    Value<int?> targetTier = const Value.absent(),
+    String? operationType,
+    String? module,
+    String? entityType,
+    Value<String?> entityId = const Value.absent(),
+    String? title,
+    String? summary,
+    Value<String?> beforeAfterJson = const Value.absent(),
+    String? dayKey,
+    int? createdAtMs,
+    String? createdAt,
+    String? updatedAt,
+  }) => UserActivityLogData(
+    createdBy: createdBy.present ? createdBy.value : this.createdBy,
+    updatedBy: updatedBy.present ? updatedBy.value : this.updatedBy,
+    isDirty: isDirty ?? this.isDirty,
+    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
+    id: id ?? this.id,
+    hashId: hashId ?? this.hashId,
+    actorUserId: actorUserId.present ? actorUserId.value : this.actorUserId,
+    actorUserHashId: actorUserHashId.present
+        ? actorUserHashId.value
+        : this.actorUserHashId,
+    actorUsername: actorUsername ?? this.actorUsername,
+    actorDisplayName: actorDisplayName ?? this.actorDisplayName,
+    actorRoleName: actorRoleName ?? this.actorRoleName,
+    actorTier: actorTier ?? this.actorTier,
+    targetUserId: targetUserId.present ? targetUserId.value : this.targetUserId,
+    targetUserHashId: targetUserHashId.present
+        ? targetUserHashId.value
+        : this.targetUserHashId,
+    targetUsername: targetUsername.present
+        ? targetUsername.value
+        : this.targetUsername,
+    targetTier: targetTier.present ? targetTier.value : this.targetTier,
+    operationType: operationType ?? this.operationType,
+    module: module ?? this.module,
+    entityType: entityType ?? this.entityType,
+    entityId: entityId.present ? entityId.value : this.entityId,
+    title: title ?? this.title,
+    summary: summary ?? this.summary,
+    beforeAfterJson: beforeAfterJson.present
+        ? beforeAfterJson.value
+        : this.beforeAfterJson,
+    dayKey: dayKey ?? this.dayKey,
+    createdAtMs: createdAtMs ?? this.createdAtMs,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  UserActivityLogData copyWithCompanion(UserActivityLogsTableCompanion data) {
+    return UserActivityLogData(
+      createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
+      updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      lastSyncedAt: data.lastSyncedAt.present
+          ? data.lastSyncedAt.value
+          : this.lastSyncedAt,
+      id: data.id.present ? data.id.value : this.id,
+      hashId: data.hashId.present ? data.hashId.value : this.hashId,
+      actorUserId: data.actorUserId.present
+          ? data.actorUserId.value
+          : this.actorUserId,
+      actorUserHashId: data.actorUserHashId.present
+          ? data.actorUserHashId.value
+          : this.actorUserHashId,
+      actorUsername: data.actorUsername.present
+          ? data.actorUsername.value
+          : this.actorUsername,
+      actorDisplayName: data.actorDisplayName.present
+          ? data.actorDisplayName.value
+          : this.actorDisplayName,
+      actorRoleName: data.actorRoleName.present
+          ? data.actorRoleName.value
+          : this.actorRoleName,
+      actorTier: data.actorTier.present ? data.actorTier.value : this.actorTier,
+      targetUserId: data.targetUserId.present
+          ? data.targetUserId.value
+          : this.targetUserId,
+      targetUserHashId: data.targetUserHashId.present
+          ? data.targetUserHashId.value
+          : this.targetUserHashId,
+      targetUsername: data.targetUsername.present
+          ? data.targetUsername.value
+          : this.targetUsername,
+      targetTier: data.targetTier.present
+          ? data.targetTier.value
+          : this.targetTier,
+      operationType: data.operationType.present
+          ? data.operationType.value
+          : this.operationType,
+      module: data.module.present ? data.module.value : this.module,
+      entityType: data.entityType.present
+          ? data.entityType.value
+          : this.entityType,
+      entityId: data.entityId.present ? data.entityId.value : this.entityId,
+      title: data.title.present ? data.title.value : this.title,
+      summary: data.summary.present ? data.summary.value : this.summary,
+      beforeAfterJson: data.beforeAfterJson.present
+          ? data.beforeAfterJson.value
+          : this.beforeAfterJson,
+      dayKey: data.dayKey.present ? data.dayKey.value : this.dayKey,
+      createdAtMs: data.createdAtMs.present
+          ? data.createdAtMs.value
+          : this.createdAtMs,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserActivityLogData(')
+          ..write('createdBy: $createdBy, ')
+          ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
+          ..write('id: $id, ')
+          ..write('hashId: $hashId, ')
+          ..write('actorUserId: $actorUserId, ')
+          ..write('actorUserHashId: $actorUserHashId, ')
+          ..write('actorUsername: $actorUsername, ')
+          ..write('actorDisplayName: $actorDisplayName, ')
+          ..write('actorRoleName: $actorRoleName, ')
+          ..write('actorTier: $actorTier, ')
+          ..write('targetUserId: $targetUserId, ')
+          ..write('targetUserHashId: $targetUserHashId, ')
+          ..write('targetUsername: $targetUsername, ')
+          ..write('targetTier: $targetTier, ')
+          ..write('operationType: $operationType, ')
+          ..write('module: $module, ')
+          ..write('entityType: $entityType, ')
+          ..write('entityId: $entityId, ')
+          ..write('title: $title, ')
+          ..write('summary: $summary, ')
+          ..write('beforeAfterJson: $beforeAfterJson, ')
+          ..write('dayKey: $dayKey, ')
+          ..write('createdAtMs: $createdAtMs, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    createdBy,
+    updatedBy,
+    isDirty,
+    lastSyncedAt,
+    id,
+    hashId,
+    actorUserId,
+    actorUserHashId,
+    actorUsername,
+    actorDisplayName,
+    actorRoleName,
+    actorTier,
+    targetUserId,
+    targetUserHashId,
+    targetUsername,
+    targetTier,
+    operationType,
+    module,
+    entityType,
+    entityId,
+    title,
+    summary,
+    beforeAfterJson,
+    dayKey,
+    createdAtMs,
+    createdAt,
+    updatedAt,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UserActivityLogData &&
+          other.createdBy == this.createdBy &&
+          other.updatedBy == this.updatedBy &&
+          other.isDirty == this.isDirty &&
+          other.lastSyncedAt == this.lastSyncedAt &&
+          other.id == this.id &&
+          other.hashId == this.hashId &&
+          other.actorUserId == this.actorUserId &&
+          other.actorUserHashId == this.actorUserHashId &&
+          other.actorUsername == this.actorUsername &&
+          other.actorDisplayName == this.actorDisplayName &&
+          other.actorRoleName == this.actorRoleName &&
+          other.actorTier == this.actorTier &&
+          other.targetUserId == this.targetUserId &&
+          other.targetUserHashId == this.targetUserHashId &&
+          other.targetUsername == this.targetUsername &&
+          other.targetTier == this.targetTier &&
+          other.operationType == this.operationType &&
+          other.module == this.module &&
+          other.entityType == this.entityType &&
+          other.entityId == this.entityId &&
+          other.title == this.title &&
+          other.summary == this.summary &&
+          other.beforeAfterJson == this.beforeAfterJson &&
+          other.dayKey == this.dayKey &&
+          other.createdAtMs == this.createdAtMs &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class UserActivityLogsTableCompanion
+    extends UpdateCompanion<UserActivityLogData> {
+  final Value<int?> createdBy;
+  final Value<int?> updatedBy;
+  final Value<bool> isDirty;
+  final Value<String?> lastSyncedAt;
+  final Value<int> id;
+  final Value<String> hashId;
+  final Value<int?> actorUserId;
+  final Value<String?> actorUserHashId;
+  final Value<String> actorUsername;
+  final Value<String> actorDisplayName;
+  final Value<String> actorRoleName;
+  final Value<int> actorTier;
+  final Value<int?> targetUserId;
+  final Value<String?> targetUserHashId;
+  final Value<String?> targetUsername;
+  final Value<int?> targetTier;
+  final Value<String> operationType;
+  final Value<String> module;
+  final Value<String> entityType;
+  final Value<String?> entityId;
+  final Value<String> title;
+  final Value<String> summary;
+  final Value<String?> beforeAfterJson;
+  final Value<String> dayKey;
+  final Value<int> createdAtMs;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  const UserActivityLogsTableCompanion({
+    this.createdBy = const Value.absent(),
+    this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
+    this.id = const Value.absent(),
+    this.hashId = const Value.absent(),
+    this.actorUserId = const Value.absent(),
+    this.actorUserHashId = const Value.absent(),
+    this.actorUsername = const Value.absent(),
+    this.actorDisplayName = const Value.absent(),
+    this.actorRoleName = const Value.absent(),
+    this.actorTier = const Value.absent(),
+    this.targetUserId = const Value.absent(),
+    this.targetUserHashId = const Value.absent(),
+    this.targetUsername = const Value.absent(),
+    this.targetTier = const Value.absent(),
+    this.operationType = const Value.absent(),
+    this.module = const Value.absent(),
+    this.entityType = const Value.absent(),
+    this.entityId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.summary = const Value.absent(),
+    this.beforeAfterJson = const Value.absent(),
+    this.dayKey = const Value.absent(),
+    this.createdAtMs = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  UserActivityLogsTableCompanion.insert({
+    this.createdBy = const Value.absent(),
+    this.updatedBy = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.lastSyncedAt = const Value.absent(),
+    this.id = const Value.absent(),
+    this.hashId = const Value.absent(),
+    this.actorUserId = const Value.absent(),
+    this.actorUserHashId = const Value.absent(),
+    required String actorUsername,
+    required String actorDisplayName,
+    required String actorRoleName,
+    required int actorTier,
+    this.targetUserId = const Value.absent(),
+    this.targetUserHashId = const Value.absent(),
+    this.targetUsername = const Value.absent(),
+    this.targetTier = const Value.absent(),
+    required String operationType,
+    required String module,
+    required String entityType,
+    this.entityId = const Value.absent(),
+    required String title,
+    required String summary,
+    this.beforeAfterJson = const Value.absent(),
+    required String dayKey,
+    required int createdAtMs,
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  }) : actorUsername = Value(actorUsername),
+       actorDisplayName = Value(actorDisplayName),
+       actorRoleName = Value(actorRoleName),
+       actorTier = Value(actorTier),
+       operationType = Value(operationType),
+       module = Value(module),
+       entityType = Value(entityType),
+       title = Value(title),
+       summary = Value(summary),
+       dayKey = Value(dayKey),
+       createdAtMs = Value(createdAtMs);
+  static Insertable<UserActivityLogData> custom({
+    Expression<int>? createdBy,
+    Expression<int>? updatedBy,
+    Expression<bool>? isDirty,
+    Expression<String>? lastSyncedAt,
+    Expression<int>? id,
+    Expression<String>? hashId,
+    Expression<int>? actorUserId,
+    Expression<String>? actorUserHashId,
+    Expression<String>? actorUsername,
+    Expression<String>? actorDisplayName,
+    Expression<String>? actorRoleName,
+    Expression<int>? actorTier,
+    Expression<int>? targetUserId,
+    Expression<String>? targetUserHashId,
+    Expression<String>? targetUsername,
+    Expression<int>? targetTier,
+    Expression<String>? operationType,
+    Expression<String>? module,
+    Expression<String>? entityType,
+    Expression<String>? entityId,
+    Expression<String>? title,
+    Expression<String>? summary,
+    Expression<String>? beforeAfterJson,
+    Expression<String>? dayKey,
+    Expression<int>? createdAtMs,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (createdBy != null) 'created_by': createdBy,
+      if (updatedBy != null) 'updated_by': updatedBy,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
+      if (id != null) 'id': id,
+      if (hashId != null) 'hash_id': hashId,
+      if (actorUserId != null) 'actor_user_id': actorUserId,
+      if (actorUserHashId != null) 'actor_user_hash_id': actorUserHashId,
+      if (actorUsername != null) 'actor_username': actorUsername,
+      if (actorDisplayName != null) 'actor_display_name': actorDisplayName,
+      if (actorRoleName != null) 'actor_role_name': actorRoleName,
+      if (actorTier != null) 'actor_tier': actorTier,
+      if (targetUserId != null) 'target_user_id': targetUserId,
+      if (targetUserHashId != null) 'target_user_hash_id': targetUserHashId,
+      if (targetUsername != null) 'target_username': targetUsername,
+      if (targetTier != null) 'target_tier': targetTier,
+      if (operationType != null) 'operation_type': operationType,
+      if (module != null) 'module': module,
+      if (entityType != null) 'entity_type': entityType,
+      if (entityId != null) 'entity_id': entityId,
+      if (title != null) 'title': title,
+      if (summary != null) 'summary': summary,
+      if (beforeAfterJson != null) 'before_after_json': beforeAfterJson,
+      if (dayKey != null) 'day_key': dayKey,
+      if (createdAtMs != null) 'created_at_ms': createdAtMs,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  UserActivityLogsTableCompanion copyWith({
+    Value<int?>? createdBy,
+    Value<int?>? updatedBy,
+    Value<bool>? isDirty,
+    Value<String?>? lastSyncedAt,
+    Value<int>? id,
+    Value<String>? hashId,
+    Value<int?>? actorUserId,
+    Value<String?>? actorUserHashId,
+    Value<String>? actorUsername,
+    Value<String>? actorDisplayName,
+    Value<String>? actorRoleName,
+    Value<int>? actorTier,
+    Value<int?>? targetUserId,
+    Value<String?>? targetUserHashId,
+    Value<String?>? targetUsername,
+    Value<int?>? targetTier,
+    Value<String>? operationType,
+    Value<String>? module,
+    Value<String>? entityType,
+    Value<String?>? entityId,
+    Value<String>? title,
+    Value<String>? summary,
+    Value<String?>? beforeAfterJson,
+    Value<String>? dayKey,
+    Value<int>? createdAtMs,
+    Value<String>? createdAt,
+    Value<String>? updatedAt,
+  }) {
+    return UserActivityLogsTableCompanion(
+      createdBy: createdBy ?? this.createdBy,
+      updatedBy: updatedBy ?? this.updatedBy,
+      isDirty: isDirty ?? this.isDirty,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+      id: id ?? this.id,
+      hashId: hashId ?? this.hashId,
+      actorUserId: actorUserId ?? this.actorUserId,
+      actorUserHashId: actorUserHashId ?? this.actorUserHashId,
+      actorUsername: actorUsername ?? this.actorUsername,
+      actorDisplayName: actorDisplayName ?? this.actorDisplayName,
+      actorRoleName: actorRoleName ?? this.actorRoleName,
+      actorTier: actorTier ?? this.actorTier,
+      targetUserId: targetUserId ?? this.targetUserId,
+      targetUserHashId: targetUserHashId ?? this.targetUserHashId,
+      targetUsername: targetUsername ?? this.targetUsername,
+      targetTier: targetTier ?? this.targetTier,
+      operationType: operationType ?? this.operationType,
+      module: module ?? this.module,
+      entityType: entityType ?? this.entityType,
+      entityId: entityId ?? this.entityId,
+      title: title ?? this.title,
+      summary: summary ?? this.summary,
+      beforeAfterJson: beforeAfterJson ?? this.beforeAfterJson,
+      dayKey: dayKey ?? this.dayKey,
+      createdAtMs: createdAtMs ?? this.createdAtMs,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (createdBy.present) {
+      map['created_by'] = Variable<int>(createdBy.value);
+    }
+    if (updatedBy.present) {
+      map['updated_by'] = Variable<int>(updatedBy.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (lastSyncedAt.present) {
+      map['last_synced_at'] = Variable<String>(lastSyncedAt.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (hashId.present) {
+      map['hash_id'] = Variable<String>(hashId.value);
+    }
+    if (actorUserId.present) {
+      map['actor_user_id'] = Variable<int>(actorUserId.value);
+    }
+    if (actorUserHashId.present) {
+      map['actor_user_hash_id'] = Variable<String>(actorUserHashId.value);
+    }
+    if (actorUsername.present) {
+      map['actor_username'] = Variable<String>(actorUsername.value);
+    }
+    if (actorDisplayName.present) {
+      map['actor_display_name'] = Variable<String>(actorDisplayName.value);
+    }
+    if (actorRoleName.present) {
+      map['actor_role_name'] = Variable<String>(actorRoleName.value);
+    }
+    if (actorTier.present) {
+      map['actor_tier'] = Variable<int>(actorTier.value);
+    }
+    if (targetUserId.present) {
+      map['target_user_id'] = Variable<int>(targetUserId.value);
+    }
+    if (targetUserHashId.present) {
+      map['target_user_hash_id'] = Variable<String>(targetUserHashId.value);
+    }
+    if (targetUsername.present) {
+      map['target_username'] = Variable<String>(targetUsername.value);
+    }
+    if (targetTier.present) {
+      map['target_tier'] = Variable<int>(targetTier.value);
+    }
+    if (operationType.present) {
+      map['operation_type'] = Variable<String>(operationType.value);
+    }
+    if (module.present) {
+      map['module'] = Variable<String>(module.value);
+    }
+    if (entityType.present) {
+      map['entity_type'] = Variable<String>(entityType.value);
+    }
+    if (entityId.present) {
+      map['entity_id'] = Variable<String>(entityId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (summary.present) {
+      map['summary'] = Variable<String>(summary.value);
+    }
+    if (beforeAfterJson.present) {
+      map['before_after_json'] = Variable<String>(beforeAfterJson.value);
+    }
+    if (dayKey.present) {
+      map['day_key'] = Variable<String>(dayKey.value);
+    }
+    if (createdAtMs.present) {
+      map['created_at_ms'] = Variable<int>(createdAtMs.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserActivityLogsTableCompanion(')
+          ..write('createdBy: $createdBy, ')
+          ..write('updatedBy: $updatedBy, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
+          ..write('id: $id, ')
+          ..write('hashId: $hashId, ')
+          ..write('actorUserId: $actorUserId, ')
+          ..write('actorUserHashId: $actorUserHashId, ')
+          ..write('actorUsername: $actorUsername, ')
+          ..write('actorDisplayName: $actorDisplayName, ')
+          ..write('actorRoleName: $actorRoleName, ')
+          ..write('actorTier: $actorTier, ')
+          ..write('targetUserId: $targetUserId, ')
+          ..write('targetUserHashId: $targetUserHashId, ')
+          ..write('targetUsername: $targetUsername, ')
+          ..write('targetTier: $targetTier, ')
+          ..write('operationType: $operationType, ')
+          ..write('module: $module, ')
+          ..write('entityType: $entityType, ')
+          ..write('entityId: $entityId, ')
+          ..write('title: $title, ')
+          ..write('summary: $summary, ')
+          ..write('beforeAfterJson: $beforeAfterJson, ')
+          ..write('dayKey: $dayKey, ')
+          ..write('createdAtMs: $createdAtMs, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$CoozyDatabase extends GeneratedDatabase {
   _$CoozyDatabase(QueryExecutor e) : super(e);
   $CoozyDatabaseManager get managers => $CoozyDatabaseManager(this);
@@ -36257,6 +37750,8 @@ abstract class _$CoozyDatabase extends GeneratedDatabase {
       $AiChatSessionsTableTable(this);
   late final $AiChatMessagesTableTable aiChatMessagesTable =
       $AiChatMessagesTableTable(this);
+  late final $UserActivityLogsTableTable userActivityLogsTable =
+      $UserActivityLogsTableTable(this);
   late final Index idxTableInfoSortOrder = Index(
     'idx_table_info_sort_order',
     'CREATE INDEX idx_table_info_sort_order ON table_info (sort_order_index)',
@@ -36685,6 +38180,42 @@ abstract class _$CoozyDatabase extends GeneratedDatabase {
     'idx_ai_chat_messages_created_at',
     'CREATE INDEX idx_ai_chat_messages_created_at ON ai_chat_messages (created_at)',
   );
+  late final Index idxUserActivityLogsCreated = Index(
+    'idx_user_activity_logs_created',
+    'CREATE INDEX idx_user_activity_logs_created ON user_activity_logs (created_at_ms DESC, id DESC)',
+  );
+  late final Index idxUserActivityLogsTierCreated = Index(
+    'idx_user_activity_logs_tier_created',
+    'CREATE INDEX idx_user_activity_logs_tier_created ON user_activity_logs (actor_tier, target_tier, created_at_ms DESC, id DESC)',
+  );
+  late final Index idxUserActivityLogsDayCreated = Index(
+    'idx_user_activity_logs_day_created',
+    'CREATE INDEX idx_user_activity_logs_day_created ON user_activity_logs (day_key, created_at_ms DESC, id DESC)',
+  );
+  late final Index idxUserActivityLogsDayTierCreated = Index(
+    'idx_user_activity_logs_day_tier_created',
+    'CREATE INDEX idx_user_activity_logs_day_tier_created ON user_activity_logs (day_key, actor_tier, created_at_ms DESC, id DESC)',
+  );
+  late final Index idxUserActivityLogsActorCreated = Index(
+    'idx_user_activity_logs_actor_created',
+    'CREATE INDEX idx_user_activity_logs_actor_created ON user_activity_logs (actor_user_id, created_at_ms DESC, id DESC)',
+  );
+  late final Index idxUserActivityLogsTargetCreated = Index(
+    'idx_user_activity_logs_target_created',
+    'CREATE INDEX idx_user_activity_logs_target_created ON user_activity_logs (target_user_id, created_at_ms DESC, id DESC)',
+  );
+  late final Index idxUserActivityLogsOpCreated = Index(
+    'idx_user_activity_logs_op_created',
+    'CREATE INDEX idx_user_activity_logs_op_created ON user_activity_logs (operation_type, created_at_ms DESC, id DESC)',
+  );
+  late final Index idxUserActivityLogsModuleCreated = Index(
+    'idx_user_activity_logs_module_created',
+    'CREATE INDEX idx_user_activity_logs_module_created ON user_activity_logs (module, created_at_ms DESC, id DESC)',
+  );
+  late final Index idxUserActivityLogsDirty = Index(
+    'idx_user_activity_logs_dirty',
+    'CREATE INDEX idx_user_activity_logs_dirty ON user_activity_logs (is_dirty, created_at_ms)',
+  );
   late final CategoriesDao categoriesDao = CategoriesDao(this as CoozyDatabase);
   late final CustomersDao customersDao = CustomersDao(this as CoozyDatabase);
   late final StaffManagementDao staffManagementDao = StaffManagementDao(
@@ -36718,6 +38249,9 @@ abstract class _$CoozyDatabase extends GeneratedDatabase {
     this as CoozyDatabase,
   );
   late final AiAssistantDao aiAssistantDao = AiAssistantDao(
+    this as CoozyDatabase,
+  );
+  late final UserActivityLogsDao userActivityLogsDao = UserActivityLogsDao(
     this as CoozyDatabase,
   );
   @override
@@ -36768,6 +38302,7 @@ abstract class _$CoozyDatabase extends GeneratedDatabase {
     voidRefundLogsTable,
     aiChatSessionsTable,
     aiChatMessagesTable,
+    userActivityLogsTable,
     idxTableInfoSortOrder,
     idxCategoriesPosition,
     idxCategoriesName,
@@ -36875,6 +38410,15 @@ abstract class _$CoozyDatabase extends GeneratedDatabase {
     idxAiChatSessionsIsDeleted,
     idxAiChatMessagesSessionId,
     idxAiChatMessagesCreatedAt,
+    idxUserActivityLogsCreated,
+    idxUserActivityLogsTierCreated,
+    idxUserActivityLogsDayCreated,
+    idxUserActivityLogsDayTierCreated,
+    idxUserActivityLogsActorCreated,
+    idxUserActivityLogsTargetCreated,
+    idxUserActivityLogsOpCreated,
+    idxUserActivityLogsModuleCreated,
+    idxUserActivityLogsDirty,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -37052,6 +38596,20 @@ abstract class _$CoozyDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('ai_chat_messages', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'user_logins',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('user_activity_logs', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'user_logins',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('user_activity_logs', kind: UpdateKind.update)],
     ),
   ]);
 }
@@ -61438,6 +62996,865 @@ typedef $$AiChatMessagesTableTableProcessedTableManager =
       AiChatMessageData,
       PrefetchHooks Function({bool sessionId})
     >;
+typedef $$UserActivityLogsTableTableCreateCompanionBuilder =
+    UserActivityLogsTableCompanion Function({
+      Value<int?> createdBy,
+      Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
+      Value<int> id,
+      Value<String> hashId,
+      Value<int?> actorUserId,
+      Value<String?> actorUserHashId,
+      required String actorUsername,
+      required String actorDisplayName,
+      required String actorRoleName,
+      required int actorTier,
+      Value<int?> targetUserId,
+      Value<String?> targetUserHashId,
+      Value<String?> targetUsername,
+      Value<int?> targetTier,
+      required String operationType,
+      required String module,
+      required String entityType,
+      Value<String?> entityId,
+      required String title,
+      required String summary,
+      Value<String?> beforeAfterJson,
+      required String dayKey,
+      required int createdAtMs,
+      Value<String> createdAt,
+      Value<String> updatedAt,
+    });
+typedef $$UserActivityLogsTableTableUpdateCompanionBuilder =
+    UserActivityLogsTableCompanion Function({
+      Value<int?> createdBy,
+      Value<int?> updatedBy,
+      Value<bool> isDirty,
+      Value<String?> lastSyncedAt,
+      Value<int> id,
+      Value<String> hashId,
+      Value<int?> actorUserId,
+      Value<String?> actorUserHashId,
+      Value<String> actorUsername,
+      Value<String> actorDisplayName,
+      Value<String> actorRoleName,
+      Value<int> actorTier,
+      Value<int?> targetUserId,
+      Value<String?> targetUserHashId,
+      Value<String?> targetUsername,
+      Value<int?> targetTier,
+      Value<String> operationType,
+      Value<String> module,
+      Value<String> entityType,
+      Value<String?> entityId,
+      Value<String> title,
+      Value<String> summary,
+      Value<String?> beforeAfterJson,
+      Value<String> dayKey,
+      Value<int> createdAtMs,
+      Value<String> createdAt,
+      Value<String> updatedAt,
+    });
+
+final class $$UserActivityLogsTableTableReferences
+    extends
+        BaseReferences<
+          _$CoozyDatabase,
+          $UserActivityLogsTableTable,
+          UserActivityLogData
+        > {
+  $$UserActivityLogsTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $UserLoginsTableTable _actorUserIdTable(_$CoozyDatabase db) => db
+      .userLoginsTable
+      .createAlias('user_activity_logs__actor_user_id__user_logins__id');
+
+  $$UserLoginsTableTableProcessedTableManager? get actorUserId {
+    final $_column = $_itemColumn<int>('actor_user_id');
+    if ($_column == null) return null;
+    final manager = $$UserLoginsTableTableTableManager(
+      $_db,
+      $_db.userLoginsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_actorUserIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $UserLoginsTableTable _targetUserIdTable(_$CoozyDatabase db) => db
+      .userLoginsTable
+      .createAlias('user_activity_logs__target_user_id__user_logins__id');
+
+  $$UserLoginsTableTableProcessedTableManager? get targetUserId {
+    final $_column = $_itemColumn<int>('target_user_id');
+    if ($_column == null) return null;
+    final manager = $$UserLoginsTableTableTableManager(
+      $_db,
+      $_db.userLoginsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_targetUserIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$UserActivityLogsTableTableFilterComposer
+    extends Composer<_$CoozyDatabase, $UserActivityLogsTableTable> {
+  $$UserActivityLogsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get createdBy => $composableBuilder(
+    column: $table.createdBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedBy => $composableBuilder(
+    column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hashId => $composableBuilder(
+    column: $table.hashId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get actorUserHashId => $composableBuilder(
+    column: $table.actorUserHashId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get actorUsername => $composableBuilder(
+    column: $table.actorUsername,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get actorDisplayName => $composableBuilder(
+    column: $table.actorDisplayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get actorRoleName => $composableBuilder(
+    column: $table.actorRoleName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get actorTier => $composableBuilder(
+    column: $table.actorTier,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get targetUserHashId => $composableBuilder(
+    column: $table.targetUserHashId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get targetUsername => $composableBuilder(
+    column: $table.targetUsername,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get targetTier => $composableBuilder(
+    column: $table.targetTier,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get operationType => $composableBuilder(
+    column: $table.operationType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get module => $composableBuilder(
+    column: $table.module,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get summary => $composableBuilder(
+    column: $table.summary,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get beforeAfterJson => $composableBuilder(
+    column: $table.beforeAfterJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dayKey => $composableBuilder(
+    column: $table.dayKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAtMs => $composableBuilder(
+    column: $table.createdAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$UserLoginsTableTableFilterComposer get actorUserId {
+    final $$UserLoginsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.actorUserId,
+      referencedTable: $db.userLoginsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UserLoginsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.userLoginsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$UserLoginsTableTableFilterComposer get targetUserId {
+    final $$UserLoginsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.targetUserId,
+      referencedTable: $db.userLoginsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UserLoginsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.userLoginsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$UserActivityLogsTableTableOrderingComposer
+    extends Composer<_$CoozyDatabase, $UserActivityLogsTableTable> {
+  $$UserActivityLogsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get createdBy => $composableBuilder(
+    column: $table.createdBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedBy => $composableBuilder(
+    column: $table.updatedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hashId => $composableBuilder(
+    column: $table.hashId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get actorUserHashId => $composableBuilder(
+    column: $table.actorUserHashId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get actorUsername => $composableBuilder(
+    column: $table.actorUsername,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get actorDisplayName => $composableBuilder(
+    column: $table.actorDisplayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get actorRoleName => $composableBuilder(
+    column: $table.actorRoleName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get actorTier => $composableBuilder(
+    column: $table.actorTier,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get targetUserHashId => $composableBuilder(
+    column: $table.targetUserHashId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get targetUsername => $composableBuilder(
+    column: $table.targetUsername,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get targetTier => $composableBuilder(
+    column: $table.targetTier,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get operationType => $composableBuilder(
+    column: $table.operationType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get module => $composableBuilder(
+    column: $table.module,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get summary => $composableBuilder(
+    column: $table.summary,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get beforeAfterJson => $composableBuilder(
+    column: $table.beforeAfterJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dayKey => $composableBuilder(
+    column: $table.dayKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAtMs => $composableBuilder(
+    column: $table.createdAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$UserLoginsTableTableOrderingComposer get actorUserId {
+    final $$UserLoginsTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.actorUserId,
+      referencedTable: $db.userLoginsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UserLoginsTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.userLoginsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$UserLoginsTableTableOrderingComposer get targetUserId {
+    final $$UserLoginsTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.targetUserId,
+      referencedTable: $db.userLoginsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UserLoginsTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.userLoginsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$UserActivityLogsTableTableAnnotationComposer
+    extends Composer<_$CoozyDatabase, $UserActivityLogsTableTable> {
+  $$UserActivityLogsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get createdBy =>
+      $composableBuilder(column: $table.createdBy, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedBy =>
+      $composableBuilder(column: $table.updatedBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get lastSyncedAt => $composableBuilder(
+    column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get hashId =>
+      $composableBuilder(column: $table.hashId, builder: (column) => column);
+
+  GeneratedColumn<String> get actorUserHashId => $composableBuilder(
+    column: $table.actorUserHashId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get actorUsername => $composableBuilder(
+    column: $table.actorUsername,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get actorDisplayName => $composableBuilder(
+    column: $table.actorDisplayName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get actorRoleName => $composableBuilder(
+    column: $table.actorRoleName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get actorTier =>
+      $composableBuilder(column: $table.actorTier, builder: (column) => column);
+
+  GeneratedColumn<String> get targetUserHashId => $composableBuilder(
+    column: $table.targetUserHashId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get targetUsername => $composableBuilder(
+    column: $table.targetUsername,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get targetTier => $composableBuilder(
+    column: $table.targetTier,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get operationType => $composableBuilder(
+    column: $table.operationType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get module =>
+      $composableBuilder(column: $table.module, builder: (column) => column);
+
+  GeneratedColumn<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get entityId =>
+      $composableBuilder(column: $table.entityId, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get summary =>
+      $composableBuilder(column: $table.summary, builder: (column) => column);
+
+  GeneratedColumn<String> get beforeAfterJson => $composableBuilder(
+    column: $table.beforeAfterJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get dayKey =>
+      $composableBuilder(column: $table.dayKey, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAtMs => $composableBuilder(
+    column: $table.createdAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$UserLoginsTableTableAnnotationComposer get actorUserId {
+    final $$UserLoginsTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.actorUserId,
+      referencedTable: $db.userLoginsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UserLoginsTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.userLoginsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$UserLoginsTableTableAnnotationComposer get targetUserId {
+    final $$UserLoginsTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.targetUserId,
+      referencedTable: $db.userLoginsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UserLoginsTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.userLoginsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$UserActivityLogsTableTableTableManager
+    extends
+        RootTableManager<
+          _$CoozyDatabase,
+          $UserActivityLogsTableTable,
+          UserActivityLogData,
+          $$UserActivityLogsTableTableFilterComposer,
+          $$UserActivityLogsTableTableOrderingComposer,
+          $$UserActivityLogsTableTableAnnotationComposer,
+          $$UserActivityLogsTableTableCreateCompanionBuilder,
+          $$UserActivityLogsTableTableUpdateCompanionBuilder,
+          (UserActivityLogData, $$UserActivityLogsTableTableReferences),
+          UserActivityLogData,
+          PrefetchHooks Function({bool actorUserId, bool targetUserId})
+        > {
+  $$UserActivityLogsTableTableTableManager(
+    _$CoozyDatabase db,
+    $UserActivityLogsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UserActivityLogsTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$UserActivityLogsTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$UserActivityLogsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int?> createdBy = const Value.absent(),
+                Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                Value<String> hashId = const Value.absent(),
+                Value<int?> actorUserId = const Value.absent(),
+                Value<String?> actorUserHashId = const Value.absent(),
+                Value<String> actorUsername = const Value.absent(),
+                Value<String> actorDisplayName = const Value.absent(),
+                Value<String> actorRoleName = const Value.absent(),
+                Value<int> actorTier = const Value.absent(),
+                Value<int?> targetUserId = const Value.absent(),
+                Value<String?> targetUserHashId = const Value.absent(),
+                Value<String?> targetUsername = const Value.absent(),
+                Value<int?> targetTier = const Value.absent(),
+                Value<String> operationType = const Value.absent(),
+                Value<String> module = const Value.absent(),
+                Value<String> entityType = const Value.absent(),
+                Value<String?> entityId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> summary = const Value.absent(),
+                Value<String?> beforeAfterJson = const Value.absent(),
+                Value<String> dayKey = const Value.absent(),
+                Value<int> createdAtMs = const Value.absent(),
+                Value<String> createdAt = const Value.absent(),
+                Value<String> updatedAt = const Value.absent(),
+              }) => UserActivityLogsTableCompanion(
+                createdBy: createdBy,
+                updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
+                id: id,
+                hashId: hashId,
+                actorUserId: actorUserId,
+                actorUserHashId: actorUserHashId,
+                actorUsername: actorUsername,
+                actorDisplayName: actorDisplayName,
+                actorRoleName: actorRoleName,
+                actorTier: actorTier,
+                targetUserId: targetUserId,
+                targetUserHashId: targetUserHashId,
+                targetUsername: targetUsername,
+                targetTier: targetTier,
+                operationType: operationType,
+                module: module,
+                entityType: entityType,
+                entityId: entityId,
+                title: title,
+                summary: summary,
+                beforeAfterJson: beforeAfterJson,
+                dayKey: dayKey,
+                createdAtMs: createdAtMs,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int?> createdBy = const Value.absent(),
+                Value<int?> updatedBy = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<String?> lastSyncedAt = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                Value<String> hashId = const Value.absent(),
+                Value<int?> actorUserId = const Value.absent(),
+                Value<String?> actorUserHashId = const Value.absent(),
+                required String actorUsername,
+                required String actorDisplayName,
+                required String actorRoleName,
+                required int actorTier,
+                Value<int?> targetUserId = const Value.absent(),
+                Value<String?> targetUserHashId = const Value.absent(),
+                Value<String?> targetUsername = const Value.absent(),
+                Value<int?> targetTier = const Value.absent(),
+                required String operationType,
+                required String module,
+                required String entityType,
+                Value<String?> entityId = const Value.absent(),
+                required String title,
+                required String summary,
+                Value<String?> beforeAfterJson = const Value.absent(),
+                required String dayKey,
+                required int createdAtMs,
+                Value<String> createdAt = const Value.absent(),
+                Value<String> updatedAt = const Value.absent(),
+              }) => UserActivityLogsTableCompanion.insert(
+                createdBy: createdBy,
+                updatedBy: updatedBy,
+                isDirty: isDirty,
+                lastSyncedAt: lastSyncedAt,
+                id: id,
+                hashId: hashId,
+                actorUserId: actorUserId,
+                actorUserHashId: actorUserHashId,
+                actorUsername: actorUsername,
+                actorDisplayName: actorDisplayName,
+                actorRoleName: actorRoleName,
+                actorTier: actorTier,
+                targetUserId: targetUserId,
+                targetUserHashId: targetUserHashId,
+                targetUsername: targetUsername,
+                targetTier: targetTier,
+                operationType: operationType,
+                module: module,
+                entityType: entityType,
+                entityId: entityId,
+                title: title,
+                summary: summary,
+                beforeAfterJson: beforeAfterJson,
+                dayKey: dayKey,
+                createdAtMs: createdAtMs,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$UserActivityLogsTableTable, UserActivityLogData>(
+                    table,
+                  ),
+                  $$UserActivityLogsTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({actorUserId = false, targetUserId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (actorUserId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.actorUserId,
+                        referencedTable: $$UserActivityLogsTableTableReferences
+                            ._actorUserIdTable(db),
+                        referencedColumn: $$UserActivityLogsTableTableReferences
+                            ._actorUserIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (targetUserId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.targetUserId,
+                        referencedTable: $$UserActivityLogsTableTableReferences
+                            ._targetUserIdTable(db),
+                        referencedColumn: $$UserActivityLogsTableTableReferences
+                            ._targetUserIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$UserActivityLogsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$CoozyDatabase,
+      $UserActivityLogsTableTable,
+      UserActivityLogData,
+      $$UserActivityLogsTableTableFilterComposer,
+      $$UserActivityLogsTableTableOrderingComposer,
+      $$UserActivityLogsTableTableAnnotationComposer,
+      $$UserActivityLogsTableTableCreateCompanionBuilder,
+      $$UserActivityLogsTableTableUpdateCompanionBuilder,
+      (UserActivityLogData, $$UserActivityLogsTableTableReferences),
+      UserActivityLogData,
+      PrefetchHooks Function({bool actorUserId, bool targetUserId})
+    >;
 
 class $CoozyDatabaseManager {
   final _$CoozyDatabase _db;
@@ -61549,4 +63966,6 @@ class $CoozyDatabaseManager {
       $$AiChatSessionsTableTableTableManager(_db, _db.aiChatSessionsTable);
   $$AiChatMessagesTableTableTableManager get aiChatMessagesTable =>
       $$AiChatMessagesTableTableTableManager(_db, _db.aiChatMessagesTable);
+  $$UserActivityLogsTableTableTableManager get userActivityLogsTable =>
+      $$UserActivityLogsTableTableTableManager(_db, _db.userActivityLogsTable);
 }

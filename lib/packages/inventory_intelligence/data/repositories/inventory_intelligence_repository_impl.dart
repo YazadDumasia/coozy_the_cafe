@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:coozy_the_cafe/packages/activity_tracking/coozy_activity_tracking.dart';
 import 'package:dartz/dartz.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
 
@@ -74,6 +77,33 @@ class InventoryIntelligenceRepositoryImpl
         updatedDate: threshold.updatedDate,
       );
       final success = await localDataSource.updateStockThreshold(model);
+      if (success) {
+        unawaited(
+          ActivityTracker.recordBestEffort(
+            operationType: ActivityOperationType.update,
+            module: ActivityModule.inventory.dbKey,
+            entityType: 'stock_threshold',
+            entityId: '${threshold.inventoryId}',
+            title: 'Updated stock alert threshold: ${threshold.inventoryName}',
+            summary:
+                'Min threshold: ${threshold.minThreshold} • Reorder qty: ${threshold.reorderQuantity}',
+            diffItems: [
+              ActivityDiffItem(
+                field: 'minThreshold',
+                after: '${threshold.minThreshold}',
+              ),
+              ActivityDiffItem(
+                field: 'reorderQuantity',
+                after: '${threshold.reorderQuantity}',
+              ),
+              ActivityDiffItem(
+                field: 'autoReorder',
+                after: '${threshold.autoReorder}',
+              ),
+            ],
+          ),
+        );
+      }
       return Right(success);
     } catch (e) {
       return Left(DatabaseFailure(message: e.toString()));
@@ -90,6 +120,20 @@ class InventoryIntelligenceRepositoryImpl
         alertId,
         remarks: remarks,
       );
+      if (success) {
+        unawaited(
+          ActivityTracker.recordBestEffort(
+            operationType: ActivityOperationType.update,
+            module: ActivityModule.inventory.dbKey,
+            entityType: 'stock_alert',
+            entityId: '$alertId',
+            title: 'Dismissed stock alert #$alertId',
+            summary: remarks?.trim().isNotEmpty == true
+                ? 'Remarks: ${remarks!.trim()}'
+                : 'Stock alert dismissed.',
+          ),
+        );
+      }
       return Right(success);
     } catch (e) {
       return Left(DatabaseFailure(message: e.toString()));
@@ -123,6 +167,18 @@ class InventoryIntelligenceRepositoryImpl
   ) async {
     try {
       final count = await localDataSource.executeReorder(suggestions);
+      if (count > 0) {
+        unawaited(
+          ActivityTracker.recordBestEffort(
+            operationType: ActivityOperationType.create,
+            module: ActivityModule.purchase.dbKey,
+            entityType: 'auto_reorder',
+            title: 'Executed auto-reorder ($count item(s))',
+            summary:
+                'Created draft/purchase reorder entries from stock alerts.',
+          ),
+        );
+      }
       return Right(count);
     } catch (e) {
       return Left(DatabaseFailure(message: e.toString()));

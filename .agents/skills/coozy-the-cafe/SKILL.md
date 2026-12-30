@@ -1,6 +1,6 @@
 ---
 name: coozy-the-cafe
-description: Guidelines, Clean Architecture standards, Drift database patterns, GetIt dependency injection, BLoC state management, and developer workflows for the Coozy The Cafe Flutter project.
+description: Guidelines, Clean Architecture standards, Drift database patterns, GetIt dependency injection, BLoC state management, responsive main-page views (ResponsiveLayout and OrientationBuilder), and developer workflows for the Coozy The Cafe Flutter project.
 ---
 
 # Coozy The Cafe - Agent Skill Guide
@@ -247,20 +247,53 @@ All package registrations are called inside `lib/injection.dart` during app init
      await shared.showResponsiveModal(context: context, child: const MyPickerSheet());
      ```
 10. **Responsive Layout & Adaptive UI Principles (Mobile, Tablet & Web)**:
-    - **Multi-Platform Mindset**: Always design every screen view, dialog, and component keeping **Mobile, Tablet, and Web/Desktop** users in mind.
-    - **Use `shared.ResponsiveLayout`**: For multi-screen-size adaptation, always leverage `shared.ResponsiveLayout` from `package:coozy_the_cafe/packages/shared/coozy_shared.dart`:
+    - **Multi-Platform & Orientation Mindset**: Always design every screen view, dialog, and component keeping **Mobile, Tablet, and Web/Desktop** users in mind across both **Portrait** and **Landscape** orientations.
+    - **Use `shared.ResponsiveLayout` (`lib/packages/shared/widgets/responsive_layout/responsive_layout.dart`)**: Exported via `package:coozy_the_cafe/packages/shared/coozy_shared.dart`, `ResponsiveLayout` uses `LayoutBuilder` (`constraints.maxWidth`) internally and provides width-based breakpoints (plus `MediaQuery`-based static checks):
       - **Breakpoints**:
         - Mobile: `< 550px` (`shared.ResponsiveLayout.isMobile(context)`)
         - Tablet: `>= 550px && < 1200px` (`shared.ResponsiveLayout.isTablet(context)`)
         - Desktop / Web: `>= 1200px` (`shared.ResponsiveLayout.isDesktop(context)`)
-      - **Widget Usage**:
+      - **Shared Context Helpers (`app_extensions.dart` via `coozy_shared.dart`)**: Reuse `context.width`, `context.height`, `context.safeWidth`, `context.safeHeight`, and `context.isLandscape` rather than duplicating `MediaQuery` calculations.
+    - **Main Page Views (`OrientationBuilder` + `shared.ResponsiveLayout`)**: When creating the view for any main page (`<screen_name>.dart`), always pair `OrientationBuilder` with `shared.ResponsiveLayout` (do not replace `OrientationBuilder` with raw `LayoutBuilder` alone, and do not build width-only branches without checking `orientation`):
+      - **Why both are required**: `ResponsiveLayout` only evaluates `constraints.maxWidth`. A rotated phone (`~640–932px` wide, `< 500–540px` tall) usually lands in the `tablet` width bucket (`550..1199px`)—or stays `< 550px` in split-screen/heavy notch insets—so `OrientationBuilder` (`orientation == Orientation.landscape`) is required to prevent vertical overflow, compact toolbars, protect horizontal safe areas, and switch between portrait stacked and landscape split/multi-column layouts.
+      - **Main Page Pattern** (choose dedicated `widget/<screen>_mobile_layout.dart` / `_tablet_layout.dart` / `_desktop_layout.dart` files for distinct layouts as in `splash_page.dart`/`login_page.dart`, or `_build*` methods when panes share components as in `activity_timeline_page.dart`/`rbac_management_page.dart`):
         ```dart
-        shared.ResponsiveLayout(
-          mobile: MobileViewWidget(),
-          tablet: TabletViewWidget(),
-          desktop: DesktopViewWidget(),
-        )
+        // Keep TextEditingController, ScrollController, FocusNode, and BlocProvider
+        // in State / above OrientationBuilder so rotation or window resizing never resets state.
+        @override
+        Widget build(BuildContext context) {
+          return OrientationBuilder(
+            builder: (context, orientation) {
+              final isLandscape = orientation == Orientation.landscape;
+              final size = MediaQuery.sizeOf(context);
+              final isShortLandscape = isLandscape && context.safeHeight < 500;
+              final isPhoneLandscape =
+                  isLandscape && size.height < 540 && size.width < 960;
+
+              // Optional early branch when phone landscape needs a compact split workspace
+              // instead of a tall tablet layout (e.g., activity_timeline_page.dart).
+              if (isPhoneLandscape) {
+                return _buildCompactSplitLayout(
+                  context,
+                  isShortLandscape: isShortLandscape,
+                );
+              }
+
+              return shared.ResponsiveLayout(
+                mobile: MyScreenMobileLayout(isLandscape: isLandscape),
+                tablet: MyScreenTabletLayout(isLandscape: isLandscape),
+                desktop: MyScreenDesktopLayout(isLandscape: isLandscape),
+              );
+            },
+          );
+        }
         ```
+      - **Orientation & Phone-Landscape Checklist**:
+        - **Portrait Mobile (`< 550px`, `Orientation.portrait`)**: Stack content vertically (or push/step navigation) so narrow screens never squeeze multi-pane rows.
+        - **Landscape Mobile / Short Viewport (`isLandscape && context.safeHeight < 500`)**: Wrap body content with `SafeArea(top: false, bottom: false, left: isLandscape, right: isLandscape)` to clear side cutouts/notches, tighten `AppBar(toolbarHeight: isShortLandscape ? 48 : null)`, and keep headers/filters scrollable rather than pinning tall static headers above short lists.
+        - **Tablet (`550..1199px`) & Desktop/Web (`>= 1200px`)**: Use `isLandscape` to adapt split ratios, column counts, or padding between tablet portrait and tablet landscape, and cap ultra-wide desktop workspaces cleanly with `ConstrainedBox` (e.g. `maxWidth: 1200..1440`).
+        - **Sub-widget Orientation**: When `mobile`/`tablet`/`desktop` are extracted into `widget/<screen_name>_*_layout.dart` files, pass `isLandscape` (or `orientation`) from the main page's `OrientationBuilder`, or wrap the rotating sub-region in `OrientationBuilder` inside the layout widget (e.g., `splash_screen_mobile_layout.dart`).
+      - **Common Rationalization Trap**: Never skip `OrientationBuilder` assuming "`ResponsiveLayout` already uses `LayoutBuilder`" or "`MediaQuery.sizeOf` handles height". `OrientationBuilder` reacts directly to parent constraint aspect changes (including split-screen and resizable web panes) and enforces explicit portrait/landscape handling at the page root. For `coozy_the_cafe` main pages, this rule intentionally overrides the generic `flutter-build-responsive-layout` skill's guidance against `OrientationBuilder` (`OrientationBuilder` inspects parent `BoxConstraints`, not device sensors).
     - **Responsive Dialog & Modal Sizing (Mobile vs. Tablet & Web)**:
       - Avoid fixed pixel width and height on modal dialogs (prevents clipping, overflow, or miniature windows on web browsers).
       - Prefer `shared.showResponsiveModal(...)` (`coozy_shared.dart`) to automatically present bottom sheets / full-screen dialogs on mobile and width-constrained dialogs on tablet & web/desktop.
@@ -357,7 +390,7 @@ flutter test
 3. Implement Repository & Data Source (Drift DAO/Table) in `data/`.
 4. Create Use Cases in `domain/usecases/`.
 5. Create BLoC/Cubit events, states, and logic in `presentation/bloc/`.
-6. Implement Pages & Widgets in `presentation/pages/` and `presentation/widgets/`, ensuring all views and dialogs are localized (`context.tr`), dual-themed (`colorScheme`/`textTheme`), adaptive for **Mobile, Tablet, and Web** (`shared.ResponsiveLayout` / `shared.showResponsiveModal`), and follow the scrolling, media, form UX, and tap-target polish standards above.
+6. Implement Pages & Widgets in `presentation/pages/` and `presentation/widgets/`, ensuring all views and dialogs are localized (`context.tr`), dual-themed (`colorScheme`/`textTheme`), adaptive for **Mobile, Tablet, and Web** across portrait and landscape (`OrientationBuilder` + `shared.ResponsiveLayout` for main page views, and `shared.showResponsiveModal` for dialogs/sheets), and follow the scrolling, media, form UX, and tap-target polish standards above.
 7. Create `<new_feature>_injection.dart` and invoke `register<NewFeature>Dependencies(sl)` in `lib/injection.dart`.
 8. Create barrel file `<new_feature>.dart` exporting necessary public APIs.
 9. Run `flutter analyze` and resolve any warnings/errors before finishing.

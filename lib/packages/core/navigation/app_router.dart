@@ -15,6 +15,7 @@ import '../../purchase/presentation/navigation/purchase_routes.dart';
 import '../../customer/presentation/navigation/customer_routes.dart';
 import '../../recipes/presentation/navigation/recipes_routes.dart';
 import '../../reservation/presentation/navigation/reservation_routes.dart';
+import '../../rbac_management/coozy_rbac_management.dart';
 import '../../staff_management/presentation/navigation/staff_routes.dart';
 import '../../settings/presentation/navigation/settings_routes.dart';
 import '../../waiter_order_placement/presentation/navigation/waiter_order_placement_routes.dart';
@@ -31,6 +32,7 @@ import '../../waste_and_shelf/presentation/navigation/waste_and_shelf_routes.dar
 import '../../sold_out_board/presentation/navigation/sold_out_board_routes.dart';
 import '../../walk_in_waitlist/presentation/navigation/walk_in_waitlist_routes.dart';
 import '../../void_refund_log/presentation/navigation/void_refund_log_routes.dart';
+import '../../activity_tracking/coozy_activity_tracking.dart';
 import '../../../packages/ai_assistant/coozy_ai_assistant.dart';
 import '../../auth/data/datasources/auth_local_data_source.dart';
 import '../di/injection_container.dart';
@@ -157,6 +159,7 @@ class AppRouter {
       ...CustomerRoutes.routes,
       ...RecipesRoutes.routes,
       ...ReservationRoutes.routes,
+      ...RbacRoutes.routes,
       ...StaffRoutes.routes,
       ...SettingsRoutes.routes,
       ...WaiterOrderPlacementRoutes.routes,
@@ -173,6 +176,7 @@ class AppRouter {
       ...SoldOutBoardRoutes.routes,
       ...WalkInWaitlistRoutes.routes,
       ...VoidRefundLogRoutes.routes,
+      ...ActivityTrackingRoutes.routes,
       ...AiAssistantRoutes.routes,
     ],
 

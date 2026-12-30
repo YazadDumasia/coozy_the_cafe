@@ -41,19 +41,27 @@ class SyncMockRemoteDataSourceImpl implements SyncRemoteDataSource {
   @override
   Future<Map<String, dynamic>> fetchDelta({
     String? cursor,
+    int? cursorId,
     String? entityType,
+    String? entityTypes,
+    int? limit,
+    String? deviceId,
   }) async {
     await Future.delayed(const Duration(milliseconds: 300));
 
     final serverTime = DateTime.now().toUtc().toIso8601String();
     debugPrint(
       'SyncMockRemoteDataSource: fetchDelta called '
-      '(cursor: $cursor, entityType: $entityType).',
+      '(cursor: $cursor, cursorId: $cursorId, entityType: $entityType, entityTypes: $entityTypes, limit: $limit).',
     );
 
     return {
       'cursor': serverTime,
+      'next_cursor_id': 0,
+      'has_more': false,
       'server_time': serverTime,
+      'items': <Map<String, dynamic>>[],
+      'tombstones': <Map<String, dynamic>>[],
       'changes': <Map<String, dynamic>>[],
     };
   }
@@ -129,6 +137,33 @@ class SyncMockRemoteDataSourceImpl implements SyncRemoteDataSource {
       'chunkIndex': request.chunkIndex,
       'committedCount': request.invoices.length,
       'processedInvoiceHashIds': invoiceHashIds,
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> pushActivityLogsChunk(
+    SyncChunkedActivityLogsRequest request,
+  ) async {
+    await Future.delayed(const Duration(milliseconds: 300));
+    final logHashIds = request.activityLogs
+        .map(
+          (entry) =>
+              entry['hashId'] as String? ?? entry['hash_id'] as String? ?? '',
+        )
+        .where((h) => h.isNotEmpty)
+        .toList();
+
+    debugPrint(
+      'SyncMockRemoteDataSource: pushActivityLogsChunk [${request.chunkIndex}/${request.totalChunks}] with ${request.activityLogs.length} activity logs acknowledged.',
+    );
+
+    return {
+      'success': true,
+      'statusCode': 200,
+      'batchSessionId': request.batchSessionId,
+      'chunkIndex': request.chunkIndex,
+      'committedCount': request.activityLogs.length,
+      'processedActivityLogHashIds': logHashIds,
     };
   }
 }

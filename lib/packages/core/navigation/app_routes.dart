@@ -42,6 +42,7 @@ class AppRoutePath {
   static const String reportScreenRoute = '/reports';
   static const String aiAssistantScreenRoute = '/ai-assistant';
   static const String staffManagementScreenRoute = '/staff';
+  static const String rbacManagementScreenRoute = '/rbac-management';
   static const String settingsScreenRoute = '/settings';
   static const String currencyExchangeScreenRoute =
       '/settings/currency-exchange';
@@ -60,6 +61,7 @@ class AppRoutePath {
   static const String soldOutBoardScreenRoute = '/sold-out-board';
   static const String walkInWaitlistScreenRoute = '/walk-in-waitlist';
   static const String voidRefundLogScreenRoute = '/void-refund-log';
+  static const String activityTimelineScreenRoute = '/activity-timeline';
 
   // Sub-routes for Table Info (Nested under Home -> Table Info)
   static const String addNewTableInfoScreenRoute = 'table-add';
@@ -319,6 +321,7 @@ class AppRouteName {
   static const String recipesAddOrEdit = 'recipes-add-or-edit';
 
   static const String staffManagement = 'staff-management';
+  static const String rbacManagement = 'rbac-management';
   static const String employeeList = 'employee-list';
   static const String employeeAttendance = 'employee-attendance';
   static const String employeeLeave = 'employee-leave';
@@ -358,6 +361,7 @@ class AppRouteName {
   static const String soldOutBoard = 'sold-out-board';
   static const String walkInWaitlist = 'walk-in-waitlist';
   static const String voidRefundLog = 'void-refund-log';
+  static const String activityTimeline = 'activity-timeline';
 
   static String getTitleForRouteName(String? name) {
     final pageTitle = _getPageTitle(name);
@@ -382,6 +386,8 @@ class AppRouteName {
         return 'Walk-In Waitlist';
       case voidRefundLog:
         return 'Void & Refund Log';
+      case activityTimeline:
+        return 'Activity Timeline';
       case combosList:
         return 'Menu Item Combos';
       case combosReorder:
@@ -444,6 +450,9 @@ class AppRouteName {
         return 'Report Details';
       case aiAssistant:
         return 'AI Assistant';
+
+      case rbacManagement:
+        return 'Users & Access Control';
 
       case businessOnboarding:
         return 'Business Onboarding';

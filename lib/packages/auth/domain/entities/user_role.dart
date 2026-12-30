@@ -5,6 +5,7 @@ enum UserRole {
   manager,
   waiter,
   cashier,
+  chef,
   staff,
   unknown;
 
@@ -23,6 +24,8 @@ enum UserRole {
         return UserRole.waiter;
       case 'cashier':
         return UserRole.cashier;
+      case 'chef':
+        return UserRole.chef;
       case 'staff':
         return UserRole.staff;
       default:

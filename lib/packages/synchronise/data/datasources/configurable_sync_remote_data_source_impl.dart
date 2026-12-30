@@ -47,8 +47,19 @@ class ConfigurableSyncRemoteDataSource implements SyncRemoteDataSource {
   @override
   Future<Map<String, dynamic>> fetchDelta({
     String? cursor,
+    int? cursorId,
     String? entityType,
-  }) => _resolveDelegate().fetchDelta(cursor: cursor, entityType: entityType);
+    String? entityTypes,
+    int? limit,
+    String? deviceId,
+  }) => _resolveDelegate().fetchDelta(
+    cursor: cursor,
+    cursorId: cursorId,
+    entityType: entityType,
+    entityTypes: entityTypes,
+    limit: limit,
+    deviceId: deviceId,
+  );
 
   @override
   Future<SyncBatchMutationsResponse> pushBatchMutations(
@@ -64,4 +75,9 @@ class ConfigurableSyncRemoteDataSource implements SyncRemoteDataSource {
   Future<Map<String, dynamic>> pushInvoicesChunk(
     SyncChunkedInvoicesRequest request,
   ) => _resolveDelegate().pushInvoicesChunk(request);
+
+  @override
+  Future<Map<String, dynamic>> pushActivityLogsChunk(
+    SyncChunkedActivityLogsRequest request,
+  ) => _resolveDelegate().pushActivityLogsChunk(request);
 }

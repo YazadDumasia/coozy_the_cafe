@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:coozy_the_cafe/packages/activity_tracking/coozy_activity_tracking.dart';
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
 
 import '../../domain/entities/sold_out_board_models.dart';
@@ -82,26 +85,87 @@ class SoldOutBoardLocalDataSourceImpl implements SoldOutBoardLocalDataSource {
   Future<bool> setMenuItemAvailability({
     required int menuItemId,
     required bool isAvailable,
-  }) {
-    return database.menuItemsDao.setMenuItemTodayAvailability(
+  }) async {
+    final updated = await database.menuItemsDao.setMenuItemTodayAvailability(
       menuItemId: menuItemId,
       isAvailable: isAvailable,
     );
+    if (updated) {
+      unawaited(
+        ActivityTracker.recordBestEffort(
+          operationType: ActivityOperationType.update,
+          module: ActivityModule.menu.dbKey,
+          entityType: 'menu_item_availability',
+          entityId: '$menuItemId',
+          title: isAvailable
+              ? 'Marked menu item Available (#$menuItemId)'
+              : 'Marked menu item Sold Out (#$menuItemId)',
+          summary:
+              'Menu item #$menuItemId today availability set to $isAvailable',
+          diffItems: [
+            ActivityDiffItem(
+              field: 'isTodayAvailable',
+              before: '${!isAvailable}',
+              after: '$isAvailable',
+            ),
+          ],
+        ),
+      );
+    }
+    return updated;
   }
 
   @override
   Future<bool> setVariationAvailability({
     required int variationId,
     required bool isAvailable,
-  }) {
-    return database.menuItemsDao.setVariationTodayAvailability(
+  }) async {
+    final updated = await database.menuItemsDao.setVariationTodayAvailability(
       variationId: variationId,
       isAvailable: isAvailable,
     );
+    if (updated) {
+      unawaited(
+        ActivityTracker.recordBestEffort(
+          operationType: ActivityOperationType.update,
+          module: ActivityModule.menu.dbKey,
+          entityType: 'menu_variation_availability',
+          entityId: '$variationId',
+          title: isAvailable
+              ? 'Marked variation Available (#$variationId)'
+              : 'Marked variation Sold Out (#$variationId)',
+          summary:
+              'Variation #$variationId today availability set to $isAvailable',
+          diffItems: [
+            ActivityDiffItem(
+              field: 'isTodayAvailable',
+              before: '${!isAvailable}',
+              after: '$isAvailable',
+            ),
+          ],
+        ),
+      );
+    }
+    return updated;
   }
 
   @override
-  Future<int> markAllAvailableToday() {
-    return database.menuItemsDao.markAllMenuItemsAvailableToday();
+  Future<int> markAllAvailableToday() async {
+    final count = await database.menuItemsDao.markAllMenuItemsAvailableToday();
+    if (count > 0) {
+      unawaited(
+        ActivityTracker.recordBestEffort(
+          operationType: ActivityOperationType.update,
+          module: ActivityModule.menu.dbKey,
+          entityType: 'sold_out_board',
+          title: 'Reset Sold Out Board ($count item(s) available)',
+          summary: 'Marked all $count menu item(s) available for today.',
+          diffItems: [
+            ActivityDiffItem(field: 'restoredCount', after: '$count'),
+          ],
+        ),
+      );
+    }
+    return count;
   }
 }

@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
+
+import 'package:coozy_the_cafe/packages/activity_tracking/coozy_activity_tracking.dart';
 
 import 'package:flutter/foundation.dart';
 
@@ -43,6 +46,16 @@ class ThermalPrinterService {
   }) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(stationKey.name, config.toJson());
+    unawaited(
+      ActivityTracker.recordBestEffort(
+        operationType: ActivityOperationType.update,
+        module: ActivityModule.settings.dbKey,
+        entityType: 'printer_config',
+        entityId: stationKey.name,
+        title: 'Updated printer settings (${stationKey.name})',
+        summary: 'Saved thermal printer configuration.',
+      ),
+    );
   }
 
   /// Requests necessary Bluetooth permissions for Android 12+ and legacy Android.

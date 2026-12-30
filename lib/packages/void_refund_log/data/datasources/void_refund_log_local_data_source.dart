@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:coozy_the_cafe/packages/activity_tracking/coozy_activity_tracking.dart';
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
 import 'package:coozy_the_cafe/packages/synchronise/coozy_synchronise.dart';
 import 'package:uuid/uuid.dart';
@@ -169,6 +172,32 @@ class VoidRefundLogLocalDataSourceImpl implements VoidRefundLogLocalDataSource {
         );
       }
     }
+    unawaited(
+      ActivityTracker.recordBestEffort(
+        operationType: ActivityOperationType.voidRefund,
+        module: ActivityModule.voidRefund.dbKey,
+        entityType: referenceType,
+        entityId: '${referenceId ?? invoiceId ?? orderId ?? id}',
+        title: '${eventType.name}: $reasonLabel',
+        summary: [
+          if (trimmedItem != null && trimmedItem.isNotEmpty) trimmedItem,
+          if (trimmedTable != null && trimmedTable.isNotEmpty) trimmedTable,
+          'Qty: $quantity',
+          'Amount: ${amountAffected.toStringAsFixed(2)}',
+          if (trimmedNotes != null && trimmedNotes.isNotEmpty) trimmedNotes,
+        ].join(' • '),
+        diffItems: [
+          ActivityDiffItem(field: 'eventType', after: eventType.dbValue),
+          ActivityDiffItem(field: 'reason', after: reasonLabel),
+          ActivityDiffItem(
+            field: 'amountAffected',
+            after: amountAffected.toStringAsFixed(2),
+          ),
+          if (trimmedItem != null && trimmedItem.isNotEmpty)
+            ActivityDiffItem(field: 'itemName', after: trimmedItem),
+        ],
+      ),
+    );
     return id;
   }
 }

@@ -5,7 +5,9 @@ import 'package:uuid/uuid.dart';
 
 import '../../data/models/sync_batch_dto.dart';
 import '../../data/models/sync_chunk_dto.dart';
+
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
+
 import 'sync_remote_data_source.dart';
 
 /// Live HTTP REST API Implementation of the Sync Remote Data Source.
@@ -105,12 +107,26 @@ class SyncRemoteDataSourceImpl implements SyncRemoteDataSource {
   @override
   Future<Map<String, dynamic>> fetchDelta({
     String? cursor,
+    int? cursorId,
     String? entityType,
+    String? entityTypes,
+    int? limit,
+    String? deviceId,
   }) async {
     final query = <String, String>{};
     if (cursor != null && cursor.isNotEmpty) query['cursor'] = cursor;
+    if (cursorId != null && cursorId > 0) query['cursor_id'] = '$cursorId';
     if (entityType != null && entityType.isNotEmpty) {
       query['entityType'] = entityType;
+    }
+    if (entityTypes != null && entityTypes.isNotEmpty) {
+      query['entity_types'] = entityTypes;
+    }
+    if (limit != null && limit > 0) {
+      query['limit'] = '${limit.clamp(1, 500)}';
+    }
+    if (deviceId != null && deviceId.isNotEmpty) {
+      query['_device_id'] = deviceId;
     }
     final url = _validatedUri('/api/v1/sync/pull', queryParameters: query);
     final response = await client
@@ -174,6 +190,24 @@ class SyncRemoteDataSourceImpl implements SyncRemoteDataSource {
       return jsonDecode(response.body) as Map<String, dynamic>;
     } else {
       throw Exception(_sanitizedErrorMessage('Push invoices chunk', response));
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> pushActivityLogsChunk(
+    SyncChunkedActivityLogsRequest request,
+  ) async {
+    final url = _validatedUri('/api/v1/sync/activity-logs/batch');
+    final response = await client
+        .post(url, headers: _headers, body: jsonEncode(request.toJson()))
+        .timeout(_requestTimeout);
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    } else {
+      throw Exception(
+        _sanitizedErrorMessage('Push activity logs chunk', response),
+      );
     }
   }
 }

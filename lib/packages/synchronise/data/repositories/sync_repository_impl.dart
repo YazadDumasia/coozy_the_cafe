@@ -4,6 +4,7 @@ import 'package:dartz/dartz.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
+import 'package:coozy_the_cafe/packages/shared/utils/components/local_keys_enum.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../domain/entities/sync_status.dart';
@@ -24,7 +25,9 @@ class SyncRepositoryImpl implements SyncRepository {
   static const String _prefSyncIntervalKey = 'sync_offline_interval_minutes';
   static const String _prefLastSyncTimeKey = 'sync_last_completed_timestamp';
   static const String _prefSyncCursorKey = 'sync_delta_cursor';
+  static const String _prefSyncCursorIdKey = 'sync_delta_cursor_id';
   static const String _prefSyncDeviceIdKey = 'sync_device_id';
+  static const int _syncChunkSize = 20;
 
   final BehaviorSubject<SyncStatus> _statusSubject =
       BehaviorSubject<SyncStatus>.seeded(const SyncStatus());
@@ -175,14 +178,55 @@ class SyncRepositoryImpl implements SyncRepository {
       );
 
       onProgress?.call(0.96, 'Fetching incremental server changes...');
-      final cursor = sharedPreferences.getString(_prefSyncCursorKey);
-      final delta = await remoteDataSource.fetchDelta(cursor: cursor);
-      final nextCursor =
-          delta['cursor'] as String? ??
-          delta['server_time'] as String? ??
-          delta['serverTime'] as String?;
-      if (nextCursor != null && nextCursor.isNotEmpty) {
-        await sharedPreferences.setString(_prefSyncCursorKey, nextCursor);
+      final viewer = _resolveActivityViewerFlags();
+      final cursorKey = '${_prefSyncCursorKey}_${viewer.cursorSuffix}';
+      final cursorIdKey = '${_prefSyncCursorIdKey}_${viewer.cursorSuffix}';
+      String? cursor =
+          sharedPreferences.getString(cursorKey) ??
+          sharedPreferences.getString(_prefSyncCursorKey);
+      int? cursorId = sharedPreferences.getInt(cursorIdKey);
+      final deviceId = await _resolveDeviceId();
+
+      for (int page = 0; page < 20; page++) {
+        final delta = await remoteDataSource.fetchDelta(
+          cursor: cursor,
+          cursorId: cursorId,
+          limit: 100,
+          deviceId: deviceId,
+        );
+        final items =
+            (delta['items'] as List?) ??
+            (delta['changes'] as List?) ??
+            const <dynamic>[];
+        final tombstones = (delta['tombstones'] as List?) ?? const <dynamic>[];
+        if (items.isNotEmpty || tombstones.isNotEmpty) {
+          await localDataSource.ingestActivityDeltaChunk(
+            items: items,
+            tombstones: tombstones,
+            includeOwnerTier: viewer.includeOwnerTier,
+            canViewActivity: viewer.canViewActivity,
+          );
+        }
+
+        final nextCursor =
+            delta['cursor'] as String? ??
+            delta['server_time'] as String? ??
+            delta['serverTime'] as String?;
+        final nextCursorId = (delta['next_cursor_id'] as num?)?.toInt();
+        if (nextCursor != null && nextCursor.isNotEmpty) {
+          cursor = nextCursor;
+          await sharedPreferences.setString(cursorKey, nextCursor);
+          await sharedPreferences.setString(_prefSyncCursorKey, nextCursor);
+        }
+        if (nextCursorId != null) {
+          cursorId = nextCursorId;
+          await sharedPreferences.setInt(cursorIdKey, nextCursorId);
+        }
+        final hasMoreDelta =
+            delta['has_more'] == true || delta['hasMore'] == true;
+        if (!hasMoreDelta || items.isEmpty) {
+          break;
+        }
       }
 
       final now = DateTime.now().toUtc();
@@ -259,16 +303,22 @@ class SyncRepositoryImpl implements SyncRepository {
           break;
         }
 
-        // Separate orders, invoices, and generic mutations
+        // Separate orders, invoices, user_activity_logs, and generic mutations
         final orderMutations = pending
             .where((m) => m.entityType == 'orders')
             .toList();
         final invoiceMutations = pending
             .where((m) => m.entityType == 'invoices')
             .toList();
+        final activityMutations = pending
+            .where((m) => m.entityType == 'user_activity_logs')
+            .toList();
         final genericMutations = pending
             .where(
-              (m) => m.entityType != 'orders' && m.entityType != 'invoices',
+              (m) =>
+                  m.entityType != 'orders' &&
+                  m.entityType != 'invoices' &&
+                  m.entityType != 'user_activity_logs',
             )
             .toList();
 
@@ -282,7 +332,12 @@ class SyncRepositoryImpl implements SyncRepository {
           totalProcessed += await _flushInvoicesChunked(invoiceMutations);
         }
 
-        // 3. Process Generic Mutations
+        // 3. Process Activity Logs in chunks of 20
+        if (activityMutations.isNotEmpty) {
+          totalProcessed += await _flushActivityLogsChunked(activityMutations);
+        }
+
+        // 4. Process Generic Mutations in chunks of 20
         if (genericMutations.isNotEmpty) {
           totalProcessed += await _flushGenericMutations(genericMutations);
         }
@@ -317,60 +372,132 @@ class SyncRepositoryImpl implements SyncRepository {
     }
   }
 
-  Future<int> _flushOrdersChunked(List<dynamic> mutations) async {
-    int processed = 0;
-    const chunkSize = 20;
-    final totalChunks = (mutations.length / chunkSize).ceil();
-    final deviceId = await _resolveDeviceId();
-
-    for (int i = 0; i < mutations.length; i += chunkSize) {
-      final end = (i + chunkSize < mutations.length)
-          ? i + chunkSize
-          : mutations.length;
-      final chunkMutations = mutations.sublist(i, end);
-      final mutationIds = chunkMutations.map((m) => m.id as int).toList();
-
-      await localDataSource.markMutationsProcessing(mutationIds);
-
-      try {
-        final orderPayloads = chunkMutations.map((m) {
-          final payload = Map<String, dynamic>.from(m.payload as Map);
-          payload['syncOperation'] = m.operation.nameString;
-          return payload;
-        }).toList();
-
-        final request = SyncChunkedOrdersRequest(
-          cafeId: 'coozy_cafe_main',
-          deviceId: deviceId,
-          batchSessionId: 'ord_sync_${DateTime.now().millisecondsSinceEpoch}',
-          chunkIndex: (i ~/ chunkSize) + 1,
-          totalChunks: totalChunks,
-          batchSize: chunkSize,
-          isLastBatch: end >= mutations.length,
-          mutationIds: mutationIds,
-          orders: orderPayloads,
-        );
-
-        final response = await remoteDataSource.pushOrdersChunk(request);
-        processed += await _applyChunkAcknowledgements(response, mutationIds);
-      } catch (e) {
-        for (final id in mutationIds) {
-          await localDataSource.markMutationFailed(id, e.toString());
-        }
-      }
-    }
-    return processed;
+  Future<int> _flushOrdersChunked(List<dynamic> mutations) {
+    return _flushDomainChunked(
+      mutations: mutations,
+      sessionPrefix: 'ord_sync',
+      sendChunk:
+          ({
+            required String deviceId,
+            required String batchSessionId,
+            required int chunkIndex,
+            required int totalChunks,
+            required bool isLastBatch,
+            required List<int> mutationIds,
+            required List<Map<String, dynamic>> payloads,
+          }) => remoteDataSource.pushOrdersChunk(
+            SyncChunkedOrdersRequest(
+              cafeId: 'coozy_cafe_main',
+              deviceId: deviceId,
+              batchSessionId: batchSessionId,
+              chunkIndex: chunkIndex,
+              totalChunks: totalChunks,
+              batchSize: _syncChunkSize,
+              isLastBatch: isLastBatch,
+              mutationIds: mutationIds,
+              orders: payloads,
+            ),
+          ),
+    );
   }
 
-  Future<int> _flushInvoicesChunked(List<dynamic> mutations) async {
-    int processed = 0;
-    const chunkSize = 20;
-    final totalChunks = (mutations.length / chunkSize).ceil();
-    final deviceId = await _resolveDeviceId();
+  Future<int> _flushInvoicesChunked(List<dynamic> mutations) {
+    return _flushDomainChunked(
+      mutations: mutations,
+      sessionPrefix: 'inv_sync',
+      sendChunk:
+          ({
+            required String deviceId,
+            required String batchSessionId,
+            required int chunkIndex,
+            required int totalChunks,
+            required bool isLastBatch,
+            required List<int> mutationIds,
+            required List<Map<String, dynamic>> payloads,
+          }) => remoteDataSource.pushInvoicesChunk(
+            SyncChunkedInvoicesRequest(
+              cafeId: 'coozy_cafe_main',
+              deviceId: deviceId,
+              batchSessionId: batchSessionId,
+              chunkIndex: chunkIndex,
+              totalChunks: totalChunks,
+              batchSize: _syncChunkSize,
+              isLastBatch: isLastBatch,
+              mutationIds: mutationIds,
+              invoices: payloads,
+            ),
+          ),
+    );
+  }
 
-    for (int i = 0; i < mutations.length; i += chunkSize) {
-      final end = (i + chunkSize < mutations.length)
-          ? i + chunkSize
+  Future<int> _flushActivityLogsChunked(List<dynamic> mutations) {
+    return _flushDomainChunked(
+      mutations: mutations,
+      sessionPrefix: 'act_sync',
+      sendChunk:
+          ({
+            required String deviceId,
+            required String batchSessionId,
+            required int chunkIndex,
+            required int totalChunks,
+            required bool isLastBatch,
+            required List<int> mutationIds,
+            required List<Map<String, dynamic>> payloads,
+          }) => remoteDataSource.pushActivityLogsChunk(
+            SyncChunkedActivityLogsRequest(
+              cafeId: 'coozy_cafe_main',
+              deviceId: deviceId,
+              batchSessionId: batchSessionId,
+              chunkIndex: chunkIndex,
+              totalChunks: totalChunks,
+              batchSize: _syncChunkSize,
+              isLastBatch: isLastBatch,
+              mutationIds: mutationIds,
+              activityLogs: payloads,
+            ),
+          ),
+      onChunkAck: (response, chunkMutations) async {
+        final data = response['data'] as Map<String, dynamic>? ?? response;
+        final ackedHashes =
+            (data['processedActivityLogHashIds'] as List<dynamic>? ?? [])
+                .map((e) => e.toString())
+                .where((h) => h.isNotEmpty)
+                .toList();
+        if (ackedHashes.isNotEmpty) {
+          await localDataSource.markActivityLogsSyncedByHashIds(ackedHashes);
+        }
+      },
+    );
+  }
+
+  Future<int> _flushDomainChunked({
+    required List<dynamic> mutations,
+    required String sessionPrefix,
+    required Future<Map<String, dynamic>> Function({
+      required String deviceId,
+      required String batchSessionId,
+      required int chunkIndex,
+      required int totalChunks,
+      required bool isLastBatch,
+      required List<int> mutationIds,
+      required List<Map<String, dynamic>> payloads,
+    })
+    sendChunk,
+    Future<void> Function(
+      Map<String, dynamic> response,
+      List<dynamic> chunkMutations,
+    )?
+    onChunkAck,
+  }) async {
+    int processed = 0;
+    final totalChunks = (mutations.length / _syncChunkSize).ceil();
+    final deviceId = await _resolveDeviceId();
+    final batchSessionId =
+        '${sessionPrefix}_${DateTime.now().millisecondsSinceEpoch}';
+
+    for (int i = 0; i < mutations.length; i += _syncChunkSize) {
+      final end = (i + _syncChunkSize < mutations.length)
+          ? i + _syncChunkSize
           : mutations.length;
       final chunkMutations = mutations.sublist(i, end);
       final mutationIds = chunkMutations.map((m) => m.id as int).toList();
@@ -378,26 +505,31 @@ class SyncRepositoryImpl implements SyncRepository {
       await localDataSource.markMutationsProcessing(mutationIds);
 
       try {
-        final invoicePayloads = chunkMutations.map((m) {
+        final payloads = chunkMutations.map((m) {
           final payload = Map<String, dynamic>.from(m.payload as Map);
           payload['syncOperation'] = m.operation.nameString;
+          if ((payload['hashId'] == null ||
+                  payload['hashId'].toString().isEmpty) &&
+              m.recordHashId != null &&
+              m.recordHashId.toString().isNotEmpty) {
+            payload['hashId'] = m.recordHashId.toString();
+          }
           return payload;
         }).toList();
 
-        final request = SyncChunkedInvoicesRequest(
-          cafeId: 'coozy_cafe_main',
+        final response = await sendChunk(
           deviceId: deviceId,
-          batchSessionId: 'inv_sync_${DateTime.now().millisecondsSinceEpoch}',
-          chunkIndex: (i ~/ chunkSize) + 1,
+          batchSessionId: batchSessionId,
+          chunkIndex: (i ~/ _syncChunkSize) + 1,
           totalChunks: totalChunks,
-          batchSize: chunkSize,
           isLastBatch: end >= mutations.length,
           mutationIds: mutationIds,
-          invoices: invoicePayloads,
+          payloads: payloads,
         );
-
-        final response = await remoteDataSource.pushInvoicesChunk(request);
         processed += await _applyChunkAcknowledgements(response, mutationIds);
+        if (onChunkAck != null) {
+          await onChunkAck(response, chunkMutations);
+        }
       } catch (e) {
         for (final id in mutationIds) {
           await localDataSource.markMutationFailed(id, e.toString());
@@ -408,59 +540,100 @@ class SyncRepositoryImpl implements SyncRepository {
   }
 
   Future<int> _flushGenericMutations(List<dynamic> mutations) async {
-    final mutationIds = mutations.map((m) => m.id as int).toList();
+    int totalProcessed = 0;
     final deviceId = await _resolveDeviceId();
-    await localDataSource.markMutationsProcessing(mutationIds);
 
-    try {
-      final request = SyncBatchMutationsRequest(
-        cafeId: 'coozy_cafe_main',
-        deviceId: deviceId,
-        batchId: 'batch_${DateTime.now().millisecondsSinceEpoch}',
-        clientTimestamp: DateTime.now().toUtc().toIso8601String(),
-        mutations: mutations
-            .map((m) => m.toJson() as Map<String, dynamic>)
-            .toList(),
-      );
+    for (int i = 0; i < mutations.length; i += _syncChunkSize) {
+      final end = (i + _syncChunkSize < mutations.length)
+          ? i + _syncChunkSize
+          : mutations.length;
+      final chunkMutations = mutations.sublist(i, end);
+      final mutationIds = chunkMutations.map((m) => m.id as int).toList();
+      await localDataSource.markMutationsProcessing(mutationIds);
 
-      final response = await remoteDataSource.pushBatchMutations(request);
-      if (response.processedMutationIds.isNotEmpty) {
-        await localDataSource.markMutationsCompleted(
-          response.processedMutationIds,
+      try {
+        final request = SyncBatchMutationsRequest(
+          cafeId: 'coozy_cafe_main',
+          deviceId: deviceId,
+          batchId:
+              'batch_${DateTime.now().millisecondsSinceEpoch}_${(i ~/ _syncChunkSize) + 1}',
+          clientTimestamp: DateTime.now().toUtc().toIso8601String(),
+          mutations: chunkMutations
+              .map((m) => m.toJson() as Map<String, dynamic>)
+              .toList(),
         );
-      }
-      final processedIds = response.processedMutationIds.toSet();
-      for (final failure in response.failures) {
-        final id = (failure['mutationId'] as num?)?.toInt();
-        if (id != null && mutationIds.contains(id)) {
-          final code = failure['code'] as String?;
-          final message = failure['message'] as String?;
-          await localDataSource.markMutationFailed(
-            id,
-            code != null && message != null
-                ? '$code: $message'
-                : message ?? 'Server rejected this mutation.',
+
+        final response = await remoteDataSource.pushBatchMutations(request);
+        if (response.processedMutationIds.isNotEmpty) {
+          await localDataSource.markMutationsCompleted(
+            response.processedMutationIds,
           );
         }
-      }
-      for (final id in mutationIds) {
-        if (!processedIds.contains(id) &&
-            !response.failures.any(
-              (failure) => (failure['mutationId'] as num?)?.toInt() == id,
-            )) {
-          await localDataSource.markMutationFailed(
-            id,
-            'Server did not acknowledge this mutation.',
-          );
+        final processedIds = response.processedMutationIds.toSet();
+        for (final failure in response.failures) {
+          final id = (failure['mutationId'] as num?)?.toInt();
+          if (id != null && mutationIds.contains(id)) {
+            final code = failure['code'] as String?;
+            final message = failure['message'] as String?;
+            await localDataSource.markMutationFailed(
+              id,
+              code != null && message != null
+                  ? '$code: $message'
+                  : message ?? 'Server rejected this mutation.',
+            );
+          }
+        }
+        for (final id in mutationIds) {
+          if (!processedIds.contains(id) &&
+              !response.failures.any(
+                (failure) => (failure['mutationId'] as num?)?.toInt() == id,
+              )) {
+            await localDataSource.markMutationFailed(
+              id,
+              'Server did not acknowledge this mutation.',
+            );
+          }
+        }
+        totalProcessed += response.processedMutationIds.length;
+      } catch (e) {
+        for (final id in mutationIds) {
+          await localDataSource.markMutationFailed(id, e.toString());
         }
       }
-      return response.processedMutationIds.length;
-    } catch (e) {
-      for (final id in mutationIds) {
-        await localDataSource.markMutationFailed(id, e.toString());
-      }
-      return 0;
     }
+    return totalProcessed;
+  }
+
+  ({bool canViewActivity, bool includeOwnerTier, String cursorSuffix})
+  _resolveActivityViewerFlags() {
+    final role =
+        (sharedPreferences.getString(PreferencesKeys.userRole.name) ?? '')
+            .trim()
+            .toLowerCase();
+    final isSuperUser =
+        sharedPreferences.getBool(PreferencesKeys.isSuperUser.name) ?? false;
+    if (isSuperUser ||
+        role == 'owner' ||
+        role == 'superuser' ||
+        role == 'admin') {
+      return (
+        canViewActivity: true,
+        includeOwnerTier: true,
+        cursorSuffix: 't1',
+      );
+    }
+    if (role.isEmpty ||
+        role == 'waiter' ||
+        role == 'cashier' ||
+        role == 'chef' ||
+        role == 'staff') {
+      return (
+        canViewActivity: false,
+        includeOwnerTier: false,
+        cursorSuffix: 't3',
+      );
+    }
+    return (canViewActivity: true, includeOwnerTier: false, cursorSuffix: 't2');
   }
 
   Future<int> _applyChunkAcknowledgements(

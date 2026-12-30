@@ -24,6 +24,7 @@ class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
   final ValueNotifier<bool> _aiAssistantVisibleNotifier = ValueNotifier<bool>(
     false,
   );
+  final ValueNotifier<bool> _canManageRbacNotifier = ValueNotifier<bool>(true);
   final ValueNotifier<PackageInfo> _packageInfoNotifier = ValueNotifier(
     PackageInfo(
       appName: 'Unknown',
@@ -45,6 +46,21 @@ class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
       }
     });
     _resolveAiAssistantVisibility();
+    _resolveRbacVisibility();
+  }
+
+  void _resolveRbacVisibility() {
+    if (!core.sl.isRegistered<AuthLocalDataSource>()) {
+      _canManageRbacNotifier.value = true;
+      return;
+    }
+    final authLocal = core.sl<AuthLocalDataSource>();
+    final isSuperUser = authLocal.getSuperUserFlag();
+    final role = (authLocal.getUserRole() ?? '').trim().toLowerCase();
+    _canManageRbacNotifier.value =
+        isSuperUser ||
+        role.isEmpty ||
+        const {'superuser', 'owner', 'admin', 'manager'}.contains(role);
   }
 
   Future<void> _resolveAiAssistantVisibility() async {
@@ -79,6 +95,7 @@ class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
   void dispose() {
     _scrollController.dispose();
     _aiAssistantVisibleNotifier.dispose();
+    _canManageRbacNotifier.dispose();
     _packageInfoNotifier.dispose();
     super.dispose();
   }
@@ -586,6 +603,54 @@ class _HomeScreenDrawerState extends State<HomeScreenDrawer> {
                         currentLocation,
                         core.AppRoutePath.staffManagementScreenRoute,
                       ),
+                    ),
+                    ValueListenableBuilder<bool>(
+                      valueListenable: _canManageRbacNotifier,
+                      builder: (context, canManageRbac, _) {
+                        if (!canManageRbac) return const SizedBox.shrink();
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _buildDrawerItem(
+                              context,
+                              icon: Icons.admin_panel_settings_outlined,
+                              title: 'Users & Access',
+                              isSelected: _isRouteActive(
+                                currentLocation,
+                                core.AppRoutePath.rbacManagementScreenRoute,
+                              ),
+                              onTap: () => _navigateToRoute(
+                                context,
+                                currentLocation,
+                                core.AppRoutePath.rbacManagementScreenRoute,
+                              ),
+                            ),
+                            _buildDrawerItem(
+                              context,
+                              icon: Icons.history_rounded,
+                              title:
+                                  context.tr(
+                                    shared
+                                        .LocaleKeys
+                                        .activityTrackingDrawerLabel,
+                                    track: shared
+                                        .TrackConstants
+                                        .activityTrackingPageTrack,
+                                  ) ??
+                                  'Activity Timeline',
+                              isSelected: _isRouteActive(
+                                currentLocation,
+                                core.AppRoutePath.activityTimelineScreenRoute,
+                              ),
+                              onTap: () => _navigateToRoute(
+                                context,
+                                currentLocation,
+                                core.AppRoutePath.activityTimelineScreenRoute,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                     _buildDrawerItem(
                       context,

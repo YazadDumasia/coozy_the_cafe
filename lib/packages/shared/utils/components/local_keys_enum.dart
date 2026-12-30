@@ -40,4 +40,7 @@ enum PreferencesKeys {
   aiSelectedRamTierOverride,
   aiPolicyConsentVersion,
   aiPolicyConsentedAt,
+  activeUserId,
+  activeUsername,
+  activeUserDisplayName,
 }

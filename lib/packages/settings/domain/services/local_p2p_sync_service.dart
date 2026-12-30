@@ -8,6 +8,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:drift/drift.dart' as drift;
 
+import 'package:coozy_the_cafe/packages/activity_tracking/coozy_activity_tracking.dart';
 import 'package:coozy_the_cafe/packages/auth/data/services/security_storage_service.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
@@ -353,6 +354,24 @@ class LocalP2pSyncService {
     if (effectiveConfig.isEnabled) {
       await startSync();
     }
+    unawaited(
+      ActivityTracker.recordBestEffort(
+        operationType: ActivityOperationType.update,
+        module: ActivityModule.settings.dbKey,
+        entityType: 'p2p_sync_config',
+        title: 'Updated P2P sync settings (${effectiveConfig.role.name})',
+        summary:
+            'P2P sync ${effectiveConfig.isEnabled ? 'enabled' : 'disabled'} on role ${effectiveConfig.role.name}',
+        diffItems: [
+          ActivityDiffItem(
+            field: 'isEnabled',
+            after: '${effectiveConfig.isEnabled}',
+          ),
+          ActivityDiffItem(field: 'role', after: effectiveConfig.role.name),
+          const ActivityDiffItem(field: 'pairingSecret', after: '[REDACTED]'),
+        ],
+      ),
+    );
   }
 
   /// Detects the device's local Wi-Fi / LAN IP address

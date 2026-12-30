@@ -1052,3 +1052,112 @@ class AiChatMessagesTable extends Table {
   TextColumn get createdAt =>
       text().clientDefault(() => DateTime.now().toUtc().toIso8601String())();
 }
+
+@DataClassName('UserActivityLogData')
+@TableIndex(
+  name: 'idx_user_activity_logs_created',
+  columns: {
+    IndexedColumn(#createdAtMs, orderBy: OrderingMode.desc),
+    IndexedColumn(#id, orderBy: OrderingMode.desc),
+  },
+)
+@TableIndex(
+  name: 'idx_user_activity_logs_tier_created',
+  columns: {
+    #actorTier,
+    #targetTier,
+    IndexedColumn(#createdAtMs, orderBy: OrderingMode.desc),
+    IndexedColumn(#id, orderBy: OrderingMode.desc),
+  },
+)
+@TableIndex(
+  name: 'idx_user_activity_logs_day_created',
+  columns: {
+    #dayKey,
+    IndexedColumn(#createdAtMs, orderBy: OrderingMode.desc),
+    IndexedColumn(#id, orderBy: OrderingMode.desc),
+  },
+)
+@TableIndex(
+  name: 'idx_user_activity_logs_day_tier_created',
+  columns: {
+    #dayKey,
+    #actorTier,
+    IndexedColumn(#createdAtMs, orderBy: OrderingMode.desc),
+    IndexedColumn(#id, orderBy: OrderingMode.desc),
+  },
+)
+@TableIndex(
+  name: 'idx_user_activity_logs_actor_created',
+  columns: {
+    #actorUserId,
+    IndexedColumn(#createdAtMs, orderBy: OrderingMode.desc),
+    IndexedColumn(#id, orderBy: OrderingMode.desc),
+  },
+)
+@TableIndex(
+  name: 'idx_user_activity_logs_target_created',
+  columns: {
+    #targetUserId,
+    IndexedColumn(#createdAtMs, orderBy: OrderingMode.desc),
+    IndexedColumn(#id, orderBy: OrderingMode.desc),
+  },
+)
+@TableIndex(
+  name: 'idx_user_activity_logs_op_created',
+  columns: {
+    #operationType,
+    IndexedColumn(#createdAtMs, orderBy: OrderingMode.desc),
+    IndexedColumn(#id, orderBy: OrderingMode.desc),
+  },
+)
+@TableIndex(
+  name: 'idx_user_activity_logs_module_created',
+  columns: {
+    #module,
+    IndexedColumn(#createdAtMs, orderBy: OrderingMode.desc),
+    IndexedColumn(#id, orderBy: OrderingMode.desc),
+  },
+)
+@TableIndex(
+  name: 'idx_user_activity_logs_dirty',
+  columns: {#isDirty, #createdAtMs},
+)
+class UserActivityLogsTable extends BaseTable {
+  @override
+  String get tableName => 'user_activity_logs';
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get hashId =>
+      text().unique().clientDefault(() => const Uuid().v8())();
+  IntColumn get actorUserId => integer().nullable().references(
+    UserLoginsTable,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  TextColumn get actorUserHashId => text().nullable()();
+  TextColumn get actorUsername => text()();
+  TextColumn get actorDisplayName => text()();
+  TextColumn get actorRoleName => text()();
+  IntColumn get actorTier => integer()();
+  IntColumn get targetUserId => integer().nullable().references(
+    UserLoginsTable,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  TextColumn get targetUserHashId => text().nullable()();
+  TextColumn get targetUsername => text().nullable()();
+  IntColumn get targetTier => integer().nullable()();
+  TextColumn get operationType => text()();
+  TextColumn get module => text()();
+  TextColumn get entityType => text()();
+  TextColumn get entityId => text().nullable()();
+  TextColumn get title => text()();
+  TextColumn get summary => text()();
+  TextColumn get beforeAfterJson => text().nullable()();
+  TextColumn get dayKey => text()();
+  IntColumn get createdAtMs => integer()();
+  TextColumn get createdAt =>
+      text().clientDefault(() => DateTime.now().toUtc().toIso8601String())();
+  TextColumn get updatedAt =>
+      text().clientDefault(() => DateTime.now().toUtc().toIso8601String())();
+}

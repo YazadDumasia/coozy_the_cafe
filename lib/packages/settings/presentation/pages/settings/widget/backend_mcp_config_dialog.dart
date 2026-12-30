@@ -389,7 +389,9 @@ class _BackendMcpConfigDialogState extends State<BackendMcpConfigDialog> {
                           )) {
                             return _tr(
                               context,
-                              shared.LocaleKeys.settingsBackendMcpBaseUrlInvalid,
+                              shared
+                                  .LocaleKeys
+                                  .settingsBackendMcpBaseUrlInvalid,
                               'Enter a valid https:// URL (or enable LAN HTTP for private servers)',
                             );
                           }
@@ -454,7 +456,10 @@ class _BackendMcpConfigDialogState extends State<BackendMcpConfigDialog> {
                             ),
                             ButtonSegment<core.BackendAuthMode>(
                               value: core.BackendAuthMode.apiKey,
-                              icon: const Icon(Icons.vpn_key_outlined, size: 16),
+                              icon: const Icon(
+                                Icons.vpn_key_outlined,
+                                size: 16,
+                              ),
                               label: Text(
                                 _tr(
                                   context,

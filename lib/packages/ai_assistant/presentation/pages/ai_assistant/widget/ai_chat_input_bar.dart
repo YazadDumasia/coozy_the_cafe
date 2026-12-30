@@ -298,7 +298,9 @@ class _AiChatInputBarState extends State<AiChatInputBar> {
                                 attached.fileName!.trim().isNotEmpty) ...[
                               const SizedBox(width: 8),
                               ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 160),
+                                constraints: const BoxConstraints(
+                                  maxWidth: 160,
+                                ),
                                 child: Text(
                                   attached.fileName!.trim(),
                                   maxLines: 1,
@@ -492,7 +494,8 @@ class _AiChatInputBarState extends State<AiChatInputBar> {
                       else if (!widget.hasActiveModel)
                         IconButton.filledTonal(
                           style: IconButton.styleFrom(
-                            backgroundColor: colorScheme.surfaceContainerHighest,
+                            backgroundColor:
+                                colorScheme.surfaceContainerHighest,
                             foregroundColor: colorScheme.primary,
                             minimumSize: const Size(40, 40),
                             padding: EdgeInsets.zero,

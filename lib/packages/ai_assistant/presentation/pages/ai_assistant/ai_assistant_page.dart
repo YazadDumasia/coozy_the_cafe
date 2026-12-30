@@ -398,9 +398,9 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
                   backendLabel: backendLabel,
                   mcpEnabled: core.FeatureFlags.isOnlineMcpEnabled,
                   mcpConfigured: backendService.isMcpReady,
-                  onOpenMcpSettings: () =>
-                      BackendMcpConfigDialog.show(context),
-                  onOpenModels: () => AiAssistantActions.openModelManager(context),
+                  onOpenMcpSettings: () => BackendMcpConfigDialog.show(context),
+                  onOpenModels: () =>
+                      AiAssistantActions.openModelManager(context),
                   onOpenPolicy: () => AiAssistantActions.openPolicyModal(
                     context,
                     consentStatus,

@@ -61,7 +61,9 @@ class McpBackendDataSource {
     return '${cfg.normalizedBaseUrl}|${cfg.normalizedMcpPath}|${cfg.authMode.name}|${cfg.allowLocalHttp}|$authDigest';
   }
 
-  Future<mcp.McpClient> _ensureConnected({bool bypassFeatureFlag = false}) async {
+  Future<mcp.McpClient> _ensureConnected({
+    bool bypassFeatureFlag = false,
+  }) async {
     if (!bypassFeatureFlag && !FeatureFlags.isOnlineMcpEnabled) {
       throw StateError(
         'Online MCP services are disabled by FeatureFlags.isOnlineMcpEnabled.',
@@ -153,7 +155,8 @@ class McpBackendDataSource {
       return McpConnectionTestResult(
         success: false,
         isFlagDisabled: !FeatureFlags.isOnlineMcpEnabled,
-        message: 'Enter a valid HTTPS backend URL (or HTTP for localhost/LAN dev).',
+        message:
+            'Enter a valid HTTPS backend URL (or HTTP for localhost/LAN dev).',
       );
     }
     if (!_connectionService.hasCredential) {
@@ -168,10 +171,7 @@ class McpBackendDataSource {
       // Optional quick healthz probe first for clearer diagnostics.
       final healthUri = Uri.parse('${cfg.normalizedBaseUrl}/healthz');
       final healthRes = await _httpClient
-          .get(
-            healthUri,
-            headers: {'X-Transaction-ID': const Uuid().v4()},
-          )
+          .get(healthUri, headers: {'X-Transaction-ID': const Uuid().v4()})
           .timeout(const Duration(seconds: 6));
       if (healthRes.statusCode < 200 || healthRes.statusCode >= 300) {
         return McpConnectionTestResult(
@@ -237,9 +237,7 @@ class McpBackendDataSource {
     try {
       final client = await _ensureConnected();
       final result = await client
-          .callTool(
-            mcp.CallToolRequest(name: toolName, arguments: arguments),
-          )
+          .callTool(mcp.CallToolRequest(name: toolName, arguments: arguments))
           .timeout(_requestTimeout);
 
       final parsed = _extractResultPayload(result);

@@ -143,6 +143,11 @@ class DatabaseJsonExportService {
     final recipes = await db.select(db.recipesTable).get();
     exportData['recipes'] = recipes.map((e) => e.toJson()).toList();
 
+    final activityLogs = await db.select(db.userActivityLogsTable).get();
+    exportData['user_activity_logs'] = activityLogs
+        .map((e) => e.toJson())
+        .toList();
+
     onProgress?.call(1.0, 'Export complete!');
     return exportData;
   }
@@ -897,6 +902,150 @@ class DatabaseJsonExportService {
                     ),
                   ),
                 );
+            totalImported++;
+          }
+        }
+      }
+
+      if (decoded['user_activity_logs'] is List) {
+        onProgress?.call(0.95, 'Importing Activity Logs...');
+        for (final item in (decoded['user_activity_logs'] as List)) {
+          if (item is Map<String, dynamic>) {
+            final hashId = parseOptionalString(
+              item['hashId'],
+              fieldName: 'user_activity_logs.hashId',
+            );
+            final actorUsername = parseOptionalString(
+              item['actorUsername'],
+              fieldName: 'user_activity_logs.actorUsername',
+            );
+            final actorDisplayName = parseOptionalString(
+              item['actorDisplayName'],
+              fieldName: 'user_activity_logs.actorDisplayName',
+            );
+            final actorRoleName = parseOptionalString(
+              item['actorRoleName'],
+              fieldName: 'user_activity_logs.actorRoleName',
+            );
+            final actorTier = parseOptionalInt(
+              item['actorTier'],
+              fieldName: 'user_activity_logs.actorTier',
+            );
+            final operationType = parseOptionalString(
+              item['operationType'],
+              fieldName: 'user_activity_logs.operationType',
+            );
+            final module = parseOptionalString(
+              item['module'],
+              fieldName: 'user_activity_logs.module',
+            );
+            final entityType = parseOptionalString(
+              item['entityType'],
+              fieldName: 'user_activity_logs.entityType',
+            );
+            final title = parseOptionalString(
+              item['title'],
+              fieldName: 'user_activity_logs.title',
+            );
+            final summary = parseOptionalString(
+              item['summary'],
+              fieldName: 'user_activity_logs.summary',
+            );
+            final dayKey = parseOptionalString(
+              item['dayKey'],
+              fieldName: 'user_activity_logs.dayKey',
+            );
+            final createdAtMs = parseOptionalInt(
+              item['createdAtMs'],
+              fieldName: 'user_activity_logs.createdAtMs',
+            );
+            if (hashId == null ||
+                actorUsername == null ||
+                actorDisplayName == null ||
+                actorRoleName == null ||
+                actorTier == null ||
+                operationType == null ||
+                module == null ||
+                entityType == null ||
+                title == null ||
+                summary == null ||
+                dayKey == null ||
+                createdAtMs == null) {
+              continue;
+            }
+            await db.userActivityLogsDao.upsertSyncedLog(
+              UserActivityLogsTableCompanion(
+                hashId: drift.Value(hashId),
+                actorUserHashId: drift.Value(
+                  parseOptionalString(
+                    item['actorUserHashId'],
+                    fieldName: 'user_activity_logs.actorUserHashId',
+                  ),
+                ),
+                actorUsername: drift.Value(actorUsername),
+                actorDisplayName: drift.Value(actorDisplayName),
+                actorRoleName: drift.Value(actorRoleName),
+                actorTier: drift.Value(actorTier.clamp(1, 3)),
+                targetUserHashId: drift.Value(
+                  parseOptionalString(
+                    item['targetUserHashId'],
+                    fieldName: 'user_activity_logs.targetUserHashId',
+                  ),
+                ),
+                targetUsername: drift.Value(
+                  parseOptionalString(
+                    item['targetUsername'],
+                    fieldName: 'user_activity_logs.targetUsername',
+                  ),
+                ),
+                targetTier: drift.Value(
+                  parseOptionalInt(
+                    item['targetTier'],
+                    fieldName: 'user_activity_logs.targetTier',
+                  )?.clamp(1, 3),
+                ),
+                operationType: drift.Value(operationType),
+                module: drift.Value(module),
+                entityType: drift.Value(entityType),
+                entityId: drift.Value(
+                  parseOptionalString(
+                    item['entityId'],
+                    fieldName: 'user_activity_logs.entityId',
+                  ),
+                ),
+                title: drift.Value(title),
+                summary: drift.Value(summary),
+                beforeAfterJson: drift.Value(
+                  parseOptionalString(
+                    item['beforeAfterJson'],
+                    fieldName: 'user_activity_logs.beforeAfterJson',
+                  ),
+                ),
+                dayKey: drift.Value(dayKey),
+                createdAtMs: drift.Value(createdAtMs),
+                createdAt: drift.Value(
+                  parseOptionalString(
+                        item['createdAt'],
+                        fieldName: 'user_activity_logs.createdAt',
+                      ) ??
+                      DateTime.now().toUtc().toIso8601String(),
+                ),
+                updatedAt: drift.Value(
+                  parseOptionalString(
+                        item['updatedAt'],
+                        fieldName: 'user_activity_logs.updatedAt',
+                      ) ??
+                      DateTime.now().toUtc().toIso8601String(),
+                ),
+                isDirty: drift.Value(
+                  parseOptionalBool(
+                        item['isDirty'],
+                        fieldName: 'user_activity_logs.isDirty',
+                      ) ??
+                      true,
+                ),
+              ),
+            );
             totalImported++;
           }
         }

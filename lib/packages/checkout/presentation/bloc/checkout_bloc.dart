@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:coozy_the_cafe/packages/activity_tracking/coozy_activity_tracking.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
@@ -671,6 +673,16 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
       try {
         final db = sl<CoozyDatabase>();
         await db.ordersDao.permanentlyDeleteOrder(orderId);
+        unawaited(
+          ActivityTracker.recordBestEffort(
+            operationType: ActivityOperationType.delete,
+            module: ActivityModule.checkout.dbKey,
+            entityType: 'order',
+            entityId: '$orderId',
+            title: 'Deleted order at checkout (#$orderId)',
+            summary: 'Order #$orderId permanently removed from checkout.',
+          ),
+        );
       } catch (_) {}
     }
 
@@ -1312,6 +1324,39 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
           }
         }
       });
+
+      final checkoutCustomer = state.customerDetails.name.trim();
+      unawaited(
+        ActivityTracker.recordBestEffort(
+          operationType: isFullyPaid
+              ? ActivityOperationType.create
+              : ActivityOperationType.update,
+          module: ActivityModule.checkout.dbKey,
+          entityType: 'invoice',
+          entityId: '${targetInvoiceId ?? orderId}',
+          title: isFullyPaid
+              ? 'Completed checkout payment #$orderId ($paymentName)'
+              : 'Recorded partial payment #$orderId ($paymentName)',
+          summary:
+              'Total: ${summary.grandTotal.toStringAsFixed(2)} • Paid so far: ${newPaidSoFar.toStringAsFixed(2)}${checkoutCustomer.isNotEmpty ? ' • Customer: $checkoutCustomer' : ''}',
+          diffItems: [
+            ActivityDiffItem(field: 'paymentMethod', after: paymentName),
+            ActivityDiffItem(
+              field: 'grandTotal',
+              after: summary.grandTotal.toStringAsFixed(2),
+            ),
+            ActivityDiffItem(
+              field: 'paidSoFar',
+              before: state.paidSoFar.toStringAsFixed(2),
+              after: newPaidSoFar.toStringAsFixed(2),
+            ),
+            ActivityDiffItem(
+              field: 'status',
+              after: isFullyPaid ? 'completed' : 'pending_payment',
+            ),
+          ],
+        ),
+      );
 
       emit(
         state.copyWith(

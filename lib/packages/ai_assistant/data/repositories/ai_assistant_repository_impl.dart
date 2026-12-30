@@ -572,8 +572,7 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
     final hasImage = imageBytes != null && imageBytes.isNotEmpty;
     var trimmedPrompt = userPrompt.trim();
     if (trimmedPrompt.isEmpty && hasImage) {
-      trimmedPrompt =
-          'Analyze this image and answer using relevant cafe data.';
+      trimmedPrompt = 'Analyze this image and answer using relevant cafe data.';
     }
     if (trimmedPrompt.isEmpty) {
       yield const AiTurnFailed('Message cannot be empty.');
@@ -615,7 +614,9 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
 
       String? persistedImagePath = imagePath;
       Uint8List? resolvedImageBytes = imageBytes;
-      if (hasImage && persistedImagePath == null && imageAttachmentHelper != null) {
+      if (hasImage &&
+          persistedImagePath == null &&
+          imageAttachmentHelper != null) {
         final prepared = await imageAttachmentHelper!.prepareAndPersist(
           imageBytes,
         );

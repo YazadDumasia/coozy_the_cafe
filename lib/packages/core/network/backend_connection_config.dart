@@ -43,10 +43,8 @@ class BackendConnectionConfig extends Equatable {
     return trimmed.startsWith('/') ? trimmed : '/$trimmed';
   }
 
-  bool get hasValidBaseUrl => isAllowedBackendUrl(
-    normalizedBaseUrl,
-    allowLocalHttp: allowLocalHttp,
-  );
+  bool get hasValidBaseUrl =>
+      isAllowedBackendUrl(normalizedBaseUrl, allowLocalHttp: allowLocalHttp);
 
   Uri? get mcpEndpointUri {
     if (!hasValidBaseUrl) return null;

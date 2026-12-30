@@ -4271,4 +4271,184 @@ abstract class LocaleKeys {
   static const String invoiceSplitPartialLabel = 'invoice_split_partial_label';
   static const String invoiceSplitPendingLabel = 'invoice_split_pending_label';
   static const String invoiceSplitTendersLabel = 'invoice_split_tenders_label';
+
+  // activity_tracking_page
+  static const String activityTrackingAllMembers =
+      'activity_tracking_all_members';
+  static const String activityTrackingAllModules =
+      'activity_tracking_all_modules';
+  static const String activityTrackingAppbarTitle =
+      'activity_tracking_appbar_title';
+  static const String activityTrackingCancelBtn =
+      'activity_tracking_cancel_btn';
+  static const String activityTrackingChangesHeading =
+      'activity_tracking_changes_heading';
+  static const String activityTrackingClearFilters =
+      'activity_tracking_clear_filters';
+  static const String activityTrackingDateAll = 'activity_tracking_date_all';
+  static const String activityTrackingDateCustom =
+      'activity_tracking_date_custom';
+  static const String activityTrackingDateToday =
+      'activity_tracking_date_today';
+  static const String activityTrackingDateYesterday =
+      'activity_tracking_date_yesterday';
+  static const String activityTrackingDeleteAckLabel =
+      'activity_tracking_delete_ack_label';
+  static const String activityTrackingDeleteBtn =
+      'activity_tracking_delete_btn';
+  static const String activityTrackingDeleteDialogBody =
+      'activity_tracking_delete_dialog_body';
+  static const String activityTrackingDeleteDialogTitle =
+      'activity_tracking_delete_dialog_title';
+  static const String activityTrackingDeleteSuccess =
+      'activity_tracking_delete_success';
+  static const String activityTrackingDetailActor =
+      'activity_tracking_detail_actor';
+  static const String activityTrackingDetailEntity =
+      'activity_tracking_detail_entity';
+  static const String activityTrackingDetailModule =
+      'activity_tracking_detail_module';
+  static const String activityTrackingDetailSummary =
+      'activity_tracking_detail_summary';
+  static const String activityTrackingDetailTarget =
+      'activity_tracking_detail_target';
+  static const String activityTrackingDetailTimestamp =
+      'activity_tracking_detail_timestamp';
+  static const String activityTrackingDetailTitle =
+      'activity_tracking_detail_title';
+  static const String activityTrackingDirectionAll =
+      'activity_tracking_direction_all';
+  static const String activityTrackingDirectionByUser =
+      'activity_tracking_direction_by_user';
+  static const String activityTrackingDirectionOnUser =
+      'activity_tracking_direction_on_user';
+  static const String activityTrackingDrawerLabel =
+      'activity_tracking_drawer_label';
+  static const String activityTrackingEditPermissionsBtn =
+      'activity_tracking_edit_permissions_btn';
+  static const String activityTrackingEmptyFilterSubtitle =
+      'activity_tracking_empty_filter_subtitle';
+  static const String activityTrackingEmptyFilterTitle =
+      'activity_tracking_empty_filter_title';
+  static const String activityTrackingEmptySubtitle =
+      'activity_tracking_empty_subtitle';
+  static const String activityTrackingEmptyTitle =
+      'activity_tracking_empty_title';
+  static const String activityTrackingGrantedPermissionsLabel =
+      'activity_tracking_granted_permissions_label';
+  static const String activityTrackingHidePermissions =
+      'activity_tracking_hide_permissions';
+  static const String activityTrackingHistoryTabTitle =
+      'activity_tracking_history_tab_title';
+  static const String activityTrackingKpiCritical =
+      'activity_tracking_kpi_critical';
+  static const String activityTrackingKpiEdits = 'activity_tracking_kpi_edits';
+  static const String activityTrackingKpiLatest =
+      'activity_tracking_kpi_latest';
+  static const String activityTrackingKpiTotal = 'activity_tracking_kpi_total';
+  static const String activityTrackingLoadMore = 'activity_tracking_load_more';
+  static const String activityTrackingManagerScopeNotice =
+      'activity_tracking_manager_scope_notice';
+  static const String activityTrackingModuleAuth =
+      'activity_tracking_module_auth';
+  static const String activityTrackingModuleCheckout =
+      'activity_tracking_module_checkout';
+  static const String activityTrackingModuleCombos =
+      'activity_tracking_module_combos';
+  static const String activityTrackingModuleCustomer =
+      'activity_tracking_module_customer';
+  static const String activityTrackingModuleExpenditure =
+      'activity_tracking_module_expenditure';
+  static const String activityTrackingModuleInventory =
+      'activity_tracking_module_inventory';
+  static const String activityTrackingModuleInvoices =
+      'activity_tracking_module_invoices';
+  static const String activityTrackingModuleMenu =
+      'activity_tracking_module_menu';
+  static const String activityTrackingModuleOrders =
+      'activity_tracking_module_orders';
+  static const String activityTrackingModulePurchase =
+      'activity_tracking_module_purchase';
+  static const String activityTrackingModuleRbac =
+      'activity_tracking_module_rbac';
+  static const String activityTrackingModuleRecipes =
+      'activity_tracking_module_recipes';
+  static const String activityTrackingModuleReservation =
+      'activity_tracking_module_reservation';
+  static const String activityTrackingModuleSettings =
+      'activity_tracking_module_settings';
+  static const String activityTrackingModuleStaff =
+      'activity_tracking_module_staff';
+  static const String activityTrackingModuleTables =
+      'activity_tracking_module_tables';
+  static const String activityTrackingModuleVoidRefund =
+      'activity_tracking_module_void_refund';
+  static const String activityTrackingModuleWaitlist =
+      'activity_tracking_module_waitlist';
+  static const String activityTrackingModuleWaste =
+      'activity_tracking_module_waste';
+  static const String activityTrackingNoDiffDetails =
+      'activity_tracking_no_diff_details';
+  static const String activityTrackingNoEventsTime =
+      'activity_tracking_no_events_time';
+  static const String activityTrackingOnProfileBadge =
+      'activity_tracking_on_profile_badge';
+  static const String activityTrackingOpAll = 'activity_tracking_op_all';
+  static const String activityTrackingOpAuth = 'activity_tracking_op_auth';
+  static const String activityTrackingOpCreate = 'activity_tracking_op_create';
+  static const String activityTrackingOpDelete = 'activity_tracking_op_delete';
+  static const String activityTrackingOpRbac = 'activity_tracking_op_rbac';
+  static const String activityTrackingOpUpdate = 'activity_tracking_op_update';
+  static const String activityTrackingOpVoidRefund =
+      'activity_tracking_op_void_refund';
+  static const String activityTrackingOwnerLockedSubtitle =
+      'activity_tracking_owner_locked_subtitle';
+  static const String activityTrackingOwnerLockedTitle =
+      'activity_tracking_owner_locked_title';
+  static const String activityTrackingPeopleHeader =
+      'activity_tracking_people_header';
+  static const String activityTrackingPeopleSearchHint =
+      'activity_tracking_people_search_hint';
+  static const String activityTrackingPermissionDeniedSubtitle =
+      'activity_tracking_permission_denied_subtitle';
+  static const String activityTrackingPermissionDeniedTitle =
+      'activity_tracking_permission_denied_title';
+  static const String activityTrackingPickPersonBtn =
+      'activity_tracking_pick_person_btn';
+  static const String activityTrackingPurgeAllOption =
+      'activity_tracking_purge_all_option';
+  static const String activityTrackingPurgeBefore30 =
+      'activity_tracking_purge_before_30';
+  static const String activityTrackingPurgeBefore90 =
+      'activity_tracking_purge_before_90';
+  static const String activityTrackingPurgeBtn = 'activity_tracking_purge_btn';
+  static const String activityTrackingPurgeConfirmBtn =
+      'activity_tracking_purge_confirm_btn';
+  static const String activityTrackingPurgeCustomRange =
+      'activity_tracking_purge_custom_range';
+  static const String activityTrackingPurgeDialogTitle =
+      'activity_tracking_purge_dialog_title';
+  static const String activityTrackingPurgeSuccess =
+      'activity_tracking_purge_success';
+  static const String activityTrackingRbacPermissionsTab =
+      'activity_tracking_rbac_permissions_tab';
+  static const String activityTrackingRbacProfileTab =
+      'activity_tracking_rbac_profile_tab';
+  static const String activityTrackingRetryBtn = 'activity_tracking_retry_btn';
+  static const String activityTrackingSearchHint =
+      'activity_tracking_search_hint';
+  static const String activityTrackingShowPermissions =
+      'activity_tracking_show_permissions';
+  static const String activityTrackingStatusActive =
+      'activity_tracking_status_active';
+  static const String activityTrackingStatusInactive =
+      'activity_tracking_status_inactive';
+  static const String activityTrackingTierBelowOwner =
+      'activity_tracking_tier_below_owner';
+  static const String activityTrackingTierOwner =
+      'activity_tracking_tier_owner';
+  static const String activityTrackingTierStaff =
+      'activity_tracking_tier_staff';
+  static const String activityTrackingViewAllHistoryBtn =
+      'activity_tracking_view_all_history_btn';
 }
