@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart';
 import 'package:coozy_the_cafe/packages/shared/gen/assets.gen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SplashScreenDesktopLayout extends StatefulWidget {
   const SplashScreenDesktopLayout({super.key});

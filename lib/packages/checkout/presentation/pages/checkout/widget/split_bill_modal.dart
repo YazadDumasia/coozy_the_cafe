@@ -6,7 +6,7 @@ import 'package:coozy_the_cafe/packages/invoice_management/domain/entities/invoi
 import 'package:coozy_the_cafe/packages/settings/coozy_settings.dart'
     as settings;
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../domain/entities/payment_method.dart';

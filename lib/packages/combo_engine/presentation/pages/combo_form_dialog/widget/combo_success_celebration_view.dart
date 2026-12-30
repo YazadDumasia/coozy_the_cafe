@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_floating_particles/flutter_floating_particles.dart';
 import 'package:lottie/lottie.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;

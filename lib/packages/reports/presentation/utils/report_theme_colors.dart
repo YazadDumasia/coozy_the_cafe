@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Theme-aware semantic colors for reports, charts, KPI badges, and status indicators.
 /// Adapts contrast automatically between Light and Dark themes.

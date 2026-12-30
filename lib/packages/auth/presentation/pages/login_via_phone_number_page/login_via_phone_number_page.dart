@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:coozy_the_cafe/packages/auth/presentation/pages/sign_up_page/widget/sign_up_carousel_widget.dart';
 import 'package:coozy_the_cafe/packages/core/navigation/app_routes.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'dart:math' as math;
 

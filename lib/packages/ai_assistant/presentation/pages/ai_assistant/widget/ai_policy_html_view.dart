@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Dependency-free, dual-theme Material renderer for semantic policy HTML
 /// stored in localization JSON (`blockquote`, `h2`/`h3`, `p`, `ul`/`ol`, `li`,

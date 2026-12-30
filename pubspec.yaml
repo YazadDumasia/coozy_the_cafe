@@ -3,17 +3,19 @@ description: "A new Flutter project."
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
+environment:
+  sdk: ^3.14.4
+
 #  Android Studio Rabbit 1 | 2026.2.1
-#  Flutter stable channel,  3.44.9v -> 3.47.5v,
+#  Flutter stable channel,  3.44.9v -> 3.47.5v-> 3.50.4v,
+# flutter pub cache clean
+# flutter pub cache repair
 # flutter build web --wasm --release --tree-shake-icons
 # flutter build web --wasm --release --tree-shake-icons --base-href /coozy_the_cafe/
 # flutter build apk --release --tree-shake-icons
 # flutter pub upgrade --major-versions
 # flutter pub upgrade --tighten
 # dart run scripts/sync_drift_web_assets.dart
-
-environment:
-  sdk: ^3.13.4
 
 dependencies:
   flutter:
@@ -22,7 +24,7 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^2.0.0
   # Capped below 1.14.0: material_ui 1.14.0 exports LoadingIndicator, colliding with syncfusion_flutter_charts 35.2.17.
-  material_ui: '>=1.13.0 <1.14.0'
+  material_ui: ^1.14.0
   cupertino_ui: ^1.1.8
 #  database
 #  Note: After updating drift and sqlite3 versions, sync web assets with:
@@ -60,7 +62,7 @@ dependencies:
   material_design_icons_flutter: ^7.0.7296
 
 #
-  csv: ^8.1.0
+  csv: ^9.0.0
   flutter_localization: ^1.0.0
 #
   pin_code_fields: ^10.1.2
@@ -77,7 +79,7 @@ dependencies:
 #
   bubble_showcase: ^1.1.0
   showcaseview: ^5.1.0
-  flutter_tilt: ^4.1.0
+  flutter_tilt: ^4.1.1
   faker: ^2.2.0
 
 #
@@ -95,7 +97,7 @@ dependencies:
 #  flutter_image: ^4.1.11
   image_cropper: ^14.1.0
   image_picker: ^1.2.4
-  flutter_image_compress: ^2.5.1
+  flutter_image_compress: ^2.5.2
   flutter_colorpicker: ^1.1.0
   duration_picker: ^2.0.0
   flutter_staggered_grid_view: ^0.9.0
@@ -190,6 +192,7 @@ dev_dependencies:
   build_runner: ^2.17.2
   flutter_gen: ^5.15.1
   flutter_gen_runner: ^5.15.1
+
 
 flutter_gen:
   output: lib/packages/shared/gen/

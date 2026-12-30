@@ -7,7 +7,7 @@ plugins {
 android {
     namespace = "com.app.coozy_the_cafe"
     compileSdk = 37
-    ndkVersion = "30.0.16248370"
+    ndkVersion = flutter.ndkVersion
 
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
@@ -16,9 +16,12 @@ android {
     }
 
     defaultConfig {
-         applicationId = "com.app.coozy_the_cafe"
+        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        applicationId = "com.app.coozy_the_cafe"
         minSdk = 25
         targetSdk = 37
+        // You can update the following values to match your application needs.
+        // For more information, see: https://flutter.dev/to/review-gradle-config.
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
         // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
@@ -27,7 +30,7 @@ android {
         versionName = flutter.versionName
     }
 
-    buildTypes {
+     buildTypes {
         debug {
 //            isMinifyEnabled = true
 //            isShrinkResources = true
@@ -51,7 +54,7 @@ android {
         }
     }
     buildToolsVersion = "37.0.0"
-    compileSdkMinor = 2
+    compileSdkMinor = 0
 }
 
 kotlin {
@@ -59,6 +62,7 @@ kotlin {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
+
 dependencies {
     implementation("androidx.multidex:multidex:2.0.1")
     implementation("androidx.window:window:1.5.1")

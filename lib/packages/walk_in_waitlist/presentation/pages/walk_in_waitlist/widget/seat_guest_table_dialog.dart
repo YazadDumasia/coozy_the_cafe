@@ -1,6 +1,6 @@
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:coozy_the_cafe/packages/table_management/domain/entities/table_entity.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../domain/entities/walk_in_waitlist_models.dart';
 import 'vacant_tables_empty_view.dart';

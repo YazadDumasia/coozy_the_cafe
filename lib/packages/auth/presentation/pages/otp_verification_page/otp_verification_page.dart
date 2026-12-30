@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sms_autofill/sms_autofill.dart' hide Orientation;
 import 'package:coozy_the_cafe/packages/auth/domain/services/otp_challenge_verifier.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;

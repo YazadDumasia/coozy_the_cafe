@@ -1,5 +1,5 @@
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lottie/lottie.dart' as lottie;
 
 import '../../gen/assets.gen.dart' as asts;

@@ -6,9 +6,9 @@ import 'dart:async';
 import 'helpers.dart';
 import '../widgets.dart';
 
-import 'package:flutter/cupertino.dart' as cupertino;
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:lottie/lottie.dart' as loader;
 import 'package:coozy_the_cafe/packages/shared/l10n/track_constants.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Coozy-standard adaptive switch displaying a green check when enabled and a
 /// red cross when disabled, matching [MenuItemListItem] and [MenuCategoryListItem].

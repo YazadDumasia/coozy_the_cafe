@@ -1,6 +1,6 @@
 import 'package:platform_info/platform_info.dart' as plt_info;
 import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class PlatformUtils {
   static bool isWeb() => kIsWeb;

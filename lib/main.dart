@@ -5,9 +5,11 @@ import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:coozy_the_cafe/injection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    as flutter_localizations;
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:go_router/go_router.dart';
 import 'package:marionette_flutter/marionette_flutter.dart';
@@ -247,7 +249,7 @@ class _MyAppState extends State<MyApp> {
                   ),
                   GlobalCupertinoLocalizations.delegate,
                   GlobalMaterialLocalizations.delegate,
-                  GlobalWidgetsLocalizations.delegate,
+                  flutter_localizations.GlobalWidgetsLocalizations.delegate,
                 ],
                 supportedLocales: shared.LanguageModel.getLanguages().map((e) {
                   return e.countryCode == null

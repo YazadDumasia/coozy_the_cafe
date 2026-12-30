@@ -1,5 +1,5 @@
 import 'package:coozy_the_cafe/packages/shared/config/app_extensions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart'
     hide UpperCaseTextFormatter;

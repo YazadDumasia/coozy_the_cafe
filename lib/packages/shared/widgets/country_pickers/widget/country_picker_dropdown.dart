@@ -2,7 +2,7 @@ import '../countries.dart';
 import '../country.dart';
 import '../utils/typedefs.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../utils/utils.dart';
 

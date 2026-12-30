@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CountDownTimer extends AnimatedWidget {
   CountDownTimer({super.key, this.animation, this.onPressed, this.textStyle})

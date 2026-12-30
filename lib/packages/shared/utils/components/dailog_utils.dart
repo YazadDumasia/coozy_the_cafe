@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:go_router/go_router.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart' as spinkit;
 import 'package:lottie/lottie.dart' as lottie;
 

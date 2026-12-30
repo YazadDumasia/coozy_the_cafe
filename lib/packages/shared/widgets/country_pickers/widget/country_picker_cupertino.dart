@@ -4,11 +4,11 @@ import 'country_spinner_dialog.dart';
 import '../utils/typedefs.dart';
 import '../utils/utils.dart';
 
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import 'dart:core';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const double defaultPickerSheetHeight = 216.0;
 const double defaultPickerItemHeight = 32.0;

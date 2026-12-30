@@ -80,7 +80,7 @@
 /// - Map conversion / Index access: `result['fromDate']`, `result['toDate']`, `result.toMap()`
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 

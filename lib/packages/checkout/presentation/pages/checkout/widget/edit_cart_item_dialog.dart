@@ -1,5 +1,5 @@
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class EditCartItemDialog extends StatefulWidget {
   final String initialName;

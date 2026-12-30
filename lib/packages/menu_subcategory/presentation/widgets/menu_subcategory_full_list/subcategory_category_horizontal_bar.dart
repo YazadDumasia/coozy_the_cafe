@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:coozy_the_cafe/packages/menu_category/domain/entities/menu_category.dart';
 
 class SubcategoryCategoryHorizontalBar extends StatelessWidget {

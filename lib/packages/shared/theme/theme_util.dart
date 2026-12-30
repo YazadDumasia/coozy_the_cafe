@@ -1,6 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart' as cupertino_ui;
-import 'package:flutter/cupertino.dart' as cupertino;
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart' as material_ui;
 

@@ -2,7 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart' hide mergeSort;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:coozy_the_cafe/packages/recipes/domain/entities/recipe.dart';

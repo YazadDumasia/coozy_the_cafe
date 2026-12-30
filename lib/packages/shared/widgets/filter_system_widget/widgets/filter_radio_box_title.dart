@@ -6,7 +6,7 @@ import '../filter_style_mixin.dart';
 import '../props/filter_item_model.dart';
 import '../props/filter_props.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'filter_text.dart';
 

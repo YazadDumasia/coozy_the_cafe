@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'language_preferences.dart' as prefs;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/coozy_core.dart' as core;

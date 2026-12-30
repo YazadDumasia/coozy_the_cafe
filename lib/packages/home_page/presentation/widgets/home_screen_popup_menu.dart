@@ -5,7 +5,7 @@ import 'package:coozy_the_cafe/packages/shared/config/app_extensions.dart';
 import 'package:coozy_the_cafe/packages/shared/l10n/locale_keys.dart';
 import 'package:coozy_the_cafe/packages/shared/l10n/track_constants.dart';
 import 'package:coozy_the_cafe/packages/shared/utils/components/local_manager.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 class HomeScreenPopupMenu extends StatelessWidget {

@@ -1,6 +1,6 @@
 import '../country.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Returns true when a country should be included in lists / dialogs
 /// offered to the user.

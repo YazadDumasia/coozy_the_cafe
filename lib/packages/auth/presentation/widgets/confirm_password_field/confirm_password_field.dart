@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart' as faf;
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A custom-painted hand-drawn signpost illustration matching the
 /// "Forgot your password?" mockup design.

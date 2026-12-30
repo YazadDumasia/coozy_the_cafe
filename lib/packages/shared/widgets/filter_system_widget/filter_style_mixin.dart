@@ -3,7 +3,7 @@ This code defines a mixin named FilterStyleMixin which
 provides some common theme-related methods and properties
 for stateless widgets that use it as a mixin.
 */
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 mixin FilterStyleMixin<T extends StatelessWidget> {
   ThemeData getTheme(BuildContext context) => Theme.of(context);

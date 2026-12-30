@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../domain/entities/rbac_models.dart';
 import '../../domain/services/rbac_permission_catalog.dart';

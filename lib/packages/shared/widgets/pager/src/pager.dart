@@ -1,6 +1,6 @@
 import 'package:coozy_the_cafe/packages/shared/config/app_extensions.dart';
 import 'package:coozy_the_cafe/packages/shared/l10n/locale_keys.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:coozy_the_cafe/packages/shared/l10n/track_constants.dart';
 
 class Pager extends StatefulWidget {
