@@ -4,6 +4,7 @@ import 'package:coozy_the_cafe/packages/menu_item/domain/entities/menu_item.dart
 import 'package:coozy_the_cafe/packages/menu_item/presentation/bloc/menu_item_bloc.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
+import '../../../widgets/menu_item_duration_formatter.dart';
 import 'menu_item_food_type_badge.dart';
 
 class MenuItemDetailHeaderCard extends StatelessWidget {
@@ -23,6 +24,18 @@ class MenuItemDetailHeaderCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isAvailable = item.isTodayAvailable ?? true;
+    final hasDuration = hasMenuItemDuration(
+      minutes: item.duration,
+      seconds: item.durationSeconds,
+    );
+    final durationLabel = hasDuration
+        ? formatMenuItemDurationLabel(
+            context,
+            minutes: item.duration,
+            seconds: item.durationSeconds,
+            includeTotalMinutesWhenHours: true,
+          )
+        : '';
 
     return Card(
       elevation: 2,
@@ -54,7 +67,7 @@ class MenuItemDetailHeaderCard extends StatelessWidget {
                           color: colorScheme.onSurface,
                         ),
                       ),
-                      if (item.duration != null && item.duration! > 0) ...[
+                      if (hasDuration) ...[
                         const SizedBox(height: 4),
                         Row(
                           children: [
@@ -65,10 +78,21 @@ class MenuItemDetailHeaderCard extends StatelessWidget {
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              '${item.duration} mins prep',
+                              context.tr(
+                                    shared
+                                        .LocaleKeys
+                                        .menuItemPageDurationPrepLabel,
+                                    track:
+                                        shared.TrackConstants.menuItemPageTrack,
+                                    params: {'duration': durationLabel},
+                                  ) ??
+                                  '$durationLabel prep',
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: colorScheme.secondary,
                                 fontWeight: FontWeight.w600,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
                           ],

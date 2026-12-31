@@ -15,8 +15,13 @@ class MenuItemDetailPricingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final isSimple = item.isSimpleVariation ?? true;
     final variations = item.variations;
+    final hasMultipleOrNamed =
+        variations.length > 1 ||
+        variations.any((v) => (v.name?.trim().isNotEmpty ?? false));
+    final isSimple = hasMultipleOrNamed
+        ? false
+        : (item.isSimpleVariation ?? true);
 
     return Card(
       elevation: 1.5,
@@ -44,7 +49,23 @@ class MenuItemDetailPricingCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      isSimple ? 'Pricing & Details' : 'Variations & Pricing',
+                      isSimple
+                          ? (context.tr(
+                                  shared
+                                      .LocaleKeys
+                                      .menuItemPagePricingAndDetails,
+                                  track:
+                                      shared.TrackConstants.menuItemPageTrack,
+                                ) ??
+                                'Pricing & Details')
+                          : (context.tr(
+                                  shared
+                                      .LocaleKeys
+                                      .menuItemPageVariationsAndPricing,
+                                  track:
+                                      shared.TrackConstants.menuItemPageTrack,
+                                ) ??
+                                'Variations & Pricing'),
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: colorScheme.onSurface,
@@ -152,9 +173,15 @@ class MenuItemDetailPricingCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  (!isSimple && (v.name?.isNotEmpty ?? false))
+                  (!isSimple && (v.name?.trim().isNotEmpty ?? false))
                       ? v.name!
-                      : 'Variation Details',
+                      : (context.tr(
+                              shared
+                                  .LocaleKeys
+                                  .menuItemPageVariationDetailsLabel,
+                              track: shared.TrackConstants.menuItemPageTrack,
+                            ) ??
+                            'Variation Details'),
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: colorScheme.onSurface,
@@ -237,7 +264,14 @@ class MenuItemDetailPricingCard extends StatelessWidget {
               Expanded(
                 child: _buildTileDetail(
                   context,
-                  label: 'Selling Price',
+                  label:
+                      context.tr(
+                        shared
+                            .LocaleKeys
+                            .menuItemPageAddEditMenuItemSellingPrice,
+                        track: shared.TrackConstants.menuItemPageTrack,
+                      ) ??
+                      'Selling Price',
                   value: v.sellingPrice != null
                       ? core.CurrencyFormatter.format(value: v.sellingPrice!)
                       : 'N/A',
@@ -248,7 +282,12 @@ class MenuItemDetailPricingCard extends StatelessWidget {
               Expanded(
                 child: _buildTileDetail(
                   context,
-                  label: 'Cost Price',
+                  label:
+                      context.tr(
+                        shared.LocaleKeys.menuItemPageAddEditMenuItemCostPrice,
+                        track: shared.TrackConstants.menuItemPageTrack,
+                      ) ??
+                      'Cost Price',
                   value: v.costPrice != null
                       ? core.CurrencyFormatter.format(value: v.costPrice!)
                       : 'N/A',
@@ -258,24 +297,35 @@ class MenuItemDetailPricingCard extends StatelessWidget {
               Expanded(
                 child: _buildTileDetail(
                   context,
-                  label: 'Stock',
+                  label:
+                      context.tr(
+                        shared.LocaleKeys.menuItemPageStockLabel,
+                        track: shared.TrackConstants.menuItemPageTrack,
+                      ) ??
+                      'Stock',
                   value: v.stockQuantity != null ? '${v.stockQuantity}' : 'N/A',
                   valueColor: colorScheme.onSurface,
                 ),
               ),
             ],
           ),
-          if (v.quantity != null ||
-              v.purchaseUnit != null ||
+          if ((v.quantity?.trim().isNotEmpty ?? false) ||
+              (v.purchaseUnit?.trim().isNotEmpty ?? false) ||
               v.sortOrderIndex != null) ...[
             const SizedBox(height: 8),
             Row(
               children: [
-                if (v.quantity != null || v.purchaseUnit != null)
+                if ((v.quantity?.trim().isNotEmpty ?? false) ||
+                    (v.purchaseUnit?.trim().isNotEmpty ?? false))
                   Expanded(
                     child: _buildTileDetail(
                       context,
-                      label: 'Portion / Unit',
+                      label:
+                          context.tr(
+                            shared.LocaleKeys.menuItemPagePortionUnitLabel,
+                            track: shared.TrackConstants.menuItemPageTrack,
+                          ) ??
+                          'Portion / Unit',
                       value: '${v.quantity ?? ''} ${v.purchaseUnit ?? ''}'
                           .trim(),
                     ),
@@ -284,7 +334,12 @@ class MenuItemDetailPricingCard extends StatelessWidget {
                   Expanded(
                     child: _buildTileDetail(
                       context,
-                      label: 'Sort Index',
+                      label:
+                          context.tr(
+                            shared.LocaleKeys.menuItemPageSortIndexLabel,
+                            track: shared.TrackConstants.menuItemPageTrack,
+                          ) ??
+                          'Sort Index',
                       value: '#${v.sortOrderIndex}',
                     ),
                   ),

@@ -370,9 +370,10 @@ class WaiterOrderPlacementLocalDataSourceImpl
       }
 
       final baseName = menuItem?.name ?? 'Item #$menuItemId';
-      final itemName = (variation?.name != null && variation!.name!.isNotEmpty)
-          ? '$baseName (${variation.name})'
-          : baseName;
+      final unitLabel = [
+        variation?.quantity?.trim() ?? '',
+        variation?.purchaseUnit?.trim() ?? '',
+      ].where((s) => s.isNotEmpty).join(' ');
       final price =
           item.sellingPrice ??
           variation?.sellingPrice ??
@@ -382,9 +383,10 @@ class WaiterOrderPlacementLocalDataSourceImpl
       cartItems.add(
         OrderCartItem(
           menuItemId: menuItemId,
-          name: itemName,
+          name: baseName,
           variationId: item.selectedVariationId,
           variationName: variation?.name,
+          variationUnitLabel: unitLabel.isEmpty ? null : unitLabel,
           price: price,
           quantity: item.quantity ?? 1,
           remarks: item.remarks,

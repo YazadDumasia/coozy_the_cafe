@@ -369,12 +369,16 @@ class _AddEditReservationScreenState extends State<AddEditReservationScreen> {
             children: selectedMenuItems.map((item) {
               return Chip(
                 avatar: const Icon(Icons.fastfood, size: 16),
-                label: Text('${item.itemName} x${item.quantity}'),
+                label: Text('${item.displayName} x${item.quantity}'),
                 visualDensity: VisualDensity.compact,
                 onDeleted: () {
-                  final updated = List<PreOrderedMenuItemEntity>.from(
-                    selectedMenuItems,
-                  )..removeWhere((i) => i.itemId == item.itemId);
+                  final updated =
+                      List<PreOrderedMenuItemEntity>.from(selectedMenuItems)
+                        ..removeWhere(
+                          (i) =>
+                              i.itemId == item.itemId &&
+                              i.variationId == item.variationId,
+                        );
                   _selectedMenuItemsNotifier.value = updated;
                 },
               );

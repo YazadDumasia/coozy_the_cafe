@@ -3,19 +3,35 @@ import 'package:equatable/equatable.dart';
 class PreOrderedMenuItemEntity extends Equatable {
   final int itemId;
   final String itemName;
+  final int? variationId;
+  final String? variationName;
+  final String? unitLabel;
   final int quantity;
   final double price;
 
   const PreOrderedMenuItemEntity({
     required this.itemId,
     required this.itemName,
+    this.variationId,
+    this.variationName,
+    this.unitLabel,
     required this.quantity,
     required this.price,
   });
 
+  String get displayName {
+    if (variationName != null && variationName!.trim().isNotEmpty) {
+      return '$itemName (${variationName!.trim()})';
+    }
+    return itemName;
+  }
+
   Map<String, dynamic> toJson() => {
     'itemId': itemId,
     'itemName': itemName,
+    if (variationId != null) 'variationId': variationId,
+    if (variationName != null) 'variationName': variationName,
+    if (unitLabel != null) 'unitLabel': unitLabel,
     'quantity': quantity,
     'price': price,
   };
@@ -25,6 +41,10 @@ class PreOrderedMenuItemEntity extends Equatable {
       itemId: json['itemId'] as int? ?? json['id'] as int? ?? 0,
       itemName:
           json['itemName'] as String? ?? json['item_name'] as String? ?? '',
+      variationId: json['variationId'] as int? ?? json['variation_id'] as int?,
+      variationName:
+          json['variationName'] as String? ?? json['variation_name'] as String?,
+      unitLabel: json['unitLabel'] as String? ?? json['unit_label'] as String?,
       quantity: json['quantity'] as int? ?? 1,
       price: (json['price'] as num?)?.toDouble() ?? 0.0,
     );
@@ -33,19 +53,33 @@ class PreOrderedMenuItemEntity extends Equatable {
   PreOrderedMenuItemEntity copyWith({
     int? itemId,
     String? itemName,
+    int? variationId,
+    String? variationName,
+    String? unitLabel,
     int? quantity,
     double? price,
   }) {
     return PreOrderedMenuItemEntity(
       itemId: itemId ?? this.itemId,
       itemName: itemName ?? this.itemName,
+      variationId: variationId ?? this.variationId,
+      variationName: variationName ?? this.variationName,
+      unitLabel: unitLabel ?? this.unitLabel,
       quantity: quantity ?? this.quantity,
       price: price ?? this.price,
     );
   }
 
   @override
-  List<Object?> get props => [itemId, itemName, quantity, price];
+  List<Object?> get props => [
+    itemId,
+    itemName,
+    variationId,
+    variationName,
+    unitLabel,
+    quantity,
+    price,
+  ];
 }
 
 class ReservationEntity extends Equatable {

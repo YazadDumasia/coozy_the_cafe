@@ -11,6 +11,7 @@ class MenuItem extends Equatable {
   final String? creationDate;
   final String? modificationDate;
   final int? duration;
+  final int? durationSeconds;
   final int? categoryId;
   final int? subcategoryId;
   final bool? isTodayAvailable;
@@ -29,11 +30,12 @@ class MenuItem extends Equatable {
     this.id,
     this.hashId,
     required this.name,
-    required this.description,
+    this.description,
     this.foodType,
     this.creationDate,
     this.modificationDate,
     this.duration,
+    this.durationSeconds,
     this.categoryId,
     this.subcategoryId,
     this.isTodayAvailable,
@@ -56,6 +58,7 @@ class MenuItem extends Equatable {
     String? creationDate,
     String? modificationDate,
     int? duration,
+    int? durationSeconds,
     int? categoryId,
     int? subcategoryId,
     bool? isTodayAvailable,
@@ -67,16 +70,18 @@ class MenuItem extends Equatable {
     String? purchaseUnit,
     int? sortOrderIndex,
     List<MenuItemVariation>? variations,
+    bool clearDescription = false,
   }) {
     return MenuItem(
       id: id ?? this.id,
       hashId: hashId ?? this.hashId,
       name: name ?? this.name,
-      description: description ?? this.description,
+      description: clearDescription ? null : (description ?? this.description),
       foodType: foodType ?? this.foodType,
       creationDate: creationDate ?? this.creationDate,
       modificationDate: modificationDate ?? this.modificationDate,
       duration: duration ?? this.duration,
+      durationSeconds: durationSeconds ?? this.durationSeconds,
       categoryId: categoryId ?? this.categoryId,
       subcategoryId: subcategoryId ?? this.subcategoryId,
       isTodayAvailable: isTodayAvailable ?? this.isTodayAvailable,
@@ -101,6 +106,7 @@ class MenuItem extends Equatable {
     creationDate,
     modificationDate,
     duration,
+    durationSeconds,
     categoryId,
     subcategoryId,
     isTodayAvailable,

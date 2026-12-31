@@ -10,6 +10,7 @@ import 'package:coozy_the_cafe/packages/menu_subcategory/presentation/bloc/menu_
 import 'package:coozy_the_cafe/packages/menu_item/presentation/bloc/menu_item_bloc.dart';
 
 import '../../pages/menu_item_list/menu_item_list_screen_actions.dart';
+import '../menu_item_duration_formatter.dart';
 
 import 'package:go_router/go_router.dart';
 import 'package:coozy_the_cafe/packages/core/navigation/app_routes.dart';
@@ -55,7 +56,26 @@ class MenuItemListItem extends StatelessWidget {
 
     final theme = Theme.of(context);
     final bool isMasterAvailable = item.isTodayAvailable ?? true;
-    final bool isSimple = item.isSimpleVariation ?? true;
+    final hasMultipleOrNamed =
+        item.variations.length > 1 ||
+        item.variations.any((v) => (v.name?.trim().isNotEmpty ?? false));
+    final bool isSimple = hasMultipleOrNamed
+        ? false
+        : (item.isSimpleVariation ?? true);
+
+    final String priceSummary = _formatPriceSummary(item);
+    final String? durationSummary =
+        hasMenuItemDuration(
+          minutes: item.duration,
+          seconds: item.durationSeconds,
+        )
+        ? formatMenuItemDurationLabel(
+            context,
+            minutes: item.duration,
+            seconds: item.durationSeconds,
+          )
+        : null;
+    final String? simpleUnitSummary = isSimple ? _formatSimpleUnit(item) : null;
 
     final bool isTabletOrDesktop =
         shared.ResponsiveLayout.isTablet(context) ||
@@ -178,6 +198,157 @@ class MenuItemListItem extends StatelessWidget {
                       categoryName,
                       subcategoryName,
                     ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          priceSummary,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.bold,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSimple
+                                ? theme.colorScheme.surfaceContainerHighest
+                                : theme.colorScheme.secondaryContainer,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            isSimple
+                                ? (simpleUnitSummary ??
+                                      (context.tr(
+                                            shared.LocaleKeys.simpleVariation,
+                                            track: shared
+                                                .TrackConstants
+                                                .menuItemPageTrack,
+                                          ) ??
+                                          'Simple'))
+                                : (context.tr(
+                                        shared
+                                            .LocaleKeys
+                                            .menuItemPageVariationsCountShort,
+                                        track: shared
+                                            .TrackConstants
+                                            .menuItemPageTrack,
+                                        params: {
+                                          'count': '${item.variations.length}',
+                                        },
+                                      ) ??
+                                      '${item.variations.length} variants'),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: isSimple
+                                  ? theme.colorScheme.onSurfaceVariant
+                                  : theme.colorScheme.onSecondaryContainer,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                        if (durationSummary != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.surfaceContainerHighest
+                                  .withValues(alpha: 0.7),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.timer_outlined,
+                                  size: 11,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  durationSummary,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                    if (!isSimple && item.variations.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: item.variations.map((v) {
+                          final vAvailable =
+                              isMasterAvailable && (v.isTodayAvailable ?? true);
+                          final vTitle = (v.name?.trim().isNotEmpty ?? false)
+                              ? v.name!.trim()
+                              : _formatVariationPortion(context, v);
+                          final vPrice = v.sellingPrice != null
+                              ? core.CurrencyFormatter.format(
+                                  value: v.sellingPrice!,
+                                )
+                              : null;
+                          final chipLabel = vPrice != null
+                              ? '$vTitle · $vPrice'
+                              : vTitle;
+
+                          return Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: vAvailable
+                                  ? theme.colorScheme.surfaceContainerLow
+                                  : theme.colorScheme.errorContainer.withValues(
+                                      alpha: 0.45,
+                                    ),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: vAvailable
+                                    ? theme.colorScheme.outlineVariant
+                                          .withValues(alpha: 0.6)
+                                    : theme.colorScheme.error.withValues(
+                                        alpha: 0.45,
+                                      ),
+                              ),
+                            ),
+                            child: Text(
+                              chipLabel,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                decoration: vAvailable
+                                    ? null
+                                    : TextDecoration.lineThrough,
+                                color: vAvailable
+                                    ? theme.colorScheme.onSurface
+                                    : theme.colorScheme.onErrorContainer,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ],
                     const SizedBox(height: 4),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -364,9 +535,7 @@ class MenuItemListItem extends StatelessWidget {
               maxLines: 1,
             ),
           ),
-          if (!shared.ResponsiveLayout.isMobile(context) &&
-              subcategoryName != null &&
-              subcategoryName.isNotEmpty) ...[
+          if (subcategoryName != null && subcategoryName.isNotEmpty) ...[
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
@@ -429,12 +598,17 @@ class MenuItemListItem extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                'Variations (${variations.length})',
-                style: TextStyle(
-                  fontSize: 12,
+                context.tr(
+                      shared.LocaleKeys.menuItemPageVariationsCount,
+                      track: shared.TrackConstants.menuItemPageTrack,
+                      params: {'count': '${variations.length}'},
+                    ) ??
+                    'Variations (${variations.length})',
+                style: theme.textTheme.labelMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: theme.colorScheme.primary,
                   letterSpacing: 0.3,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],
@@ -442,10 +616,13 @@ class MenuItemListItem extends StatelessWidget {
           const SizedBox(height: 8),
           if (variations.isEmpty)
             Text(
-              'No variations defined',
-              style: TextStyle(
+              context.tr(
+                    shared.LocaleKeys.menuItemPageNoVariationsDefined,
+                    track: shared.TrackConstants.menuItemPageTrack,
+                  ) ??
+                  'No variations defined',
+              style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.hintColor,
-                fontSize: 12,
                 fontStyle: FontStyle.italic,
               ),
             )
@@ -453,8 +630,8 @@ class MenuItemListItem extends StatelessWidget {
             Column(
               children: variations.map((v) {
                 final nameStr = v.name?.trim() ?? '';
-                final qtyStr = v.quantity != null ? '${v.quantity}' : '';
-                final unitStr = v.purchaseUnit ?? '';
+                final qtyStr = v.quantity?.trim() ?? '';
+                final unitStr = v.purchaseUnit?.trim() ?? '';
                 final portionLabel = [
                   qtyStr,
                   unitStr,
@@ -465,9 +642,17 @@ class MenuItemListItem extends StatelessWidget {
                           : nameStr)
                     : (portionLabel.isNotEmpty
                           ? portionLabel
-                          : 'Standard Portion');
+                          : (context.tr(
+                                  shared.LocaleKeys.menuItemPageStandardPortion,
+                                  track:
+                                      shared.TrackConstants.menuItemPageTrack,
+                                ) ??
+                                'Standard Portion'));
                 final priceLabel = v.sellingPrice != null
                     ? core.CurrencyFormatter.format(value: v.sellingPrice!)
+                    : null;
+                final costLabel = v.costPrice != null
+                    ? core.CurrencyFormatter.format(value: v.costPrice!)
                     : null;
                 final isAvailable = v.isTodayAvailable ?? true;
 
@@ -506,12 +691,26 @@ class MenuItemListItem extends StatelessWidget {
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text(
-                          displayTitle,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              displayTitle,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            if (costLabel != null)
+                              Text(
+                                '${context.tr(shared.LocaleKeys.menuItemPageCostLabel, track: shared.TrackConstants.menuItemPageTrack) ?? 'Cost'}: $costLabel',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                       if (priceLabel != null) ...[
@@ -630,5 +829,46 @@ class MenuItemListItem extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _formatPriceSummary(MenuItem item) {
+    final prices = item.variations
+        .map((v) => v.sellingPrice)
+        .whereType<double>()
+        .toList();
+    if (prices.isEmpty) {
+      return core.CurrencyFormatter.format(value: item.sellingPrice ?? 0.0);
+    }
+    prices.sort();
+    final minPrice = prices.first;
+    final maxPrice = prices.last;
+    if ((maxPrice - minPrice).abs() < 0.01) {
+      return core.CurrencyFormatter.format(value: minPrice);
+    }
+    return '${core.CurrencyFormatter.format(value: minPrice)} – ${core.CurrencyFormatter.format(value: maxPrice)}';
+  }
+
+  String? _formatSimpleUnit(MenuItem item) {
+    final v = item.variations.isNotEmpty ? item.variations.first : null;
+    final qty = (v?.quantity?.trim().isNotEmpty ?? false)
+        ? v!.quantity!.trim()
+        : (item.quantity?.trim() ?? '');
+    final unit = (v?.purchaseUnit?.trim().isNotEmpty ?? false)
+        ? v!.purchaseUnit!.trim()
+        : (item.purchaseUnit?.trim() ?? '');
+    final combined = [qty, unit].where((s) => s.isNotEmpty).join(' ');
+    return combined.isEmpty ? null : combined;
+  }
+
+  String _formatVariationPortion(BuildContext context, MenuItemVariation v) {
+    final qty = v.quantity?.trim() ?? '';
+    final unit = v.purchaseUnit?.trim() ?? '';
+    final combined = [qty, unit].where((s) => s.isNotEmpty).join(' ');
+    if (combined.isNotEmpty) return combined;
+    return context.tr(
+          shared.LocaleKeys.menuItemPageStandardPortion,
+          track: shared.TrackConstants.menuItemPageTrack,
+        ) ??
+        'Standard Portion';
   }
 }

@@ -222,7 +222,7 @@ class ReservationDetailScreen extends StatelessWidget {
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              Expanded(child: Text(item.itemName)),
+                              Expanded(child: Text(item.displayName)),
                               Text(
                                 (item.price * item.quantity).toStringAsFixed(2),
                                 style: const TextStyle(color: Colors.grey),

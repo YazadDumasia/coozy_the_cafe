@@ -17,6 +17,7 @@ class MenuItemVariationModel extends MenuItemVariation {
     super.sellingPrice,
     super.stockQuantity,
     super.duration,
+    super.durationSeconds,
     super.sortOrderIndex,
     super.creationDate,
     super.modificationDate,
@@ -35,6 +36,7 @@ class MenuItemVariationModel extends MenuItemVariation {
       sellingPrice: entity.sellingPrice,
       stockQuantity: entity.stockQuantity,
       duration: entity.duration,
+      durationSeconds: entity.durationSeconds,
       sortOrderIndex: entity.sortOrderIndex,
       creationDate: entity.creationDate,
       modificationDate: entity.modificationDate,
@@ -54,6 +56,7 @@ class MenuItemVariationModel extends MenuItemVariation {
       sellingPrice: data.sellingPrice,
       stockQuantity: data.stockQuantity,
       duration: data.duration,
+      durationSeconds: data.durationSeconds,
       sortOrderIndex: data.sortOrderIndex,
       creationDate: data.creationDate,
       modificationDate: data.modificationDate,
@@ -64,14 +67,12 @@ class MenuItemVariationModel extends MenuItemVariation {
     return db.MenuItemVariationsTableCompanion(
       id: id == null ? const Value.absent() : Value(id!),
       hashId: hashId == null ? const Value.absent() : Value(hashId!),
-      name: name == null ? const Value.absent() : Value(name!),
+      name: Value(name),
       menuItemId: menuItemId == null
           ? const Value.absent()
           : Value(menuItemId!),
-      quantity: quantity == null ? const Value.absent() : Value(quantity!),
-      purchaseUnit: purchaseUnit == null
-          ? const Value.absent()
-          : Value(purchaseUnit!),
+      quantity: Value(quantity),
+      purchaseUnit: Value(purchaseUnit),
       isTodayAvailable: isTodayAvailable == null
           ? const Value.absent()
           : Value(isTodayAvailable!),
@@ -83,6 +84,7 @@ class MenuItemVariationModel extends MenuItemVariation {
           ? const Value.absent()
           : Value(stockQuantity!),
       duration: duration == null ? const Value.absent() : Value(duration),
+      durationSeconds: Value(durationSeconds),
       sortOrderIndex: sortOrderIndex == null
           ? const Value.absent()
           : Value(sortOrderIndex!),

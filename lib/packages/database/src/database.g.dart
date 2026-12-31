@@ -2103,9 +2103,9 @@ class $MenuItemsTableTable extends MenuItemsTable
   late final GeneratedColumn<String> description = GeneratedColumn<String>(
     'description',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _foodTypeMeta = const VerificationMeta(
     'foodType',
@@ -2146,6 +2146,17 @@ class $MenuItemsTableTable extends MenuItemsTable
   @override
   late final GeneratedColumn<int> duration = GeneratedColumn<int>(
     'duration',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _durationSecondsMeta = const VerificationMeta(
+    'durationSeconds',
+  );
+  @override
+  late final GeneratedColumn<int> durationSeconds = GeneratedColumn<int>(
+    'duration_seconds',
     aliasedName,
     true,
     type: DriftSqlType.int,
@@ -2281,6 +2292,7 @@ class $MenuItemsTableTable extends MenuItemsTable
     creationDate,
     modificationDate,
     duration,
+    durationSeconds,
     categoryId,
     subcategoryId,
     isTodayAvailable,
@@ -2356,8 +2368,6 @@ class $MenuItemsTableTable extends MenuItemsTable
           _descriptionMeta,
         ),
       );
-    } else if (isInserting) {
-      context.missing(_descriptionMeta);
     }
     if (data.containsKey('food_type')) {
       context.handle(
@@ -2387,6 +2397,15 @@ class $MenuItemsTableTable extends MenuItemsTable
       context.handle(
         _durationMeta,
         duration.isAcceptableOrUnknown(data['duration']!, _durationMeta),
+      );
+    }
+    if (data.containsKey('duration_seconds')) {
+      context.handle(
+        _durationSecondsMeta,
+        durationSeconds.isAcceptableOrUnknown(
+          data['duration_seconds']!,
+          _durationSecondsMeta,
+        ),
       );
     }
     if (data.containsKey('category_id')) {
@@ -2510,7 +2529,7 @@ class $MenuItemsTableTable extends MenuItemsTable
       description: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}description'],
-      )!,
+      ),
       foodType: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}food_type'],
@@ -2526,6 +2545,10 @@ class $MenuItemsTableTable extends MenuItemsTable
       duration: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}duration'],
+      ),
+      durationSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_seconds'],
       ),
       categoryId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
@@ -2584,11 +2607,12 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
   final int id;
   final String hashId;
   final String name;
-  final String description;
+  final String? description;
   final String? foodType;
   final String? creationDate;
   final String? modificationDate;
   final int? duration;
+  final int? durationSeconds;
   final int? categoryId;
   final int? subcategoryId;
   final bool? isTodayAvailable;
@@ -2607,11 +2631,12 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
     required this.id,
     required this.hashId,
     required this.name,
-    required this.description,
+    this.description,
     this.foodType,
     this.creationDate,
     this.modificationDate,
     this.duration,
+    this.durationSeconds,
     this.categoryId,
     this.subcategoryId,
     this.isTodayAvailable,
@@ -2639,7 +2664,9 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
     map['id'] = Variable<int>(id);
     map['hash_id'] = Variable<String>(hashId);
     map['name'] = Variable<String>(name);
-    map['description'] = Variable<String>(description);
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
     if (!nullToAbsent || foodType != null) {
       map['food_type'] = Variable<String>(foodType);
     }
@@ -2651,6 +2678,9 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
     }
     if (!nullToAbsent || duration != null) {
       map['duration'] = Variable<int>(duration);
+    }
+    if (!nullToAbsent || durationSeconds != null) {
+      map['duration_seconds'] = Variable<int>(durationSeconds);
     }
     if (!nullToAbsent || categoryId != null) {
       map['category_id'] = Variable<int>(categoryId);
@@ -2700,7 +2730,9 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
       id: Value(id),
       hashId: Value(hashId),
       name: Value(name),
-      description: Value(description),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
       foodType: foodType == null && nullToAbsent
           ? const Value.absent()
           : Value(foodType),
@@ -2713,6 +2745,9 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
       duration: duration == null && nullToAbsent
           ? const Value.absent()
           : Value(duration),
+      durationSeconds: durationSeconds == null && nullToAbsent
+          ? const Value.absent()
+          : Value(durationSeconds),
       categoryId: categoryId == null && nullToAbsent
           ? const Value.absent()
           : Value(categoryId),
@@ -2759,11 +2794,12 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
       id: serializer.fromJson<int>(json['id']),
       hashId: serializer.fromJson<String>(json['hashId']),
       name: serializer.fromJson<String>(json['name']),
-      description: serializer.fromJson<String>(json['description']),
+      description: serializer.fromJson<String?>(json['description']),
       foodType: serializer.fromJson<String?>(json['foodType']),
       creationDate: serializer.fromJson<String?>(json['creationDate']),
       modificationDate: serializer.fromJson<String?>(json['modificationDate']),
       duration: serializer.fromJson<int?>(json['duration']),
+      durationSeconds: serializer.fromJson<int?>(json['durationSeconds']),
       categoryId: serializer.fromJson<int?>(json['categoryId']),
       subcategoryId: serializer.fromJson<int?>(json['subcategoryId']),
       isTodayAvailable: serializer.fromJson<bool?>(json['isTodayAvailable']),
@@ -2787,11 +2823,12 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
       'id': serializer.toJson<int>(id),
       'hashId': serializer.toJson<String>(hashId),
       'name': serializer.toJson<String>(name),
-      'description': serializer.toJson<String>(description),
+      'description': serializer.toJson<String?>(description),
       'foodType': serializer.toJson<String?>(foodType),
       'creationDate': serializer.toJson<String?>(creationDate),
       'modificationDate': serializer.toJson<String?>(modificationDate),
       'duration': serializer.toJson<int?>(duration),
+      'durationSeconds': serializer.toJson<int?>(durationSeconds),
       'categoryId': serializer.toJson<int?>(categoryId),
       'subcategoryId': serializer.toJson<int?>(subcategoryId),
       'isTodayAvailable': serializer.toJson<bool?>(isTodayAvailable),
@@ -2813,11 +2850,12 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
     int? id,
     String? hashId,
     String? name,
-    String? description,
+    Value<String?> description = const Value.absent(),
     Value<String?> foodType = const Value.absent(),
     Value<String?> creationDate = const Value.absent(),
     Value<String?> modificationDate = const Value.absent(),
     Value<int?> duration = const Value.absent(),
+    Value<int?> durationSeconds = const Value.absent(),
     Value<int?> categoryId = const Value.absent(),
     Value<int?> subcategoryId = const Value.absent(),
     Value<bool?> isTodayAvailable = const Value.absent(),
@@ -2836,13 +2874,16 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
     id: id ?? this.id,
     hashId: hashId ?? this.hashId,
     name: name ?? this.name,
-    description: description ?? this.description,
+    description: description.present ? description.value : this.description,
     foodType: foodType.present ? foodType.value : this.foodType,
     creationDate: creationDate.present ? creationDate.value : this.creationDate,
     modificationDate: modificationDate.present
         ? modificationDate.value
         : this.modificationDate,
     duration: duration.present ? duration.value : this.duration,
+    durationSeconds: durationSeconds.present
+        ? durationSeconds.value
+        : this.durationSeconds,
     categoryId: categoryId.present ? categoryId.value : this.categoryId,
     subcategoryId: subcategoryId.present
         ? subcategoryId.value
@@ -2886,6 +2927,9 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
           ? data.modificationDate.value
           : this.modificationDate,
       duration: data.duration.present ? data.duration.value : this.duration,
+      durationSeconds: data.durationSeconds.present
+          ? data.durationSeconds.value
+          : this.durationSeconds,
       categoryId: data.categoryId.present
           ? data.categoryId.value
           : this.categoryId,
@@ -2930,6 +2974,7 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
           ..write('creationDate: $creationDate, ')
           ..write('modificationDate: $modificationDate, ')
           ..write('duration: $duration, ')
+          ..write('durationSeconds: $durationSeconds, ')
           ..write('categoryId: $categoryId, ')
           ..write('subcategoryId: $subcategoryId, ')
           ..write('isTodayAvailable: $isTodayAvailable, ')
@@ -2958,6 +3003,7 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
     creationDate,
     modificationDate,
     duration,
+    durationSeconds,
     categoryId,
     subcategoryId,
     isTodayAvailable,
@@ -2985,6 +3031,7 @@ class MenuItem extends DataClass implements Insertable<MenuItem> {
           other.creationDate == this.creationDate &&
           other.modificationDate == this.modificationDate &&
           other.duration == this.duration &&
+          other.durationSeconds == this.durationSeconds &&
           other.categoryId == this.categoryId &&
           other.subcategoryId == this.subcategoryId &&
           other.isTodayAvailable == this.isTodayAvailable &&
@@ -3005,11 +3052,12 @@ class MenuItemsTableCompanion extends UpdateCompanion<MenuItem> {
   final Value<int> id;
   final Value<String> hashId;
   final Value<String> name;
-  final Value<String> description;
+  final Value<String?> description;
   final Value<String?> foodType;
   final Value<String?> creationDate;
   final Value<String?> modificationDate;
   final Value<int?> duration;
+  final Value<int?> durationSeconds;
   final Value<int?> categoryId;
   final Value<int?> subcategoryId;
   final Value<bool?> isTodayAvailable;
@@ -3033,6 +3081,7 @@ class MenuItemsTableCompanion extends UpdateCompanion<MenuItem> {
     this.creationDate = const Value.absent(),
     this.modificationDate = const Value.absent(),
     this.duration = const Value.absent(),
+    this.durationSeconds = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.subcategoryId = const Value.absent(),
     this.isTodayAvailable = const Value.absent(),
@@ -3052,11 +3101,12 @@ class MenuItemsTableCompanion extends UpdateCompanion<MenuItem> {
     this.id = const Value.absent(),
     this.hashId = const Value.absent(),
     required String name,
-    required String description,
+    this.description = const Value.absent(),
     this.foodType = const Value.absent(),
     this.creationDate = const Value.absent(),
     this.modificationDate = const Value.absent(),
     this.duration = const Value.absent(),
+    this.durationSeconds = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.subcategoryId = const Value.absent(),
     this.isTodayAvailable = const Value.absent(),
@@ -3067,8 +3117,7 @@ class MenuItemsTableCompanion extends UpdateCompanion<MenuItem> {
     this.quantity = const Value.absent(),
     this.purchaseUnit = const Value.absent(),
     this.sortOrderIndex = const Value.absent(),
-  }) : name = Value(name),
-       description = Value(description);
+  }) : name = Value(name);
   static Insertable<MenuItem> custom({
     Expression<int>? createdBy,
     Expression<int>? updatedBy,
@@ -3082,6 +3131,7 @@ class MenuItemsTableCompanion extends UpdateCompanion<MenuItem> {
     Expression<String>? creationDate,
     Expression<String>? modificationDate,
     Expression<int>? duration,
+    Expression<int>? durationSeconds,
     Expression<int>? categoryId,
     Expression<int>? subcategoryId,
     Expression<bool>? isTodayAvailable,
@@ -3106,6 +3156,7 @@ class MenuItemsTableCompanion extends UpdateCompanion<MenuItem> {
       if (creationDate != null) 'creation_date': creationDate,
       if (modificationDate != null) 'modification_date': modificationDate,
       if (duration != null) 'duration': duration,
+      if (durationSeconds != null) 'duration_seconds': durationSeconds,
       if (categoryId != null) 'category_id': categoryId,
       if (subcategoryId != null) 'subcategory_id': subcategoryId,
       if (isTodayAvailable != null) 'is_today_available': isTodayAvailable,
@@ -3127,11 +3178,12 @@ class MenuItemsTableCompanion extends UpdateCompanion<MenuItem> {
     Value<int>? id,
     Value<String>? hashId,
     Value<String>? name,
-    Value<String>? description,
+    Value<String?>? description,
     Value<String?>? foodType,
     Value<String?>? creationDate,
     Value<String?>? modificationDate,
     Value<int?>? duration,
+    Value<int?>? durationSeconds,
     Value<int?>? categoryId,
     Value<int?>? subcategoryId,
     Value<bool?>? isTodayAvailable,
@@ -3156,6 +3208,7 @@ class MenuItemsTableCompanion extends UpdateCompanion<MenuItem> {
       creationDate: creationDate ?? this.creationDate,
       modificationDate: modificationDate ?? this.modificationDate,
       duration: duration ?? this.duration,
+      durationSeconds: durationSeconds ?? this.durationSeconds,
       categoryId: categoryId ?? this.categoryId,
       subcategoryId: subcategoryId ?? this.subcategoryId,
       isTodayAvailable: isTodayAvailable ?? this.isTodayAvailable,
@@ -3208,6 +3261,9 @@ class MenuItemsTableCompanion extends UpdateCompanion<MenuItem> {
     if (duration.present) {
       map['duration'] = Variable<int>(duration.value);
     }
+    if (durationSeconds.present) {
+      map['duration_seconds'] = Variable<int>(durationSeconds.value);
+    }
     if (categoryId.present) {
       map['category_id'] = Variable<int>(categoryId.value);
     }
@@ -3256,6 +3312,7 @@ class MenuItemsTableCompanion extends UpdateCompanion<MenuItem> {
           ..write('creationDate: $creationDate, ')
           ..write('modificationDate: $modificationDate, ')
           ..write('duration: $duration, ')
+          ..write('durationSeconds: $durationSeconds, ')
           ..write('categoryId: $categoryId, ')
           ..write('subcategoryId: $subcategoryId, ')
           ..write('isTodayAvailable: $isTodayAvailable, ')
@@ -3376,11 +3433,11 @@ class $MenuItemVariationsTableTable extends MenuItemVariationsTable
     'quantity',
   );
   @override
-  late final GeneratedColumn<int> quantity = GeneratedColumn<int>(
+  late final GeneratedColumn<String> quantity = GeneratedColumn<String>(
     'quantity',
     aliasedName,
     true,
-    type: DriftSqlType.int,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _purchaseUnitMeta = const VerificationMeta(
@@ -3463,6 +3520,17 @@ class $MenuItemVariationsTableTable extends MenuItemVariationsTable
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _durationSecondsMeta = const VerificationMeta(
+    'durationSeconds',
+  );
+  @override
+  late final GeneratedColumn<int> durationSeconds = GeneratedColumn<int>(
+    'duration_seconds',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _creationDateMeta = const VerificationMeta(
     'creationDate',
   );
@@ -3503,6 +3571,7 @@ class $MenuItemVariationsTableTable extends MenuItemVariationsTable
     stockQuantity,
     sortOrderIndex,
     duration,
+    durationSeconds,
     creationDate,
     modificationDate,
   ];
@@ -3632,6 +3701,15 @@ class $MenuItemVariationsTableTable extends MenuItemVariationsTable
         duration.isAcceptableOrUnknown(data['duration']!, _durationMeta),
       );
     }
+    if (data.containsKey('duration_seconds')) {
+      context.handle(
+        _durationSecondsMeta,
+        durationSeconds.isAcceptableOrUnknown(
+          data['duration_seconds']!,
+          _durationSecondsMeta,
+        ),
+      );
+    }
     if (data.containsKey('creation_date')) {
       context.handle(
         _creationDateMeta,
@@ -3692,7 +3770,7 @@ class $MenuItemVariationsTableTable extends MenuItemVariationsTable
         data['${effectivePrefix}menu_item_id'],
       ),
       quantity: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
+        DriftSqlType.string,
         data['${effectivePrefix}quantity'],
       ),
       purchaseUnit: attachedDatabase.typeMapping.read(
@@ -3723,6 +3801,10 @@ class $MenuItemVariationsTableTable extends MenuItemVariationsTable
         DriftSqlType.int,
         data['${effectivePrefix}duration'],
       ),
+      durationSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_seconds'],
+      ),
       creationDate: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}creation_date'],
@@ -3750,7 +3832,7 @@ class MenuItemVariation extends DataClass
   final String hashId;
   final String? name;
   final int? menuItemId;
-  final int? quantity;
+  final String? quantity;
   final String? purchaseUnit;
   final bool? isTodayAvailable;
   final double? costPrice;
@@ -3758,6 +3840,7 @@ class MenuItemVariation extends DataClass
   final int? stockQuantity;
   final int? sortOrderIndex;
   final int? duration;
+  final int? durationSeconds;
   final String? creationDate;
   final String? modificationDate;
   const MenuItemVariation({
@@ -3777,6 +3860,7 @@ class MenuItemVariation extends DataClass
     this.stockQuantity,
     this.sortOrderIndex,
     this.duration,
+    this.durationSeconds,
     this.creationDate,
     this.modificationDate,
   });
@@ -3802,7 +3886,7 @@ class MenuItemVariation extends DataClass
       map['menu_item_id'] = Variable<int>(menuItemId);
     }
     if (!nullToAbsent || quantity != null) {
-      map['quantity'] = Variable<int>(quantity);
+      map['quantity'] = Variable<String>(quantity);
     }
     if (!nullToAbsent || purchaseUnit != null) {
       map['purchase_unit'] = Variable<String>(purchaseUnit);
@@ -3824,6 +3908,9 @@ class MenuItemVariation extends DataClass
     }
     if (!nullToAbsent || duration != null) {
       map['duration'] = Variable<int>(duration);
+    }
+    if (!nullToAbsent || durationSeconds != null) {
+      map['duration_seconds'] = Variable<int>(durationSeconds);
     }
     if (!nullToAbsent || creationDate != null) {
       map['creation_date'] = Variable<String>(creationDate);
@@ -3876,6 +3963,9 @@ class MenuItemVariation extends DataClass
       duration: duration == null && nullToAbsent
           ? const Value.absent()
           : Value(duration),
+      durationSeconds: durationSeconds == null && nullToAbsent
+          ? const Value.absent()
+          : Value(durationSeconds),
       creationDate: creationDate == null && nullToAbsent
           ? const Value.absent()
           : Value(creationDate),
@@ -3899,7 +3989,7 @@ class MenuItemVariation extends DataClass
       hashId: serializer.fromJson<String>(json['hashId']),
       name: serializer.fromJson<String?>(json['name']),
       menuItemId: serializer.fromJson<int?>(json['menuItemId']),
-      quantity: serializer.fromJson<int?>(json['quantity']),
+      quantity: serializer.fromJson<String?>(json['quantity']),
       purchaseUnit: serializer.fromJson<String?>(json['purchaseUnit']),
       isTodayAvailable: serializer.fromJson<bool?>(json['isTodayAvailable']),
       costPrice: serializer.fromJson<double?>(json['costPrice']),
@@ -3907,6 +3997,7 @@ class MenuItemVariation extends DataClass
       stockQuantity: serializer.fromJson<int?>(json['stockQuantity']),
       sortOrderIndex: serializer.fromJson<int?>(json['sortOrderIndex']),
       duration: serializer.fromJson<int?>(json['duration']),
+      durationSeconds: serializer.fromJson<int?>(json['durationSeconds']),
       creationDate: serializer.fromJson<String?>(json['creationDate']),
       modificationDate: serializer.fromJson<String?>(json['modificationDate']),
     );
@@ -3923,7 +4014,7 @@ class MenuItemVariation extends DataClass
       'hashId': serializer.toJson<String>(hashId),
       'name': serializer.toJson<String?>(name),
       'menuItemId': serializer.toJson<int?>(menuItemId),
-      'quantity': serializer.toJson<int?>(quantity),
+      'quantity': serializer.toJson<String?>(quantity),
       'purchaseUnit': serializer.toJson<String?>(purchaseUnit),
       'isTodayAvailable': serializer.toJson<bool?>(isTodayAvailable),
       'costPrice': serializer.toJson<double?>(costPrice),
@@ -3931,6 +4022,7 @@ class MenuItemVariation extends DataClass
       'stockQuantity': serializer.toJson<int?>(stockQuantity),
       'sortOrderIndex': serializer.toJson<int?>(sortOrderIndex),
       'duration': serializer.toJson<int?>(duration),
+      'durationSeconds': serializer.toJson<int?>(durationSeconds),
       'creationDate': serializer.toJson<String?>(creationDate),
       'modificationDate': serializer.toJson<String?>(modificationDate),
     };
@@ -3945,7 +4037,7 @@ class MenuItemVariation extends DataClass
     String? hashId,
     Value<String?> name = const Value.absent(),
     Value<int?> menuItemId = const Value.absent(),
-    Value<int?> quantity = const Value.absent(),
+    Value<String?> quantity = const Value.absent(),
     Value<String?> purchaseUnit = const Value.absent(),
     Value<bool?> isTodayAvailable = const Value.absent(),
     Value<double?> costPrice = const Value.absent(),
@@ -3953,6 +4045,7 @@ class MenuItemVariation extends DataClass
     Value<int?> stockQuantity = const Value.absent(),
     Value<int?> sortOrderIndex = const Value.absent(),
     Value<int?> duration = const Value.absent(),
+    Value<int?> durationSeconds = const Value.absent(),
     Value<String?> creationDate = const Value.absent(),
     Value<String?> modificationDate = const Value.absent(),
   }) => MenuItemVariation(
@@ -3978,6 +4071,9 @@ class MenuItemVariation extends DataClass
         ? sortOrderIndex.value
         : this.sortOrderIndex,
     duration: duration.present ? duration.value : this.duration,
+    durationSeconds: durationSeconds.present
+        ? durationSeconds.value
+        : this.durationSeconds,
     creationDate: creationDate.present ? creationDate.value : this.creationDate,
     modificationDate: modificationDate.present
         ? modificationDate.value
@@ -4015,6 +4111,9 @@ class MenuItemVariation extends DataClass
           ? data.sortOrderIndex.value
           : this.sortOrderIndex,
       duration: data.duration.present ? data.duration.value : this.duration,
+      durationSeconds: data.durationSeconds.present
+          ? data.durationSeconds.value
+          : this.durationSeconds,
       creationDate: data.creationDate.present
           ? data.creationDate.value
           : this.creationDate,
@@ -4043,6 +4142,7 @@ class MenuItemVariation extends DataClass
           ..write('stockQuantity: $stockQuantity, ')
           ..write('sortOrderIndex: $sortOrderIndex, ')
           ..write('duration: $duration, ')
+          ..write('durationSeconds: $durationSeconds, ')
           ..write('creationDate: $creationDate, ')
           ..write('modificationDate: $modificationDate')
           ..write(')'))
@@ -4067,6 +4167,7 @@ class MenuItemVariation extends DataClass
     stockQuantity,
     sortOrderIndex,
     duration,
+    durationSeconds,
     creationDate,
     modificationDate,
   );
@@ -4090,6 +4191,7 @@ class MenuItemVariation extends DataClass
           other.stockQuantity == this.stockQuantity &&
           other.sortOrderIndex == this.sortOrderIndex &&
           other.duration == this.duration &&
+          other.durationSeconds == this.durationSeconds &&
           other.creationDate == this.creationDate &&
           other.modificationDate == this.modificationDate);
 }
@@ -4104,7 +4206,7 @@ class MenuItemVariationsTableCompanion
   final Value<String> hashId;
   final Value<String?> name;
   final Value<int?> menuItemId;
-  final Value<int?> quantity;
+  final Value<String?> quantity;
   final Value<String?> purchaseUnit;
   final Value<bool?> isTodayAvailable;
   final Value<double?> costPrice;
@@ -4112,6 +4214,7 @@ class MenuItemVariationsTableCompanion
   final Value<int?> stockQuantity;
   final Value<int?> sortOrderIndex;
   final Value<int?> duration;
+  final Value<int?> durationSeconds;
   final Value<String?> creationDate;
   final Value<String?> modificationDate;
   const MenuItemVariationsTableCompanion({
@@ -4131,6 +4234,7 @@ class MenuItemVariationsTableCompanion
     this.stockQuantity = const Value.absent(),
     this.sortOrderIndex = const Value.absent(),
     this.duration = const Value.absent(),
+    this.durationSeconds = const Value.absent(),
     this.creationDate = const Value.absent(),
     this.modificationDate = const Value.absent(),
   });
@@ -4151,6 +4255,7 @@ class MenuItemVariationsTableCompanion
     this.stockQuantity = const Value.absent(),
     this.sortOrderIndex = const Value.absent(),
     this.duration = const Value.absent(),
+    this.durationSeconds = const Value.absent(),
     this.creationDate = const Value.absent(),
     this.modificationDate = const Value.absent(),
   });
@@ -4163,7 +4268,7 @@ class MenuItemVariationsTableCompanion
     Expression<String>? hashId,
     Expression<String>? name,
     Expression<int>? menuItemId,
-    Expression<int>? quantity,
+    Expression<String>? quantity,
     Expression<String>? purchaseUnit,
     Expression<bool>? isTodayAvailable,
     Expression<double>? costPrice,
@@ -4171,6 +4276,7 @@ class MenuItemVariationsTableCompanion
     Expression<int>? stockQuantity,
     Expression<int>? sortOrderIndex,
     Expression<int>? duration,
+    Expression<int>? durationSeconds,
     Expression<String>? creationDate,
     Expression<String>? modificationDate,
   }) {
@@ -4191,6 +4297,7 @@ class MenuItemVariationsTableCompanion
       if (stockQuantity != null) 'stock_quantity': stockQuantity,
       if (sortOrderIndex != null) 'sort_order_index': sortOrderIndex,
       if (duration != null) 'duration': duration,
+      if (durationSeconds != null) 'duration_seconds': durationSeconds,
       if (creationDate != null) 'creation_date': creationDate,
       if (modificationDate != null) 'modification_date': modificationDate,
     });
@@ -4205,7 +4312,7 @@ class MenuItemVariationsTableCompanion
     Value<String>? hashId,
     Value<String?>? name,
     Value<int?>? menuItemId,
-    Value<int?>? quantity,
+    Value<String?>? quantity,
     Value<String?>? purchaseUnit,
     Value<bool?>? isTodayAvailable,
     Value<double?>? costPrice,
@@ -4213,6 +4320,7 @@ class MenuItemVariationsTableCompanion
     Value<int?>? stockQuantity,
     Value<int?>? sortOrderIndex,
     Value<int?>? duration,
+    Value<int?>? durationSeconds,
     Value<String?>? creationDate,
     Value<String?>? modificationDate,
   }) {
@@ -4233,6 +4341,7 @@ class MenuItemVariationsTableCompanion
       stockQuantity: stockQuantity ?? this.stockQuantity,
       sortOrderIndex: sortOrderIndex ?? this.sortOrderIndex,
       duration: duration ?? this.duration,
+      durationSeconds: durationSeconds ?? this.durationSeconds,
       creationDate: creationDate ?? this.creationDate,
       modificationDate: modificationDate ?? this.modificationDate,
     );
@@ -4266,7 +4375,7 @@ class MenuItemVariationsTableCompanion
       map['menu_item_id'] = Variable<int>(menuItemId.value);
     }
     if (quantity.present) {
-      map['quantity'] = Variable<int>(quantity.value);
+      map['quantity'] = Variable<String>(quantity.value);
     }
     if (purchaseUnit.present) {
       map['purchase_unit'] = Variable<String>(purchaseUnit.value);
@@ -4288,6 +4397,9 @@ class MenuItemVariationsTableCompanion
     }
     if (duration.present) {
       map['duration'] = Variable<int>(duration.value);
+    }
+    if (durationSeconds.present) {
+      map['duration_seconds'] = Variable<int>(durationSeconds.value);
     }
     if (creationDate.present) {
       map['creation_date'] = Variable<String>(creationDate.value);
@@ -4317,6 +4429,7 @@ class MenuItemVariationsTableCompanion
           ..write('stockQuantity: $stockQuantity, ')
           ..write('sortOrderIndex: $sortOrderIndex, ')
           ..write('duration: $duration, ')
+          ..write('durationSeconds: $durationSeconds, ')
           ..write('creationDate: $creationDate, ')
           ..write('modificationDate: $modificationDate')
           ..write(')'))
@@ -11182,7 +11295,7 @@ class $OrderItemsTableTable extends OrderItemsTable
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES menu_item_variations (id)',
+      'REFERENCES menu_item_variations (id) ON DELETE SET NULL',
     ),
   );
   static const VerificationMeta _remarksMeta = const VerificationMeta(
@@ -38473,6 +38586,13 @@ abstract class _$CoozyDatabase extends GeneratedDatabase {
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
+        'menu_item_variations',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('order_items', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
         'orders',
         limitUpdateKind: UpdateKind.delete,
       ),
@@ -40118,11 +40238,12 @@ typedef $$MenuItemsTableTableCreateCompanionBuilder =
       Value<int> id,
       Value<String> hashId,
       required String name,
-      required String description,
+      Value<String?> description,
       Value<String?> foodType,
       Value<String?> creationDate,
       Value<String?> modificationDate,
       Value<int?> duration,
+      Value<int?> durationSeconds,
       Value<int?> categoryId,
       Value<int?> subcategoryId,
       Value<bool?> isTodayAvailable,
@@ -40143,11 +40264,12 @@ typedef $$MenuItemsTableTableUpdateCompanionBuilder =
       Value<int> id,
       Value<String> hashId,
       Value<String> name,
-      Value<String> description,
+      Value<String?> description,
       Value<String?> foodType,
       Value<String?> creationDate,
       Value<String?> modificationDate,
       Value<int?> duration,
+      Value<int?> durationSeconds,
       Value<int?> categoryId,
       Value<int?> subcategoryId,
       Value<bool?> isTodayAvailable,
@@ -40320,6 +40442,11 @@ class $$MenuItemsTableTableFilterComposer
 
   ColumnFilters<int> get duration => $composableBuilder(
     column: $table.duration,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -40544,6 +40671,11 @@ class $$MenuItemsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get categoryId => $composableBuilder(
     column: $table.categoryId,
     builder: (column) => ColumnOrderings(column),
@@ -40647,6 +40779,11 @@ class $$MenuItemsTableTableAnnotationComposer
 
   GeneratedColumn<int> get duration =>
       $composableBuilder(column: $table.duration, builder: (column) => column);
+
+  GeneratedColumn<int> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get categoryId => $composableBuilder(
     column: $table.categoryId,
@@ -40839,11 +40976,12 @@ class $$MenuItemsTableTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 Value<String> name = const Value.absent(),
-                Value<String> description = const Value.absent(),
+                Value<String?> description = const Value.absent(),
                 Value<String?> foodType = const Value.absent(),
                 Value<String?> creationDate = const Value.absent(),
                 Value<String?> modificationDate = const Value.absent(),
                 Value<int?> duration = const Value.absent(),
+                Value<int?> durationSeconds = const Value.absent(),
                 Value<int?> categoryId = const Value.absent(),
                 Value<int?> subcategoryId = const Value.absent(),
                 Value<bool?> isTodayAvailable = const Value.absent(),
@@ -40867,6 +41005,7 @@ class $$MenuItemsTableTableTableManager
                 creationDate: creationDate,
                 modificationDate: modificationDate,
                 duration: duration,
+                durationSeconds: durationSeconds,
                 categoryId: categoryId,
                 subcategoryId: subcategoryId,
                 isTodayAvailable: isTodayAvailable,
@@ -40887,11 +41026,12 @@ class $$MenuItemsTableTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> hashId = const Value.absent(),
                 required String name,
-                required String description,
+                Value<String?> description = const Value.absent(),
                 Value<String?> foodType = const Value.absent(),
                 Value<String?> creationDate = const Value.absent(),
                 Value<String?> modificationDate = const Value.absent(),
                 Value<int?> duration = const Value.absent(),
+                Value<int?> durationSeconds = const Value.absent(),
                 Value<int?> categoryId = const Value.absent(),
                 Value<int?> subcategoryId = const Value.absent(),
                 Value<bool?> isTodayAvailable = const Value.absent(),
@@ -40915,6 +41055,7 @@ class $$MenuItemsTableTableTableManager
                 creationDate: creationDate,
                 modificationDate: modificationDate,
                 duration: duration,
+                durationSeconds: durationSeconds,
                 categoryId: categoryId,
                 subcategoryId: subcategoryId,
                 isTodayAvailable: isTodayAvailable,
@@ -41069,7 +41210,7 @@ typedef $$MenuItemVariationsTableTableCreateCompanionBuilder =
       Value<String> hashId,
       Value<String?> name,
       Value<int?> menuItemId,
-      Value<int?> quantity,
+      Value<String?> quantity,
       Value<String?> purchaseUnit,
       Value<bool?> isTodayAvailable,
       Value<double?> costPrice,
@@ -41077,6 +41218,7 @@ typedef $$MenuItemVariationsTableTableCreateCompanionBuilder =
       Value<int?> stockQuantity,
       Value<int?> sortOrderIndex,
       Value<int?> duration,
+      Value<int?> durationSeconds,
       Value<String?> creationDate,
       Value<String?> modificationDate,
     });
@@ -41090,7 +41232,7 @@ typedef $$MenuItemVariationsTableTableUpdateCompanionBuilder =
       Value<String> hashId,
       Value<String?> name,
       Value<int?> menuItemId,
-      Value<int?> quantity,
+      Value<String?> quantity,
       Value<String?> purchaseUnit,
       Value<bool?> isTodayAvailable,
       Value<double?> costPrice,
@@ -41098,6 +41240,7 @@ typedef $$MenuItemVariationsTableTableUpdateCompanionBuilder =
       Value<int?> stockQuantity,
       Value<int?> sortOrderIndex,
       Value<int?> duration,
+      Value<int?> durationSeconds,
       Value<String?> creationDate,
       Value<String?> modificationDate,
     });
@@ -41221,7 +41364,7 @@ class $$MenuItemVariationsTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get quantity => $composableBuilder(
+  ColumnFilters<String> get quantity => $composableBuilder(
     column: $table.quantity,
     builder: (column) => ColumnFilters(column),
   );
@@ -41258,6 +41401,11 @@ class $$MenuItemVariationsTableTableFilterComposer
 
   ColumnFilters<int> get duration => $composableBuilder(
     column: $table.duration,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -41389,7 +41537,7 @@ class $$MenuItemVariationsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get quantity => $composableBuilder(
+  ColumnOrderings<String> get quantity => $composableBuilder(
     column: $table.quantity,
     builder: (column) => ColumnOrderings(column),
   );
@@ -41426,6 +41574,11 @@ class $$MenuItemVariationsTableTableOrderingComposer
 
   ColumnOrderings<int> get duration => $composableBuilder(
     column: $table.duration,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -41495,7 +41648,7 @@ class $$MenuItemVariationsTableTableAnnotationComposer
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
 
-  GeneratedColumn<int> get quantity =>
+  GeneratedColumn<String> get quantity =>
       $composableBuilder(column: $table.quantity, builder: (column) => column);
 
   GeneratedColumn<String> get purchaseUnit => $composableBuilder(
@@ -41528,6 +41681,11 @@ class $$MenuItemVariationsTableTableAnnotationComposer
 
   GeneratedColumn<int> get duration =>
       $composableBuilder(column: $table.duration, builder: (column) => column);
+
+  GeneratedColumn<int> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get creationDate => $composableBuilder(
     column: $table.creationDate,
@@ -41664,7 +41822,7 @@ class $$MenuItemVariationsTableTableTableManager
                 Value<String> hashId = const Value.absent(),
                 Value<String?> name = const Value.absent(),
                 Value<int?> menuItemId = const Value.absent(),
-                Value<int?> quantity = const Value.absent(),
+                Value<String?> quantity = const Value.absent(),
                 Value<String?> purchaseUnit = const Value.absent(),
                 Value<bool?> isTodayAvailable = const Value.absent(),
                 Value<double?> costPrice = const Value.absent(),
@@ -41672,6 +41830,7 @@ class $$MenuItemVariationsTableTableTableManager
                 Value<int?> stockQuantity = const Value.absent(),
                 Value<int?> sortOrderIndex = const Value.absent(),
                 Value<int?> duration = const Value.absent(),
+                Value<int?> durationSeconds = const Value.absent(),
                 Value<String?> creationDate = const Value.absent(),
                 Value<String?> modificationDate = const Value.absent(),
               }) => MenuItemVariationsTableCompanion(
@@ -41691,6 +41850,7 @@ class $$MenuItemVariationsTableTableTableManager
                 stockQuantity: stockQuantity,
                 sortOrderIndex: sortOrderIndex,
                 duration: duration,
+                durationSeconds: durationSeconds,
                 creationDate: creationDate,
                 modificationDate: modificationDate,
               ),
@@ -41704,7 +41864,7 @@ class $$MenuItemVariationsTableTableTableManager
                 Value<String> hashId = const Value.absent(),
                 Value<String?> name = const Value.absent(),
                 Value<int?> menuItemId = const Value.absent(),
-                Value<int?> quantity = const Value.absent(),
+                Value<String?> quantity = const Value.absent(),
                 Value<String?> purchaseUnit = const Value.absent(),
                 Value<bool?> isTodayAvailable = const Value.absent(),
                 Value<double?> costPrice = const Value.absent(),
@@ -41712,6 +41872,7 @@ class $$MenuItemVariationsTableTableTableManager
                 Value<int?> stockQuantity = const Value.absent(),
                 Value<int?> sortOrderIndex = const Value.absent(),
                 Value<int?> duration = const Value.absent(),
+                Value<int?> durationSeconds = const Value.absent(),
                 Value<String?> creationDate = const Value.absent(),
                 Value<String?> modificationDate = const Value.absent(),
               }) => MenuItemVariationsTableCompanion.insert(
@@ -41731,6 +41892,7 @@ class $$MenuItemVariationsTableTableTableManager
                 stockQuantity: stockQuantity,
                 sortOrderIndex: sortOrderIndex,
                 duration: duration,
+                durationSeconds: durationSeconds,
                 creationDate: creationDate,
                 modificationDate: modificationDate,
               ),

@@ -32,14 +32,22 @@ class ComboItem extends Equatable {
 
   double get totalPrice => unitPrice * quantity;
 
-  /// Effective duration in seconds for this item/variation
+  /// Effective preparation duration in minutes for this item/variation.
   int? get duration {
-    if (variation != null &&
-        variation!.duration != null &&
-        variation!.duration! > 0) {
-      return variation!.duration;
+    final mins = (variation != null && (variation!.duration ?? 0) > 0)
+        ? variation!.duration!
+        : (menuItem?.duration ?? 0);
+    final secs =
+        (variation != null &&
+            ((variation!.duration ?? 0) > 0 ||
+                (variation!.durationSeconds ?? 0) > 0))
+        ? (variation!.durationSeconds ?? 0)
+        : (menuItem?.durationSeconds ?? 0);
+
+    if (mins > 0) {
+      return secs >= 30 ? mins + 1 : mins;
     }
-    return menuItem?.duration;
+    return secs > 0 ? 1 : null;
   }
 
   ComboItem copyWith({

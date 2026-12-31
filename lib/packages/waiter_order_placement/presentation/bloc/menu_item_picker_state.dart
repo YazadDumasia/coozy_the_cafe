@@ -140,6 +140,20 @@ class MenuItemPickerLoadedState extends MenuItemPickerState {
     return 0;
   }
 
+  int getTotalItemQuantityInCart(int menuItemId) {
+    int total = 0;
+    for (final item in cartItems) {
+      if (item.menuItemId == menuItemId) {
+        total += item.quantity;
+      }
+    }
+    return total;
+  }
+
+  List<OrderCartItem> getCartItemsForMenuItem(int menuItemId) {
+    return cartItems.where((ci) => ci.menuItemId == menuItemId).toList();
+  }
+
   int get totalCartItemCount {
     return cartItems.fold(0, (sum, item) => sum + item.quantity);
   }

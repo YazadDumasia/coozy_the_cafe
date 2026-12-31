@@ -266,6 +266,7 @@ class ReservationLocalDataSourceImpl implements ReservationLocalDataSource {
         return OrderItemsTableCompanion.insert(
           itemId: Value(item.itemId),
           menuItemId: Value(item.itemId),
+          selectedVariationId: Value(item.variationId),
           quantity: Value(item.quantity),
           sellingPrice: Value(item.price),
           isMenuItem: const Value(true),

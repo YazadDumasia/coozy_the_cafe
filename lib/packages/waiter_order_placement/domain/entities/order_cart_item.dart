@@ -5,6 +5,7 @@ class OrderCartItem extends Equatable {
   final String name;
   final int? variationId;
   final String? variationName;
+  final String? variationUnitLabel;
   final double price;
   final int quantity;
   final String? remarks;
@@ -17,6 +18,7 @@ class OrderCartItem extends Equatable {
     required this.name,
     this.variationId,
     this.variationName,
+    this.variationUnitLabel,
     required this.price,
     this.quantity = 1,
     this.remarks,
@@ -30,6 +32,7 @@ class OrderCartItem extends Equatable {
     String? name,
     int? variationId,
     String? variationName,
+    String? variationUnitLabel,
     double? price,
     int? quantity,
     String? remarks,
@@ -42,6 +45,7 @@ class OrderCartItem extends Equatable {
       name: name ?? this.name,
       variationId: variationId ?? this.variationId,
       variationName: variationName ?? this.variationName,
+      variationUnitLabel: variationUnitLabel ?? this.variationUnitLabel,
       price: price ?? this.price,
       quantity: quantity ?? this.quantity,
       remarks: remarks ?? this.remarks,
@@ -66,6 +70,7 @@ class OrderCartItem extends Equatable {
     name,
     variationId,
     variationName,
+    variationUnitLabel,
     price,
     quantity,
     remarks,

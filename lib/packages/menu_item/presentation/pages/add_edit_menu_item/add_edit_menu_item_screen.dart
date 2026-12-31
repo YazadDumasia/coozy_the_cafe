@@ -27,6 +27,7 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   // ── Controllers ──────────────────────────────────────────────────────────
+  late final ScrollController _scrollController;
   late final TextEditingController _nameController;
   late final TextEditingController _descriptionController;
   late final TextEditingController _durationController;
@@ -90,6 +91,10 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
 
   static const Map<String, String> _measuringUnits = <String, String>{
     'menu_item_page_unit_unit': 'Unit',
+    'menu_item_page_unit_portion': 'Portion',
+    'menu_item_page_unit_plate': 'Plate',
+    'menu_item_page_unit_bowl': 'Bowl',
+    'menu_item_page_unit_glass': 'Glass',
     'menu_item_page_unit_piece': 'Piece',
     'menu_item_page_unit_dozen': 'Dozen',
     'menu_item_page_unit_pack': 'Pack',
@@ -117,6 +122,7 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
   @override
   void initState() {
     super.initState();
+    _scrollController = ScrollController();
 
     final MenuItem? item = widget.item;
 
@@ -137,9 +143,12 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
       text: formatDoubleText(item?.sellingPrice),
     );
 
-    // Duration
-    if (item?.duration != null) {
-      _selectedDuration = Duration(seconds: item!.duration!);
+    // Duration (minutes + remainder seconds)
+    if ((item?.duration ?? 0) > 0 || (item?.durationSeconds ?? 0) > 0) {
+      _selectedDuration = Duration(
+        minutes: item?.duration ?? 0,
+        seconds: item?.durationSeconds ?? 0,
+      );
     }
     _durationController = TextEditingController(
       text: _formatDuration(_selectedDuration),
@@ -172,11 +181,16 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
       _categoryIdNotifier.value = item.categoryId;
       _subcategoryIdNotifier.value = item.subcategoryId;
       _isTodayAvailableNotifier.value = item.isTodayAvailable ?? false;
-      _measuringUnitNotifier.value = item.purchaseUnit;
-      if (item.isSimpleVariation != null) {
+      _measuringUnitNotifier.value = _normalizeMeasuringUnit(item.purchaseUnit);
+      final hasMultipleOrNamed =
+          item.variations.length > 1 ||
+          item.variations.any((v) => (v.name?.trim().isNotEmpty ?? false));
+      if (hasMultipleOrNamed) {
+        _isSimpleVariationNotifier.value = false;
+      } else if (item.isSimpleVariation != null) {
         _isSimpleVariationNotifier.value = item.isSimpleVariation!;
       } else {
-        _isSimpleVariationNotifier.value = item.variations.length <= 1;
+        _isSimpleVariationNotifier.value = true;
       }
     }
 
@@ -184,13 +198,20 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
     final initialVariations = <_VariationFormModel>[];
     if (item != null && item.variations.isNotEmpty) {
       for (final v in item.variations) {
-        initialVariations.add(_VariationFormModel.fromEntity(v));
+        initialVariations.add(
+          _VariationFormModel.fromEntity(
+            v,
+            normalizedUnit: _normalizeMeasuringUnit(v.purchaseUnit),
+          ),
+        );
       }
     } else {
       initialVariations.add(
         _VariationFormModel(
-          unit: item?.purchaseUnit ?? 'Unit',
-          quantity: item?.quantity ?? '1',
+          unit: _normalizeMeasuringUnit(item?.purchaseUnit) ?? 'Unit',
+          quantity: (item?.quantity?.trim().isNotEmpty ?? false)
+              ? item!.quantity!
+              : '1',
           costPrice: formatDoubleText(item?.costPrice),
           sellingPrice: formatDoubleText(item?.sellingPrice),
           isTodayAvailable: item?.isTodayAvailable ?? true,
@@ -217,6 +238,7 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
 
     _nameController.clear();
     _nameController.dispose();
+    _scrollController.dispose();
     _descriptionController.clear();
     _descriptionController.dispose();
     _durationController.clear();
@@ -250,76 +272,95 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
 
   // ── Duration helpers ──────────────────────────────────────────────────────
   String _formatDuration(Duration duration) {
-    final String h = duration.inHours.toString().padLeft(2, '0');
-    final String m = (duration.inMinutes % 60).toString().padLeft(2, '0');
-    final String s = (duration.inSeconds % 60).toString().padLeft(2, '0');
-    return '$h:$m:$s';
+    final int totalSeconds = duration.inSeconds;
+    if (totalSeconds <= 0) return '';
+    final int h = totalSeconds ~/ 3600;
+    final int m = (totalSeconds % 3600) ~/ 60;
+    final int s = totalSeconds % 60;
+    if (h > 0) {
+      return s > 0
+          ? '${h}h ${m}m ${s}s'
+          : '${h}h ${m}m (${duration.inMinutes} mins)';
+    }
+    if (m > 0) {
+      return s > 0 ? '${m}m ${s}s' : '$m mins';
+    }
+    return '${s}s';
   }
 
   void _showDurationPicker() {
-    showModalBottomSheet<void>(
+    FocusManager.instance.primaryFocus?.unfocus();
+    Duration picked = _selectedDuration;
+    shared.showResponsiveModal<void>(
       context: context,
-      elevation: 5,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(10)),
+      maxWidth: 480,
+      title:
+          context.tr(
+            shared.LocaleKeys.menuItemPageAddEditMenuItemCookingDuration,
+            track: shared.TrackConstants.menuItemPageTrack,
+          ) ??
+          'Cooking Duration',
+      child: Builder(
+        builder: (modalContext) {
+          return Padding(
+            padding: EdgeInsets.only(
+              bottom: 12 + MediaQuery.viewPaddingOf(modalContext).bottom,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 8,
+                    horizontal: 12,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: <Widget>[
+                      TextButton(
+                        onPressed: () => Navigator.of(modalContext).pop(),
+                        child: Text(
+                          modalContext.tr(
+                                shared.LocaleKeys.commonCancel,
+                                track: shared.TrackConstants.commonTrack,
+                              ) ??
+                              'Cancel',
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          if (mounted) {
+                            _selectedDuration = picked;
+                            _durationController.text = _formatDuration(
+                              _selectedDuration,
+                            );
+                          }
+                          Navigator.of(modalContext).pop();
+                        },
+                        child: Text(
+                          modalContext.tr(
+                                shared.LocaleKeys.commonDone,
+                                track: shared.TrackConstants.commonTrack,
+                              ) ??
+                              'Done',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(
+                  height: 210,
+                  child: CupertinoTimerPicker(
+                    mode: CupertinoTimerPickerMode.hms,
+                    initialTimerDuration: _selectedDuration,
+                    onTimerDurationChanged: (Duration d) => picked = d,
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      builder: (BuildContext sheetContext) {
-        Duration picked = _selectedDuration;
-        return SizedBox(
-          width: double.infinity,
-          height: MediaQuery.of(context).size.height * 0.35,
-          child: Column(
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 10,
-                  horizontal: 10,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: <Widget>[
-                    TextButton(
-                      onPressed: () => Navigator.of(sheetContext).pop(),
-                      child: Text(
-                        context.tr(
-                              shared.LocaleKeys.commonCancel,
-                              track: shared.TrackConstants.commonTrack,
-                            ) ??
-                            'Cancel',
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        _selectedDuration = picked;
-                        _durationController.text = _formatDuration(
-                          _selectedDuration,
-                        );
-                        Navigator.of(sheetContext).pop();
-                      },
-                      child: Text(
-                        context.tr(
-                              shared.LocaleKeys.commonDone,
-                              track: shared.TrackConstants.commonTrack,
-                            ) ??
-                            'Done',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: CupertinoTimerPicker(
-                  mode: CupertinoTimerPickerMode.hms,
-                  initialTimerDuration: _selectedDuration,
-                  onTimerDurationChanged: (Duration d) => picked = d,
-                ),
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 
@@ -340,25 +381,34 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
     final variations = _variationsNotifier.value;
     final List<MenuItemVariation> variationEntities = isSimple
         ? (variations.isNotEmpty
-              ? <MenuItemVariation>[variations.first.toEntity()]
+              ? <MenuItemVariation>[variations.first.toEntity(isSimple: true)]
               : <MenuItemVariation>[])
-        : variations.map((v) => v.toEntity()).toList();
+        : variations.map((v) => v.toEntity(isSimple: false)).toList();
 
-    final firstVar = variations.isNotEmpty ? variations.first : null;
-    final costPriceText = firstVar != null
-        ? firstVar.costPriceController.text
+    final summaryVar = variations.isNotEmpty
+        ? (isSimple
+              ? variations.first
+              : variations.firstWhere(
+                  (v) => v.isAvailableNotifier.value,
+                  orElse: () => variations.first,
+                ))
+        : null;
+    final costPriceText = summaryVar != null
+        ? summaryVar.costPriceController.text
         : _costPriceController.text;
-    final sellingPriceText = firstVar != null
-        ? firstVar.sellingPriceController.text
+    final sellingPriceText = summaryVar != null
+        ? summaryVar.sellingPriceController.text
         : _sellingPriceController.text;
-    final purchaseUnit = firstVar != null
-        ? firstVar.unitNotifier.value
+    final purchaseUnit = summaryVar != null
+        ? summaryVar.unitNotifier.value
         : _measuringUnitNotifier.value;
-    final quantityText = firstVar != null
-        ? firstVar.qtyController.text
+    final quantityText = summaryVar != null
+        ? summaryVar.qtyController.text
         : _sellingUnitQtyController.text;
-    final isTodayAvailable = firstVar != null
-        ? firstVar.isAvailableNotifier.value
+    final isTodayAvailable = variations.isNotEmpty
+        ? (isSimple
+              ? variations.first.isAvailableNotifier.value
+              : variations.any((v) => v.isAvailableNotifier.value))
         : _isTodayAvailableNotifier.value;
 
     AddEditMenuItemScreenActions.handleSaveItem(
@@ -371,6 +421,7 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
       categoryId: _categoryIdNotifier.value,
       subcategoryId: _subcategoryIdNotifier.value,
       isTodayAvailable: isTodayAvailable,
+      isSimpleVariation: isSimple,
       costPriceText: costPriceText,
       sellingPriceText: sellingPriceText,
       purchaseUnit: purchaseUnit,
@@ -384,193 +435,293 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
   @override
   Widget build(BuildContext context) {
     final bool isEdit = widget.item != null;
-    return SafeArea(
-      child: Scaffold(
-        resizeToAvoidBottomInset: true,
-        appBar: AppBar(
-          title: Text(
-            isEdit
-                ? context.tr(
-                        shared.LocaleKeys.menuItemPageEditMenuItemAppbarTitle,
-                        track: shared.TrackConstants.menuItemPageTrack,
-                      ) ??
-                      'Edit Menu Item'
-                : context.tr(
-                        shared.LocaleKeys.menuItemPageAddMenuItemAppbarTitle,
-                        track: shared.TrackConstants.menuItemPageTrack,
-                      ) ??
-                      'Add Menu Item',
-          ),
-          centerTitle: false,
-          actions: <Widget>[
-            TextButton(
-              onPressed: _saveItem,
-              style: TextButton.styleFrom(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              child: Text(
+    final theme = Theme.of(context);
+    final appBarFg =
+        theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary;
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+
+    return OrientationBuilder(
+      builder: (context, orientation) {
+        final isLandscape = orientation == Orientation.landscape;
+        final isShortLandscape = isLandscape && context.safeHeight < 500;
+        final horizontalPadding = shared.ResponsiveLayout.isDesktop(context)
+            ? 24.0
+            : isLandscape
+            ? 16.0
+            : 12.0;
+
+        return PrimaryScrollController(
+          controller: _scrollController,
+          child: Scaffold(
+            resizeToAvoidBottomInset: true,
+            appBar: AppBar(
+              toolbarHeight: isShortLandscape ? 48 : null,
+              title: Text(
                 isEdit
                     ? context.tr(
-                            shared.LocaleKeys.menuItemPageAddEditMenuItemUpdate,
+                            shared
+                                .LocaleKeys
+                                .menuItemPageEditMenuItemAppbarTitle,
                             track: shared.TrackConstants.menuItemPageTrack,
                           ) ??
-                          'Update'
+                          'Edit Menu Item'
                     : context.tr(
-                            shared.LocaleKeys.menuItemPageAddEditMenuItemAdd,
+                            shared
+                                .LocaleKeys
+                                .menuItemPageAddMenuItemAppbarTitle,
                             track: shared.TrackConstants.menuItemPageTrack,
                           ) ??
-                          'Add',
-                style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                  color: Theme.of(context).colorScheme.onPrimary,
-                  fontWeight: FontWeight.w700,
+                          'Add Menu Item',
+              ),
+              centerTitle: false,
+              actions: <Widget>[
+                TextButton(
+                  onPressed: _saveItem,
+                  style: TextButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: Text(
+                    isEdit
+                        ? context.tr(
+                                shared
+                                    .LocaleKeys
+                                    .menuItemPageAddEditMenuItemUpdate,
+                                track: shared.TrackConstants.menuItemPageTrack,
+                              ) ??
+                              'Update'
+                        : context.tr(
+                                shared
+                                    .LocaleKeys
+                                    .menuItemPageAddEditMenuItemAdd,
+                                track: shared.TrackConstants.menuItemPageTrack,
+                              ) ??
+                              'Add',
+                    style: theme.textTheme.bodyMedium!.copyWith(
+                      color: appBarFg,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            body: SafeArea(
+              top: false,
+              bottom: false,
+              left: isLandscape,
+              right: isLandscape,
+              child: Scrollbar(
+                controller: _scrollController,
+                interactive: true,
+                child: SingleChildScrollView(
+                  controller: _scrollController,
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  physics: const BouncingScrollPhysics(
+                    parent: AlwaysScrollableScrollPhysics(),
+                  ),
+                  padding: EdgeInsets.fromLTRB(
+                    horizontalPadding,
+                    isShortLandscape ? 10.0 : 12.0,
+                    horizontalPadding,
+                    16.0 + bottomInset,
+                  ),
+                  child: Center(
+                    child: Form(
+                      key: _formKey,
+                      child: shared.ResponsiveLayout(
+                        mobile: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 640),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              ..._buildCoreDetailsFields(),
+                              const SizedBox(height: 16),
+                              _buildVariationsFormSection().inExpandedRow(),
+                            ],
+                          ),
+                        ),
+                        tablet: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: isLandscape ? 1100 : 760,
+                          ),
+                          child: isLandscape
+                              ? Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    Expanded(
+                                      flex: 5,
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: _buildCoreDetailsFields(),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 20),
+                                    Expanded(
+                                      flex: 6,
+                                      child: _buildVariationsFormSection()
+                                          .inExpandedRow(),
+                                    ),
+                                  ],
+                                )
+                              : Column(
+                                  mainAxisAlignment: MainAxisAlignment.start,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    ..._buildCoreDetailsFields(),
+                                    const SizedBox(height: 16),
+                                    _buildVariationsFormSection()
+                                        .inExpandedRow(),
+                                  ],
+                                ),
+                        ),
+                        desktop: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 1320),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Expanded(
+                                flex: 5,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: _buildCoreDetailsFields(),
+                                ),
+                              ),
+                              const SizedBox(width: 24),
+                              Expanded(
+                                flex: 6,
+                                child: _buildVariationsFormSection()
+                                    .inExpandedRow(),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ],
-        ),
-        body: SingleChildScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          physics: const BouncingScrollPhysics(
-            parent: AlwaysScrollableScrollPhysics(),
           ),
-          padding: const EdgeInsets.all(12.0),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.start,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                TextFormField(
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  controller: _nameController,
-                  focusNode: _nameFocusNode,
-                  keyboardType: TextInputType.text,
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText:
-                        context.tr(
-                          shared.LocaleKeys.menuItemPageAddEditMenuItemName,
-                          track: shared.TrackConstants.menuItemPageTrack,
-                        ) ??
-                        'Dish Name',
-                    hintText:
-                        context.tr(
-                          shared.LocaleKeys.menuItemPageAddEditMenuItemNameHint,
-                          track: shared.TrackConstants.menuItemPageTrack,
-                        ) ??
-                        'Enter dish name',
-                    errorMaxLines: 3,
-                  ),
-                  validator: (String? value) {
-                    if (value == null || value.isEmpty) {
-                      return context.tr(
-                            shared
-                                .LocaleKeys
-                                .menuItemPageAddEditMenuItemPleaseEnterDishName,
-                            track: shared.TrackConstants.menuItemPageTrack,
-                          ) ??
-                          'Please enter dish name';
-                    }
-                    return null;
-                  },
-                  onFieldSubmitted: (_) {
-                    Future.microtask(() {
-                      if (!mounted) return;
-                      _descriptionFocusNode.requestFocus();
-                    });
-                  },
-                ).inExpandedRow(),
-                const SizedBox(height: 12),
-                TextFormField(
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  controller: _descriptionController,
-                  focusNode: _descriptionFocusNode,
-                  keyboardType: TextInputType.multiline,
-                  textInputAction: TextInputAction.newline,
-                  minLines: 3,
-                  maxLines: null,
-                  decoration: InputDecoration(
-                    labelText:
-                        context.tr(
-                          shared
-                              .LocaleKeys
-                              .menuItemPageAddEditMenuItemDescription,
-                          track: shared.TrackConstants.menuItemPageTrack,
-                        ) ??
-                        'Dish Description',
-                    hintText:
-                        context.tr(
-                          shared
-                              .LocaleKeys
-                              .menuItemPageAddEditMenuItemDescriptionHint,
-                          track: shared.TrackConstants.menuItemPageTrack,
-                        ) ??
-                        'Enter dish description',
-                    errorMaxLines: 3,
-                    contentPadding: EdgeInsets.all(20),
-                  ),
-                  validator: (String? value) {
-                    if (value == null || value.isEmpty) {
-                      return context.tr(
-                            shared
-                                .LocaleKeys
-                                .menuItemPageAddEditMenuItemPleaseEnterDishDescription,
-                            track: shared.TrackConstants.menuItemPageTrack,
-                          ) ??
-                          'Please enter dish description';
-                    }
-                    return null;
-                  },
-                  onFieldSubmitted: (_) {
-                    Future.microtask(() {
-                      if (!mounted) return;
-                      FocusManager.instance.primaryFocus?.unfocus();
-                    });
-                  },
-                ).inExpandedRow(),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _durationController,
-                  focusNode: _durationFocusNode,
-                  readOnly: true,
-                  onTap: _showDurationPicker,
-                  decoration: InputDecoration(
-                    labelText:
-                        context.tr(
-                          shared
-                              .LocaleKeys
-                              .menuItemPageAddEditMenuItemCookingDuration,
-                          track: shared.TrackConstants.menuItemPageTrack,
-                        ) ??
-                        'Cooking Duration',
-                    hintText:
-                        context.tr(
-                          shared
-                              .LocaleKeys
-                              .menuItemPageAddEditMenuItemCookingDurationHint,
-                          track: shared.TrackConstants.menuItemPageTrack,
-                        ) ??
-                        'Select cooking duration (H:M:S) Approx',
-                    suffixIcon: const Icon(Icons.timer_outlined),
-                  ),
-                ).inExpandedRow(),
-                const SizedBox(height: 12),
-                _buildFoodTypeDropdown().inExpandedRow(),
-                const SizedBox(height: 12),
-                _buildCategoryDropdown().inExpandedRow(),
-                const SizedBox(height: 12),
-                _buildSubcategoryDropdown().inExpandedRow(),
-                const SizedBox(height: 16),
-                _buildVariationsFormSection().inExpandedRow(),
-              ],
-            ),
-          ),
-        ),
-      ),
+        );
+      },
     );
+  }
+
+  List<Widget> _buildCoreDetailsFields() {
+    return <Widget>[
+      TextFormField(
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        controller: _nameController,
+        focusNode: _nameFocusNode,
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.next,
+        decoration: InputDecoration(
+          labelText:
+              context.tr(
+                shared.LocaleKeys.menuItemPageAddEditMenuItemName,
+                track: shared.TrackConstants.menuItemPageTrack,
+              ) ??
+              'Dish Name',
+          hintText:
+              context.tr(
+                shared.LocaleKeys.menuItemPageAddEditMenuItemNameHint,
+                track: shared.TrackConstants.menuItemPageTrack,
+              ) ??
+              'Enter dish name',
+          errorMaxLines: 3,
+        ),
+        validator: (String? value) {
+          if (value == null || value.isEmpty) {
+            return context.tr(
+                  shared
+                      .LocaleKeys
+                      .menuItemPageAddEditMenuItemPleaseEnterDishName,
+                  track: shared.TrackConstants.menuItemPageTrack,
+                ) ??
+                'Please enter dish name';
+          }
+          return null;
+        },
+        onFieldSubmitted: (_) {
+          Future.microtask(() {
+            if (!mounted) return;
+            _descriptionFocusNode.requestFocus();
+          });
+        },
+      ).inExpandedRow(),
+      const SizedBox(height: 12),
+      TextFormField(
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        controller: _descriptionController,
+        focusNode: _descriptionFocusNode,
+        keyboardType: TextInputType.multiline,
+        textInputAction: TextInputAction.newline,
+        minLines: 3,
+        maxLines: null,
+        decoration: InputDecoration(
+          labelText:
+              context.tr(
+                shared.LocaleKeys.menuItemPageAddEditMenuItemDescription,
+                track: shared.TrackConstants.menuItemPageTrack,
+              ) ??
+              'Dish Description',
+          hintText:
+              context.tr(
+                shared.LocaleKeys.menuItemPageAddEditMenuItemDescriptionHint,
+                track: shared.TrackConstants.menuItemPageTrack,
+              ) ??
+              'Enter dish description (optional)',
+          errorMaxLines: 3,
+          contentPadding: EdgeInsets.all(20),
+        ),
+        onFieldSubmitted: (_) {
+          Future.microtask(() {
+            if (!mounted) return;
+            FocusManager.instance.primaryFocus?.unfocus();
+          });
+        },
+      ).inExpandedRow(),
+      const SizedBox(height: 12),
+      TextFormField(
+        controller: _durationController,
+        focusNode: _durationFocusNode,
+        readOnly: true,
+        onTap: _showDurationPicker,
+        decoration: InputDecoration(
+          labelText:
+              context.tr(
+                shared.LocaleKeys.menuItemPageAddEditMenuItemCookingDuration,
+                track: shared.TrackConstants.menuItemPageTrack,
+              ) ??
+              'Cooking Duration',
+          hintText:
+              context.tr(
+                shared
+                    .LocaleKeys
+                    .menuItemPageAddEditMenuItemCookingDurationHint,
+                track: shared.TrackConstants.menuItemPageTrack,
+              ) ??
+              'Select cooking duration (hours : mins : secs)',
+          suffixIcon: const Icon(Icons.timer_outlined),
+        ),
+      ).inExpandedRow(),
+      const SizedBox(height: 12),
+      _buildFoodTypeDropdown().inExpandedRow(),
+      const SizedBox(height: 12),
+      _buildCategoryDropdown().inExpandedRow(),
+      const SizedBox(height: 12),
+      _buildSubcategoryDropdown().inExpandedRow(),
+    ];
   }
 
   String? _normalizeFoodType(String? input) {
@@ -908,7 +1059,11 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Pricing & Variations',
+              context.tr(
+                    shared.LocaleKeys.menuItemPagePricingAndVariations,
+                    track: shared.TrackConstants.menuItemPageTrack,
+                  ) ??
+                  'Pricing & Variations',
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: theme.colorScheme.primary,
@@ -920,34 +1075,44 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
               width: double.infinity,
               child: SegmentedButton<bool>(
                 showSelectedIcon: false,
-                segments: const <ButtonSegment<bool>>[
+                segments: <ButtonSegment<bool>>[
                   ButtonSegment<bool>(
                     value: true,
                     label: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        'Simple Variation',
-                        style: TextStyle(
-                          fontSize: 12,
+                        context.tr(
+                              shared
+                                  .LocaleKeys
+                                  .menuItemPageAddEditMenuItemSimpleVariation,
+                              track: shared.TrackConstants.menuItemPageTrack,
+                            ) ??
+                            'Simple Variation',
+                        style: theme.textTheme.labelMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
-                    icon: Icon(Icons.sell_outlined, size: 16),
+                    icon: const Icon(Icons.sell_outlined, size: 16),
                   ),
                   ButtonSegment<bool>(
                     value: false,
                     label: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        'Multiple Variations',
-                        style: TextStyle(
-                          fontSize: 12,
+                        context.tr(
+                              shared
+                                  .LocaleKeys
+                                  .menuItemPageMultiVariationOption,
+                              track: shared.TrackConstants.menuItemPageTrack,
+                            ) ??
+                            'Multiple Variations',
+                        style: theme.textTheme.labelMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
-                    icon: Icon(Icons.layers_outlined, size: 16),
+                    icon: const Icon(Icons.layers_outlined, size: 16),
                   ),
                 ],
                 selected: <bool>{isSimple},
@@ -969,6 +1134,7 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
                     v: variations.isNotEmpty
                         ? variations.first
                         : _VariationFormModel(unit: 'Unit', quantity: '1'),
+                    isSimple: true,
                   );
                 }
                 return Column(
@@ -978,7 +1144,12 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Variations (${variations.length})',
+                          context.tr(
+                                shared.LocaleKeys.menuItemPageVariationsCount,
+                                track: shared.TrackConstants.menuItemPageTrack,
+                                params: {'count': '${variations.length}'},
+                              ) ??
+                              'Variations (${variations.length})',
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -1019,7 +1190,14 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
 
                       return _buildSingleVariationCard(
                         v: v,
-                        title: 'Variation #${idx + 1}',
+                        isSimple: false,
+                        title:
+                            context.tr(
+                              shared.LocaleKeys.menuItemPageVariationNumber,
+                              track: shared.TrackConstants.menuItemPageTrack,
+                              params: {'number': '${idx + 1}'},
+                            ) ??
+                            'Variation #${idx + 1}',
                         showDelete: variations.length > 1,
                         onDelete: () {
                           final updated = List<_VariationFormModel>.from(
@@ -1043,12 +1221,14 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
 
   Widget _buildSingleVariationCard({
     required _VariationFormModel v,
+    required bool isSimple,
     String? title,
     bool showDelete = false,
     VoidCallback? onDelete,
   }) {
     final theme = Theme.of(context);
     return Card(
+      key: ValueKey('var_card_${v.hashId}'),
       margin: const EdgeInsets.only(bottom: 12),
       elevation: 1,
       shape: RoundedRectangleBorder(
@@ -1077,9 +1257,9 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
                     const SizedBox.shrink(),
                   if (showDelete)
                     IconButton(
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.delete_outline,
-                        color: Colors.red,
+                        color: theme.colorScheme.error,
                         size: 20,
                       ),
                       tooltip:
@@ -1096,27 +1276,50 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
               ),
               const SizedBox(height: 8),
             ],
-            // Variation Name (Optional)
-            TextFormField(
-              controller: v.nameController,
-              focusNode: v.nameFocusNode,
-              decoration: InputDecoration(
-                labelText:
-                    'Variation Name (e.g. Small, Medium, Large, Half, Full)',
-                hintText:
-                    context.tr(
-                      shared.LocaleKeys.menuItemPageVariationNameHint,
-                      track: shared.TrackConstants.menuItemPageTrack,
-                    ) ??
-                    'Enter variation name (optional)',
+            if (!isSimple) ...[
+              TextFormField(
+                controller: v.nameController,
+                focusNode: v.nameFocusNode,
+                textCapitalization: TextCapitalization.words,
+                autocorrect: false,
+                textInputAction: TextInputAction.next,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                decoration: InputDecoration(
+                  labelText:
+                      context.tr(
+                        shared.LocaleKeys.menuItemPageVariationNameLabel,
+                        track: shared.TrackConstants.menuItemPageTrack,
+                      ) ??
+                      'Variation Name (e.g. Small, Medium, Large)',
+                  hintText:
+                      context.tr(
+                        shared.LocaleKeys.menuItemPageVariationNameHint,
+                        track: shared.TrackConstants.menuItemPageTrack,
+                      ) ??
+                      'Enter variation name',
+                ),
+                validator: (val) {
+                  if (!isSimple && (val == null || val.trim().isEmpty)) {
+                    return context.tr(
+                          shared
+                              .LocaleKeys
+                              .menuItemPagePleaseEnterVariationName,
+                          track: shared.TrackConstants.menuItemPageTrack,
+                        ) ??
+                        'Please enter variation name';
+                  }
+                  return null;
+                },
               ),
-            ),
-            const SizedBox(height: 12),
+              const SizedBox(height: 12),
+            ],
             // Selling Unit
             ValueListenableBuilder<String?>(
               valueListenable: v.unitNotifier,
               builder: (context, unit, _) {
                 final normalizedUnit = _normalizeMeasuringUnit(unit);
+                final isUnitType =
+                    (normalizedUnit ?? 'Unit').trim().toLowerCase() == 'unit';
                 final items = _measuringUnits.entries.map((e) {
                   return DropdownMenuItem<String>(
                     value: e.value,
@@ -1144,6 +1347,7 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     DropdownButtonFormField<String>(
+                      key: ValueKey('unit_${v.hashId}_${normalizedUnit ?? ''}'),
                       menuMaxHeight: MediaQuery.of(context).size.height * 0.35,
                       isDense: true,
                       isExpanded: true,
@@ -1168,21 +1372,38 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
                       initialValue: normalizedUnit,
                       onChanged: (val) {
                         v.unitNotifier.value = val;
-                        v.qtyController.clear();
+                        if ((val ?? '').trim().toLowerCase() == 'unit') {
+                          v.qtyController.text = '1';
+                        } else if (v.qtyController.text.trim().isEmpty) {
+                          v.qtyController.text = '1';
+                        }
+                      },
+                      validator: (val) {
+                        if (val == null || val.trim().isEmpty) {
+                          return context.tr(
+                                shared
+                                    .LocaleKeys
+                                    .menuItemPageAddEditMenuItemPleaseSelectMeasuringUnit,
+                                track: shared.TrackConstants.menuItemPageTrack,
+                              ) ??
+                              'Please select a measuring unit';
+                        }
+                        return null;
                       },
                       items: items,
                     ),
-                    if (unit != null && unit != 'Unit') ...[
+                    if (normalizedUnit != null && !isUnitType) ...[
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: v.qtyController,
                         focusNode: v.qtyFocusNode,
+                        textInputAction: TextInputAction.next,
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
                         inputFormatters: [
                           FilteringTextInputFormatter.allow(
-                            RegExp(r'^\d+\.?\d{0,3}'),
+                            RegExp(r'^\d*\.?\d{0,3}'),
                           ),
                         ],
                         decoration: InputDecoration(
@@ -1204,13 +1425,27 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
                               'Enter quantity',
                         ),
                         validator: (val) {
-                          if (unit != 'Unit') {
+                          if (!isUnitType) {
                             if (val == null || val.trim().isEmpty) {
-                              return 'Enter quantity';
+                              return context.tr(
+                                    shared
+                                        .LocaleKeys
+                                        .menuItemPageAddEditMenuItemPleaseEnterSellingUnitValue,
+                                    track:
+                                        shared.TrackConstants.menuItemPageTrack,
+                                  ) ??
+                                  'Please enter selling unit quantity';
                             }
                             final d = double.tryParse(val.trim());
                             if (d == null || d <= 0) {
-                              return 'Quantity must be greater than 0';
+                              return context.tr(
+                                    shared
+                                        .LocaleKeys
+                                        .menuItemPageAddEditMenuItemPleaseEnterSellingUnitValue,
+                                    track:
+                                        shared.TrackConstants.menuItemPageTrack,
+                                  ) ??
+                                  'Quantity must be greater than 0';
                             }
                           }
                           return null;
@@ -1229,12 +1464,13 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
                   child: TextFormField(
                     controller: v.costPriceController,
                     focusNode: v.costFocusNode,
+                    textInputAction: TextInputAction.next,
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(
-                        RegExp(r'^\d+\.?\d{0,2}'),
+                        RegExp(r'^\d*\.?\d{0,2}'),
                       ),
                     ],
                     decoration: InputDecoration(
@@ -1250,11 +1486,23 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
                     ),
                     validator: (val) {
                       if (val == null || val.trim().isEmpty) {
-                        return 'Enter cost price';
+                        return context.tr(
+                              shared
+                                  .LocaleKeys
+                                  .menuItemPageAddEditMenuItemPleaseEnterCostAmount,
+                              track: shared.TrackConstants.menuItemPageTrack,
+                            ) ??
+                            'Enter cost price';
                       }
                       final parsed = double.tryParse(val.trim());
                       if (parsed == null || parsed < 0) {
-                        return 'Enter valid cost price';
+                        return context.tr(
+                              shared
+                                  .LocaleKeys
+                                  .menuItemPageAddEditMenuItemPleaseEnterCostAmount,
+                              track: shared.TrackConstants.menuItemPageTrack,
+                            ) ??
+                            'Enter valid cost price';
                       }
                       return null;
                     },
@@ -1265,12 +1513,13 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
                   child: TextFormField(
                     controller: v.sellingPriceController,
                     focusNode: v.sellingFocusNode,
+                    textInputAction: TextInputAction.done,
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(
-                        RegExp(r'^\d+\.?\d{0,2}'),
+                        RegExp(r'^\d*\.?\d{0,2}'),
                       ),
                     ],
                     decoration: InputDecoration(
@@ -1286,11 +1535,23 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
                     ),
                     validator: (val) {
                       if (val == null || val.trim().isEmpty) {
-                        return 'Enter selling price';
+                        return context.tr(
+                              shared
+                                  .LocaleKeys
+                                  .menuItemPageAddEditMenuItemPleaseEnterSellingAmount,
+                              track: shared.TrackConstants.menuItemPageTrack,
+                            ) ??
+                            'Enter selling price';
                       }
                       final parsed = double.tryParse(val.trim());
                       if (parsed == null || parsed <= 0) {
-                        return 'Selling price must be greater than 0';
+                        return context.tr(
+                              shared
+                                  .LocaleKeys
+                                  .menuItemPageAddEditMenuItemPleaseEnterSellingAmount,
+                              track: shared.TrackConstants.menuItemPageTrack,
+                            ) ??
+                            'Selling price must be greater than 0';
                       }
                       return null;
                     },
@@ -1318,11 +1579,16 @@ class _AddEditMenuItemScreenState extends State<AddEditMenuItemScreen> {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        'Margin: ${margin.toStringAsFixed(2)}%',
-                        style: TextStyle(
-                          fontSize: 12,
+                        context.tr(
+                              shared.LocaleKeys.menuItemPageMarginLabel,
+                              track: shared.TrackConstants.menuItemPageTrack,
+                              params: {'margin': margin.toStringAsFixed(2)},
+                            ) ??
+                            'Margin: ${margin.toStringAsFixed(2)}%',
+                        style: theme.textTheme.labelSmall?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: theme.colorScheme.onPrimaryContainer,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     );
@@ -1418,7 +1684,10 @@ class _VariationFormModel {
     _updateMargin();
   }
 
-  factory _VariationFormModel.fromEntity(MenuItemVariation v) {
+  factory _VariationFormModel.fromEntity(
+    MenuItemVariation v, {
+    String? normalizedUnit,
+  }) {
     String formatDouble(double? d) {
       if (d == null) return '';
       return d.toStringAsFixed(2);
@@ -1428,8 +1697,8 @@ class _VariationFormModel {
       id: v.id,
       hashId: v.hashId,
       name: v.name,
-      unit: v.purchaseUnit ?? 'Unit',
-      quantity: v.quantity != null ? '${v.quantity}' : '1',
+      unit: normalizedUnit ?? v.purchaseUnit ?? 'Unit',
+      quantity: (v.quantity?.trim().isNotEmpty ?? false) ? v.quantity! : '1',
       costPrice: formatDouble(v.costPrice),
       sellingPrice: formatDouble(v.sellingPrice),
       isTodayAvailable: v.isTodayAvailable ?? true,
@@ -1446,14 +1715,23 @@ class _VariationFormModel {
     }
   }
 
-  MenuItemVariation toEntity() {
+  MenuItemVariation toEntity({required bool isSimple}) {
     final rawName = nameController.text.trim();
+    final unit = unitNotifier.value;
+    final isUnitType = (unit ?? 'Unit').trim().toLowerCase() == 'unit';
+    String normalizedQty = qtyController.text.trim();
+    if (normalizedQty.endsWith('.')) {
+      normalizedQty = normalizedQty.substring(0, normalizedQty.length - 1);
+    }
+    if (isUnitType || normalizedQty.isEmpty) {
+      normalizedQty = '1';
+    }
     return MenuItemVariation(
       id: id,
       hashId: hashId,
-      name: rawName.isEmpty ? null : rawName,
-      quantity: int.tryParse(qtyController.text),
-      purchaseUnit: unitNotifier.value,
+      name: isSimple ? null : (rawName.isEmpty ? null : rawName),
+      quantity: normalizedQty,
+      purchaseUnit: unit,
       isTodayAvailable: isAvailableNotifier.value,
       costPrice: double.tryParse(costPriceController.text),
       sellingPrice: double.tryParse(sellingPriceController.text),

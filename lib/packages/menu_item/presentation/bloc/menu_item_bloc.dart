@@ -178,15 +178,7 @@ class MenuItemBloc extends Bloc<MenuItemEvent, MenuItemState> {
     try {
       await updateMenuItemUseCase(event.item);
       event.onSuccess?.call();
-      if (state is MenuItemLoaded) {
-        final current = state as MenuItemLoaded;
-        final updatedItems = current.items.map((item) {
-          return item.id == event.item.id ? event.item : item;
-        }).toList();
-        emit(current.copyWith(items: updatedItems));
-      } else {
-        await _reloadSilently(emit);
-      }
+      await _reloadSilently(emit);
     } catch (e, stackTrace) {
       debugPrint('UpdateMenuItem Exception: $e\n$stackTrace');
       event.onError?.call(LocaleKeys.crudErrorUpdate);
@@ -213,10 +205,14 @@ class MenuItemBloc extends Bloc<MenuItemEvent, MenuItemState> {
     try {
       int? catId;
       int? subcatId;
+      Map<int, Uint8List> prebuiltPdfs = const {};
+      bool isPrebuilding = false;
       if (state is MenuItemLoaded) {
         final s = state as MenuItemLoaded;
         catId = s.categoryIdFilter;
         subcatId = s.subcategoryIdFilter;
+        prebuiltPdfs = s.prebuiltColumnsBarcodePdfBytes;
+        isPrebuilding = s.isPrebuildingBarcodePdf;
       }
 
       List<MenuItem> items;
@@ -232,8 +228,13 @@ class MenuItemBloc extends Bloc<MenuItemEvent, MenuItemState> {
           items: items,
           categoryIdFilter: catId,
           subcategoryIdFilter: subcatId,
+          prebuiltColumnsBarcodePdfBytes: prebuiltPdfs,
+          isPrebuildingBarcodePdf: isPrebuilding,
         ),
       );
+      if (items.isNotEmpty) {
+        _triggerBackgroundBarcodePdfPrebuild();
+      }
     } catch (e) {
       emit(MenuItemError(e.toString()));
     }

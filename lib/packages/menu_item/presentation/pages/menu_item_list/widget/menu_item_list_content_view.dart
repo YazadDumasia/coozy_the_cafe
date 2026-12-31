@@ -13,65 +13,82 @@ class MenuItemListContentView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+    final listPadding = EdgeInsets.fromLTRB(
+      10,
+      10,
+      10,
+      bottomInset > 16 ? bottomInset : 16,
+    );
+
     return shared.ResponsiveLayout(
       mobile: SlidableAutoCloseBehavior(
-        child: ListView.separated(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-          itemCount: filteredItems.length,
-          addRepaintBoundaries: true,
-          addAutomaticKeepAlives: false,
-          separatorBuilder: (context, index) => const SizedBox(height: 10),
-          itemBuilder: (context, index) {
-            final item = filteredItems[index];
-            return MenuItemListItem(
-              key: ValueKey('mobile_item_${item.id ?? index}'),
-              item: item,
-              index: index,
-              totalLength: filteredItems.length,
-            );
-          },
+        child: Scrollbar(
+          interactive: true,
+          child: ListView.separated(
+            padding: listPadding,
+            itemCount: filteredItems.length,
+            addRepaintBoundaries: true,
+            addAutomaticKeepAlives: false,
+            separatorBuilder: (context, index) => const SizedBox(height: 10),
+            itemBuilder: (context, index) {
+              final item = filteredItems[index];
+              return MenuItemListItem(
+                key: ValueKey('mobile_item_${item.id ?? index}'),
+                item: item,
+                index: index,
+                totalLength: filteredItems.length,
+              );
+            },
+          ),
         ),
       ),
       tablet: SlidableAutoCloseBehavior(
-        child: MasonryGridView.count(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-          crossAxisCount: 2,
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          itemCount: filteredItems.length,
-          addRepaintBoundaries: true,
-          addAutomaticKeepAlives: false,
-          itemBuilder: (context, index) {
-            final item = filteredItems[index];
-            return MenuItemListItem(
-              key: ValueKey('tablet_item_${item.id ?? index}'),
-              item: item,
-              index: index,
-              totalLength: filteredItems.length,
-            );
-          },
+        child: Scrollbar(
+          interactive: true,
+          child: MasonryGridView.count(
+            padding: listPadding,
+            crossAxisCount: 2,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            itemCount: filteredItems.length,
+            addRepaintBoundaries: true,
+            addAutomaticKeepAlives: false,
+            itemBuilder: (context, index) {
+              final item = filteredItems[index];
+              return MenuItemListItem(
+                key: ValueKey('tablet_item_${item.id ?? index}'),
+                item: item,
+                index: index,
+                totalLength: filteredItems.length,
+              );
+            },
+          ),
         ),
       ),
       desktop: SlidableAutoCloseBehavior(
-        child: MasonryGridView.builder(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-          gridDelegate: const SliverSimpleGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 450,
+        child: Scrollbar(
+          interactive: true,
+          child: MasonryGridView.builder(
+            padding: listPadding,
+            gridDelegate: const SliverSimpleGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 450,
+            ),
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            itemCount: filteredItems.length,
+            addRepaintBoundaries: true,
+            addAutomaticKeepAlives: false,
+            itemBuilder: (context, index) {
+              final item = filteredItems[index];
+              return MenuItemListItem(
+                key: ValueKey('desktop_item_${item.id ?? index}'),
+                item: item,
+                index: index,
+                totalLength: filteredItems.length,
+              );
+            },
           ),
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          itemCount: filteredItems.length,
-          addRepaintBoundaries: true,
-          addAutomaticKeepAlives: false,
-          itemBuilder: (context, index) {
-            final item = filteredItems[index];
-            return MenuItemListItem(
-              key: ValueKey('desktop_item_${item.id ?? index}'),
-              item: item,
-              index: index,
-              totalLength: filteredItems.length,
-            );
-          },
         ),
       ),
     );

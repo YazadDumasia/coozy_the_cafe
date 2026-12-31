@@ -230,6 +230,20 @@ class DatabaseJsonExportService {
     return raw;
   }
 
+  static String? parseOptionalQuantityText(
+    dynamic raw, {
+    required String fieldName,
+  }) {
+    if (raw == null) return null;
+    if (raw is String) return raw;
+    if (raw is num && raw.isFinite) {
+      return raw == raw.truncateToDouble()
+          ? raw.toInt().toString()
+          : raw.toString();
+    }
+    throw FormatException('$fieldName must be a string or number.');
+  }
+
   static bool? parseOptionalBool(dynamic raw, {required String fieldName}) {
     if (raw == null) return null;
     if (raw is! bool) {
@@ -454,10 +468,9 @@ class DatabaseJsonExportService {
                     ),
                     description: drift.Value(
                       parseOptionalString(
-                            item['description'],
-                            fieldName: 'menu_items.description',
-                          ) ??
-                          '',
+                        item['description'],
+                        fieldName: 'menu_items.description',
+                      ),
                     ),
                     foodType: drift.Value(
                       parseOptionalString(
@@ -481,6 +494,12 @@ class DatabaseJsonExportService {
                       parseOptionalInt(
                         item['duration'],
                         fieldName: 'menu_items.duration',
+                      ),
+                    ),
+                    durationSeconds: drift.Value(
+                      parseOptionalInt(
+                        item['durationSeconds'],
+                        fieldName: 'menu_items.durationSeconds',
                       ),
                     ),
                     categoryId: drift.Value(
@@ -585,7 +604,7 @@ class DatabaseJsonExportService {
                       ),
                     ),
                     quantity: drift.Value(
-                      parseOptionalInt(
+                      parseOptionalQuantityText(
                         item['quantity'],
                         fieldName: 'menu_item_variations.quantity',
                       ),
@@ -624,6 +643,18 @@ class DatabaseJsonExportService {
                       parseOptionalInt(
                         item['sortOrderIndex'],
                         fieldName: 'menu_item_variations.sortOrderIndex',
+                      ),
+                    ),
+                    duration: drift.Value(
+                      parseOptionalInt(
+                        item['duration'],
+                        fieldName: 'menu_item_variations.duration',
+                      ),
+                    ),
+                    durationSeconds: drift.Value(
+                      parseOptionalInt(
+                        item['durationSeconds'],
+                        fieldName: 'menu_item_variations.durationSeconds',
                       ),
                     ),
                     creationDate: drift.Value(
@@ -1050,6 +1081,7 @@ class DatabaseJsonExportService {
           }
         }
       }
+      await db.repairMenuItemVariationFlags();
     });
 
     core.PlatformUtils.debugLog(

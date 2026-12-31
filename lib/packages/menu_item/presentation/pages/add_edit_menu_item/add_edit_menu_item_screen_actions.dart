@@ -41,7 +41,7 @@ class AddEditMenuItemScreenActions {
     required GlobalKey<FormState> formKey,
     required MenuItem? existingItem,
     required String name,
-    required String description,
+    required String? description,
     required String? foodType,
     required int? categoryId,
     required int? subcategoryId,
@@ -98,11 +98,31 @@ class AddEditMenuItemScreenActions {
 
     formKey.currentState!.save();
 
+    final int durationMinutes = selectedDuration.inMinutes;
+    final int remainderSeconds = selectedDuration.inSeconds % 60;
+    final int? durationSecondsValue = remainderSeconds > 0
+        ? remainderSeconds
+        : null;
+
+    final normalizedVariations = (variations ?? const <MenuItemVariation>[])
+        .map(
+          (v) => v.copyWith(
+            duration: durationMinutes,
+            durationSeconds: durationSecondsValue,
+            creationDate: v.creationDate ?? DateTime.now().toIso8601String(),
+            modificationDate: DateTime.now().toIso8601String(),
+          ),
+        )
+        .toList();
+
+    final isUnitPurchase = (purchaseUnit ?? '').trim().toLowerCase() == 'unit';
+    final trimmedDescription = (description ?? '').trim();
+
     final newItem = MenuItem(
       id: existingItem?.id,
       hashId: existingItem?.hashId ?? const Uuid().v4(),
-      name: name,
-      description: description,
+      name: name.trim(),
+      description: trimmedDescription.isEmpty ? null : trimmedDescription,
       foodType: foodType,
       categoryId: categoryId,
       subcategoryId: subcategoryId,
@@ -111,9 +131,10 @@ class AddEditMenuItemScreenActions {
       costPrice: double.tryParse(costPriceText),
       sellingPrice: double.tryParse(sellingPriceText),
       purchaseUnit: purchaseUnit,
-      quantity: purchaseUnit == 'Unit' ? '1' : quantityText,
-      duration: selectedDuration.inSeconds,
-      variations: variations ?? const [],
+      quantity: isUnitPurchase ? '1' : quantityText.trim(),
+      duration: durationMinutes,
+      durationSeconds: durationSecondsValue,
+      variations: normalizedVariations,
       creationDate:
           existingItem?.creationDate ?? DateTime.now().toIso8601String(),
       modificationDate: DateTime.now().toIso8601String(),

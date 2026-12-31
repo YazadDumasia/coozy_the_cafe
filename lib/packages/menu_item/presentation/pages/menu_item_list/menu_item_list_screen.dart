@@ -47,129 +47,143 @@ class _MenuItemListScreenState extends State<MenuItemListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go(core.AppRoutePath.homeRoute);
-              }
-            },
-          ),
-          title: Text(
-            context.tr(
-                  shared.LocaleKeys.homeDrawerMenuItemLabel,
-                  track: shared.TrackConstants.homePageTrack,
-                ) ??
-                'Menu Items',
-          ),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.block),
-              tooltip:
-                  context.tr(
-                    shared.LocaleKeys.soldOutBoardTooltip,
-                    track: shared.TrackConstants.soldOutBoardPageTrack,
-                  ) ??
-                  'Quick Sold Out Board',
-              onPressed: () =>
-                  context.push(core.AppRoutePath.soldOutBoardScreenRoute),
-            ),
-            BlocBuilder<MenuItemBloc, MenuItemState>(
-              builder: (context, state) {
-                Uint8List? prebuiltPdf;
-                Map<int, Uint8List>? prebuiltColumnsPdf;
-                if (state is MenuItemLoaded) {
-                  prebuiltPdf = state.prebuiltBarcodePdfBytes;
-                  prebuiltColumnsPdf = state.prebuiltColumnsBarcodePdfBytes;
+    return OrientationBuilder(
+      builder: (context, orientation) {
+        final isLandscape = orientation == Orientation.landscape;
+        final isShortLandscape = isLandscape && context.safeHeight < 500;
+
+        return Scaffold(
+          appBar: AppBar(
+            toolbarHeight: isShortLandscape ? 48 : null,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back),
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go(core.AppRoutePath.homeRoute);
                 }
-                return IconButton(
-                  icon: const Icon(Icons.qr_code_2_rounded),
-                  tooltip: 'Print Menu Item Barcodes PDF',
-                  onPressed: () {
-                    if (!shared.ResponsiveLayout.isDesktop(context)) {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => MenuItemBarcodePreviewScreen(
-                            prebuiltPdfBytes: prebuiltPdf,
-                            prebuiltColumnsPdfBytes: prebuiltColumnsPdf,
+              },
+            ),
+            title: Text(
+              context.tr(
+                    shared.LocaleKeys.homeDrawerMenuItemLabel,
+                    track: shared.TrackConstants.homePageTrack,
+                  ) ??
+                  'Menu Items',
+            ),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.block),
+                tooltip:
+                    context.tr(
+                      shared.LocaleKeys.soldOutBoardTooltip,
+                      track: shared.TrackConstants.soldOutBoardPageTrack,
+                    ) ??
+                    'Quick Sold Out Board',
+                onPressed: () =>
+                    context.push(core.AppRoutePath.soldOutBoardScreenRoute),
+              ),
+              BlocBuilder<MenuItemBloc, MenuItemState>(
+                builder: (context, state) {
+                  Uint8List? prebuiltPdf;
+                  Map<int, Uint8List>? prebuiltColumnsPdf;
+                  if (state is MenuItemLoaded) {
+                    prebuiltPdf = state.prebuiltBarcodePdfBytes;
+                    prebuiltColumnsPdf = state.prebuiltColumnsBarcodePdfBytes;
+                  }
+                  return IconButton(
+                    icon: const Icon(Icons.qr_code_2_rounded),
+                    tooltip: 'Print Menu Item Barcodes PDF',
+                    onPressed: () {
+                      if (!shared.ResponsiveLayout.isDesktop(context)) {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => MenuItemBarcodePreviewScreen(
+                              prebuiltPdfBytes: prebuiltPdf,
+                              prebuiltColumnsPdfBytes: prebuiltColumnsPdf,
+                            ),
                           ),
+                        );
+                        return;
+                      }
+                      showDialog(
+                        context: context,
+                        builder: (_) => MenuItemBarcodeDialog(
+                          prebuiltPdfBytes: prebuiltPdf,
+                          prebuiltColumnsPdfBytes: prebuiltColumnsPdf,
                         ),
                       );
-                      return;
-                    }
-                    showDialog(
-                      context: context,
-                      builder: (_) => MenuItemBarcodeDialog(
-                        prebuiltPdfBytes: prebuiltPdf,
-                        prebuiltColumnsPdfBytes: prebuiltColumnsPdf,
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
-            IconButton(
-              icon: const Icon(Icons.add),
-              tooltip:
-                  context.tr(
-                    shared.LocaleKeys.menuItemPageAddMenuItemAppbarTitle,
-                    track: shared.TrackConstants.menuItemPageTrack,
-                  ) ??
-                  'Add Menu Item',
-              onPressed: () =>
-                  MenuItemListScreenActions.handleAddMenuItem(context),
-            ),
-            BlocBuilder<MenuItemBloc, MenuItemState>(
-              builder: (context, state) {
-                final bool hasRecords =
-                    state is MenuItemLoaded &&
-                    (state.items.isNotEmpty ||
-                        state.categoryIdFilter != null ||
-                        state.subcategoryIdFilter != null);
-                if (!hasRecords) {
-                  return const SizedBox.shrink();
-                }
+                    },
+                  );
+                },
+              ),
+              IconButton(
+                icon: const Icon(Icons.add),
+                tooltip:
+                    context.tr(
+                      shared.LocaleKeys.menuItemPageAddMenuItemAppbarTitle,
+                      track: shared.TrackConstants.menuItemPageTrack,
+                    ) ??
+                    'Add Menu Item',
+                onPressed: () =>
+                    MenuItemListScreenActions.handleAddMenuItem(context),
+              ),
+              BlocBuilder<MenuItemBloc, MenuItemState>(
+                builder: (context, state) {
+                  final bool hasRecords =
+                      state is MenuItemLoaded &&
+                      (state.items.isNotEmpty ||
+                          state.categoryIdFilter != null ||
+                          state.subcategoryIdFilter != null);
+                  if (!hasRecords) {
+                    return const SizedBox.shrink();
+                  }
 
-                return ValueListenableBuilder<List<shared.AppliedFilterModel>>(
-                  valueListenable: _appliedFiltersNotifier,
-                  builder: (context, appliedFilters, _) {
-                    final hasFilters = appliedFilters.isNotEmpty;
-                    return IconButton(
-                      icon: Badge(
-                        isLabelVisible: hasFilters,
-                        child: const Icon(Icons.filter_list),
-                      ),
-                      tooltip:
-                          context.tr(
-                            shared.LocaleKeys.commonFilter,
-                            track: shared.TrackConstants.commonTrack,
-                          ) ??
-                          'Filter',
-                      onPressed: () {
-                        FocusManager.instance.primaryFocus?.unfocus();
-                        showMenuItemFilterBottomSheet(
-                          context: context,
-                          appliedFiltersNotifier: _appliedFiltersNotifier,
-                        );
-                      },
-                    );
-                  },
-                );
-              },
-            ),
-          ],
-        ),
-        body: _buildBody(context),
-      ),
+                  return ValueListenableBuilder<
+                    List<shared.AppliedFilterModel>
+                  >(
+                    valueListenable: _appliedFiltersNotifier,
+                    builder: (context, appliedFilters, _) {
+                      final hasFilters = appliedFilters.isNotEmpty;
+                      return IconButton(
+                        icon: Badge(
+                          isLabelVisible: hasFilters,
+                          child: const Icon(Icons.filter_list),
+                        ),
+                        tooltip:
+                            context.tr(
+                              shared.LocaleKeys.commonFilter,
+                              track: shared.TrackConstants.commonTrack,
+                            ) ??
+                            'Filter',
+                        onPressed: () {
+                          FocusManager.instance.primaryFocus?.unfocus();
+                          showMenuItemFilterBottomSheet(
+                            context: context,
+                            appliedFiltersNotifier: _appliedFiltersNotifier,
+                          );
+                        },
+                      );
+                    },
+                  );
+                },
+              ),
+            ],
+          ),
+          body: SafeArea(
+            top: false,
+            bottom: false,
+            left: isLandscape,
+            right: isLandscape,
+            child: _buildBody(context, isLandscape: isLandscape),
+          ),
+        );
+      },
     );
   }
 
-  Widget _buildBody(BuildContext context) {
+  Widget _buildBody(BuildContext context, {required bool isLandscape}) {
     return BlocConsumer<MenuItemBloc, MenuItemState>(
       listener: (context, state) {
         if (state is MenuItemLoaded &&
@@ -289,66 +303,114 @@ class _MenuItemListScreenState extends State<MenuItemListScreen> {
               return true;
             }).toList();
 
-            return Column(
-              children: [
-                MenuItemCategoryFilterHeader(
-                  selectedCategoryId: _selectedCategoryIdNotifier.value,
-                  selectedSubcategoryId: _selectedSubcategoryIdNotifier.value,
-                  onCategoryChanged: (val) {
-                    _selectedCategoryIdNotifier.value = val;
-                    _selectedSubcategoryIdNotifier.value = null;
-                  },
-                  onSubcategoryChanged: (val) {
-                    _selectedSubcategoryIdNotifier.value = val;
-                  },
+            final categoryFilterHeader = MenuItemCategoryFilterHeader(
+              selectedCategoryId: _selectedCategoryIdNotifier.value,
+              selectedSubcategoryId: _selectedSubcategoryIdNotifier.value,
+              onCategoryChanged: (val) {
+                _selectedCategoryIdNotifier.value = val;
+                _selectedSubcategoryIdNotifier.value = null;
+              },
+              onSubcategoryChanged: (val) {
+                _selectedSubcategoryIdNotifier.value = val;
+              },
+            );
+            final searchBar = MenuItemListSearchBar(
+              controller: _searchController,
+              onChanged: (val) {
+                _searchQueryNotifier.value = val.toLowerCase();
+              },
+              onClear: () {
+                _searchController.clear();
+                _searchQueryNotifier.value = '';
+              },
+            );
+            final activeFiltersRow = MenuItemListActiveFiltersRow(
+              selectedCategoryId: _selectedCategoryIdNotifier.value,
+              selectedSubcategoryId: _selectedSubcategoryIdNotifier.value,
+              searchQuery: _searchQueryNotifier.value,
+              appliedFilters: _appliedFiltersNotifier.value,
+              onClearCategory: () {
+                _selectedCategoryIdNotifier.value = null;
+                _selectedSubcategoryIdNotifier.value = null;
+              },
+              onClearSubcategory: () {
+                _selectedSubcategoryIdNotifier.value = null;
+              },
+              onClearSearch: () {
+                _searchController.clear();
+                _searchQueryNotifier.value = '';
+              },
+              onRemoveAppliedFilterKey: (filterKey) {
+                final current = List<shared.AppliedFilterModel>.from(
+                  _appliedFiltersNotifier.value,
+                );
+                current.removeWhere((f) => f.filterKey == filterKey);
+                _appliedFiltersNotifier.value = current;
+              },
+              onClearAll: () {
+                _selectedCategoryIdNotifier.value = null;
+                _selectedSubcategoryIdNotifier.value = null;
+                _searchController.clear();
+                _searchQueryNotifier.value = '';
+                _appliedFiltersNotifier.value = [];
+              },
+            );
+            final contentView = Expanded(
+              child: filteredItems.isEmpty
+                  ? const MenuItemEmptyView()
+                  : MenuItemListContentView(filteredItems: filteredItems),
+            );
+
+            return shared.ResponsiveLayout(
+              mobile: Column(
+                children: [
+                  categoryFilterHeader,
+                  searchBar,
+                  activeFiltersRow,
+                  contentView,
+                ],
+              ),
+              tablet: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1140),
+                  child: Column(
+                    children: [
+                      if (isLandscape)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(flex: 6, child: categoryFilterHeader),
+                            Expanded(flex: 4, child: searchBar),
+                          ],
+                        )
+                      else ...[
+                        categoryFilterHeader,
+                        searchBar,
+                      ],
+                      activeFiltersRow,
+                      contentView,
+                    ],
+                  ),
                 ),
-                MenuItemListSearchBar(
-                  controller: _searchController,
-                  onChanged: (val) {
-                    _searchQueryNotifier.value = val.toLowerCase();
-                  },
-                  onClear: () {
-                    _searchController.clear();
-                    _searchQueryNotifier.value = '';
-                  },
+              ),
+              desktop: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1440),
+                  child: Column(
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(flex: 6, child: categoryFilterHeader),
+                          Expanded(flex: 4, child: searchBar),
+                        ],
+                      ),
+                      activeFiltersRow,
+                      contentView,
+                    ],
+                  ),
                 ),
-                MenuItemListActiveFiltersRow(
-                  selectedCategoryId: _selectedCategoryIdNotifier.value,
-                  selectedSubcategoryId: _selectedSubcategoryIdNotifier.value,
-                  searchQuery: _searchQueryNotifier.value,
-                  appliedFilters: _appliedFiltersNotifier.value,
-                  onClearCategory: () {
-                    _selectedCategoryIdNotifier.value = null;
-                    _selectedSubcategoryIdNotifier.value = null;
-                  },
-                  onClearSubcategory: () {
-                    _selectedSubcategoryIdNotifier.value = null;
-                  },
-                  onClearSearch: () {
-                    _searchController.clear();
-                    _searchQueryNotifier.value = '';
-                  },
-                  onRemoveAppliedFilterKey: (filterKey) {
-                    final current = List<shared.AppliedFilterModel>.from(
-                      _appliedFiltersNotifier.value,
-                    );
-                    current.removeWhere((f) => f.filterKey == filterKey);
-                    _appliedFiltersNotifier.value = current;
-                  },
-                  onClearAll: () {
-                    _selectedCategoryIdNotifier.value = null;
-                    _selectedSubcategoryIdNotifier.value = null;
-                    _searchController.clear();
-                    _searchQueryNotifier.value = '';
-                    _appliedFiltersNotifier.value = [];
-                  },
-                ),
-                Expanded(
-                  child: filteredItems.isEmpty
-                      ? const MenuItemEmptyView()
-                      : MenuItemListContentView(filteredItems: filteredItems),
-                ),
-              ],
+              ),
             );
           },
         );

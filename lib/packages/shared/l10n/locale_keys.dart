@@ -782,6 +782,51 @@ abstract class LocaleKeys {
   static String menuItemPageUnitGallon = 'menu_item_page_unit_gallon';
   static String menuItemPageUnitPint = 'menu_item_page_unit_pint';
   static String menuItemPageUnitQuart = 'menu_item_page_unit_quart';
+  static String menuItemPageUnitPortion = 'menu_item_page_unit_portion';
+  static String menuItemPageUnitPlate = 'menu_item_page_unit_plate';
+  static String menuItemPageUnitBowl = 'menu_item_page_unit_bowl';
+  static String menuItemPageUnitGlass = 'menu_item_page_unit_glass';
+  static String menuItemPageCostLabel = 'menu_item_page_cost_label';
+  static String menuItemPageDurationHoursMinutes =
+      'menu_item_page_duration_hours_minutes';
+  static String menuItemPageDurationHoursMinutesSeconds =
+      'menu_item_page_duration_hours_minutes_seconds';
+  static String menuItemPageDurationMinutesOnly =
+      'menu_item_page_duration_minutes_only';
+  static String menuItemPageDurationMinutesSeconds =
+      'menu_item_page_duration_minutes_seconds';
+  static String menuItemPageDurationPrepLabel =
+      'menu_item_page_duration_prep_label';
+  static String menuItemPageDurationSecondsOnly =
+      'menu_item_page_duration_seconds_only';
+  static String menuItemPageItemDescriptionTitle =
+      'menu_item_page_item_description_title';
+  static String menuItemPageMarginLabel = 'menu_item_page_margin_label';
+  static String menuItemPageMultiVariationOption =
+      'menu_item_page_multi_variation_option';
+  static String menuItemPageNoVariationsDefined =
+      'menu_item_page_no_variations_defined';
+  static String menuItemPagePleaseEnterVariationName =
+      'menu_item_page_please_enter_variation_name';
+  static String menuItemPagePortionUnitLabel =
+      'menu_item_page_portion_unit_label';
+  static String menuItemPagePricingAndDetails =
+      'menu_item_page_pricing_and_details';
+  static String menuItemPagePricingAndVariations =
+      'menu_item_page_pricing_and_variations';
+  static String menuItemPageSortIndexLabel = 'menu_item_page_sort_index_label';
+  static String menuItemPageStandardPortion = 'menu_item_page_standard_portion';
+  static String menuItemPageStockLabel = 'menu_item_page_stock_label';
+  static String menuItemPageVariationDetailsLabel =
+      'menu_item_page_variation_details_label';
+  static String menuItemPageVariationNameLabel =
+      'menu_item_page_variation_name_label';
+  static String menuItemPageVariationNumber = 'menu_item_page_variation_number';
+  static String menuItemPageVariationsAndPricing =
+      'menu_item_page_variations_and_pricing';
+  static String menuItemPageVariationsCount = 'menu_item_page_variations_count';
+  static String menuItemPageVariationsCountShort =
+      'menu_item_page_variations_count_short';
 
   // menu_sub_category_page
   static String addNewMenuSubCategoryErrorText =
@@ -1881,6 +1926,13 @@ abstract class LocaleKeys {
   static const String reservationDeletedSuccess = 'reservation_deleted_success';
   static const String searchTablesTitle = 'search_tables_title';
   static const String searchMenuItemsTitle = 'search_menu_items_title';
+  static const String reservationSelectVariationTitle =
+      'reservation_select_variation_title';
+  static const String reservationVariantsCountBadge =
+      'reservation_variants_count_badge';
+  static const String selectVariationTitle = 'select_variation_title';
+  static const String variantsCountBadge = 'variants_count_badge';
+  static const String variationSoldOutMsg = 'variation_sold_out_msg';
   static const String filterReservationsTitle = 'filter_reservations_title';
   static const String selectDateAndTimeMsg = 'select_date_and_time_msg';
   static const String totalTableOrders = 'total_table_orders';

@@ -276,9 +276,17 @@ class ComboLocalDataSourceImpl implements ComboLocalDataSource {
     final result = <MenuItem>[];
 
     for (final row in rows) {
-      final variations = await (database.select(
-        database.menuItemVariationsTable,
-      )..where((t) => t.menuItemId.equals(row.id))).get();
+      final variations =
+          await (database.select(database.menuItemVariationsTable)
+                ..where((t) => t.menuItemId.equals(row.id))
+                ..orderBy([
+                  (t) => OrderingTerm(
+                    expression: t.sortOrderIndex,
+                    mode: OrderingMode.asc,
+                  ),
+                  (t) => OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+                ]))
+              .get();
 
       result.add(
         MenuItem(
@@ -290,6 +298,7 @@ class ComboLocalDataSourceImpl implements ComboLocalDataSource {
           creationDate: row.creationDate,
           modificationDate: row.modificationDate,
           duration: row.duration,
+          durationSeconds: row.durationSeconds,
           categoryId: row.categoryId,
           subcategoryId: row.subcategoryId,
           isTodayAvailable: row.isTodayAvailable,
@@ -306,11 +315,15 @@ class ComboLocalDataSourceImpl implements ComboLocalDataSource {
               hashId: v.hashId,
               menuItemId: v.menuItemId,
               name: v.name,
+              quantity: v.quantity,
+              purchaseUnit: v.purchaseUnit,
+              isTodayAvailable: v.isTodayAvailable,
               costPrice: v.costPrice,
               sellingPrice: v.sellingPrice,
               stockQuantity: v.stockQuantity,
               sortOrderIndex: v.sortOrderIndex,
               duration: v.duration,
+              durationSeconds: v.durationSeconds,
             );
           }).toList(),
         ),
@@ -410,6 +423,7 @@ class ComboLocalDataSourceImpl implements ComboLocalDataSource {
             description: m.description,
             foodType: m.foodType,
             duration: m.duration,
+            durationSeconds: m.durationSeconds,
             costPrice: m.costPrice,
             sellingPrice: m.sellingPrice,
             isTodayAvailable: m.isTodayAvailable,
@@ -420,9 +434,13 @@ class ComboLocalDataSourceImpl implements ComboLocalDataSource {
                   hashId: v.hashId,
                   menuItemId: v.menuItemId,
                   name: v.name,
+                  quantity: v.quantity,
+                  purchaseUnit: v.purchaseUnit,
+                  isTodayAvailable: v.isTodayAvailable,
                   sellingPrice: v.sellingPrice,
                   costPrice: v.costPrice,
                   duration: v.duration,
+                  durationSeconds: v.durationSeconds,
                 )
               : null,
         );

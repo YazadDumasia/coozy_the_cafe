@@ -10,11 +10,12 @@ class MenuItemModel extends MenuItem {
     super.id,
     super.hashId,
     required super.name,
-    required super.description,
+    super.description,
     super.foodType,
     super.creationDate,
     super.modificationDate,
     super.duration,
+    super.durationSeconds,
     super.categoryId,
     super.subcategoryId,
     super.isTodayAvailable,
@@ -38,6 +39,7 @@ class MenuItemModel extends MenuItem {
       creationDate: entity.creationDate,
       modificationDate: entity.modificationDate,
       duration: entity.duration,
+      durationSeconds: entity.durationSeconds,
       categoryId: entity.categoryId,
       subcategoryId: entity.subcategoryId,
       isTodayAvailable: entity.isTodayAvailable,
@@ -65,6 +67,7 @@ class MenuItemModel extends MenuItem {
       creationDate: data.creationDate,
       modificationDate: data.modificationDate,
       duration: data.duration,
+      durationSeconds: data.durationSeconds,
       categoryId: data.categoryId,
       subcategoryId: data.subcategoryId,
       isTodayAvailable: data.isTodayAvailable,
@@ -84,9 +87,7 @@ class MenuItemModel extends MenuItem {
       id: id == null ? const Value.absent() : Value(id!),
       hashId: hashId == null ? const Value.absent() : Value(hashId!),
       name: Value(name),
-      description: description == null
-          ? const Value.absent()
-          : Value(description!),
+      description: Value(description),
       foodType: foodType == null ? const Value.absent() : Value(foodType!),
       creationDate: creationDate == null
           ? const Value.absent()
@@ -95,12 +96,11 @@ class MenuItemModel extends MenuItem {
           ? const Value.absent()
           : Value(modificationDate!),
       duration: duration == null ? const Value.absent() : Value(duration!),
+      durationSeconds: Value(durationSeconds),
       categoryId: categoryId == null
           ? const Value.absent()
           : Value(categoryId!),
-      subcategoryId: subcategoryId == null
-          ? const Value.absent()
-          : Value(subcategoryId!),
+      subcategoryId: Value(subcategoryId),
       isTodayAvailable: isTodayAvailable == null
           ? const Value.absent()
           : Value(isTodayAvailable!),
@@ -114,10 +114,8 @@ class MenuItemModel extends MenuItem {
       stockQuantity: stockQuantity == null
           ? const Value.absent()
           : Value(stockQuantity!),
-      quantity: quantity == null ? const Value.absent() : Value(quantity!),
-      purchaseUnit: purchaseUnit == null
-          ? const Value.absent()
-          : Value(purchaseUnit!),
+      quantity: Value(quantity),
+      purchaseUnit: Value(purchaseUnit),
       sortOrderIndex: sortOrderIndex == null
           ? const Value.absent()
           : Value(sortOrderIndex!),

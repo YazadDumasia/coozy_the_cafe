@@ -6,18 +6,26 @@ import 'package:coozy_the_cafe/packages/menu_item/domain/entities/menu_item.dart
 import 'package:coozy_the_cafe/packages/menu_item/domain/entities/menu_item_variation.dart';
 
 import '../../../../../shared/coozy_shared.dart' as shared;
+import '../../../../domain/entities/combo_item.dart';
 import '../../../../domain/usecases/combo_usecases.dart';
+
+import 'package:coozy_the_cafe/packages/menu_item/presentation/widgets/menu_item_duration_formatter.dart';
 
 class MenuItemSearchSelector extends StatefulWidget {
   final SearchMenuItemsForComboUseCase searchUseCase;
   final GetMenuItemsCountForComboUseCase countUseCase;
+  final List<ComboItem> selectedItems;
   final Function(MenuItem item, MenuItemVariation? variation) onItemSelected;
+  final void Function(MenuItem item, MenuItemVariation? variation)?
+  onItemDecremented;
 
   const MenuItemSearchSelector({
     super.key,
     required this.searchUseCase,
     required this.countUseCase,
+    this.selectedItems = const [],
     required this.onItemSelected,
+    this.onItemDecremented,
   });
 
   @override
@@ -27,6 +35,7 @@ class MenuItemSearchSelector extends StatefulWidget {
 class _MenuItemSearchSelectorState extends State<MenuItemSearchSelector> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
+  final ScrollController _scrollController = ScrollController();
   Timer? _debounceTimer;
 
   final ValueNotifier<List<MenuItem>> _itemsNotifier =
@@ -48,6 +57,7 @@ class _MenuItemSearchSelectorState extends State<MenuItemSearchSelector> {
     _searchController.clear();
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _scrollController.dispose();
     _itemsNotifier.dispose();
     _isLoadingNotifier.dispose();
     _currentPageNotifier.dispose();
@@ -127,6 +137,54 @@ class _MenuItemSearchSelectorState extends State<MenuItemSearchSelector> {
 
   int _totalPages(int totalCount) => (totalCount / _pageSize).ceil();
 
+  bool _isMultiVariant(MenuItem item) {
+    final variations = item.variations;
+    if (variations.isEmpty) return false;
+    if (variations.length > 1) return true;
+    if (variations.any((v) => (v.name?.trim().isNotEmpty ?? false))) {
+      return true;
+    }
+    return item.isSimpleVariation == false;
+  }
+
+  String _formatPriceRange(MenuItem item) {
+    final variations = item.variations;
+    if (!_isMultiVariant(item)) {
+      final p = variations.isNotEmpty
+          ? (variations.first.sellingPrice ?? item.sellingPrice ?? 0.0)
+          : (item.sellingPrice ?? 0.0);
+      return CurrencyFormatter.format(value: p);
+    }
+    final prices = variations
+        .map((v) => v.sellingPrice)
+        .whereType<double>()
+        .toList();
+    if (prices.isEmpty) {
+      return CurrencyFormatter.format(value: item.sellingPrice ?? 0.0);
+    }
+    prices.sort();
+    if ((prices.last - prices.first).abs() < 0.01) {
+      return CurrencyFormatter.format(value: prices.first);
+    }
+    return '${CurrencyFormatter.format(value: prices.first)} – ${CurrencyFormatter.format(value: prices.last)}';
+  }
+
+  int _getTotalItemSelectedQty(int? menuItemId) {
+    if (menuItemId == null) return 0;
+    return widget.selectedItems
+        .where((e) => e.menuItemId == menuItemId)
+        .fold(0, (sum, e) => sum + e.quantity);
+  }
+
+  int _getVariationSelectedQty(int? menuItemId, int? variationId) {
+    if (menuItemId == null) return 0;
+    return widget.selectedItems
+        .where(
+          (e) => e.menuItemId == menuItemId && e.variationId == variationId,
+        )
+        .fold(0, (sum, e) => sum + e.quantity);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -144,33 +202,40 @@ class _MenuItemSearchSelectorState extends State<MenuItemSearchSelector> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
-            controller: _searchController,
-            focusNode: _searchFocusNode,
-            onChanged: _onSearchChanged,
-            decoration: InputDecoration(
-              hintText:
-                  context.tr(
-                    shared.LocaleKeys.comboFormDialogSearchMenuHint,
-                    track: shared.TrackConstants.comboPageTrack,
-                  ) ??
-                  'Search menu items by name...',
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffixIcon: _searchController.text.isNotEmpty
-                  ? IconButton(
-                      icon: const Icon(Icons.clear_rounded),
-                      onPressed: () {
-                        _searchController.clear();
-                        _onSearchChanged('');
-                      },
-                    )
-                  : null,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              isDense: true,
-            ),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _searchController,
+            builder: (context, searchVal, _) {
+              return TextField(
+                controller: _searchController,
+                focusNode: _searchFocusNode,
+                textInputAction: TextInputAction.search,
+                autocorrect: false,
+                onChanged: _onSearchChanged,
+                decoration: InputDecoration(
+                  hintText:
+                      context.tr(
+                        shared.LocaleKeys.comboFormDialogSearchMenuHint,
+                        track: shared.TrackConstants.comboPageTrack,
+                      ) ??
+                      'Search menu items by name...',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: searchVal.text.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear_rounded),
+                          onPressed: () {
+                            _searchController.clear();
+                            _onSearchChanged('');
+                          },
+                        )
+                      : null,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  isDense: true,
+                ),
+              );
+            },
           ),
           const SizedBox(height: 10),
           Expanded(
@@ -195,7 +260,6 @@ class _MenuItemSearchSelectorState extends State<MenuItemSearchSelector> {
                             color: Theme.of(context).colorScheme.primary,
                             size: 90,
                           ),
-
                           Text(
                             context.tr(
                                   shared
@@ -218,174 +282,33 @@ class _MenuItemSearchSelectorState extends State<MenuItemSearchSelector> {
                       );
                     }
 
-                    return ListView.separated(
-                      itemCount: items.length,
-                      addRepaintBoundaries: true,
-                      addAutomaticKeepAlives: false,
-                      separatorBuilder: (_, index) => const Divider(height: 1),
-                      itemBuilder: (context, index) {
-                        final item = items[index];
-                        final hasVariations = item.variations.isNotEmpty;
-
-                        if (hasVariations) {
-                          return ExpansionTile(
-                            dense: true,
-                            title: Text(
-                              item.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            subtitle: Text(
-                              context.tr(
-                                    shared
-                                        .LocaleKeys
-                                        .comboFormDialogSearchVariationsAvailable,
-                                    track: shared.TrackConstants.comboPageTrack,
-                                    params: {
-                                      'count': item.variations.length
-                                          .toString(),
-                                    },
-                                  ) ??
-                                  '${item.variations.length} variations available',
-                              style: TextStyle(
-                                color: colorScheme.onSurface.withValues(
-                                  alpha: 0.6,
-                                ),
-                              ),
-                            ),
-                            children: item.variations.map((v) {
-                              final vDur = v.duration ?? item.duration;
-                              return ListTile(
-                                dense: true,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                ),
-                                title: Text(
-                                  v.name ??
-                                      (context.tr(
-                                            shared
-                                                .LocaleKeys
-                                                .comboFormDialogVariationFallbackName,
-                                            track: shared
-                                                .TrackConstants
-                                                .comboPageTrack,
-                                          ) ??
-                                          'Variation'),
-                                ),
-                                subtitle: (vDur != null && vDur > 0)
-                                    ? Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            Icons.timer_outlined,
-                                            size: 12,
-                                            color: colorScheme.onSurfaceVariant,
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            context.tr(
-                                                  shared
-                                                      .LocaleKeys
-                                                      .comboFormDialogVariationPrepDuration,
-                                                  track: shared
-                                                      .TrackConstants
-                                                      .comboPageTrack,
-                                                  params: {'duration': '$vDur'},
-                                                ) ??
-                                                '$vDur mins prep',
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              color:
-                                                  colorScheme.onSurfaceVariant,
-                                            ),
-                                          ),
-                                        ],
-                                      )
-                                    : null,
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      v.sellingPrice != null
-                                          ? CurrencyFormatter.format(
-                                              value: v.sellingPrice!,
-                                            )
-                                          : '0.00',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        color: colorScheme.primary,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    IconButton.filledTonal(
-                                      icon: const Icon(Icons.add, size: 18),
-                                      onPressed: () =>
-                                          widget.onItemSelected(item, v),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }).toList(),
+                    return Scrollbar(
+                      controller: _scrollController,
+                      interactive: true,
+                      child: ListView.separated(
+                        controller: _scrollController,
+                        itemCount: items.length,
+                        addRepaintBoundaries: true,
+                        addAutomaticKeepAlives: false,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (context, index) {
+                          final item = items[index];
+                          if (_isMultiVariant(item)) {
+                            return _buildMultiVariationCard(
+                              context,
+                              item,
+                              theme,
+                              colorScheme,
+                            );
+                          }
+                          return _buildSimpleItemTile(
+                            context,
+                            item,
+                            theme,
+                            colorScheme,
                           );
-                        }
-
-                        return ListTile(
-                          dense: true,
-                          title: Text(
-                            item.name,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          subtitle: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                item.sellingPrice != null
-                                    ? CurrencyFormatter.format(
-                                        value: item.sellingPrice!,
-                                      )
-                                    : '0.00',
-                                style: TextStyle(
-                                  color: colorScheme.primary,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              if (item.duration != null &&
-                                  item.duration! > 0) ...[
-                                const SizedBox(width: 8),
-                                Icon(
-                                  Icons.timer_outlined,
-                                  size: 12,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  context.tr(
-                                        shared
-                                            .LocaleKeys
-                                            .comboFormDialogItemPrepDuration,
-                                        track: shared
-                                            .TrackConstants
-                                            .comboPageTrack,
-                                        params: {
-                                          'duration': '${item.duration}',
-                                        },
-                                      ) ??
-                                      '${item.duration} mins',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                          trailing: IconButton.filledTonal(
-                            icon: const Icon(Icons.add, size: 18),
-                            onPressed: () => widget.onItemSelected(item, null),
-                          ),
-                        );
-                      },
+                        },
+                      ),
                     );
                   },
                 );
@@ -393,7 +316,6 @@ class _MenuItemSearchSelectorState extends State<MenuItemSearchSelector> {
             ),
           ),
           const SizedBox(height: 8),
-          // Pagination controls
           ValueListenableBuilder<int>(
             valueListenable: _totalCountNotifier,
             builder: (context, totalCount, _) {
@@ -432,6 +354,9 @@ class _MenuItemSearchSelectorState extends State<MenuItemSearchSelector> {
                             '$currentPage / ${totalPages > 0 ? totalPages : 1}',
                             style: theme.textTheme.labelMedium?.copyWith(
                               fontWeight: FontWeight.bold,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                           IconButton(
@@ -455,6 +380,420 @@ class _MenuItemSearchSelectorState extends State<MenuItemSearchSelector> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildSimpleItemTile(
+    BuildContext context,
+    MenuItem item,
+    ThemeData theme,
+    ColorScheme colorScheme,
+  ) {
+    final singleVar = item.variations.isNotEmpty ? item.variations.first : null;
+    final simpleUnitLabel = [
+      (singleVar?.quantity ?? item.quantity)?.trim() ?? '',
+      (singleVar?.purchaseUnit ?? item.purchaseUnit)?.trim() ?? '',
+    ].where((s) => s.isNotEmpty).join(' ');
+    final qty = _getVariationSelectedQty(item.id, singleVar?.id);
+
+    return Material(
+      color: qty > 0
+          ? colorScheme.primaryContainer.withValues(alpha: 0.16)
+          : colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(
+          color: qty > 0
+              ? colorScheme.primary
+              : colorScheme.outlineVariant.withValues(alpha: 0.55),
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => widget.onItemSelected(item, singleVar),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      item.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          _formatPriceRange(item),
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: colorScheme.primary,
+                            fontWeight: FontWeight.bold,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        if (simpleUnitLabel.isNotEmpty)
+                          _buildChip(
+                            simpleUnitLabel,
+                            bg: colorScheme.surfaceContainerHighest,
+                            fg: colorScheme.onSurfaceVariant,
+                            theme: theme,
+                          ),
+                        if (hasMenuItemDuration(
+                          minutes: item.duration,
+                          seconds: item.durationSeconds,
+                        ))
+                          _buildDurationChip(
+                            context,
+                            minutes: item.duration,
+                            seconds: item.durationSeconds,
+                            theme: theme,
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              _buildQtyControls(
+                qty: qty,
+                onIncrement: () => widget.onItemSelected(item, singleVar),
+                onDecrement: widget.onItemDecremented != null
+                    ? () => widget.onItemDecremented!(item, singleVar)
+                    : null,
+                theme: theme,
+                colorScheme: colorScheme,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMultiVariationCard(
+    BuildContext context,
+    MenuItem item,
+    ThemeData theme,
+    ColorScheme colorScheme,
+  ) {
+    final totalQty = _getTotalItemSelectedQty(item.id);
+    return Container(
+      decoration: BoxDecoration(
+        color: totalQty > 0
+            ? colorScheme.primaryContainer.withValues(alpha: 0.14)
+            : colorScheme.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: totalQty > 0
+              ? colorScheme.primary
+              : colorScheme.outlineVariant.withValues(alpha: 0.6),
+        ),
+      ),
+      padding: const EdgeInsets.all(10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          _formatPriceRange(item),
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        _buildChip(
+                          context.tr(
+                                shared.LocaleKeys.variantsCountBadge,
+                                track: shared.TrackConstants.tablePageTrack,
+                                params: {'count': '${item.variations.length}'},
+                              ) ??
+                              '${item.variations.length} variants',
+                          bg: colorScheme.secondaryContainer,
+                          fg: colorScheme.onSecondaryContainer,
+                          theme: theme,
+                          bold: true,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              if (totalQty > 0)
+                _buildChip(
+                  'x $totalQty',
+                  bg: colorScheme.primaryContainer,
+                  fg: colorScheme.onPrimaryContainer,
+                  theme: theme,
+                  bold: true,
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Divider(
+            height: 1,
+            color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+          ),
+          const SizedBox(height: 6),
+          for (int i = 0; i < item.variations.length; i++) ...[
+            if (i > 0) const SizedBox(height: 6),
+            Builder(
+              builder: (context) {
+                final v = item.variations[i];
+                final vName = (v.name?.trim().isNotEmpty ?? false)
+                    ? v.name!.trim()
+                    : (context.tr(
+                            shared
+                                .LocaleKeys
+                                .comboFormDialogVariationFallbackName,
+                            track: shared.TrackConstants.comboPageTrack,
+                          ) ??
+                          'Variation');
+                final portionLabel = [
+                  v.quantity?.trim() ?? '',
+                  v.purchaseUnit?.trim() ?? '',
+                ].where((s) => s.isNotEmpty).join(' ');
+                final vDur = v.duration ?? item.duration;
+                final vDurSec =
+                    (v.duration != null || v.durationSeconds != null)
+                    ? v.durationSeconds
+                    : item.durationSeconds;
+                final price = v.sellingPrice ?? item.sellingPrice ?? 0.0;
+                final vQty = _getVariationSelectedQty(item.id, v.id);
+
+                return Material(
+                  color: vQty > 0
+                      ? colorScheme.primaryContainer.withValues(alpha: 0.22)
+                      : colorScheme.surfaceContainerLow,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    side: BorderSide(
+                      color: vQty > 0
+                          ? colorScheme.primary.withValues(alpha: 0.8)
+                          : colorScheme.outlineVariant.withValues(alpha: 0.5),
+                    ),
+                  ),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => widget.onItemSelected(item, v),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  vName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 2,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      CurrencyFormatter.format(value: price),
+                                      style: theme.textTheme.labelMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                            color: colorScheme.primary,
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                    ),
+                                    if (portionLabel.isNotEmpty)
+                                      _buildChip(
+                                        portionLabel,
+                                        bg: colorScheme.surfaceContainerHighest,
+                                        fg: colorScheme.onSurfaceVariant,
+                                        theme: theme,
+                                      ),
+                                    if (hasMenuItemDuration(
+                                      minutes: vDur,
+                                      seconds: vDurSec,
+                                    ))
+                                      _buildDurationChip(
+                                        context,
+                                        minutes: vDur,
+                                        seconds: vDurSec,
+                                        theme: theme,
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _buildQtyControls(
+                            qty: vQty,
+                            onIncrement: () => widget.onItemSelected(item, v),
+                            onDecrement: widget.onItemDecremented != null
+                                ? () => widget.onItemDecremented!(item, v)
+                                : null,
+                            theme: theme,
+                            colorScheme: colorScheme,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChip(
+    String label, {
+    required Color bg,
+    required Color fg,
+    required ThemeData theme,
+    bool bold = false,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Text(
+        label,
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: fg,
+          fontWeight: bold ? FontWeight.w600 : null,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDurationChip(
+    BuildContext context, {
+    int? minutes,
+    int? seconds,
+    required ThemeData theme,
+  }) {
+    final label = formatMenuItemDurationLabel(
+      context,
+      minutes: minutes,
+      seconds: seconds,
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          Icons.timer_outlined,
+          size: 12,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+        const SizedBox(width: 3),
+        Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildQtyControls({
+    required int qty,
+    required VoidCallback onIncrement,
+    VoidCallback? onDecrement,
+    required ThemeData theme,
+    required ColorScheme colorScheme,
+  }) {
+    if (qty > 0 && onDecrement != null) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            icon: const Icon(Icons.remove_circle_outline, size: 20),
+            color: colorScheme.error,
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+            onPressed: onDecrement,
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+            decoration: BoxDecoration(
+              color: colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Text(
+              'x $qty',
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: colorScheme.onPrimaryContainer,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.add_circle_outline, size: 20),
+            color: colorScheme.primary,
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+            onPressed: onIncrement,
+          ),
+        ],
+      );
+    }
+
+    return IconButton.filledTonal(
+      icon: const Icon(Icons.add, size: 18),
+      visualDensity: VisualDensity.compact,
+      onPressed: onIncrement,
     );
   }
 }

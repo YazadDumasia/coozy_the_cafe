@@ -5,7 +5,7 @@ class MenuItemVariation extends Equatable {
   final String? hashId;
   final String? name;
   final int? menuItemId;
-  final int? quantity;
+  final String? quantity;
   final String? purchaseUnit;
   final bool? isTodayAvailable;
   final double? costPrice;
@@ -13,6 +13,7 @@ class MenuItemVariation extends Equatable {
   final int? stockQuantity;
   final int? sortOrderIndex;
   final int? duration;
+  final int? durationSeconds;
   final String? creationDate;
   final String? modificationDate;
 
@@ -29,6 +30,7 @@ class MenuItemVariation extends Equatable {
     this.stockQuantity,
     this.sortOrderIndex,
     this.duration,
+    this.durationSeconds,
     this.creationDate,
     this.modificationDate,
   });
@@ -38,7 +40,7 @@ class MenuItemVariation extends Equatable {
     String? hashId,
     String? name,
     int? menuItemId,
-    int? quantity,
+    String? quantity,
     String? purchaseUnit,
     bool? isTodayAvailable,
     double? costPrice,
@@ -46,6 +48,7 @@ class MenuItemVariation extends Equatable {
     int? stockQuantity,
     int? sortOrderIndex,
     int? duration,
+    int? durationSeconds,
     String? creationDate,
     String? modificationDate,
   }) {
@@ -62,6 +65,7 @@ class MenuItemVariation extends Equatable {
       stockQuantity: stockQuantity ?? this.stockQuantity,
       sortOrderIndex: sortOrderIndex ?? this.sortOrderIndex,
       duration: duration ?? this.duration,
+      durationSeconds: durationSeconds ?? this.durationSeconds,
       creationDate: creationDate ?? this.creationDate,
       modificationDate: modificationDate ?? this.modificationDate,
     );
@@ -81,6 +85,7 @@ class MenuItemVariation extends Equatable {
     stockQuantity,
     sortOrderIndex,
     duration,
+    durationSeconds,
     creationDate,
     modificationDate,
   ];

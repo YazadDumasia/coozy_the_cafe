@@ -58,21 +58,60 @@ class MenuItemsDao extends DatabaseAccessor<CoozyDatabase>
       )..where((t) => t.id.equals(id))).write(item);
 
       if (variations != null) {
-        await (delete(
+        final existingRows = await (select(
           menuItemVariationsTable,
-        )..where((t) => t.menuItemId.equals(id))).go();
+        )..where((t) => t.menuItemId.equals(id))).get();
+
+        final existingById = {for (final r in existingRows) r.id: r};
+        final existingByHashId = {for (final r in existingRows) r.hashId: r};
+        final retainedIds = <int>{};
+
         for (int i = 0; i < variations.length; i++) {
           final varCompanion = variations[i];
-          final v = varCompanion.copyWith(
-            id: const Value.absent(),
-            hashId: varCompanion.hashId.present
-                ? varCompanion.hashId
-                : Value(const Uuid().v4()),
-            menuItemId: Value(id),
-            sortOrderIndex: Value(i),
-          );
-          await into(menuItemVariationsTable)
-              .insert(v, mode: InsertMode.replace);
+          final existingMatch =
+              (varCompanion.id.present &&
+                  existingById.containsKey(varCompanion.id.value))
+              ? existingById[varCompanion.id.value]
+              : (varCompanion.hashId.present &&
+                        existingByHashId.containsKey(varCompanion.hashId.value)
+                    ? existingByHashId[varCompanion.hashId.value]
+                    : null);
+
+          if (existingMatch != null) {
+            retainedIds.add(existingMatch.id);
+            final v = varCompanion.copyWith(
+              id: const Value.absent(),
+              hashId: Value(existingMatch.hashId),
+              menuItemId: Value(id),
+              sortOrderIndex: Value(i),
+              isDirty: const Value(true),
+            );
+            await (update(
+              menuItemVariationsTable,
+            )..where((t) => t.id.equals(existingMatch.id))).write(v);
+          } else {
+            final v = varCompanion.copyWith(
+              id: const Value.absent(),
+              hashId: varCompanion.hashId.present
+                  ? varCompanion.hashId
+                  : Value(const Uuid().v4()),
+              menuItemId: Value(id),
+              sortOrderIndex: Value(i),
+            );
+            final insertedId = await into(menuItemVariationsTable)
+                .insert(v, mode: InsertMode.replace);
+            retainedIds.add(insertedId);
+          }
+        }
+
+        final idsToDelete = existingRows
+            .where((r) => !retainedIds.contains(r.id))
+            .map((r) => r.id)
+            .toList();
+        if (idsToDelete.isNotEmpty) {
+          await (delete(
+            menuItemVariationsTable,
+          )..where((t) => t.id.isIn(idsToDelete))).go();
         }
       }
       return updated > 0;
@@ -84,21 +123,17 @@ class MenuItemsDao extends DatabaseAccessor<CoozyDatabase>
     final item = await query.getSingleOrNull();
     if (item == null) return null;
 
-    if (item.isSimpleVariation == true) {
-      return MenuItemWithVariations(item: item, variations: []);
-    } else {
-      final variations =
-          await (select(menuItemVariationsTable)
-                ..where((t) => t.menuItemId.equals(id))
-                ..orderBy([
-                  (t) => OrderingTerm(
-                    expression: t.sortOrderIndex,
-                    mode: OrderingMode.asc,
-                  ),
-                ]))
-              .get();
-      return MenuItemWithVariations(item: item, variations: variations);
-    }
+    final variations =
+        await (select(menuItemVariationsTable)
+              ..where((t) => t.menuItemId.equals(id))
+              ..orderBy([
+                (t) => OrderingTerm(
+                  expression: t.sortOrderIndex,
+                  mode: OrderingMode.asc,
+                ),
+              ]))
+            .get();
+    return MenuItemWithVariations(item: item, variations: variations);
   }
 
   Future<void> deleteMenuItem(int? menuItemId) async {

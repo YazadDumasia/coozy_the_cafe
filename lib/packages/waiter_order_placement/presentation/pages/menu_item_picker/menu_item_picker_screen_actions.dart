@@ -66,6 +66,7 @@ mixin MenuItemPickerScreenActions<T extends StatefulWidget> on State<T> {
   /// Cleans up listeners and disposes text controllers and focus nodes.
   void disposeActions() {
     searchController.removeListener(_onSearchChanged);
+    searchController.clear();
     searchController.dispose();
     searchFocusNode.dispose();
     isSearchModeNotifier.dispose();

@@ -688,13 +688,58 @@ class FakeReportDataSeeder {
 
     final activeItemStatuses = ['preparing', 'pending', 'ready', 'served'];
 
+    final allVariations = await db.select(db.menuItemVariationsTable).get();
+    final variationsByItemId = <int, List<MenuItemVariation>>{};
+    for (final v in allVariations) {
+      if (v.menuItemId != null) {
+        variationsByItemId.putIfAbsent(v.menuItemId!, () => []).add(v);
+      }
+    }
+    for (final list in variationsByItemId.values) {
+      list.sort(
+        (a, b) => (a.sortOrderIndex ?? 0).compareTo(b.sortOrderIndex ?? 0),
+      );
+    }
+
+    ({int itemId, int? variationId, int qty, double sPrice, double cPrice})
+    buildOrderLine(MenuItem item, {required int qty}) {
+      final vars = variationsByItemId[item.id] ?? const <MenuItemVariation>[];
+      final MenuItemVariation? chosenVar = vars.isNotEmpty
+          ? vars[random.nextInt(vars.length)]
+          : null;
+      final sPrice = chosenVar?.sellingPrice ?? item.sellingPrice ?? 120.0;
+      final cPrice = chosenVar?.costPrice ?? item.costPrice ?? (sPrice * 0.52);
+      return (
+        itemId: item.id,
+        variationId: chosenVar?.id,
+        qty: qty,
+        sPrice: sPrice,
+        cPrice: cPrice,
+      );
+    }
+
     // 1. Live active Dine-In Orders (batched in one transaction)
     final activeTablesCount = min(3, tables.length);
     if (activeTablesCount > 0) {
       final activeOrderCompanions = <OrdersTableCompanion>[];
       final activeHashIds = <String>[];
       final activeMetaByHash =
-          <String, ({String nowIso, List<MenuItem> chosenItems})>{};
+          <
+            String,
+            ({
+              String nowIso,
+              List<
+                ({
+                  int itemId,
+                  int? variationId,
+                  int qty,
+                  double sPrice,
+                  double cPrice,
+                })
+              >
+              lines,
+            })
+          >{};
       final activeNowIso = DateTime.now().toIso8601String();
 
       for (int tIndex = 0; tIndex < activeTablesCount; tIndex++) {
@@ -705,9 +750,13 @@ class FakeReportDataSeeder {
           menuItems,
         )..shuffle(random)).take(itemBatchCount).toList();
 
+        final activeLines = [
+          for (final item in chosenItems)
+            buildOrderLine(item, qty: 1 + random.nextInt(2)),
+        ];
         double activeSubtotal = 0.0;
-        for (final item in chosenItems) {
-          activeSubtotal += item.sellingPrice ?? 120.0;
+        for (final line in activeLines) {
+          activeSubtotal += (line.sPrice * line.qty);
         }
         activeSubtotal = double.parse(activeSubtotal.toStringAsFixed(2));
         final activeTax = double.parse(
@@ -721,7 +770,7 @@ class FakeReportDataSeeder {
         activeHashIds.add(orderHash);
         activeMetaByHash[orderHash] = (
           nowIso: activeNowIso,
-          chosenItems: chosenItems,
+          lines: activeLines,
         );
         activeOrderCompanions.add(
           OrdersTableCompanion.insert(
@@ -758,10 +807,7 @@ class FakeReportDataSeeder {
         for (final ord in insertedActiveOrders) {
           final meta = activeMetaByHash[ord.hashId];
           if (meta == null) continue;
-          for (final item in meta.chosenItems) {
-            final qty = 1 + random.nextInt(2);
-            final sPrice = item.sellingPrice ?? 120.0;
-            final cPrice = item.costPrice ?? (sPrice * 0.52);
+          for (final line in meta.lines) {
             final itemStatus =
                 activeItemStatuses[random.nextInt(activeItemStatuses.length)];
             final remark = random.nextBool()
@@ -770,11 +816,12 @@ class FakeReportDataSeeder {
             activeOrderItems.add(
               OrderItemsTableCompanion.insert(
                 orderId: Value(ord.id),
-                itemId: Value(item.id),
-                menuItemId: Value(item.id),
-                quantity: Value(qty),
-                sellingPrice: Value(sPrice),
-                costPrice: Value(cPrice),
+                itemId: Value(line.itemId),
+                menuItemId: Value(line.itemId),
+                selectedVariationId: Value(line.variationId),
+                quantity: Value(line.qty),
+                sellingPrice: Value(line.sPrice),
+                costPrice: Value(line.cPrice),
                 status: Value(itemStatus),
                 isMenuItem: const Value(true),
                 remarks: Value(remark),
@@ -889,7 +936,16 @@ class FakeReportDataSeeder {
               String oIso,
               String servedIso,
               bool isCanceled,
-              List<({int itemId, int qty, double sPrice, double cPrice})> items,
+              List<
+                ({
+                  int itemId,
+                  int? variationId,
+                  int qty,
+                  double sPrice,
+                  double cPrice,
+                })
+              >
+              items,
             })
           >{};
 
@@ -927,20 +983,22 @@ class FakeReportDataSeeder {
         }
 
         final itemRecords =
-            <({int itemId, int qty, double sPrice, double cPrice})>[];
+            <
+              ({
+                int itemId,
+                int? variationId,
+                int qty,
+                double sPrice,
+                double cPrice,
+              })
+            >[];
         double subtotal = 0.0;
 
         for (final item in chosenItems) {
           final qty = 1 + (random.nextDouble() > 0.75 ? 1 : 0);
-          final sPrice = item.sellingPrice ?? 120.0;
-          final cPrice = item.costPrice ?? (sPrice * 0.52);
-          subtotal += (sPrice * qty);
-          itemRecords.add((
-            itemId: item.id,
-            qty: qty,
-            sPrice: sPrice,
-            cPrice: cPrice,
-          ));
+          final line = buildOrderLine(item, qty: qty);
+          subtotal += (line.sPrice * line.qty);
+          itemRecords.add(line);
         }
 
         subtotal = double.parse(subtotal.toStringAsFixed(2));
@@ -1276,6 +1334,7 @@ class FakeReportDataSeeder {
                 orderId: Value(ord.id),
                 itemId: Value(rec.itemId),
                 menuItemId: Value(rec.itemId),
+                selectedVariationId: Value(rec.variationId),
                 quantity: Value(rec.qty),
                 sellingPrice: Value(rec.sPrice),
                 costPrice: Value(rec.cPrice),
@@ -1349,6 +1408,8 @@ class FakeReportDataSeeder {
 
     final allMenuItems = await db.select(db.menuItemsTable).get();
     final menuItemMap = {for (final m in allMenuItems) m.id: m};
+    final allVariations = await db.select(db.menuItemVariationsTable).get();
+    final variationMap = {for (final v in allVariations) v.id: v};
 
     final customerSpendMap = <int, double>{};
     final customerVisitsMap = <int, int>{};
@@ -1408,7 +1469,14 @@ class FakeReportDataSeeder {
             final menuItem = resolvedItemId != null
                 ? menuItemMap[resolvedItemId]
                 : null;
-            final itemName = menuItem?.name ?? item.remarks ?? 'Menu Item';
+            final variation = item.selectedVariationId != null
+                ? variationMap[item.selectedVariationId!]
+                : null;
+            final baseName = menuItem?.name ?? item.remarks ?? 'Menu Item';
+            final varSuffix = (variation?.name ?? '').trim();
+            final itemName = varSuffix.isNotEmpty
+                ? '$baseName ($varSuffix)'
+                : baseName;
 
             invoiceItemCompanions.add(
               InvoiceItemsTableCompanion.insert(

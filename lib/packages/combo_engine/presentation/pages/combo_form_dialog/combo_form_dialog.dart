@@ -229,6 +229,22 @@ class _ComboFormDialogState extends State<ComboFormDialog> {
     );
   }
 
+  void _onMenuItemDecremented(MenuItem item, MenuItemVariation? variation) {
+    final currentList = List<ComboItem>.from(_selectedItemsNotifier.value);
+    final idx = currentList.indexWhere(
+      (i) => i.menuItemId == item.id && i.variationId == variation?.id,
+    );
+    if (idx < 0) return;
+    final existing = currentList[idx];
+    if (existing.quantity > 1) {
+      currentList[idx] = existing.copyWith(quantity: existing.quantity - 1);
+    } else {
+      currentList.removeAt(idx);
+    }
+    _selectedItemsNotifier.value = currentList;
+    _recalculateDuration(currentList);
+  }
+
   void _onQuantityChanged(int index, int newQty) {
     final currentList = List<ComboItem>.from(_selectedItemsNotifier.value);
     if (index >= 0 && index < currentList.length) {
@@ -602,6 +618,7 @@ class _ComboFormDialogState extends State<ComboFormDialog> {
                             countUseCase: widget.countUseCase,
                             selectedItemsNotifier: _selectedItemsNotifier,
                             onMenuItemSelected: _onMenuItemSelected,
+                            onMenuItemDecremented: _onMenuItemDecremented,
                             onQuantityChanged: _onQuantityChanged,
                             onRemoveItem: _onRemoveItem,
                           ),
@@ -731,6 +748,7 @@ class _ComboFormDialogState extends State<ComboFormDialog> {
                                   countUseCase: widget.countUseCase,
                                   selectedItemsNotifier: _selectedItemsNotifier,
                                   onMenuItemSelected: _onMenuItemSelected,
+                                  onMenuItemDecremented: _onMenuItemDecremented,
                                   onQuantityChanged: _onQuantityChanged,
                                   onRemoveItem: _onRemoveItem,
                                 ),

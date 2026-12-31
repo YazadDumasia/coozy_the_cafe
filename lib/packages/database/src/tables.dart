@@ -72,11 +72,12 @@ class MenuItemsTable extends BaseTable {
   TextColumn get hashId =>
       text().unique().clientDefault(() => const Uuid().v8())();
   TextColumn get name => text()();
-  TextColumn get description => text()();
+  TextColumn get description => text().nullable()();
   TextColumn get foodType => text().nullable()();
   TextColumn get creationDate => text().nullable()();
   TextColumn get modificationDate => text().nullable()();
   IntColumn get duration => integer().nullable()();
+  IntColumn get durationSeconds => integer().nullable()();
   IntColumn get categoryId => integer().nullable()();
   IntColumn get subcategoryId => integer().nullable()();
   BoolColumn get isTodayAvailable => boolean().nullable()();
@@ -111,7 +112,7 @@ class MenuItemVariationsTable extends BaseTable {
     onDelete: KeyAction.cascade,
     onUpdate: KeyAction.cascade,
   )();
-  IntColumn get quantity => integer().nullable()();
+  TextColumn get quantity => text().nullable()();
   TextColumn get purchaseUnit => text().nullable()();
   BoolColumn get isTodayAvailable => boolean().nullable()();
   RealColumn get costPrice => real().nullable()();
@@ -119,6 +120,7 @@ class MenuItemVariationsTable extends BaseTable {
   IntColumn get stockQuantity => integer().nullable()();
   IntColumn get sortOrderIndex => integer().nullable()();
   IntColumn get duration => integer().nullable()();
+  IntColumn get durationSeconds => integer().nullable()();
   TextColumn get creationDate => text().nullable()();
   TextColumn get modificationDate => text().nullable()();
 }
@@ -290,8 +292,11 @@ class OrderItemsTable extends BaseTable {
   @ReferenceName('orderItemsByMenuItemId')
   IntColumn get menuItemId =>
       integer().nullable().references(MenuItemsTable, #id)();
-  IntColumn get selectedVariationId =>
-      integer().nullable().references(MenuItemVariationsTable, #id)();
+  IntColumn get selectedVariationId => integer().nullable().references(
+    MenuItemVariationsTable,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
   TextColumn get remarks => text().nullable()();
   BoolColumn get isParcel => boolean().withDefault(const Constant(false))();
   TextColumn get creationDate => text().nullable()();

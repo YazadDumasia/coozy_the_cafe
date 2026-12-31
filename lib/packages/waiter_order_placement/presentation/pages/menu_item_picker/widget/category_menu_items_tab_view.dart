@@ -2,6 +2,7 @@ import 'package:coozy_the_cafe/packages/database/src/database_dao/menu_items_dao
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 import 'package:coozy_the_cafe/packages/waiter_order_placement/domain/entities/menu_catalog_data.dart';
 import 'package:coozy_the_cafe/packages/waiter_order_placement/presentation/bloc/menu_item_picker_bloc.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -43,7 +44,7 @@ class CategoryMenuItemsTabView extends StatelessWidget {
 
       final item = itemWithVar.item;
       final nameMatch = item.name.toLowerCase().contains(q);
-      final descMatch = item.description.toLowerCase().contains(q);
+      final descMatch = (item.description ?? '').toLowerCase().contains(q);
       final codeMatch = (item.quantity ?? '').toLowerCase().contains(q);
       final variationMatch = itemWithVar.variations.any(
         (v) => (v.name ?? '').toLowerCase().contains(q),
@@ -94,53 +95,39 @@ class CategoryMenuItemsTabView extends StatelessWidget {
                     ),
                   ),
                 )
-              : Scrollbar(
-                  interactive: true,
-                  child: CustomScrollView(
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    slivers: [
-                      const SliverPadding(padding: EdgeInsets.only(top: 8.0)),
-                      if (filteredUncategorized.isNotEmpty)
-                        _buildItemsSliverList(
-                          context: context,
-                          items: filteredUncategorized,
-                          loadedState: loadedState,
-                          contentPadding: contentPadding,
-                        ),
-                      for (final subcat in subcategories) ...[
-                        if ((subcatMap[subcat.id] ?? [])
-                            .where(matchesSearch)
-                            .isNotEmpty) ...[
-                          SliverPadding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10.0,
-                            ),
-                            sliver: SliverToBoxAdapter(
-                              child: SubcategoryHeaderWidget(
-                                title:
-                                    (subcat.name != null &&
-                                        subcat.name!.trim().isNotEmpty &&
-                                        subcat.name!.trim() != 'null')
-                                    ? subcat.name!
-                                    : fallbackSubcategory,
-                              ),
-                            ),
-                          ),
-                          _buildItemsSliverList(
-                            context: context,
-                            items: (subcatMap[subcat.id] ?? [])
-                                .where(matchesSearch)
-                                .toList(),
-                            loadedState: loadedState,
-                            contentPadding: contentPadding,
-                          ),
-                        ],
-                      ],
-                      const SliverPadding(
-                        padding: EdgeInsets.only(bottom: 8.0),
-                      ),
-                    ],
+              : shared.ResponsiveLayout(
+                  mobile: _buildScrollableCatalog(
+                    context: context,
+                    loadedState: loadedState,
+                    filteredUncategorized: filteredUncategorized,
+                    subcategories: subcategories,
+                    subcatMap: subcatMap,
+                    matchesSearch: matchesSearch,
+                    fallbackSubcategory: fallbackSubcategory,
+                    contentPadding: contentPadding,
+                    columns: 1,
+                  ),
+                  tablet: _buildScrollableCatalog(
+                    context: context,
+                    loadedState: loadedState,
+                    filteredUncategorized: filteredUncategorized,
+                    subcategories: subcategories,
+                    subcatMap: subcatMap,
+                    matchesSearch: matchesSearch,
+                    fallbackSubcategory: fallbackSubcategory,
+                    contentPadding: contentPadding,
+                    columns: 2,
+                  ),
+                  desktop: _buildScrollableCatalog(
+                    context: context,
+                    loadedState: loadedState,
+                    filteredUncategorized: filteredUncategorized,
+                    subcategories: subcategories,
+                    subcatMap: subcatMap,
+                    matchesSearch: matchesSearch,
+                    fallbackSubcategory: fallbackSubcategory,
+                    contentPadding: contentPadding,
+                    columns: 3,
                   ),
                 ),
         ),
@@ -193,38 +180,129 @@ class CategoryMenuItemsTabView extends StatelessWidget {
     );
   }
 
+  Widget _buildScrollableCatalog({
+    required BuildContext context,
+    required MenuItemPickerLoadedState? loadedState,
+    required List<MenuItemWithVariations> filteredUncategorized,
+    required List<dynamic> subcategories,
+    required Map<int, List<MenuItemWithVariations>> subcatMap,
+    required bool Function(MenuItemWithVariations) matchesSearch,
+    required String fallbackSubcategory,
+    required EdgeInsets contentPadding,
+    required int columns,
+  }) {
+    return Scrollbar(
+      interactive: true,
+      child: CustomScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: [
+          const SliverPadding(padding: EdgeInsets.only(top: 8.0)),
+          if (filteredUncategorized.isNotEmpty)
+            _buildItemsSliverList(
+              context: context,
+              items: filteredUncategorized,
+              loadedState: loadedState,
+              contentPadding: contentPadding,
+              columns: columns,
+            ),
+          for (final subcat in subcategories) ...[
+            if ((subcatMap[subcat.id] ?? [])
+                .where(matchesSearch)
+                .isNotEmpty) ...[
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 10.0),
+                sliver: SliverToBoxAdapter(
+                  child: SubcategoryHeaderWidget(
+                    title:
+                        (subcat.name != null &&
+                            subcat.name!.trim().isNotEmpty &&
+                            subcat.name!.trim() != 'null')
+                        ? subcat.name!
+                        : fallbackSubcategory,
+                  ),
+                ),
+              ),
+              _buildItemsSliverList(
+                context: context,
+                items: (subcatMap[subcat.id] ?? [])
+                    .where(matchesSearch)
+                    .toList(),
+                loadedState: loadedState,
+                contentPadding: contentPadding,
+                subcategoryName: subcat.name,
+                columns: columns,
+              ),
+            ],
+          ],
+          const SliverPadding(padding: EdgeInsets.only(bottom: 8.0)),
+        ],
+      ),
+    );
+  }
+
   Widget _buildItemsSliverList({
     required BuildContext context,
     required List<MenuItemWithVariations> items,
     required MenuItemPickerLoadedState? loadedState,
     required EdgeInsets contentPadding,
+    String? subcategoryName,
+    int columns = 1,
   }) {
+    Widget buildItem(BuildContext context, int index) {
+      final itemWithVar = items[index];
+      final qty =
+          loadedState?.getTotalItemQuantityInCart(itemWithVar.item.id) ?? 0;
+      return MenuItemPickerTile(
+        itemWithVariations: itemWithVar,
+        quantityInCart: qty,
+        getVariationQuantity: (vId) =>
+            loadedState?.getItemQuantityInCart(itemWithVar.item.id, vId) ?? 0,
+        onAdd: () => handleCatalogTileAdd(
+          context,
+          itemWithVar,
+          categoryId: categoryData.category.id,
+          subcategoryName: subcategoryName,
+        ),
+        onRemove: () => handleCatalogTileRemoval(
+          context,
+          itemWithVar,
+          categoryId: categoryData.category.id,
+          subcategoryName: subcategoryName,
+        ),
+        onAddVariation: (v) => handleVariationTileAdd(
+          context,
+          itemWithVar,
+          v,
+          categoryId: categoryData.category.id,
+          subcategoryName: subcategoryName,
+        ),
+        onRemoveVariation: (v) =>
+            handleVariationTileRemoval(context, itemWithVar, v),
+      );
+    }
+
     return SliverPadding(
       padding: EdgeInsets.symmetric(horizontal: contentPadding.left),
-      sliver: SliverList.builder(
-        itemCount: items.length,
-        addAutomaticKeepAlives: false,
-        addRepaintBoundaries: true,
-        itemBuilder: (context, index) {
-          final itemWithVar = items[index];
-          final qty =
-              loadedState?.getItemQuantityInCart(itemWithVar.item.id, null) ??
-              0;
-          return MenuItemPickerTile(
-            itemWithVariations: itemWithVar,
-            quantityInCart: qty,
-            onAdd: () {
-              context.read<MenuItemPickerBloc>().add(
-                AddItemToCartEvent(
-                  item: itemWithVar.item,
-                  categoryId: categoryData.category.id,
-                ),
-              );
-            },
-            onRemove: () => handleCatalogTileRemoval(context, itemWithVar),
-          );
-        },
-      ),
+      sliver: columns <= 1
+          ? SliverList.builder(
+              itemCount: items.length,
+              addAutomaticKeepAlives: false,
+              addRepaintBoundaries: true,
+              itemBuilder: buildItem,
+            )
+          : SliverMasonryGrid(
+              gridDelegate: SliverSimpleGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+              ),
+              mainAxisSpacing: 8.0,
+              crossAxisSpacing: 8.0,
+              delegate: SliverChildBuilderDelegate(
+                buildItem,
+                childCount: items.length,
+                addAutomaticKeepAlives: false,
+                addRepaintBoundaries: true,
+              ),
+            ),
     );
   }
 }

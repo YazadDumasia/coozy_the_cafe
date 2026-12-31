@@ -33,6 +33,15 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      - name: Fluter clear cache
+        run: flutter pub cache clean
+
+      - name: Replace version in pubspec.lock
+        run: sed -i 's/36\.1\.32/36.1.30/g' pubspec.lock
+      
+      - name: Get dependencies
+        run: flutter pub get
+
       - name: Build Flutter Web
         run: flutter build web --wasm --release --tree-shake-icons --base-href /coozy_the_cafe/
 

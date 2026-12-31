@@ -169,6 +169,16 @@ class _OrderCartItemCardState extends State<OrderCartItemCard> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ).inExpandedRow(),
+                      if (widget.item.variationUnitLabel != null &&
+                          widget.item.variationUnitLabel!.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          widget.item.variationUnitLabel!,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 2),
                       Text(
                         core.CurrencyFormatter.format(

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:coozy_the_cafe/packages/menu_item/domain/entities/menu_item.dart';
+import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
 class MenuItemDetailMetadataCard extends StatelessWidget {
   final MenuItem item;
@@ -38,7 +39,11 @@ class MenuItemDetailMetadataCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Item Description',
+                  context.tr(
+                        shared.LocaleKeys.menuItemPageItemDescriptionTitle,
+                        track: shared.TrackConstants.menuItemPageTrack,
+                      ) ??
+                      'Item Description',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: colorScheme.onSurface,

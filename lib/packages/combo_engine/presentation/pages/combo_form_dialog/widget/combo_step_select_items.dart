@@ -14,6 +14,8 @@ class ComboStepSelectItems extends StatelessWidget {
   final ValueNotifier<List<ComboItem>> selectedItemsNotifier;
   final Function(MenuItem item, MenuItemVariation? variation)
   onMenuItemSelected;
+  final Function(MenuItem item, MenuItemVariation? variation)?
+  onMenuItemDecremented;
   final Function(int index, int newQuantity) onQuantityChanged;
   final Function(int index) onRemoveItem;
 
@@ -23,6 +25,7 @@ class ComboStepSelectItems extends StatelessWidget {
     required this.countUseCase,
     required this.selectedItemsNotifier,
     required this.onMenuItemSelected,
+    this.onMenuItemDecremented,
     required this.onQuantityChanged,
     required this.onRemoveItem,
   });
@@ -159,10 +162,17 @@ class ComboStepSelectItems extends StatelessWidget {
                                 ),
                               ),
                               clipBehavior: Clip.antiAlias,
-                              child: MenuItemSearchSelector(
-                                searchUseCase: searchUseCase,
-                                countUseCase: countUseCase,
-                                onItemSelected: onMenuItemSelected,
+                              child: ValueListenableBuilder<List<ComboItem>>(
+                                valueListenable: selectedItemsNotifier,
+                                builder: (context, selectedItems, _) {
+                                  return MenuItemSearchSelector(
+                                    searchUseCase: searchUseCase,
+                                    countUseCase: countUseCase,
+                                    selectedItems: selectedItems,
+                                    onItemSelected: onMenuItemSelected,
+                                    onItemDecremented: onMenuItemDecremented,
+                                  );
+                                },
                               ),
                             ),
                           ),
@@ -213,10 +223,17 @@ class ComboStepSelectItems extends StatelessWidget {
                                 ),
                               ),
                               clipBehavior: Clip.antiAlias,
-                              child: MenuItemSearchSelector(
-                                searchUseCase: searchUseCase,
-                                countUseCase: countUseCase,
-                                onItemSelected: onMenuItemSelected,
+                              child: ValueListenableBuilder<List<ComboItem>>(
+                                valueListenable: selectedItemsNotifier,
+                                builder: (context, selectedItems, _) {
+                                  return MenuItemSearchSelector(
+                                    searchUseCase: searchUseCase,
+                                    countUseCase: countUseCase,
+                                    selectedItems: selectedItems,
+                                    onItemSelected: onMenuItemSelected,
+                                    onItemDecremented: onMenuItemDecremented,
+                                  );
+                                },
                               ),
                             ),
                           ),

@@ -220,7 +220,7 @@ void main() {
           .insert(
             MenuItemsTableCompanion.insert(
               name: 'Iced Matcha',
-              description: 'Ceremonial grade matcha',
+              description: const Value('Ceremonial grade matcha'),
               isTodayAvailable: const Value(false),
               sellingPrice: const Value(5.5),
             ),
@@ -282,7 +282,7 @@ void main() {
           .insert(
             MenuItemsTableCompanion.insert(
               name: longInjected,
-              description: 'Injection attempt',
+              description: const Value('Injection attempt'),
               isTodayAvailable: const Value(false),
               sellingPrice: const Value(4.5),
             ),
@@ -367,7 +367,7 @@ void main() {
           .insert(
             MenuItemsTableCompanion.insert(
               name: longInjected,
-              description: 'Injection attempt',
+              description: const Value('Injection attempt'),
               isTodayAvailable: const Value(false),
               sellingPrice: const Value(4.5),
             ),

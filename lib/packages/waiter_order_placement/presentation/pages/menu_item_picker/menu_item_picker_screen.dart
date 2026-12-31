@@ -180,207 +180,238 @@ class _MenuItemPickerScreenState extends State<MenuItemPickerScreen>
             theme.appBarTheme.foregroundColor ?? theme.colorScheme.onPrimary;
         final tabUnselectedColor = appBarFgColor.withValues(alpha: 0.7);
 
-        return PopScope(
-          canPop: false,
-          onPopInvokedWithResult: (didPop, result) {
-            if (!didPop && context.mounted) {
-              if (widget.isPickerOnly && Navigator.of(context).canPop()) {
-                Navigator.of(context).pop();
-              } else if (widget.isPickerOnly && context.canPop()) {
-                context.pop();
-              } else {
-                context.go(core.AppRoutePath.homeRoute);
-              }
-            }
-          },
-          child: SafeArea(
-            bottom: false,
-            child: Scaffold(
-              appBar: AppBar(
-                leading: IconButton(
-                  icon: const Icon(Icons.arrow_back),
-                  onPressed: () {
-                    if (widget.isPickerOnly && Navigator.of(context).canPop()) {
-                      Navigator.of(context).pop();
-                    } else if (widget.isPickerOnly && context.canPop()) {
-                      context.pop();
-                    } else {
-                      context.go(core.AppRoutePath.homeRoute);
-                    }
-                  },
+        return OrientationBuilder(
+          builder: (context, orientation) {
+            final isLandscape = orientation == Orientation.landscape;
+            final isShortLandscape = isLandscape && context.safeHeight < 500;
+            final tabBarView = TabBarView(
+              controller: _tabController,
+              children: [
+                // Tab 0: Current Order Tab
+                CurrentOrderTabView(
+                  cartItems: state.cartItems,
+                  tableId: state.loadedTableId ?? effectiveTableId,
+                  tableName: state.loadedTableName ?? effectiveTableName,
+                  orderId: widget.orderId ?? state.editingOrderId,
+                  isSubmitting: state.isSubmitting,
+                  isPickerOnly: widget.isPickerOnly,
                 ),
-                title: ValueListenableBuilder<bool>(
-                  valueListenable: isSearchModeNotifier,
-                  builder: (context, isSearchMode, _) {
-                    if (isSearchMode) {
-                      return TextField(
-                        controller: searchController,
-                        focusNode: searchFocusNode,
-                        textInputAction: TextInputAction.search,
-                        autocorrect: false,
-                        decoration: InputDecoration(
-                          hintText:
-                              context.tr(
-                                shared.LocaleKeys.searchDishNameHint,
-                                track: shared.TrackConstants.tablePageTrack,
-                              ) ??
-                              'Search dish name...',
-                          border: InputBorder.none,
-                        ),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: appBarFgColor,
-                        ),
-                      );
-                    }
-                    return CategoryDropdownAppBarTitle(
-                      categories: categories,
-                      selectedTabIndex: state.selectedTabIndex,
-                      hasCombos: hasCombos,
-                      onCategorySelected: (index) {
-                        onTabSelected(_tabController!, index);
-                      },
-                    );
-                  },
-                ),
-                actions: [
-                  if (widget.isPickerOnly) ...[
-                    Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: TextButton.icon(
-                        onPressed: state.cartItems.isEmpty
-                            ? null
-                            : () {
-                                if (Navigator.of(context).canPop()) {
-                                  Navigator.of(context).pop(state.cartItems);
-                                } else if (context.canPop()) {
-                                  context.pop(state.cartItems);
-                                }
-                              },
-                        icon: Icon(Icons.check, color: appBarFgColor),
-                        label: Text(
-                          '${context.tr(shared.LocaleKeys.commonSubmit, track: shared.TrackConstants.commonTrack) ?? 'Submit'} (${state.cartItems.length})',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: appBarFgColor,
-                            fontWeight: FontWeight.bold,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
 
-                  // Fast Forward / Order Summary Action Button (>> icon)
-                  IconButton(
-                    tooltip:
-                        context.tr(
-                          shared.LocaleKeys.currentOrderTabTitle,
-                          track: shared.TrackConstants.tablePageTrack,
-                        ) ??
-                        'Current Order',
-                    icon: Icon(
-                      Icons.fast_forward_rounded,
-                      color: appBarFgColor,
-                      size: 26,
-                    ),
-                    onPressed: () {
-                      onTabSelected(_tabController!, 0);
+                // Tab 1 (Optional): Combos & Promotions Tab
+                if (hasCombos)
+                  CombosCategoryTabView(
+                    combos: catalogData.activeCombos,
+                    searchQuery: state.searchQuery,
+                    onReviewOrder: () {
+                      if (_tabController != null) {
+                        onTabSelected(_tabController!, 0);
+                      }
                     },
                   ),
 
-                  // Search Action Button
-                  IconButton(
-                    tooltip:
-                        context.tr(
-                          shared.LocaleKeys.commonSearchLabel,
-                          track: shared.TrackConstants.commonTrack,
-                        ) ??
-                        'Search',
-                    icon: const Icon(Icons.search),
-                    onPressed: () => openSearchScreen(context),
+                // Remaining Tabs: Category Tabs
+                for (int i = 0; i < categoryDataList.length; i++)
+                  CategoryMenuItemsTabView(
+                    categoryData: categoryDataList[i],
+                    searchQuery: state.searchQuery,
+                    onReviewOrder: () {
+                      if (_tabController != null) {
+                        onTabSelected(_tabController!, 0);
+                      }
+                    },
                   ),
-                ],
-                bottom: TabBar(
-                  controller: _tabController,
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  labelColor: isDark
-                      ? theme.colorScheme.primary
-                      : appBarFgColor,
-                  unselectedLabelColor: tabUnselectedColor,
-                  indicatorColor: isDark
-                      ? theme.colorScheme.primary
-                      : appBarFgColor,
-                  indicatorWeight: 3,
-                  labelStyle: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.5,
+              ],
+            );
+
+            return PopScope(
+              canPop: false,
+              onPopInvokedWithResult: (didPop, result) {
+                if (!didPop && context.mounted) {
+                  if (widget.isPickerOnly && Navigator.of(context).canPop()) {
+                    Navigator.of(context).pop();
+                  } else if (widget.isPickerOnly && context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go(core.AppRoutePath.homeRoute);
+                  }
+                }
+              },
+              child: Scaffold(
+                appBar: AppBar(
+                  toolbarHeight: isShortLandscape ? 48 : null,
+                  leading: IconButton(
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: () {
+                      if (widget.isPickerOnly &&
+                          Navigator.of(context).canPop()) {
+                        Navigator.of(context).pop();
+                      } else if (widget.isPickerOnly && context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go(core.AppRoutePath.homeRoute);
+                      }
+                    },
                   ),
-                  unselectedLabelStyle: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.normal,
-                    color: tabUnselectedColor,
+                  title: ValueListenableBuilder<bool>(
+                    valueListenable: isSearchModeNotifier,
+                    builder: (context, isSearchMode, _) {
+                      if (isSearchMode) {
+                        return TextField(
+                          controller: searchController,
+                          focusNode: searchFocusNode,
+                          textInputAction: TextInputAction.search,
+                          autocorrect: false,
+                          decoration: InputDecoration(
+                            hintText:
+                                context.tr(
+                                  shared.LocaleKeys.searchDishNameHint,
+                                  track: shared.TrackConstants.tablePageTrack,
+                                ) ??
+                                'Search dish name...',
+                            border: InputBorder.none,
+                          ),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: appBarFgColor,
+                          ),
+                        );
+                      }
+                      return CategoryDropdownAppBarTitle(
+                        categories: categories,
+                        selectedTabIndex: state.selectedTabIndex,
+                        hasCombos: hasCombos,
+                        onCategorySelected: (index) {
+                          onTabSelected(_tabController!, index);
+                        },
+                      );
+                    },
                   ),
-                  tabs: [
-                    Tab(
-                      text:
+                  actions: [
+                    if (widget.isPickerOnly) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: TextButton.icon(
+                          onPressed: state.cartItems.isEmpty
+                              ? null
+                              : () {
+                                  if (Navigator.of(context).canPop()) {
+                                    Navigator.of(context).pop(state.cartItems);
+                                  } else if (context.canPop()) {
+                                    context.pop(state.cartItems);
+                                  }
+                                },
+                          icon: Icon(Icons.check, color: appBarFgColor),
+                          label: Text(
+                            '${context.tr(shared.LocaleKeys.commonSubmit, track: shared.TrackConstants.commonTrack) ?? 'Submit'} (${state.cartItems.length})',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: appBarFgColor,
+                              fontWeight: FontWeight.bold,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+
+                    // Fast Forward / Order Summary Action Button (>> icon)
+                    IconButton(
+                      tooltip:
                           context.tr(
                             shared.LocaleKeys.currentOrderTabTitle,
                             track: shared.TrackConstants.tablePageTrack,
                           ) ??
                           'Current Order',
+                      icon: Icon(
+                        Icons.fast_forward_rounded,
+                        color: appBarFgColor,
+                        size: 26,
+                      ),
+                      onPressed: () {
+                        onTabSelected(_tabController!, 0);
+                      },
                     ),
-                    if (hasCombos)
+
+                    // Search Action Button
+                    IconButton(
+                      tooltip:
+                          context.tr(
+                            shared.LocaleKeys.commonSearchLabel,
+                            track: shared.TrackConstants.commonTrack,
+                          ) ??
+                          'Search',
+                      icon: const Icon(Icons.search),
+                      onPressed: () => openSearchScreen(context),
+                    ),
+                  ],
+                  bottom: TabBar(
+                    controller: _tabController,
+                    isScrollable: true,
+                    tabAlignment: TabAlignment.start,
+                    labelColor: isDark
+                        ? theme.colorScheme.primary
+                        : appBarFgColor,
+                    unselectedLabelColor: tabUnselectedColor,
+                    indicatorColor: isDark
+                        ? theme.colorScheme.primary
+                        : appBarFgColor,
+                    indicatorWeight: 3,
+                    labelStyle: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.5,
+                    ),
+                    unselectedLabelStyle: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.normal,
+                      color: tabUnselectedColor,
+                    ),
+                    tabs: [
                       Tab(
                         text:
                             context.tr(
-                              shared.LocaleKeys.combosTabTitle,
+                              shared.LocaleKeys.currentOrderTabTitle,
                               track: shared.TrackConstants.tablePageTrack,
                             ) ??
-                            'Combos',
+                            'Current Order',
                       ),
-                    for (final cat in categories) Tab(text: cat.name ?? ''),
-                  ],
+                      if (hasCombos)
+                        Tab(
+                          text:
+                              context.tr(
+                                shared.LocaleKeys.combosTabTitle,
+                                track: shared.TrackConstants.tablePageTrack,
+                              ) ??
+                              'Combos',
+                        ),
+                      for (final cat in categories) Tab(text: cat.name ?? ''),
+                    ],
+                  ),
+                ),
+                body: SafeArea(
+                  top: false,
+                  bottom: false,
+                  left: isLandscape,
+                  right: isLandscape,
+                  child: shared.ResponsiveLayout(
+                    mobile: tabBarView,
+                    tablet: Center(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: isLandscape ? 1140 : 860,
+                        ),
+                        child: tabBarView,
+                      ),
+                    ),
+                    desktop: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1400),
+                        child: tabBarView,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              body: TabBarView(
-                controller: _tabController,
-                children: [
-                  // Tab 0: Current Order Tab
-                  CurrentOrderTabView(
-                    cartItems: state.cartItems,
-                    tableId: state.loadedTableId ?? effectiveTableId,
-                    tableName: state.loadedTableName ?? effectiveTableName,
-                    orderId: widget.orderId ?? state.editingOrderId,
-                    isSubmitting: state.isSubmitting,
-                    isPickerOnly: widget.isPickerOnly,
-                  ),
-
-                  // Tab 1 (Optional): Combos & Promotions Tab
-                  if (hasCombos)
-                    CombosCategoryTabView(
-                      combos: catalogData.activeCombos,
-                      searchQuery: state.searchQuery,
-                      onReviewOrder: () {
-                        if (_tabController != null) {
-                          onTabSelected(_tabController!, 0);
-                        }
-                      },
-                    ),
-
-                  // Remaining Tabs: Category Tabs
-                  for (int i = 0; i < categoryDataList.length; i++)
-                    CategoryMenuItemsTabView(
-                      categoryData: categoryDataList[i],
-                      searchQuery: state.searchQuery,
-                      onReviewOrder: () {
-                        if (_tabController != null) {
-                          onTabSelected(_tabController!, 0);
-                        }
-                      },
-                    ),
-                ],
-              ),
-            ),
-          ),
+            );
+          },
         );
       },
     );

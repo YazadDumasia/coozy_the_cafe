@@ -51,7 +51,7 @@ class SoldOutBoardLocalDataSourceImpl implements SoldOutBoardLocalDataSource {
       return SoldOutMenuItemEntity(
         menuItemId: item.id,
         name: item.name,
-        description: item.description,
+        description: item.description ?? '',
         categoryId: item.categoryId,
         categoryName: item.categoryId != null
             ? (categoryNameMap[item.categoryId!] ?? '')

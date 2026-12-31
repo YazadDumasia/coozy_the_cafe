@@ -85,7 +85,7 @@ void main() {
           .insert(
             MenuItemsTableCompanion.insert(
               name: item.name,
-              description: '${item.name} desc',
+              description: Value('${item.name} desc'),
               sellingPrice: Value(item.price),
               costPrice: Value(item.price * 0.4),
             ),

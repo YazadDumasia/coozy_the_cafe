@@ -438,8 +438,54 @@ class CoozyDatabase extends _$CoozyDatabase {
     );
   }
 
+  Future<void> repairMenuItemVariationFlags() async {
+    await customStatement('''
+      UPDATE menu_items
+      SET is_simple_variation = 0,
+          is_dirty = 1
+      WHERE COALESCE(is_simple_variation, 1) = 1
+        AND (
+          (
+            SELECT COUNT(*)
+            FROM menu_item_variations miv
+            WHERE miv.menu_item_id = menu_items.id
+          ) > 1
+          OR EXISTS (
+            SELECT 1
+            FROM menu_item_variations miv
+            WHERE miv.menu_item_id = menu_items.id
+              AND TRIM(COALESCE(miv.name, '')) != ''
+          )
+        );
+    ''');
+
+    await customStatement('''
+      UPDATE menu_item_variations
+      SET quantity = '1',
+          is_dirty = 1
+      WHERE (quantity IS NULL OR TRIM(CAST(quantity AS TEXT)) = '')
+        AND LOWER(TRIM(COALESCE(purchase_unit, ''))) = 'unit';
+    ''');
+  }
+
+  Future<void> migrateMenuItemDurationsFromSecondsToMinutes() async {
+    await customStatement('''
+      UPDATE menu_items
+      SET duration = CAST(ROUND(duration / 60.0) AS INTEGER),
+          is_dirty = 1
+      WHERE duration IS NOT NULL AND duration >= 60;
+    ''');
+
+    await customStatement('''
+      UPDATE menu_item_variations
+      SET duration = CAST(ROUND(duration / 60.0) AS INTEGER),
+          is_dirty = 1
+      WHERE duration IS NOT NULL AND duration >= 60;
+    ''');
+  }
+
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -838,6 +884,9 @@ class CoozyDatabase extends _$CoozyDatabase {
 
       await _ensureUserActivitySchema();
       await _ensureRbacSchemaAndSeeds();
+      if (!details.wasCreated) {
+        await repairMenuItemVariationFlags();
+      }
       // Seed initial default categories if table is empty
       final shouldSeedCategories =
           details.wasCreated ||
@@ -911,7 +960,27 @@ class CoozyDatabase extends _$CoozyDatabase {
         });
       }
     },
-    onUpgrade: (m, from, to) async {},
+    onUpgrade: (m, from, to) async {
+      if (from < 3) {
+        await m.alterTable(TableMigration(menuItemsTable));
+        await m.alterTable(
+          TableMigration(
+            menuItemVariationsTable,
+            columnTransformer: {
+              if (from < 2)
+                menuItemVariationsTable.quantity: menuItemVariationsTable
+                    .quantity
+                    .cast<String>(),
+            },
+          ),
+        );
+      }
+      if (from < 2) {
+        await m.alterTable(TableMigration(orderItemsTable));
+        await migrateMenuItemDurationsFromSecondsToMinutes();
+        await repairMenuItemVariationFlags();
+      }
+    },
   );
 
   final sync.Lock _dbLock = sync.Lock();

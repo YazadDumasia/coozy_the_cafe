@@ -120,6 +120,10 @@ class MenuItemPickerBloc
           event.variation?.sellingPrice ?? event.item.sellingPrice ?? 0.0;
       final varName = event.variation?.name;
       final varId = event.variation?.id;
+      final varUnitLabel = [
+        event.variation?.quantity?.trim() ?? '',
+        event.variation?.purchaseUnit?.trim() ?? '',
+      ].where((s) => s.isNotEmpty).join(' ');
 
       final existingIndex = currentCart.indexWhere(
         (ci) => ci.menuItemId == event.item.id && ci.variationId == varId,
@@ -137,6 +141,7 @@ class MenuItemPickerBloc
             name: event.item.name,
             variationId: varId,
             variationName: varName,
+            variationUnitLabel: varUnitLabel.isEmpty ? null : varUnitLabel,
             price: price,
             quantity: 1,
             subcategoryId: event.item.subcategoryId,

@@ -300,7 +300,9 @@ class _EditInvoiceScreenState extends State<EditInvoiceScreen> {
       for (final cartItem in result) {
         final existingIndex = currentItems.indexWhere(
           (item) =>
-              (item.itemId != null && item.itemId == cartItem.menuItemId) ||
+              (cartItem.variationId == null &&
+                  item.itemId != null &&
+                  item.itemId == cartItem.menuItemId) ||
               item.itemName.toLowerCase() == cartItem.displayName.toLowerCase(),
         );
 
