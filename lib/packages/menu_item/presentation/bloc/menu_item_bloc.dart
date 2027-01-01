@@ -251,9 +251,7 @@ class MenuItemBloc extends Bloc<MenuItemEvent, MenuItemState> {
     };
 
     final optimisticAll =
-        currentState.items
-            .map((item) => updatedById[item.id] ?? item)
-            .toList()
+        currentState.items.map((item) => updatedById[item.id] ?? item).toList()
           ..sort((a, b) {
             final aNull = a.sortOrderIndex == null;
             final bNull = b.sortOrderIndex == null;
@@ -306,8 +304,7 @@ class MenuItemBloc extends Bloc<MenuItemEvent, MenuItemState> {
     vars.insert(insertIndex, moved);
 
     final updatedVars = <MenuItemVariation>[
-      for (int i = 0; i < vars.length; i++)
-        vars[i].copyWith(sortOrderIndex: i),
+      for (int i = 0; i < vars.length; i++) vars[i].copyWith(sortOrderIndex: i),
     ];
 
     final updatedItem = event.item.copyWith(variations: updatedVars);

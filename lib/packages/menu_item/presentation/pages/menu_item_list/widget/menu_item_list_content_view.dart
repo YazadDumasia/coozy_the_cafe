@@ -111,9 +111,7 @@ class MenuItemListContentView extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final isDesktop = shared.ResponsiveLayout.isDesktop(context);
     final isTablet = shared.ResponsiveLayout.isTablet(context);
-    final maxWidth = isDesktop
-        ? 840.0
-        : (isTablet ? 760.0 : double.infinity);
+    final maxWidth = isDesktop ? 840.0 : (isTablet ? 760.0 : double.infinity);
 
     return Center(
       child: ConstrainedBox(

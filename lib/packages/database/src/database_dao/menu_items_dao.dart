@@ -149,9 +149,8 @@ class MenuItemsDao extends DatabaseAccessor<CoozyDatabase>
         sortOrderIndex: Value(resolvedSortOrder),
       );
 
-      final itemId = await into(
-        menuItemsTable,
-      ).insert(itemToInsert, mode: InsertMode.replace);
+      final itemId = await into(menuItemsTable)
+          .insert(itemToInsert, mode: InsertMode.replace);
 
       if (variations != null && variations.isNotEmpty) {
         for (int i = 0; i < variations.length; i++) {
@@ -166,9 +165,8 @@ class MenuItemsDao extends DatabaseAccessor<CoozyDatabase>
             menuItemId: Value(itemId),
             sortOrderIndex: Value(i),
           );
-          await into(
-            menuItemVariationsTable,
-          ).insert(v, mode: InsertMode.replace);
+          await into(menuItemVariationsTable)
+              .insert(v, mode: InsertMode.replace);
         }
       }
       return itemId;

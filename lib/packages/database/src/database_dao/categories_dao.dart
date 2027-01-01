@@ -12,21 +12,24 @@ class CategoriesDao extends DatabaseAccessor<CoozyDatabase>
   CategoriesDao(super.db);
 
   List<OrderingTerm Function($CategoriesTableTable)> get _categoryOrderings => [
-    (t) => OrderingTerm(expression: t.position.isNull(), mode: OrderingMode.asc),
+    (t) =>
+        OrderingTerm(expression: t.position.isNull(), mode: OrderingMode.asc),
     (t) => OrderingTerm(expression: t.position, mode: OrderingMode.asc),
     (t) => OrderingTerm(expression: t.id, mode: OrderingMode.asc),
   ];
 
   List<OrderingTerm Function($SubcategoriesTableTable)>
   get _subcategoryOrderings => [
-    (t) => OrderingTerm(expression: t.position.isNull(), mode: OrderingMode.asc),
+    (t) =>
+        OrderingTerm(expression: t.position.isNull(), mode: OrderingMode.asc),
     (t) => OrderingTerm(expression: t.position, mode: OrderingMode.asc),
     (t) => OrderingTerm(expression: t.id, mode: OrderingMode.asc),
   ];
 
   Future<int> _normalizeAndNextCategoryPosition() async {
-    final rows = await (select(categoriesTable)..orderBy(_categoryOrderings))
-        .get();
+    final rows = await (select(
+      categoriesTable,
+    )..orderBy(_categoryOrderings)).get();
     if (rows.isEmpty) return 0;
 
     final seen = <int>{};
@@ -141,9 +144,8 @@ class CategoriesDao extends DatabaseAccessor<CoozyDatabase>
         position: Value(nextPosition),
       );
 
-      return await into(
-        categoriesTable,
-      ).insert(newCategory, mode: InsertMode.replace);
+      return await into(categoriesTable)
+          .insert(newCategory, mode: InsertMode.replace);
     });
   }
 
@@ -265,9 +267,8 @@ class CategoriesDao extends DatabaseAccessor<CoozyDatabase>
         position: Value(resolvedPosition),
       );
 
-      return into(
-        subcategoriesTable,
-      ).insert(newSubcategory, mode: InsertMode.replace);
+      return into(subcategoriesTable)
+          .insert(newSubcategory, mode: InsertMode.replace);
     });
   }
 

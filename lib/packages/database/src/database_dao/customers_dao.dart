@@ -173,10 +173,8 @@ class CustomersDao extends DatabaseAccessor<CoozyDatabase>
         sortOrderIndex: Value(nextIndex),
       );
 
-      return await into(tableInfoTable).insert(
-        toInsert,
-        mode: InsertMode.replace,
-      );
+      return await into(tableInfoTable)
+          .insert(toInsert, mode: InsertMode.replace);
     });
   }
 

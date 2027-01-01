@@ -40,7 +40,8 @@ class MenuItemListScreenActions {
     );
     await completer.future;
 
-    if (context.mounted && Navigator.of(context, rootNavigator: true).canPop()) {
+    if (context.mounted &&
+        Navigator.of(context, rootNavigator: true).canPop()) {
       Navigator.of(context, rootNavigator: true).pop();
     }
 

@@ -118,8 +118,7 @@ class _MenuItemListScreenState extends State<MenuItemListScreen> {
                 return true;
               }
               if (t == 'egg' &&
-                  (itemFoodType == 'egg' ||
-                      itemFoodType == 'ovo-vegetarian')) {
+                  (itemFoodType == 'egg' || itemFoodType == 'ovo-vegetarian')) {
                 return true;
               }
               return false;
@@ -128,9 +127,7 @@ class _MenuItemListScreenState extends State<MenuItemListScreen> {
           }
           if (appliedFilter.filterKey == 'availability' &&
               appliedFilter.applied.isNotEmpty) {
-            final keys = appliedFilter.applied
-                .map((e) => e.filterKey)
-                .toList();
+            final keys = appliedFilter.applied.map((e) => e.filterKey).toList();
             if (keys.contains('true') && keys.contains('false')) {
               // both selected, ignore
             } else if (keys.contains('true')) {
