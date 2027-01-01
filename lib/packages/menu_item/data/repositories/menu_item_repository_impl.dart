@@ -1,7 +1,9 @@
 import '../../domain/entities/menu_item.dart';
+import '../../domain/entities/menu_item_variation.dart';
 import '../../domain/repositories/menu_item_repository.dart';
 import '../datasources/menu_item_local_data_source.dart';
 import '../models/menu_item_model.dart';
+import '../models/menu_item_variation_model.dart';
 
 class MenuItemRepositoryImpl implements MenuItemRepository {
   final MenuItemLocalDataSource localDataSource;
@@ -49,5 +51,23 @@ class MenuItemRepositoryImpl implements MenuItemRepository {
   @override
   Future<bool> deleteMenuItem(int id) async {
     return await localDataSource.deleteMenuItem(id);
+  }
+
+  @override
+  Future<void> updateMenuItemSortOrders(List<MenuItem> items) async {
+    final models = items.map(MenuItemModel.fromEntity).toList();
+    await localDataSource.updateMenuItemSortOrders(models);
+  }
+
+  @override
+  Future<void> updateMenuItemVariationSortOrders({
+    required int menuItemId,
+    required List<MenuItemVariation> variations,
+  }) async {
+    final models = variations.map(MenuItemVariationModel.fromEntity).toList();
+    await localDataSource.updateMenuItemVariationSortOrders(
+      menuItemId: menuItemId,
+      variations: models,
+    );
   }
 }

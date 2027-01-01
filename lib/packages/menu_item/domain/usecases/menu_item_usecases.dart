@@ -1,4 +1,5 @@
 import '../entities/menu_item.dart';
+import '../entities/menu_item_variation.dart';
 import '../repositories/menu_item_repository.dart';
 
 class GetMenuItemsUseCase {
@@ -52,5 +53,29 @@ class DeleteMenuItemUseCase {
 
   Future<bool> call(int id) async {
     return await repository.deleteMenuItem(id);
+  }
+}
+
+class UpdateMenuItemSortOrdersUseCase {
+  final MenuItemRepository repository;
+  UpdateMenuItemSortOrdersUseCase(this.repository);
+
+  Future<void> call(List<MenuItem> items) async {
+    await repository.updateMenuItemSortOrders(items);
+  }
+}
+
+class UpdateMenuItemVariationSortOrdersUseCase {
+  final MenuItemRepository repository;
+  UpdateMenuItemVariationSortOrdersUseCase(this.repository);
+
+  Future<void> call({
+    required int menuItemId,
+    required List<MenuItemVariation> variations,
+  }) async {
+    await repository.updateMenuItemVariationSortOrders(
+      menuItemId: menuItemId,
+      variations: variations,
+    );
   }
 }

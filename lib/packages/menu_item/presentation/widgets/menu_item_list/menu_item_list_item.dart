@@ -19,12 +19,14 @@ class MenuItemListItem extends StatelessWidget {
   final MenuItem item;
   final int index;
   final int totalLength;
+  final bool isReorderMode;
 
   const MenuItemListItem({
     super.key,
     required this.item,
     required this.index,
     required this.totalLength,
+    this.isReorderMode = false,
   });
 
   @override
@@ -80,6 +82,164 @@ class MenuItemListItem extends StatelessWidget {
     final bool isTabletOrDesktop =
         shared.ResponsiveLayout.isTablet(context) ||
         shared.ResponsiveLayout.isDesktop(context);
+
+    if (isReorderMode) {
+      return Padding(
+        padding: isTabletOrDesktop
+            ? EdgeInsets.zero
+            : const EdgeInsets.symmetric(horizontal: 16),
+        child: Card(
+          elevation: 1.5,
+          margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(
+              color: theme.colorScheme.outlineVariant.withAlpha(80),
+              width: 1,
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                _buildFoodTypeIndicator(item.foodType),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        item.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ).inExpandedRow(),
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            priceSummary,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.bold,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isSimple
+                                  ? theme.colorScheme.surfaceContainerHighest
+                                  : theme.colorScheme.secondaryContainer,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              isSimple
+                                  ? (simpleUnitSummary ??
+                                        (context.tr(
+                                              shared.LocaleKeys.simpleVariation,
+                                              track: shared
+                                                  .TrackConstants
+                                                  .menuItemPageTrack,
+                                            ) ??
+                                            'Simple'))
+                                  : (context.tr(
+                                          shared
+                                              .LocaleKeys
+                                              .menuItemPageVariationsCountShort,
+                                          track: shared
+                                              .TrackConstants
+                                              .menuItemPageTrack,
+                                          params: {
+                                            'count':
+                                                '${item.variations.length}',
+                                          },
+                                        ) ??
+                                        '${item.variations.length} variants'),
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: isSimple
+                                    ? theme.colorScheme.onSurfaceVariant
+                                    : theme.colorScheme.onSecondaryContainer,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (item.sortOrderIndex != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.primaryContainer
+                                    .withValues(alpha: 0.45),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                '#${item.sortOrderIndex! + 1}',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: theme.colorScheme.primary,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Tooltip(
+                  message:
+                      context.tr(
+                        shared.LocaleKeys.menuItemPageReorderDragHandleTooltip,
+                        track: shared.TrackConstants.menuItemPageTrack,
+                      ) ??
+                      'Drag to reorder',
+                  child: ReorderableDragStartListener(
+                    index: index,
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.grab,
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainerHighest
+                              .withValues(alpha: 0.5),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          Icons.drag_handle,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return Padding(
       padding: isTabletOrDesktop

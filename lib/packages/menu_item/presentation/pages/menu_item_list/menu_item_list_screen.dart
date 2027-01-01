@@ -2,7 +2,9 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:coozy_the_cafe/packages/menu_item/domain/entities/menu_item.dart';
 import 'package:coozy_the_cafe/packages/menu_item/presentation/bloc/menu_item_bloc.dart';
+import 'package:coozy_the_cafe/packages/menu_subcategory/presentation/bloc/menu_subcategory_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
@@ -35,7 +37,133 @@ class _MenuItemListScreenState extends State<MenuItemListScreen> {
       ValueNotifier([]);
 
   @override
+  void initState() {
+    super.initState();
+    _appliedFiltersNotifier.addListener(_onFiltersChanged);
+  }
+
+  void _onFiltersChanged() {
+    _exitReorderIfActive();
+  }
+
+  void _exitReorderIfActive() {
+    if (!mounted) return;
+    final bloc = context.read<MenuItemBloc>();
+    if (!bloc.isClosed &&
+        bloc.state is MenuItemLoaded &&
+        (bloc.state as MenuItemLoaded).isReorderAllowed) {
+      bloc.add(const ToggleMenuItemReorderMode(isAllowed: false));
+    }
+  }
+
+  Set<int> _activeSubcategoryIdsForCategory(
+    MenuSubcategoryState subState,
+    int? categoryId,
+  ) {
+    if (categoryId == null || subState is! MenuSubcategoryLoaded) {
+      return const {};
+    }
+    return subState.subcategories
+        .where((s) => s.categoryId == categoryId && (s.isActive ?? true))
+        .map((s) => s.id)
+        .whereType<int>()
+        .toSet();
+  }
+
+  List<MenuItem> _filterItems(
+    List<MenuItem> items, {
+    required Set<int> activeSubcategoryIds,
+  }) {
+    final selectedCatId = _selectedCategoryIdNotifier.value;
+    final selectedSubId = _selectedSubcategoryIdNotifier.value;
+    final searchQuery = _searchQueryNotifier.value;
+    final appliedFilters = _appliedFiltersNotifier.value;
+
+    return items.where((item) {
+      if (selectedCatId != null && item.categoryId != selectedCatId) {
+        return false;
+      }
+      if (selectedSubId ==
+          MenuItemCategoryFilterHeader.uncategorizedSubcategoryId) {
+        if (item.subcategoryId != null &&
+            activeSubcategoryIds.contains(item.subcategoryId)) {
+          return false;
+        }
+      } else if (selectedSubId != null && item.subcategoryId != selectedSubId) {
+        return false;
+      }
+      if (searchQuery.isNotEmpty &&
+          !item.name.toLowerCase().contains(searchQuery)) {
+        return false;
+      }
+
+      if (appliedFilters.isNotEmpty) {
+        for (final appliedFilter in appliedFilters) {
+          if (appliedFilter.filterKey == 'food_type' &&
+              appliedFilter.applied.isNotEmpty) {
+            final types = appliedFilter.applied
+                .map((e) => e.filterKey.toLowerCase())
+                .toList();
+            final itemFoodType = (item.foodType ?? '').toLowerCase();
+            final matches = types.any((t) {
+              if (t == itemFoodType) return true;
+              if (t == 'veg' &&
+                  (itemFoodType == 'vegetarian' || itemFoodType == 'veg')) {
+                return true;
+              }
+              if (t == 'non-veg' &&
+                  (itemFoodType == 'non-vegetarian' ||
+                      itemFoodType == 'non_vegetarian' ||
+                      itemFoodType == 'non-veg')) {
+                return true;
+              }
+              if (t == 'egg' &&
+                  (itemFoodType == 'egg' ||
+                      itemFoodType == 'ovo-vegetarian')) {
+                return true;
+              }
+              return false;
+            });
+            if (!matches) return false;
+          }
+          if (appliedFilter.filterKey == 'availability' &&
+              appliedFilter.applied.isNotEmpty) {
+            final keys = appliedFilter.applied
+                .map((e) => e.filterKey)
+                .toList();
+            if (keys.contains('true') && keys.contains('false')) {
+              // both selected, ignore
+            } else if (keys.contains('true')) {
+              if (item.isTodayAvailable != true) return false;
+            } else if (keys.contains('false')) {
+              if (item.isTodayAvailable == true) return false;
+            }
+          }
+        }
+      }
+      return true;
+    }).toList();
+  }
+
+  bool _canReorderScopedItems({
+    required bool hasActiveSubcategories,
+    required int filteredCount,
+    required bool isCurrentlyReordering,
+  }) {
+    if (_selectedCategoryIdNotifier.value == null) return false;
+    if (_searchQueryNotifier.value.isNotEmpty ||
+        _appliedFiltersNotifier.value.isNotEmpty) {
+      return false;
+    }
+    final scopeResolved =
+        _selectedSubcategoryIdNotifier.value != null || !hasActiveSubcategories;
+    if (!scopeResolved) return false;
+    return filteredCount > 1 || isCurrentlyReordering;
+  }
+
+  @override
   void dispose() {
+    _appliedFiltersNotifier.removeListener(_onFiltersChanged);
     _selectedCategoryIdNotifier.dispose();
     _selectedSubcategoryIdNotifier.dispose();
     _searchQueryNotifier.dispose();
@@ -113,6 +241,68 @@ class _MenuItemListScreenState extends State<MenuItemListScreen> {
                           prebuiltPdfBytes: prebuiltPdf,
                           prebuiltColumnsPdfBytes: prebuiltColumnsPdf,
                         ),
+                      );
+                    },
+                  );
+                },
+              ),
+              BlocBuilder<MenuItemBloc, MenuItemState>(
+                builder: (context, state) {
+                  if (state is! MenuItemLoaded) {
+                    return const SizedBox.shrink();
+                  }
+                  final subState = context.watch<MenuSubcategoryBloc>().state;
+                  return ListenableBuilder(
+                    listenable: Listenable.merge([
+                      _selectedCategoryIdNotifier,
+                      _selectedSubcategoryIdNotifier,
+                      _searchQueryNotifier,
+                      _appliedFiltersNotifier,
+                    ]),
+                    builder: (context, _) {
+                      final activeSubIds = _activeSubcategoryIdsForCategory(
+                        subState,
+                        _selectedCategoryIdNotifier.value,
+                      );
+                      final filteredItems = _filterItems(
+                        state.items,
+                        activeSubcategoryIds: activeSubIds,
+                      );
+                      final canReorder = _canReorderScopedItems(
+                        hasActiveSubcategories: activeSubIds.isNotEmpty,
+                        filteredCount: filteredItems.length,
+                        isCurrentlyReordering: state.isReorderAllowed,
+                      );
+                      if (!canReorder) {
+                        return const SizedBox.shrink();
+                      }
+                      return IconButton(
+                        icon: Icon(
+                          state.isReorderAllowed ? Icons.close : Icons.sort,
+                        ),
+                        tooltip: state.isReorderAllowed
+                            ? (context.tr(
+                                    shared
+                                        .LocaleKeys
+                                        .menuItemPageExitReorderTooltip,
+                                    track:
+                                        shared.TrackConstants.menuItemPageTrack,
+                                  ) ??
+                                  'Exit reorder mode')
+                            : (context.tr(
+                                    shared
+                                        .LocaleKeys
+                                        .menuItemPageReorderItemsTooltip,
+                                    track:
+                                        shared.TrackConstants.menuItemPageTrack,
+                                  ) ??
+                                  'Reorder menu items'),
+                        onPressed: () {
+                          FocusManager.instance.primaryFocus?.unfocus();
+                          context.read<MenuItemBloc>().add(
+                            const ToggleMenuItemReorderMode(),
+                          );
+                        },
                       );
                     },
                   );
@@ -229,6 +419,8 @@ class _MenuItemListScreenState extends State<MenuItemListScreen> {
           return const MenuItemEmptyView();
         }
 
+        final subState = context.watch<MenuSubcategoryBloc>().state;
+
         return ListenableBuilder(
           listenable: Listenable.merge([
             _selectedCategoryIdNotifier,
@@ -237,71 +429,19 @@ class _MenuItemListScreenState extends State<MenuItemListScreen> {
             _appliedFiltersNotifier,
           ]),
           builder: (context, _) {
-            var filteredItems = state.items.where((item) {
-              if (_selectedCategoryIdNotifier.value != null &&
-                  item.categoryId != _selectedCategoryIdNotifier.value) {
-                return false;
-              }
-              if (_selectedSubcategoryIdNotifier.value != null &&
-                  item.subcategoryId != _selectedSubcategoryIdNotifier.value) {
-                return false;
-              }
-              if (_searchQueryNotifier.value.isNotEmpty &&
-                  !(item.name).toLowerCase().contains(
-                    _searchQueryNotifier.value,
-                  )) {
-                return false;
-              }
-
-              if (_appliedFiltersNotifier.value.isNotEmpty) {
-                for (var appliedFilter in _appliedFiltersNotifier.value) {
-                  if (appliedFilter.filterKey == 'food_type' &&
-                      appliedFilter.applied.isNotEmpty) {
-                    var types = appliedFilter.applied
-                        .map((e) => e.filterKey.toLowerCase())
-                        .toList();
-                    final itemFoodType = (item.foodType ?? '').toLowerCase();
-                    bool matches = types.any((t) {
-                      if (t == itemFoodType) return true;
-                      if (t == 'veg' &&
-                          (itemFoodType == 'vegetarian' ||
-                              itemFoodType == 'veg')) {
-                        return true;
-                      }
-                      if (t == 'non-veg' &&
-                          (itemFoodType == 'non-vegetarian' ||
-                              itemFoodType == 'non_vegetarian' ||
-                              itemFoodType == 'non-veg')) {
-                        return true;
-                      }
-                      if (t == 'egg' &&
-                          (itemFoodType == 'egg' ||
-                              itemFoodType == 'ovo-vegetarian')) {
-                        return true;
-                      }
-                      return false;
-                    });
-                    if (!matches) {
-                      return false;
-                    }
-                  }
-                  if (appliedFilter.filterKey == 'availability' &&
-                      appliedFilter.applied.isNotEmpty) {
-                    var keys = appliedFilter.applied
-                        .map((e) => e.filterKey)
-                        .toList();
-                    if (keys.contains('true') && keys.contains('false')) {
-                      // both selected, ignore
-                    } else if (keys.contains('true')) {
-                      if (item.isTodayAvailable != true) return false;
-                    } else if (keys.contains('false')) {
-                      if (item.isTodayAvailable == true) return false;
-                    }
-                  }
-                }
-              }
-              return true;
-            }).toList();
+            final activeSubIds = _activeSubcategoryIdsForCategory(
+              subState,
+              _selectedCategoryIdNotifier.value,
+            );
+            final filteredItems = _filterItems(
+              state.items,
+              activeSubcategoryIds: activeSubIds,
+            );
+            final canReorder = _canReorderScopedItems(
+              hasActiveSubcategories: activeSubIds.isNotEmpty,
+              filteredCount: filteredItems.length,
+              isCurrentlyReordering: state.isReorderAllowed,
+            );
 
             final categoryFilterHeader = MenuItemCategoryFilterHeader(
               selectedCategoryId: _selectedCategoryIdNotifier.value,
@@ -309,15 +449,20 @@ class _MenuItemListScreenState extends State<MenuItemListScreen> {
               onCategoryChanged: (val) {
                 _selectedCategoryIdNotifier.value = val;
                 _selectedSubcategoryIdNotifier.value = null;
+                _exitReorderIfActive();
               },
               onSubcategoryChanged: (val) {
                 _selectedSubcategoryIdNotifier.value = val;
+                _exitReorderIfActive();
               },
             );
             final searchBar = MenuItemListSearchBar(
               controller: _searchController,
               onChanged: (val) {
                 _searchQueryNotifier.value = val.toLowerCase();
+                if (val.trim().isNotEmpty) {
+                  _exitReorderIfActive();
+                }
               },
               onClear: () {
                 _searchController.clear();
@@ -332,9 +477,11 @@ class _MenuItemListScreenState extends State<MenuItemListScreen> {
               onClearCategory: () {
                 _selectedCategoryIdNotifier.value = null;
                 _selectedSubcategoryIdNotifier.value = null;
+                _exitReorderIfActive();
               },
               onClearSubcategory: () {
                 _selectedSubcategoryIdNotifier.value = null;
+                _exitReorderIfActive();
               },
               onClearSearch: () {
                 _searchController.clear();
@@ -353,12 +500,16 @@ class _MenuItemListScreenState extends State<MenuItemListScreen> {
                 _searchController.clear();
                 _searchQueryNotifier.value = '';
                 _appliedFiltersNotifier.value = [];
+                _exitReorderIfActive();
               },
             );
             final contentView = Expanded(
               child: filteredItems.isEmpty
                   ? const MenuItemEmptyView()
-                  : MenuItemListContentView(filteredItems: filteredItems),
+                  : MenuItemListContentView(
+                      filteredItems: filteredItems,
+                      isReorderMode: state.isReorderAllowed && canReorder,
+                    ),
             );
 
             return shared.ResponsiveLayout(

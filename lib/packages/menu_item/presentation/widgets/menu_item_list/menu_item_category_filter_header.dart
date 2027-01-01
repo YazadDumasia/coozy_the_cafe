@@ -7,6 +7,8 @@ import 'package:coozy_the_cafe/packages/menu_subcategory/presentation/bloc/menu_
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart';
 
 class MenuItemCategoryFilterHeader extends StatelessWidget {
+  static const int uncategorizedSubcategoryId = -1;
+
   final int? selectedCategoryId;
   final int? selectedSubcategoryId;
   final ValueChanged<int?> onCategoryChanged;
@@ -172,11 +174,24 @@ class MenuItemCategoryFilterHeader extends StatelessWidget {
                 if (state is MenuSubcategoryLoaded &&
                     selectedCategoryId != null) {
                   subs = state.subcategories
-                      .where((s) => s.categoryId == selectedCategoryId)
+                      .where(
+                        (s) =>
+                            s.categoryId == selectedCategoryId &&
+                            (s.isActive ?? true),
+                      )
                       .toList();
                 }
 
                 final bool isSubEnabled = selectedCategoryId != null;
+                final bool hasNamedSubcategories = subs.isNotEmpty;
+                final int? validDropdownValue =
+                    (selectedSubcategoryId == uncategorizedSubcategoryId &&
+                        hasNamedSubcategories)
+                    ? uncategorizedSubcategoryId
+                    : (selectedSubcategoryId != null &&
+                          subs.any((s) => s.id == selectedSubcategoryId))
+                    ? selectedSubcategoryId
+                    : null;
 
                 return Container(
                   padding: const EdgeInsets.symmetric(
@@ -245,13 +260,7 @@ class MenuItemCategoryFilterHeader extends StatelessWidget {
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
-                            value:
-                                (selectedSubcategoryId != null &&
-                                    subs.any(
-                                      (s) => s.id == selectedSubcategoryId,
-                                    ))
-                                ? selectedSubcategoryId
-                                : null,
+                            value: validDropdownValue,
                             items: [
                               DropdownMenuItem(
                                 value: null,
@@ -267,6 +276,24 @@ class MenuItemCategoryFilterHeader extends StatelessWidget {
                                   ),
                                 ),
                               ),
+                              if (hasNamedSubcategories)
+                                DropdownMenuItem(
+                                  value: uncategorizedSubcategoryId,
+                                  child: Text(
+                                    context.tr(
+                                          LocaleKeys
+                                              .menuItemPageUncategorizedSubcategory,
+                                          track:
+                                              TrackConstants.menuItemPageTrack,
+                                        ) ??
+                                        'Uncategorized',
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
                               ...subs.map(
                                 (s) => DropdownMenuItem(
                                   value: s.id,

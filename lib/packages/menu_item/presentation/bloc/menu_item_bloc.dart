@@ -5,6 +5,7 @@ import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:coozy_the_cafe/packages/waiter_order_placement/domain/repositories/waiter_order_placement_repository.dart';
 
 import '../../domain/entities/menu_item.dart';
+import '../../domain/entities/menu_item_variation.dart';
 import '../../domain/services/menu_item_barcode_pdf_generator.dart';
 import '../../domain/usecases/menu_item_usecases.dart';
 import '../../../shared/l10n/locale_keys.dart';
@@ -19,6 +20,9 @@ class MenuItemBloc extends Bloc<MenuItemEvent, MenuItemState> {
   final AddMenuItemUseCase addMenuItemUseCase;
   final UpdateMenuItemUseCase updateMenuItemUseCase;
   final DeleteMenuItemUseCase deleteMenuItemUseCase;
+  final UpdateMenuItemSortOrdersUseCase updateMenuItemSortOrdersUseCase;
+  final UpdateMenuItemVariationSortOrdersUseCase
+  updateMenuItemVariationSortOrdersUseCase;
 
   MenuItemBloc({
     required this.getMenuItemsUseCase,
@@ -27,6 +31,8 @@ class MenuItemBloc extends Bloc<MenuItemEvent, MenuItemState> {
     required this.addMenuItemUseCase,
     required this.updateMenuItemUseCase,
     required this.deleteMenuItemUseCase,
+    required this.updateMenuItemSortOrdersUseCase,
+    required this.updateMenuItemVariationSortOrdersUseCase,
   }) : super(MenuItemInitial()) {
     on<LoadMenuItems>(_onLoadMenuItems);
     on<LoadMenuItemsByCategory>(_onLoadMenuItemsByCategory);
@@ -37,6 +43,10 @@ class MenuItemBloc extends Bloc<MenuItemEvent, MenuItemState> {
     on<MenuItemBarcodePdfPrebuiltCompletedEvent>(
       _onMenuItemBarcodePdfPrebuiltCompleted,
     );
+    on<ToggleMenuItemReorderMode>(_onToggleReorderMode);
+    on<ReorderMenuItems>(_onReorderMenuItems);
+    on<ToggleMenuItemVariationReorderMode>(_onToggleVariationReorderMode);
+    on<ReorderMenuItemVariations>(_onReorderMenuItemVariations);
   }
 
   void _onMenuItemBarcodePdfPrebuiltCompleted(
@@ -201,18 +211,142 @@ class MenuItemBloc extends Bloc<MenuItemEvent, MenuItemState> {
     }
   }
 
+  Future<void> _onToggleReorderMode(
+    ToggleMenuItemReorderMode event,
+    Emitter<MenuItemState> emit,
+  ) async {
+    if (state is! MenuItemLoaded) return;
+    final current = state as MenuItemLoaded;
+    final nextValue = event.isAllowed ?? !current.isReorderAllowed;
+    if (nextValue != current.isReorderAllowed) {
+      emit(current.copyWith(isReorderAllowed: nextValue));
+    }
+  }
+
+  Future<void> _onReorderMenuItems(
+    ReorderMenuItems event,
+    Emitter<MenuItemState> emit,
+  ) async {
+    if (state is! MenuItemLoaded) return;
+    final currentState = state as MenuItemLoaded;
+    final scoped = List<MenuItem>.from(event.scopedItems);
+
+    if (event.oldIndex < 0 || event.oldIndex >= scoped.length) return;
+    if (event.newIndex < 0 || event.newIndex > scoped.length) return;
+
+    final moved = scoped.removeAt(event.oldIndex);
+    final insertIndex = event.newIndex.clamp(0, scoped.length);
+    scoped.insert(insertIndex, moved);
+
+    // Reassign sequential sortOrderIndex across the entire scope so legacy null
+    // or stale indices are updated cleanly just like table_info.
+    final updatedScope = <MenuItem>[
+      for (int i = 0; i < scoped.length; i++)
+        scoped[i].copyWith(sortOrderIndex: i),
+    ];
+
+    final updatedById = <int, MenuItem>{
+      for (final item in updatedScope)
+        if (item.id != null) item.id!: item,
+    };
+
+    final optimisticAll =
+        currentState.items
+            .map((item) => updatedById[item.id] ?? item)
+            .toList()
+          ..sort((a, b) {
+            final aNull = a.sortOrderIndex == null;
+            final bNull = b.sortOrderIndex == null;
+            if (aNull != bNull) return aNull ? 1 : -1;
+            final cmp = (a.sortOrderIndex ?? 0).compareTo(
+              b.sortOrderIndex ?? 0,
+            );
+            if (cmp != 0) return cmp;
+            return (a.id ?? 0).compareTo(b.id ?? 0);
+          });
+
+    emit(currentState.copyWith(items: optimisticAll));
+
+    try {
+      await updateMenuItemSortOrdersUseCase(updatedScope);
+      await _reloadSilently(emit);
+      event.onSuccess?.call();
+    } catch (e, stackTrace) {
+      debugPrint('ReorderMenuItems Exception: $e\n$stackTrace');
+      emit(currentState);
+      event.onError?.call(e.toString());
+    }
+  }
+
+  Future<void> _onToggleVariationReorderMode(
+    ToggleMenuItemVariationReorderMode event,
+    Emitter<MenuItemState> emit,
+  ) async {
+    if (state is! MenuItemLoaded) return;
+    final current = state as MenuItemLoaded;
+    final nextValue = event.isAllowed ?? !current.isVariationReorderAllowed;
+    if (nextValue != current.isVariationReorderAllowed) {
+      emit(current.copyWith(isVariationReorderAllowed: nextValue));
+    }
+  }
+
+  Future<void> _onReorderMenuItemVariations(
+    ReorderMenuItemVariations event,
+    Emitter<MenuItemState> emit,
+  ) async {
+    if (state is! MenuItemLoaded || event.item.id == null) return;
+    final currentState = state as MenuItemLoaded;
+    final vars = List<MenuItemVariation>.from(event.item.variations);
+
+    if (event.oldIndex < 0 || event.oldIndex >= vars.length) return;
+    if (event.newIndex < 0 || event.newIndex > vars.length) return;
+
+    final moved = vars.removeAt(event.oldIndex);
+    final insertIndex = event.newIndex.clamp(0, vars.length);
+    vars.insert(insertIndex, moved);
+
+    final updatedVars = <MenuItemVariation>[
+      for (int i = 0; i < vars.length; i++)
+        vars[i].copyWith(sortOrderIndex: i),
+    ];
+
+    final updatedItem = event.item.copyWith(variations: updatedVars);
+    final optimisticAll = currentState.items
+        .map((it) => it.id == updatedItem.id ? updatedItem : it)
+        .toList();
+
+    emit(currentState.copyWith(items: optimisticAll));
+
+    try {
+      await updateMenuItemVariationSortOrdersUseCase(
+        menuItemId: event.item.id!,
+        variations: updatedVars,
+      );
+      await _reloadSilently(emit);
+      event.onSuccess?.call();
+    } catch (e, stackTrace) {
+      debugPrint('ReorderMenuItemVariations Exception: $e\n$stackTrace');
+      emit(currentState);
+      event.onError?.call(e.toString());
+    }
+  }
+
   Future<void> _reloadSilently(Emitter<MenuItemState> emit) async {
     try {
       int? catId;
       int? subcatId;
       Map<int, Uint8List> prebuiltPdfs = const {};
       bool isPrebuilding = false;
+      bool isReorderAllowed = false;
+      bool isVariationReorderAllowed = false;
       if (state is MenuItemLoaded) {
         final s = state as MenuItemLoaded;
         catId = s.categoryIdFilter;
         subcatId = s.subcategoryIdFilter;
         prebuiltPdfs = s.prebuiltColumnsBarcodePdfBytes;
         isPrebuilding = s.isPrebuildingBarcodePdf;
+        isReorderAllowed = s.isReorderAllowed;
+        isVariationReorderAllowed = s.isVariationReorderAllowed;
       }
 
       List<MenuItem> items;
@@ -230,6 +364,8 @@ class MenuItemBloc extends Bloc<MenuItemEvent, MenuItemState> {
           subcategoryIdFilter: subcatId,
           prebuiltColumnsBarcodePdfBytes: prebuiltPdfs,
           isPrebuildingBarcodePdf: isPrebuilding,
+          isReorderAllowed: isReorderAllowed,
+          isVariationReorderAllowed: isVariationReorderAllowed,
         ),
       );
       if (items.isNotEmpty) {

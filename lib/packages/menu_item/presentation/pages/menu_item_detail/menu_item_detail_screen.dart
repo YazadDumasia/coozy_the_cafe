@@ -23,18 +23,37 @@ class MenuItemDetailScreen extends StatefulWidget {
 
 class _MenuItemDetailScreenState extends State<MenuItemDetailScreen> {
   final ScrollController _scrollController = ScrollController();
+  MenuItemBloc? _menuItemBloc;
 
   @override
   void initState() {
     super.initState();
     final bloc = context.read<MenuItemBloc>();
+    _menuItemBloc = bloc;
     if (!bloc.isClosed && bloc.state is MenuItemInitial) {
       bloc.add(LoadMenuItems());
+    } else if (!bloc.isClosed &&
+        bloc.state is MenuItemLoaded &&
+        (bloc.state as MenuItemLoaded).isVariationReorderAllowed) {
+      bloc.add(const ToggleMenuItemVariationReorderMode(isAllowed: false));
     }
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _menuItemBloc ??= context.read<MenuItemBloc>();
+  }
+
+  @override
   void dispose() {
+    final bloc = _menuItemBloc;
+    if (bloc != null &&
+        !bloc.isClosed &&
+        bloc.state is MenuItemLoaded &&
+        (bloc.state as MenuItemLoaded).isVariationReorderAllowed) {
+      bloc.add(const ToggleMenuItemVariationReorderMode(isAllowed: false));
+    }
     _scrollController.dispose();
     super.dispose();
   }
@@ -98,6 +117,7 @@ class _MenuItemDetailScreenState extends State<MenuItemDetailScreen> {
                 return _buildDetailContent(
                   context,
                   item,
+                  isVariationReorderAllowed: state.isVariationReorderAllowed,
                   isLandscape: isLandscape,
                   isShortLandscape: isShortLandscape,
                 );
@@ -111,6 +131,7 @@ class _MenuItemDetailScreenState extends State<MenuItemDetailScreen> {
   Widget _buildDetailContent(
     BuildContext context,
     MenuItem item, {
+    required bool isVariationReorderAllowed,
     required bool isLandscape,
     required bool isShortLandscape,
   }) {
@@ -157,7 +178,10 @@ class _MenuItemDetailScreenState extends State<MenuItemDetailScreen> {
     final metadataCard = hasDescription
         ? MenuItemDetailMetadataCard(item: item)
         : null;
-    final pricingCard = MenuItemDetailPricingCard(item: item);
+    final pricingCard = MenuItemDetailPricingCard(
+      item: item,
+      isReorderMode: isVariationReorderAllowed,
+    );
     final salesCard = MenuItemSalesActionCard(item: item);
 
     final summaryColumn = Column(

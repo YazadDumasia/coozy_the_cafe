@@ -17,6 +17,8 @@ class MenuItemLoaded extends MenuItemState {
   final int? subcategoryIdFilter;
   final Map<int, Uint8List> prebuiltColumnsBarcodePdfBytes;
   final bool isPrebuildingBarcodePdf;
+  final bool isReorderAllowed;
+  final bool isVariationReorderAllowed;
 
   const MenuItemLoaded({
     required this.items,
@@ -24,6 +26,8 @@ class MenuItemLoaded extends MenuItemState {
     this.subcategoryIdFilter,
     this.prebuiltColumnsBarcodePdfBytes = const {},
     this.isPrebuildingBarcodePdf = false,
+    this.isReorderAllowed = false,
+    this.isVariationReorderAllowed = false,
   });
 
   Uint8List? get prebuiltBarcodePdfBytes =>
@@ -36,6 +40,8 @@ class MenuItemLoaded extends MenuItemState {
     Map<int, Uint8List>? prebuiltColumnsBarcodePdfBytes,
     Uint8List? prebuiltBarcodePdfBytes,
     bool? isPrebuildingBarcodePdf,
+    bool? isReorderAllowed,
+    bool? isVariationReorderAllowed,
     bool clearPrebuiltPdf = false,
   }) {
     Map<int, Uint8List> updatedMap;
@@ -57,6 +63,9 @@ class MenuItemLoaded extends MenuItemState {
       prebuiltColumnsBarcodePdfBytes: updatedMap,
       isPrebuildingBarcodePdf:
           isPrebuildingBarcodePdf ?? this.isPrebuildingBarcodePdf,
+      isReorderAllowed: isReorderAllowed ?? this.isReorderAllowed,
+      isVariationReorderAllowed:
+          isVariationReorderAllowed ?? this.isVariationReorderAllowed,
     );
   }
 
@@ -67,6 +76,8 @@ class MenuItemLoaded extends MenuItemState {
     subcategoryIdFilter,
     prebuiltColumnsBarcodePdfBytes,
     isPrebuildingBarcodePdf,
+    isReorderAllowed,
+    isVariationReorderAllowed,
   ];
 }
 

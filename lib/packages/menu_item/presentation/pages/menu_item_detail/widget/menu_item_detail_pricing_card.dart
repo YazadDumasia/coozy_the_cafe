@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:ui';
+
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart' as core;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,8 +11,58 @@ import 'package:coozy_the_cafe/packages/menu_item/presentation/bloc/menu_item_bl
 
 class MenuItemDetailPricingCard extends StatelessWidget {
   final MenuItem item;
+  final bool isReorderMode;
 
-  const MenuItemDetailPricingCard({super.key, required this.item});
+  const MenuItemDetailPricingCard({
+    super.key,
+    required this.item,
+    this.isReorderMode = false,
+  });
+
+  Future<void> _handleReorderVariations(
+    BuildContext context,
+    int oldIndex,
+    int newIndex,
+  ) async {
+    final bloc = context.read<MenuItemBloc>();
+    if (bloc.isClosed) return;
+
+    final completer = Completer<void>();
+    String? errorMsg;
+
+    shared.DialogUtils.showLoadingDialog(context);
+    bloc.add(
+      ReorderMenuItemVariations(
+        item: item,
+        oldIndex: oldIndex,
+        newIndex: newIndex,
+        onSuccess: () {
+          if (!completer.isCompleted) completer.complete();
+        },
+        onError: (err) {
+          errorMsg = err;
+          if (!completer.isCompleted) completer.complete();
+        },
+      ),
+    );
+    await completer.future;
+
+    if (context.mounted && Navigator.of(context, rootNavigator: true).canPop()) {
+      Navigator.of(context, rootNavigator: true).pop();
+    }
+
+    if (errorMsg != null && context.mounted) {
+      shared.SnackBarUtils.showError(
+        context,
+        message:
+            context.tr(
+              shared.LocaleKeys.menuItemPageReorderFailedMsg,
+              track: shared.TrackConstants.menuItemPageTrack,
+            ) ??
+            'Failed to save the new order. Please try again.',
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -22,6 +75,8 @@ class MenuItemDetailPricingCard extends StatelessWidget {
     final isSimple = hasMultipleOrNamed
         ? false
         : (item.isSimpleVariation ?? true);
+    final bool canReorderVariations = !isSimple && variations.length > 1;
+    final bool showReorderList = canReorderVariations && isReorderMode;
 
     return Card(
       elevation: 1.5,
@@ -40,68 +95,157 @@ class MenuItemDetailPricingCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.payments_outlined,
+                        color: colorScheme.primary,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          isSimple
+                              ? (context.tr(
+                                      shared
+                                          .LocaleKeys
+                                          .menuItemPagePricingAndDetails,
+                                      track: shared
+                                          .TrackConstants
+                                          .menuItemPageTrack,
+                                    ) ??
+                                    'Pricing & Details')
+                              : (context.tr(
+                                      shared
+                                          .LocaleKeys
+                                          .menuItemPageVariationsAndPricing,
+                                      track: shared
+                                          .TrackConstants
+                                          .menuItemPageTrack,
+                                    ) ??
+                                    'Variations & Pricing'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.payments_outlined,
-                      color: colorScheme.primary,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      isSimple
-                          ? (context.tr(
-                                  shared
-                                      .LocaleKeys
-                                      .menuItemPagePricingAndDetails,
-                                  track:
-                                      shared.TrackConstants.menuItemPageTrack,
-                                ) ??
-                                'Pricing & Details')
-                          : (context.tr(
-                                  shared
-                                      .LocaleKeys
-                                      .menuItemPageVariationsAndPricing,
-                                  track:
-                                      shared.TrackConstants.menuItemPageTrack,
-                                ) ??
-                                'Variations & Pricing'),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: colorScheme.onSurface,
+                    if (canReorderVariations) ...[
+                      IconButton(
+                        icon: Icon(
+                          isReorderMode ? Icons.close : Icons.sort,
+                          size: 20,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                        tooltip: isReorderMode
+                            ? (context.tr(
+                                    shared
+                                        .LocaleKeys
+                                        .menuItemPageExitVariationReorderTooltip,
+                                    track:
+                                        shared.TrackConstants.menuItemPageTrack,
+                                  ) ??
+                                  'Done reordering variations')
+                            : (context.tr(
+                                    shared
+                                        .LocaleKeys
+                                        .menuItemPageReorderVariationsTooltip,
+                                    track:
+                                        shared.TrackConstants.menuItemPageTrack,
+                                  ) ??
+                                  'Reorder subvariants'),
+                        onPressed: () {
+                          context.read<MenuItemBloc>().add(
+                            const ToggleMenuItemVariationReorderMode(),
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colorScheme.secondaryContainer,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        isSimple
+                            ? (context.tr(
+                                    shared.LocaleKeys.simpleVariation,
+                                    track:
+                                        shared.TrackConstants.menuItemPageTrack,
+                                  ) ??
+                                  'Simple')
+                            : (context.tr(
+                                    shared.LocaleKeys.multiVariation,
+                                    track:
+                                        shared.TrackConstants.menuItemPageTrack,
+                                  ) ??
+                                  'Multi-Variation'),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colorScheme.onSecondaryContainer,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ],
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colorScheme.secondaryContainer,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    isSimple
-                        ? (context.tr(
-                                shared.LocaleKeys.simpleVariation,
-                                track: shared.TrackConstants.menuItemPageTrack,
-                              ) ??
-                              'Simple')
-                        : (context.tr(
-                                shared.LocaleKeys.multiVariation,
-                                track: shared.TrackConstants.menuItemPageTrack,
-                              ) ??
-                              'Multi-Variation'),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: colorScheme.onSecondaryContainer,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
               ],
             ),
+            if (showReorderList) ...[
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: colorScheme.secondaryContainer.withValues(alpha: 0.4),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: colorScheme.secondary.withValues(alpha: 0.2),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.swap_vert_rounded,
+                      size: 18,
+                      color: colorScheme.secondary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        context.tr(
+                              shared
+                                  .LocaleKeys
+                                  .menuItemPageReorderVariationsHint,
+                              track: shared.TrackConstants.menuItemPageTrack,
+                            ) ??
+                            'Drag subvariants to change their preview & picker order.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSecondaryContainer,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             if (variations.isEmpty)
               Padding(
@@ -117,6 +261,57 @@ class MenuItemDetailPricingCard extends StatelessWidget {
                   ),
                 ),
               )
+            else if (showReorderList)
+              ReorderableListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                buildDefaultDragHandles: false,
+                itemCount: variations.length,
+                onReorderItem: (oldIndex, newIndex) =>
+                    _handleReorderVariations(context, oldIndex, newIndex),
+                proxyDecorator: (child, index, animation) {
+                  return AnimatedBuilder(
+                    animation: animation,
+                    builder: (context, _) {
+                      final animValue = Curves.easeInOut.transform(
+                        animation.value,
+                      );
+                      final scale = lerpDouble(1, 1.02, animValue)!;
+                      return Transform.scale(
+                        scale: scale,
+                        child: Material(
+                          elevation: animValue * 6.0,
+                          color: Colors.transparent,
+                          borderRadius: BorderRadius.circular(12),
+                          child: _buildVariationTile(
+                            context,
+                            variations[index],
+                            isSimple,
+                            index: index,
+                            isReorderMode: true,
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+                itemBuilder: (context, index) {
+                  final v = variations[index];
+                  return Container(
+                    key: ValueKey('detail_var_${v.id ?? v.hashId ?? index}'),
+                    margin: EdgeInsets.only(
+                      bottom: index == variations.length - 1 ? 0 : 10,
+                    ),
+                    child: _buildVariationTile(
+                      context,
+                      v,
+                      isSimple,
+                      index: index,
+                      isReorderMode: true,
+                    ),
+                  );
+                },
+              )
             else
               ListView.separated(
                 shrinkWrap: true,
@@ -129,6 +324,8 @@ class MenuItemDetailPricingCard extends StatelessWidget {
                     context,
                     variations[index],
                     isSimple,
+                    index: index,
+                    isReorderMode: false,
                   );
                 },
               ),
@@ -141,8 +338,10 @@ class MenuItemDetailPricingCard extends StatelessWidget {
   Widget _buildVariationTile(
     BuildContext context,
     MenuItemVariation v,
-    bool isSimple,
-  ) {
+    bool isSimple, {
+    required int index,
+    required bool isReorderMode,
+  }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isAvailable = v.isTodayAvailable ?? true;
@@ -188,74 +387,111 @@ class MenuItemDetailPricingCard extends StatelessWidget {
                   ),
                 ),
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    isAvailable
-                        ? (context.tr(
-                                shared.LocaleKeys.menuItemPageAvailable,
-                                track: shared.TrackConstants.menuItemPageTrack,
-                              ) ??
-                              'Available')
-                        : (context.tr(
-                                shared.LocaleKeys.unavailable,
-                                track: shared.TrackConstants.menuItemPageTrack,
-                              ) ??
-                              'Unavailable'),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: isAvailable
-                          ? colorScheme.primary
-                          : colorScheme.error,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  SizedBox(
-                    height: 24,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Switch.adaptive(
-                        value: isAvailable,
-                        thumbIcon: WidgetStateProperty.resolveWith<Icon?>((
-                          states,
-                        ) {
-                          if (states.contains(WidgetState.selected)) {
-                            return const Icon(Icons.check, color: Colors.green);
-                          }
-                          return Icon(Icons.close, color: colorScheme.error);
-                        }),
-                        onChanged: (bool newVal) {
-                          final updatedVariations = item.variations.map((
-                            vItem,
-                          ) {
-                            if ((vItem.id != null && vItem.id == v.id) ||
-                                (vItem.hashId != null &&
-                                    vItem.hashId == v.hashId) ||
-                                (vItem.name == v.name)) {
-                              return vItem.copyWith(isTodayAvailable: newVal);
-                            }
-                            return vItem;
-                          }).toList();
-
-                          final bool anyAvailable = updatedVariations.any(
-                            (vItem) => vItem.isTodayAvailable == true,
-                          );
-
-                          final updatedItem = item.copyWith(
-                            isTodayAvailable: anyAvailable,
-                            variations: updatedVariations,
-                          );
-
-                          context.read<MenuItemBloc>().add(
-                            UpdateMenuItem(updatedItem),
-                          );
-                        },
+              if (isReorderMode)
+                Tooltip(
+                  message:
+                      context.tr(
+                        shared.LocaleKeys.menuItemPageReorderDragHandleTooltip,
+                        track: shared.TrackConstants.menuItemPageTrack,
+                      ) ??
+                      'Drag to reorder',
+                  child: ReorderableDragStartListener(
+                    index: index,
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.grab,
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: colorScheme.surfaceContainerHighest.withValues(
+                            alpha: 0.5,
+                          ),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Icon(
+                          Icons.drag_handle,
+                          color: colorScheme.onSurfaceVariant,
+                          size: 20,
+                        ),
                       ),
                     ),
                   ),
-                ],
-              ),
+                )
+              else
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      isAvailable
+                          ? (context.tr(
+                                  shared.LocaleKeys.menuItemPageAvailable,
+                                  track:
+                                      shared.TrackConstants.menuItemPageTrack,
+                                ) ??
+                                'Available')
+                          : (context.tr(
+                                  shared.LocaleKeys.unavailable,
+                                  track:
+                                      shared.TrackConstants.menuItemPageTrack,
+                                ) ??
+                                'Unavailable'),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: isAvailable
+                            ? colorScheme.primary
+                            : colorScheme.error,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    SizedBox(
+                      height: 24,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Switch.adaptive(
+                          value: isAvailable,
+                          thumbIcon: WidgetStateProperty.resolveWith<Icon?>((
+                            states,
+                          ) {
+                            if (states.contains(WidgetState.selected)) {
+                              return const Icon(
+                                Icons.check,
+                                color: Colors.green,
+                              );
+                            }
+                            return Icon(Icons.close, color: colorScheme.error);
+                          }),
+                          onChanged: (bool newVal) {
+                            final updatedVariations = item.variations.map((
+                              vItem,
+                            ) {
+                              if ((vItem.id != null && vItem.id == v.id) ||
+                                  (vItem.hashId != null &&
+                                      vItem.hashId == v.hashId) ||
+                                  (vItem.name == v.name)) {
+                                return vItem.copyWith(isTodayAvailable: newVal);
+                              }
+                              return vItem;
+                            }).toList();
+
+                            final bool anyAvailable = updatedVariations.any(
+                              (vItem) => vItem.isTodayAvailable == true,
+                            );
+
+                            final updatedItem = item.copyWith(
+                              isTodayAvailable: anyAvailable,
+                              variations: updatedVariations,
+                            );
+
+                            context.read<MenuItemBloc>().add(
+                              UpdateMenuItem(updatedItem),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
             ],
           ),
           const SizedBox(height: 8),

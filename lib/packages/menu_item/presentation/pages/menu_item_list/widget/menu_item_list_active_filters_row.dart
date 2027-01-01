@@ -4,6 +4,8 @@ import 'package:coozy_the_cafe/packages/menu_category/presentation/bloc/menu_cat
 import 'package:coozy_the_cafe/packages/menu_subcategory/presentation/bloc/menu_subcategory_bloc.dart';
 import 'package:coozy_the_cafe/packages/shared/coozy_shared.dart' as shared;
 
+import '../../../widgets/menu_item_list/menu_item_category_filter_header.dart';
+
 class MenuItemListActiveFiltersRow extends StatelessWidget {
   final int? selectedCategoryId;
   final int? selectedSubcategoryId;
@@ -72,15 +74,26 @@ class MenuItemListActiveFiltersRow extends StatelessWidget {
     }
 
     if (hasSubcategory) {
-      String subName = 'Subcategory';
-      final subState = context.read<MenuSubcategoryBloc>().state;
-      if (subState is MenuSubcategoryLoaded) {
-        for (final s in subState.subcategories) {
-          if (s.id == selectedSubcategoryId) {
-            if (s.name != null && s.name!.isNotEmpty) {
-              subName = s.name!;
+      String subName =
+          selectedSubcategoryId ==
+              MenuItemCategoryFilterHeader.uncategorizedSubcategoryId
+          ? (context.tr(
+                  shared.LocaleKeys.menuItemPageUncategorizedSubcategory,
+                  track: shared.TrackConstants.menuItemPageTrack,
+                ) ??
+                'Uncategorized')
+          : 'Subcategory';
+      if (selectedSubcategoryId !=
+          MenuItemCategoryFilterHeader.uncategorizedSubcategoryId) {
+        final subState = context.read<MenuSubcategoryBloc>().state;
+        if (subState is MenuSubcategoryLoaded) {
+          for (final s in subState.subcategories) {
+            if (s.id == selectedSubcategoryId) {
+              if (s.name != null && s.name!.isNotEmpty) {
+                subName = s.name!;
+              }
+              break;
             }
-            break;
           }
         }
       }

@@ -20,27 +20,155 @@ class MenuItemsDao extends DatabaseAccessor<CoozyDatabase>
     with _$MenuItemsDaoMixin {
   MenuItemsDao(super.db);
 
+  List<OrderingTerm Function($MenuItemsTableTable)> get _itemOrderings => [
+    (t) => OrderingTerm(
+      expression: t.sortOrderIndex.isNull(),
+      mode: OrderingMode.asc,
+    ),
+    (t) => OrderingTerm(expression: t.sortOrderIndex, mode: OrderingMode.asc),
+    (t) => OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+  ];
+
+  List<OrderingTerm Function($MenuItemVariationsTableTable)>
+  get _variationOrderings => [
+    (t) => OrderingTerm(
+      expression: t.sortOrderIndex.isNull(),
+      mode: OrderingMode.asc,
+    ),
+    (t) => OrderingTerm(expression: t.sortOrderIndex, mode: OrderingMode.asc),
+    (t) => OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+  ];
+
+  Expression<bool> _scopeFilter(
+    $MenuItemsTableTable t,
+    int? categoryId,
+    int? subcategoryId,
+  ) {
+    final catExpr = categoryId == null
+        ? t.categoryId.isNull()
+        : t.categoryId.equals(categoryId);
+    final subExpr = subcategoryId == null
+        ? t.subcategoryId.isNull()
+        : t.subcategoryId.equals(subcategoryId);
+    return catExpr & subExpr;
+  }
+
+  /// Normalizes any legacy null sort orders in the given scope and returns the
+  /// next available sequential `sortOrderIndex` at the end of that scope.
+  Future<int> _normalizeAndNextSortOrder(
+    int? categoryId,
+    int? subcategoryId,
+  ) async {
+    final scopedItems =
+        await (select(menuItemsTable)
+              ..where((t) => _scopeFilter(t, categoryId, subcategoryId))
+              ..orderBy(_itemOrderings))
+            .get();
+
+    if (scopedItems.isEmpty) return 0;
+
+    final hasLegacyNulls = scopedItems.any((i) => i.sortOrderIndex == null);
+    if (hasLegacyNulls) {
+      final nowIso = DateTime.now().toUtc().toIso8601String();
+      await batch((b) {
+        for (int i = 0; i < scopedItems.length; i++) {
+          final existing = scopedItems[i];
+          if (existing.sortOrderIndex != i) {
+            b.update(
+              menuItemsTable,
+              MenuItemsTableCompanion(
+                sortOrderIndex: Value(i),
+                modificationDate: Value(nowIso),
+                isDirty: const Value(true),
+              ),
+              where: (t) => t.id.equals(existing.id),
+            );
+          }
+        }
+      });
+      return scopedItems.length;
+    }
+
+    int maxIndex = -1;
+    for (final existing in scopedItems) {
+      final idx = existing.sortOrderIndex ?? -1;
+      if (idx > maxIndex) maxIndex = idx;
+    }
+    return maxIndex + 1;
+  }
+
+  /// Shifts higher `sortOrderIndex` rows down by 1 when an item leaves a scope.
+  Future<void> _compactScopeAfterRemoval({
+    required int? categoryId,
+    required int? subcategoryId,
+    required int removedSortOrder,
+  }) async {
+    final colSort = menuItemsTable.sortOrderIndex.name;
+    final colCat = menuItemsTable.categoryId.name;
+    final colSub = menuItemsTable.subcategoryId.name;
+    final colDirty = menuItemsTable.isDirty.name;
+    final colMod = menuItemsTable.modificationDate.name;
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+
+    final catClause = categoryId == null ? '$colCat IS NULL' : '$colCat = ?';
+    final subClause = subcategoryId == null ? '$colSub IS NULL' : '$colSub = ?';
+    final variables = <Variable<Object>>[
+      Variable.withString(nowIso),
+      if (categoryId != null) Variable.withInt(categoryId),
+      if (subcategoryId != null) Variable.withInt(subcategoryId),
+      Variable.withInt(removedSortOrder),
+    ];
+
+    await customUpdate(
+      'UPDATE ${menuItemsTable.actualTableName} '
+      'SET $colSort = $colSort - 1, $colMod = ?, $colDirty = 1 '
+      'WHERE $catClause AND $subClause AND $colSort > ?',
+      variables: variables,
+      updates: {menuItemsTable},
+    );
+  }
+
   Future<int> createMenuItem({
     required MenuItemsTableCompanion item,
     List<MenuItemVariationsTableCompanion>? variations,
   }) async {
     return transaction(() async {
-      final itemId = await into(menuItemsTable)
-          .insert(item, mode: InsertMode.replace);
+      final categoryId = item.categoryId.present ? item.categoryId.value : null;
+      final subcategoryId = item.subcategoryId.present
+          ? item.subcategoryId.value
+          : null;
+      final resolvedSortOrder =
+          (item.sortOrderIndex.present && item.sortOrderIndex.value != null)
+          ? item.sortOrderIndex.value!
+          : await _normalizeAndNextSortOrder(categoryId, subcategoryId);
+
+      final itemToInsert = item.copyWith(
+        hashId: item.hashId.present && item.hashId.value.isNotEmpty
+            ? item.hashId
+            : Value(const Uuid().v4()),
+        sortOrderIndex: Value(resolvedSortOrder),
+      );
+
+      final itemId = await into(
+        menuItemsTable,
+      ).insert(itemToInsert, mode: InsertMode.replace);
 
       if (variations != null && variations.isNotEmpty) {
         for (int i = 0; i < variations.length; i++) {
           final varCompanion = variations[i];
           final v = varCompanion.copyWith(
             id: const Value.absent(),
-            hashId: varCompanion.hashId.present
+            hashId:
+                varCompanion.hashId.present &&
+                    varCompanion.hashId.value.isNotEmpty
                 ? varCompanion.hashId
                 : Value(const Uuid().v4()),
             menuItemId: Value(itemId),
             sortOrderIndex: Value(i),
           );
-          await into(menuItemVariationsTable)
-              .insert(v, mode: InsertMode.replace);
+          await into(
+            menuItemVariationsTable,
+          ).insert(v, mode: InsertMode.replace);
         }
       }
       return itemId;
@@ -53,9 +181,45 @@ class MenuItemsDao extends DatabaseAccessor<CoozyDatabase>
     List<MenuItemVariationsTableCompanion>? variations,
   }) async {
     return transaction(() async {
+      final existingItem = await (select(
+        menuItemsTable,
+      )..where((t) => t.id.equals(id))).getSingleOrNull();
+      if (existingItem == null) return false;
+
+      final newCategoryId = item.categoryId.present
+          ? item.categoryId.value
+          : existingItem.categoryId;
+      final newSubcategoryId = item.subcategoryId.present
+          ? item.subcategoryId.value
+          : existingItem.subcategoryId;
+      final scopeChanged =
+          newCategoryId != existingItem.categoryId ||
+          newSubcategoryId != existingItem.subcategoryId;
+
+      MenuItemsTableCompanion itemToWrite = item;
+      if (scopeChanged) {
+        if (existingItem.sortOrderIndex != null) {
+          await _compactScopeAfterRemoval(
+            categoryId: existingItem.categoryId,
+            subcategoryId: existingItem.subcategoryId,
+            removedSortOrder: existingItem.sortOrderIndex!,
+          );
+        }
+        final nextSortOrder = await _normalizeAndNextSortOrder(
+          newCategoryId,
+          newSubcategoryId,
+        );
+        itemToWrite = item.copyWith(sortOrderIndex: Value(nextSortOrder));
+      } else if (!item.sortOrderIndex.present &&
+          existingItem.sortOrderIndex != null) {
+        itemToWrite = item.copyWith(
+          sortOrderIndex: Value(existingItem.sortOrderIndex),
+        );
+      }
+
       final updated = await (update(
         menuItemsTable,
-      )..where((t) => t.id.equals(id))).write(item);
+      )..where((t) => t.id.equals(id))).write(itemToWrite);
 
       if (variations != null) {
         final existingRows = await (select(
@@ -126,12 +290,7 @@ class MenuItemsDao extends DatabaseAccessor<CoozyDatabase>
     final variations =
         await (select(menuItemVariationsTable)
               ..where((t) => t.menuItemId.equals(id))
-              ..orderBy([
-                (t) => OrderingTerm(
-                  expression: t.sortOrderIndex,
-                  mode: OrderingMode.asc,
-                ),
-              ]))
+              ..orderBy(_variationOrderings))
             .get();
     return MenuItemWithVariations(item: item, variations: variations);
   }
@@ -139,34 +298,81 @@ class MenuItemsDao extends DatabaseAccessor<CoozyDatabase>
   Future<void> deleteMenuItem(int? menuItemId) async {
     if (menuItemId == null) return;
     await transaction(() async {
+      final existing = await (select(
+        menuItemsTable,
+      )..where((t) => t.id.equals(menuItemId))).getSingleOrNull();
       await (delete(
         menuItemVariationsTable,
       )..where((t) => t.menuItemId.equals(menuItemId))).go();
       await (delete(
         menuItemsTable,
       )..where((t) => t.id.equals(menuItemId))).go();
+
+      if (existing != null && existing.sortOrderIndex != null) {
+        await _compactScopeAfterRemoval(
+          categoryId: existing.categoryId,
+          subcategoryId: existing.subcategoryId,
+          removedSortOrder: existing.sortOrderIndex!,
+        );
+      }
+    });
+  }
+
+  Future<void> updateMenuItemSortOrders(
+    List<({int id, int sortOrderIndex})> items,
+  ) async {
+    if (items.isEmpty) return;
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    await transaction(() async {
+      await batch((b) {
+        for (final entry in items) {
+          b.update(
+            menuItemsTable,
+            MenuItemsTableCompanion(
+              sortOrderIndex: Value(entry.sortOrderIndex),
+              modificationDate: Value(nowIso),
+              isDirty: const Value(true),
+            ),
+            where: (t) => t.id.equals(entry.id),
+          );
+        }
+      });
+    });
+  }
+
+  Future<void> updateMenuItemVariationSortOrders(
+    List<({int id, int sortOrderIndex})> variations,
+  ) async {
+    if (variations.isEmpty) return;
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    await transaction(() async {
+      await batch((b) {
+        for (final entry in variations) {
+          b.update(
+            menuItemVariationsTable,
+            MenuItemVariationsTableCompanion(
+              sortOrderIndex: Value(entry.sortOrderIndex),
+              modificationDate: Value(nowIso),
+              isDirty: const Value(true),
+            ),
+            where: (t) => t.id.equals(entry.id),
+          );
+        }
+      });
     });
   }
 
   Future<List<MenuItemWithVariations>?> getAllMenuItems() async {
     return await transaction(() async {
       final query = select(menuItemsTable);
-      query.orderBy([
-        (t) =>
-            OrderingTerm(expression: t.sortOrderIndex, mode: OrderingMode.asc),
-      ]);
+      query.orderBy(_itemOrderings);
       final items = await query.get();
 
       if (items.isEmpty) return null;
 
-      final allVariations =
-          await (select(menuItemVariationsTable)..orderBy([
-                (t) => OrderingTerm(
-                  expression: t.sortOrderIndex,
-                  mode: OrderingMode.asc,
-                ),
-              ]))
-              .get();
+      final allVariations = await (select(
+        menuItemVariationsTable,
+      )..orderBy(_variationOrderings)).get();
 
       final variationsMap = <int, List<MenuItemVariation>>{};
       for (final v in allVariations) {
@@ -186,22 +392,14 @@ class MenuItemsDao extends DatabaseAccessor<CoozyDatabase>
     return await transaction(() async {
       final query = select(menuItemsTable)
         ..where((t) => t.isTodayAvailable.equals(true));
-      query.orderBy([
-        (t) =>
-            OrderingTerm(expression: t.sortOrderIndex, mode: OrderingMode.asc),
-      ]);
+      query.orderBy(_itemOrderings);
       final items = await query.get();
 
       if (items.isEmpty) return [];
 
-      final allVariations =
-          await (select(menuItemVariationsTable)..orderBy([
-                (t) => OrderingTerm(
-                  expression: t.sortOrderIndex,
-                  mode: OrderingMode.asc,
-                ),
-              ]))
-              .get();
+      final allVariations = await (select(
+        menuItemVariationsTable,
+      )..orderBy(_variationOrderings)).get();
 
       final variationsMap = <int, List<MenuItemVariation>>{};
       for (final v in allVariations) {
@@ -234,9 +432,7 @@ class MenuItemsDao extends DatabaseAccessor<CoozyDatabase>
     final query = select(menuItemsTable)
       ..where((t) => t.isTodayAvailable.equals(true));
 
-    query.orderBy([
-      (t) => OrderingTerm(expression: t.sortOrderIndex, mode: OrderingMode.asc),
-    ]);
+    query.orderBy(_itemOrderings);
 
     if (searchTerm != null && searchTerm.trim().isNotEmpty) {
       query.where((t) => t.name.like('%${searchTerm.trim()}%'));
@@ -244,14 +440,9 @@ class MenuItemsDao extends DatabaseAccessor<CoozyDatabase>
 
     final items = await (query..limit(limit, offset: offset)).get();
 
-    final allVariations =
-        await (select(menuItemVariationsTable)..orderBy([
-              (t) => OrderingTerm(
-                expression: t.sortOrderIndex,
-                mode: OrderingMode.asc,
-              ),
-            ]))
-            .get();
+    final allVariations = await (select(
+      menuItemVariationsTable,
+    )..orderBy(_variationOrderings)).get();
 
     final variationsMap = <int, List<MenuItemVariation>>{};
     for (final v in allVariations) {

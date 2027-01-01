@@ -74,3 +74,59 @@ class MenuItemBarcodePdfPrebuiltCompletedEvent extends MenuItemEvent {
   @override
   List<Object?> get props => [prebuiltColumnsPdfBytes];
 }
+
+class ToggleMenuItemReorderMode extends MenuItemEvent {
+  final bool? isAllowed;
+
+  const ToggleMenuItemReorderMode({this.isAllowed});
+
+  @override
+  List<Object?> get props => [isAllowed];
+}
+
+class ReorderMenuItems extends MenuItemEvent {
+  final List<MenuItem> scopedItems;
+  final int oldIndex;
+  final int newIndex;
+  final VoidCallback? onSuccess;
+  final void Function(String)? onError;
+
+  const ReorderMenuItems({
+    required this.scopedItems,
+    required this.oldIndex,
+    required this.newIndex,
+    this.onSuccess,
+    this.onError,
+  });
+
+  @override
+  List<Object?> get props => [scopedItems, oldIndex, newIndex];
+}
+
+class ToggleMenuItemVariationReorderMode extends MenuItemEvent {
+  final bool? isAllowed;
+
+  const ToggleMenuItemVariationReorderMode({this.isAllowed});
+
+  @override
+  List<Object?> get props => [isAllowed];
+}
+
+class ReorderMenuItemVariations extends MenuItemEvent {
+  final MenuItem item;
+  final int oldIndex;
+  final int newIndex;
+  final VoidCallback? onSuccess;
+  final void Function(String)? onError;
+
+  const ReorderMenuItemVariations({
+    required this.item,
+    required this.oldIndex,
+    required this.newIndex,
+    this.onSuccess,
+    this.onError,
+  });
+
+  @override
+  List<Object?> get props => [item, oldIndex, newIndex];
+}

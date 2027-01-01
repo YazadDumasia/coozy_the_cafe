@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +11,52 @@ import 'package:coozy_the_cafe/packages/menu_item/domain/entities/menu_item.dart
 import 'package:coozy_the_cafe/packages/menu_item/presentation/bloc/menu_item_bloc.dart';
 
 class MenuItemListScreenActions {
+  static Future<void> handleReorderMenuItems(
+    BuildContext context, {
+    required List<MenuItem> scopedItems,
+    required int oldIndex,
+    required int newIndex,
+  }) async {
+    final bloc = context.read<MenuItemBloc>();
+    if (bloc.isClosed) return;
+
+    final completer = Completer<void>();
+    String? errorMsg;
+
+    shared.DialogUtils.showLoadingDialog(context);
+    bloc.add(
+      ReorderMenuItems(
+        scopedItems: scopedItems,
+        oldIndex: oldIndex,
+        newIndex: newIndex,
+        onSuccess: () {
+          if (!completer.isCompleted) completer.complete();
+        },
+        onError: (err) {
+          errorMsg = err;
+          if (!completer.isCompleted) completer.complete();
+        },
+      ),
+    );
+    await completer.future;
+
+    if (context.mounted && Navigator.of(context, rootNavigator: true).canPop()) {
+      Navigator.of(context, rootNavigator: true).pop();
+    }
+
+    if (errorMsg != null && context.mounted) {
+      shared.SnackBarUtils.showError(
+        context,
+        message:
+            context.tr(
+              shared.LocaleKeys.menuItemPageReorderFailedMsg,
+              track: shared.TrackConstants.menuItemPageTrack,
+            ) ??
+            'Failed to save the new order. Please try again.',
+      );
+    }
+  }
+
   static void handleAddMenuItem(BuildContext context) async {
     await context.push(
       '${core.AppRoutePath.menuItemFullListScreenRoute}/${core.AppRoutePath.addNewMenuItemScreenRoute}',

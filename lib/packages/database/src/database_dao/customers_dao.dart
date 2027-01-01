@@ -106,36 +106,84 @@ class CustomersDao extends DatabaseAccessor<CoozyDatabase>
 
   // TableInfo CRUD operations
 
+  List<OrderingTerm Function($TableInfoTableTable)> get _tableOrderings => [
+    (t) => OrderingTerm(
+      expression: t.sortOrderIndex.isNull(),
+      mode: OrderingMode.asc,
+    ),
+    (t) => OrderingTerm(expression: t.sortOrderIndex, mode: OrderingMode.asc),
+    (t) => OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+  ];
+
+  /// Normalizes any legacy null, negative, or duplicate `sortOrderIndex` rows
+  /// and returns the next available sequential index at the end of `table_info`.
+  Future<int> _normalizeAndNextTableSortOrder() async {
+    final rows = await (select(tableInfoTable)..orderBy(_tableOrderings)).get();
+    if (rows.isEmpty) return 0;
+
+    final seen = <int>{};
+    bool needsNormalization = false;
+    int maxIndex = -1;
+
+    for (final row in rows) {
+      final idx = row.sortOrderIndex;
+      if (idx == null || idx < 0 || !seen.add(idx)) {
+        needsNormalization = true;
+      } else if (idx > maxIndex) {
+        maxIndex = idx;
+      }
+    }
+
+    if (needsNormalization) {
+      await batch((b) {
+        for (int i = 0; i < rows.length; i++) {
+          final existing = rows[i];
+          if (existing.sortOrderIndex != i) {
+            b.update(
+              tableInfoTable,
+              TableInfoTableCompanion(
+                sortOrderIndex: Value(i),
+                isDirty: const Value(true),
+              ),
+              where: (t) => t.id.equals(existing.id),
+            );
+          }
+        }
+      });
+      return rows.length;
+    }
+
+    return maxIndex + 1;
+  }
+
   /// Create a new table info
   Future<int?> addTableInfo(TableInfoTableCompanion newTableInfo) async {
     return await transaction(() async {
-      // Get max sortOrderIndex
-      final maxIndexExpr = tableInfoTable.sortOrderIndex.max();
-      final maxQuery = selectOnly(tableInfoTable)..addColumns([maxIndexExpr]);
-      final maxRow = await maxQuery.getSingle();
-      final maxIndex = maxRow.read(maxIndexExpr) ?? -1;
+      final nextIndex =
+          (newTableInfo.sortOrderIndex.present &&
+              newTableInfo.sortOrderIndex.value != null)
+          ? newTableInfo.sortOrderIndex.value!
+          : await _normalizeAndNextTableSortOrder();
 
-      final nextIndex = maxIndex + 1;
+      final toInsert = newTableInfo.copyWith(
+        hashId:
+            newTableInfo.hashId.present && newTableInfo.hashId.value.isNotEmpty
+            ? newTableInfo.hashId
+            : Value(const Uuid().v4()),
+        sortOrderIndex: Value(nextIndex),
+      );
 
-      final toInsert = newTableInfo.copyWith(sortOrderIndex: Value(nextIndex));
-
-      await into(tableInfoTable).insert(toInsert, mode: InsertMode.replace);
-
-      return nextIndex;
+      return await into(tableInfoTable).insert(
+        toInsert,
+        mode: InsertMode.replace,
+      );
     });
   }
 
   /// Get a list of all table infos
   Future<List<TableInfoData>?> getTableInfos() async {
-    final query = select(tableInfoTable);
-    final results =
-        await (query..orderBy([
-              (t) => OrderingTerm(
-                expression: t.sortOrderIndex,
-                mode: OrderingMode.asc,
-              ),
-            ]))
-            .get();
+    final query = select(tableInfoTable)..orderBy(_tableOrderings);
+    final results = await query.get();
     return results.isNotEmpty ? results : null;
   }
 
@@ -145,17 +193,10 @@ class CustomersDao extends DatabaseAccessor<CoozyDatabase>
     int pageNumber = 1,
   }) async {
     final offset = (pageNumber - 1) * limit;
-    final query = select(tableInfoTable);
-    final results =
-        await (query
-              ..orderBy([
-                (t) => OrderingTerm(
-                  expression: t.sortOrderIndex,
-                  mode: OrderingMode.asc,
-                ),
-              ])
-              ..limit(limit, offset: offset))
-            .get();
+    final query = select(tableInfoTable)
+      ..orderBy(_tableOrderings)
+      ..limit(limit, offset: offset);
+    final results = await query.get();
     return results.isNotEmpty ? results : null;
   }
 
@@ -167,10 +208,39 @@ class CustomersDao extends DatabaseAccessor<CoozyDatabase>
 
   /// Update a table info
   Future<int?> updateTableInfo(TableInfoTableCompanion tableInfo) async {
-    await transaction(() async {
-      await update(tableInfoTable).replace(tableInfo);
+    if (!tableInfo.id.present) return null;
+    final targetId = tableInfo.id.value;
+    final sanitized =
+        (tableInfo.sortOrderIndex.present &&
+            tableInfo.sortOrderIndex.value == null)
+        ? tableInfo.copyWith(
+            sortOrderIndex: const Value.absent(),
+            isDirty: const Value(true),
+          )
+        : tableInfo.copyWith(isDirty: const Value(true));
+    final rows = await (update(
+      tableInfoTable,
+    )..where((t) => t.id.equals(targetId))).write(sanitized);
+    return rows > 0 ? rows : null;
+  }
+
+  /// Batch updates `sortOrderIndex` across all reordered tables.
+  Future<void> updateTableSortOrders(
+    List<({int id, int sortOrderIndex})> updates,
+  ) async {
+    if (updates.isEmpty) return;
+    await batch((b) {
+      for (final item in updates) {
+        b.update(
+          tableInfoTable,
+          TableInfoTableCompanion(
+            sortOrderIndex: Value(item.sortOrderIndex),
+            isDirty: const Value(true),
+          ),
+          where: (t) => t.id.equals(item.id),
+        );
+      }
     });
-    return 1;
   }
 
   /// Get table info record count (for pagination)
@@ -184,18 +254,21 @@ class CustomersDao extends DatabaseAccessor<CoozyDatabase>
   /// Delete a table info
   Future<int?> deleteTableInfo(TableInfoData model) async {
     return await transaction(() async {
-      final int sortRecordIndexToDelete = model.sortOrderIndex ?? 0;
+      final int? sortRecordIndexToDelete = model.sortOrderIndex;
 
       final rowsAffected = await (delete(
         tableInfoTable,
       )..where((t) => t.id.equals(model.id))).go();
 
-      final colName = tableInfoTable.sortOrderIndex.name;
-      await customUpdate(
-        'UPDATE ${tableInfoTable.actualTableName} SET $colName = $colName - 1 WHERE $colName > ?',
-        variables: [Variable.withInt(sortRecordIndexToDelete)],
-        updates: {tableInfoTable},
-      );
+      if (rowsAffected > 0 && sortRecordIndexToDelete != null) {
+        final colName = tableInfoTable.sortOrderIndex.name;
+        final colDirty = tableInfoTable.isDirty.name;
+        await customUpdate(
+          'UPDATE ${tableInfoTable.actualTableName} SET $colName = $colName - 1, $colDirty = 1 WHERE $colName > ?',
+          variables: [Variable.withInt(sortRecordIndexToDelete)],
+          updates: {tableInfoTable},
+        );
+      }
 
       return rowsAffected > 0 ? rowsAffected : null;
     });

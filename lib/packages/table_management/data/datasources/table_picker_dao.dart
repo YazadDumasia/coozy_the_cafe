@@ -30,7 +30,15 @@ class TablePickerDao {
           ])
           ..orderBy([
             OrderingTerm(
+              expression: db.tableInfoTable.sortOrderIndex.isNull(),
+              mode: OrderingMode.asc,
+            ),
+            OrderingTerm(
               expression: db.tableInfoTable.sortOrderIndex,
+              mode: OrderingMode.asc,
+            ),
+            OrderingTerm(
+              expression: db.tableInfoTable.id,
               mode: OrderingMode.asc,
             ),
           ]);
@@ -56,9 +64,11 @@ class TablePickerDao {
       }
 
       final tablesById = <int, TableEntity>{};
+      final rawOrderById = <int, int?>{};
 
       for (final row in rows) {
         final table = row.readTable(db.tableInfoTable);
+        rawOrderById[table.id] = table.sortOrderIndex;
         final order = row.readTableOrNull(db.ordersTable);
         final seatedWaitlist = seatedByTableId[table.id];
         final orderStatus = _resolveStatus(order);
@@ -114,7 +124,15 @@ class TablePickerDao {
       }
 
       final list = tablesById.values.toList()
-        ..sort((a, b) => a.sortOrderIndex.compareTo(b.sortOrderIndex));
+        ..sort((a, b) {
+          final aOrder = rawOrderById[a.id];
+          final bOrder = rawOrderById[b.id];
+          if (aOrder == null && bOrder == null) return a.id.compareTo(b.id);
+          if (aOrder == null) return 1;
+          if (bOrder == null) return -1;
+          final cmp = aOrder.compareTo(bOrder);
+          return cmp != 0 ? cmp : a.id.compareTo(b.id);
+        });
       return list;
     });
   }

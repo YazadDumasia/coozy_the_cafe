@@ -134,6 +134,7 @@ class AddEditMenuItemScreenActions {
       quantity: isUnitPurchase ? '1' : quantityText.trim(),
       duration: durationMinutes,
       durationSeconds: durationSecondsValue,
+      sortOrderIndex: existingItem?.sortOrderIndex,
       variations: normalizedVariations,
       creationDate:
           existingItem?.creationDate ?? DateTime.now().toIso8601String(),

@@ -827,6 +827,24 @@ abstract class LocaleKeys {
   static String menuItemPageVariationsCount = 'menu_item_page_variations_count';
   static String menuItemPageVariationsCountShort =
       'menu_item_page_variations_count_short';
+  static String menuItemPageExitReorderTooltip =
+      'menu_item_page_exit_reorder_tooltip';
+  static String menuItemPageExitVariationReorderTooltip =
+      'menu_item_page_exit_variation_reorder_tooltip';
+  static String menuItemPageReorderDragHandleTooltip =
+      'menu_item_page_reorder_drag_handle_tooltip';
+  static String menuItemPageReorderFailedMsg =
+      'menu_item_page_reorder_failed_msg';
+  static String menuItemPageReorderItemsTooltip =
+      'menu_item_page_reorder_items_tooltip';
+  static String menuItemPageReorderModeHint =
+      'menu_item_page_reorder_mode_hint';
+  static String menuItemPageReorderVariationsHint =
+      'menu_item_page_reorder_variations_hint';
+  static String menuItemPageReorderVariationsTooltip =
+      'menu_item_page_reorder_variations_tooltip';
+  static String menuItemPageUncategorizedSubcategory =
+      'menu_item_page_uncategorized_subcategory';
 
   // menu_sub_category_page
   static String addNewMenuSubCategoryErrorText =

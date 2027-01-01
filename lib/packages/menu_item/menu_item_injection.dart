@@ -25,6 +25,10 @@ void registerMenuItemDependencies(GetIt sl) {
   sl.registerLazySingleton(() => AddMenuItemUseCase(sl()));
   sl.registerLazySingleton(() => UpdateMenuItemUseCase(sl()));
   sl.registerLazySingleton(() => DeleteMenuItemUseCase(sl()));
+  sl.registerLazySingleton(() => UpdateMenuItemSortOrdersUseCase(sl()));
+  sl.registerLazySingleton(
+    () => UpdateMenuItemVariationSortOrdersUseCase(sl()),
+  );
 
   // Bloc
   sl.registerFactory(
@@ -35,6 +39,8 @@ void registerMenuItemDependencies(GetIt sl) {
       addMenuItemUseCase: sl(),
       updateMenuItemUseCase: sl(),
       deleteMenuItemUseCase: sl(),
+      updateMenuItemSortOrdersUseCase: sl(),
+      updateMenuItemVariationSortOrdersUseCase: sl(),
     ),
   );
 }
