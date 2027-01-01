@@ -31,15 +31,18 @@ class TableLocalDataSourceImpl implements TableLocalDataSource {
     final result = await _customersDao.addTableInfo(table.toCompanion());
     final id = result ?? 0;
     if (id > 0) {
+      final saved = await _customersDao.getTableInfo(id);
       SyncDispatcher.dispatch(
         entityType: 'table_info',
         operation: SyncOperationType.create,
+        recordHashId: saved?.hashId,
         payload: {
           'id': id,
+          'hashId': saved?.hashId,
           'tableLabel': table.tableLabel,
           'tableNo': table.tableNo,
           'colorValue': table.colorValue,
-          'sortOrderIndex': table.sortOrderIndex,
+          'sortOrderIndex': saved?.sortOrderIndex ?? table.sortOrderIndex,
           'nosOfChairs': table.nosOfChairs,
           'isActive': table.isActive,
         },
@@ -53,15 +56,20 @@ class TableLocalDataSourceImpl implements TableLocalDataSource {
     final result = await _customersDao.updateTableInfo(table.toCompanion());
     final success = result != null && result > 0;
     if (success) {
+      final saved = table.id != null
+          ? await _customersDao.getTableInfo(table.id!)
+          : null;
       SyncDispatcher.dispatch(
         entityType: 'table_info',
         operation: SyncOperationType.update,
+        recordHashId: saved?.hashId,
         payload: {
           'id': table.id,
+          'hashId': saved?.hashId,
           'tableLabel': table.tableLabel,
           'tableNo': table.tableNo,
           'colorValue': table.colorValue,
-          'sortOrderIndex': table.sortOrderIndex,
+          'sortOrderIndex': saved?.sortOrderIndex ?? table.sortOrderIndex,
           'nosOfChairs': table.nosOfChairs,
           'isActive': table.isActive,
         },
@@ -91,22 +99,33 @@ class TableLocalDataSourceImpl implements TableLocalDataSource {
 
   @override
   Future<void> updateSortOrders(List<TableInfoModel> tables) async {
-    await database.batch((batch) {
-      for (final table in tables) {
-        batch.update(
-          database.tableInfoTable,
-          table.toCompanion(),
-          where: (t) => t.id.equals(table.id!),
-        );
-      }
-    });
+    final updates = <({int id, int sortOrderIndex})>[];
+    for (int i = 0; i < tables.length; i++) {
+      final table = tables[i];
+      if (table.id == null) continue;
+      updates.add((id: table.id!, sortOrderIndex: table.sortOrderIndex ?? i));
+    }
+    if (updates.isEmpty) return;
+
+    await _customersDao.updateTableSortOrders(updates);
+    final existingTables = await _customersDao.getTableInfos();
+    final hashById = <int, String>{
+      for (final row in existingTables ?? const <TableInfoData>[])
+        row.id: row.hashId,
+    };
 
     SyncDispatcher.dispatch(
       entityType: 'table_info',
       operation: SyncOperationType.reorder,
       payload: {
-        'items': tables
-            .map((t) => {'id': t.id, 'sortOrderIndex': t.sortOrderIndex})
+        'items': updates
+            .map(
+              (u) => {
+                'id': u.id,
+                'hashId': hashById[u.id],
+                'sortOrderIndex': u.sortOrderIndex,
+              },
+            )
             .toList(),
       },
     );

@@ -29,17 +29,22 @@ class MenuCategoryLocalDataSourceImpl implements MenuCategoryLocalDataSource {
     final result = await _categoriesDao.addCategory(category.toCompanion());
     final id = result ?? 0;
     if (id > 0) {
+      final saved = await _categoriesDao.getCategoryBasedOnCategoryId(
+        categoryId: id,
+      );
+      final hashId = saved?.hashId ?? category.hashId;
+      final position = saved?.position ?? category.position;
       SyncDispatcher.dispatch(
         entityType: 'categories',
         operation: SyncOperationType.create,
-        recordHashId: category.hashId,
+        recordHashId: hashId,
         payload: {
           'id': id,
-          'hashId': category.hashId,
+          'hashId': hashId,
           'name': category.name,
           'isActive': category.isActive,
-          'position': category.position,
-          'createdDate': category.createdDate,
+          'position': position,
+          'createdDate': saved?.createdDate ?? category.createdDate,
         },
       );
     }
@@ -55,17 +60,22 @@ class MenuCategoryLocalDataSourceImpl implements MenuCategoryLocalDataSource {
       );
       final success = result != null && result > 0;
       if (success) {
+        final saved = await _categoriesDao.getCategoryBasedOnCategoryId(
+          categoryId: category.id,
+        );
+        final hashId = saved?.hashId ?? category.hashId;
+        final position = saved?.position ?? category.position;
         SyncDispatcher.dispatch(
           entityType: 'categories',
           operation: SyncOperationType.update,
-          recordHashId: category.hashId,
+          recordHashId: hashId,
           payload: {
             'id': category.id,
-            'hashId': category.hashId,
+            'hashId': hashId,
             'name': category.name,
             'isActive': category.isActive,
-            'position': category.position,
-            'createdDate': category.createdDate,
+            'position': position,
+            'createdDate': saved?.createdDate ?? category.createdDate,
           },
         );
       }
@@ -97,25 +107,34 @@ class MenuCategoryLocalDataSourceImpl implements MenuCategoryLocalDataSource {
 
   @override
   Future<void> updatePositions(List<MenuCategoryModel> categories) async {
-    await database.batch((batch) {
-      for (final cat in categories) {
-        batch.update(
-          database.categoriesTable,
-          cat.toCompanion(),
-          where: (c) => c.id.equals(cat.id!),
-        );
-      }
-    });
+    final updates = <({int id, int position})>[];
+    for (int i = 0; i < categories.length; i++) {
+      final cat = categories[i];
+      if (cat.id == null) continue;
+      updates.add((id: cat.id!, position: cat.position ?? i));
+    }
+    if (updates.isEmpty) return;
+
+    await _categoriesDao.updateCategoryPositions(updates);
+
+    final allRows = await _categoriesDao.getCategories();
+    final hashById = <int, String>{
+      for (final row in allRows) row.id: row.hashId,
+    };
 
     SyncDispatcher.dispatch(
       entityType: 'categories',
       operation: SyncOperationType.reorder,
       payload: {
-        'items': categories
-            .map(
-              (c) => {'id': c.id, 'hashId': c.hashId, 'position': c.position},
-            )
-            .toList(),
+        'items': [
+          for (int i = 0; i < categories.length; i++)
+            if (categories[i].id != null)
+              {
+                'id': categories[i].id,
+                'hashId': categories[i].hashId ?? hashById[categories[i].id!],
+                'position': categories[i].position ?? i,
+              },
+        ],
       },
     );
   }

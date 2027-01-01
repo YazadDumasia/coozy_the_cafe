@@ -12,6 +12,7 @@ class MenuCategoryFullListCubit extends Cubit<MenuCategoryFullListState> {
   final GetMenuCategoriesUseCase getCategoriesUseCase;
   final GetMenuSubcategoriesUseCase getSubcategoriesUseCase;
   final UpdateMenuCategoryUseCase updateCategoryUseCase;
+  final UpdateMenuCategoryPositionsUseCase updateCategoryPositionsUseCase;
   final DeleteMenuCategoryUseCase deleteCategoryUseCase;
   final DeleteMenuSubcategoryUseCase deleteSubcategoryUseCase;
   final UpdateMenuSubcategoryUseCase updateSubcategoryUseCase;
@@ -20,6 +21,7 @@ class MenuCategoryFullListCubit extends Cubit<MenuCategoryFullListState> {
     required this.getCategoriesUseCase,
     required this.getSubcategoriesUseCase,
     required this.updateCategoryUseCase,
+    required this.updateCategoryPositionsUseCase,
     required this.deleteCategoryUseCase,
     required this.deleteSubcategoryUseCase,
     required this.updateSubcategoryUseCase,
@@ -229,26 +231,30 @@ class MenuCategoryFullListCubit extends Cubit<MenuCategoryFullListState> {
     }
   }
 
-  Future<void> moveCategoryUp(
-    int index, {
+  Future<void> reorderCategories(
+    int oldIndex,
+    int newIndex, {
     VoidCallback? onSuccess,
     void Function(String)? onError,
   }) async {
-    if (categoryList == null || index <= 0 || index >= categoryList!.length) {
+    if (categoryList == null ||
+        oldIndex < 0 ||
+        oldIndex >= categoryList!.length) {
       return;
     }
     try {
-      final currentCategory = categoryList![index];
-      final previousCategory = categoryList![index - 1];
+      final list = List<MenuCategory>.from(categoryList!);
+      if (newIndex < 0 || newIndex > list.length) return;
 
-      final currentPos = currentCategory.position ?? index;
-      final previousPos = previousCategory.position ?? (index - 1);
+      final item = list.removeAt(oldIndex);
+      final int insertIndex = newIndex.clamp(0, list.length);
+      list.insert(insertIndex, item);
 
-      final updatedCurrent = currentCategory.copyWith(position: previousPos);
-      final updatedPrevious = previousCategory.copyWith(position: currentPos);
+      final updatedList = <MenuCategory>[
+        for (int i = 0; i < list.length; i++) list[i].copyWith(position: i),
+      ];
 
-      await updateCategoryUseCase(updatedCurrent);
-      await updateCategoryUseCase(updatedPrevious);
+      await updateCategoryPositionsUseCase(updatedList);
 
       // Re-fetch sorted categories from DB without emitting LoadingState
       categoryList = await getCategoriesUseCase();
@@ -270,6 +276,22 @@ class MenuCategoryFullListCubit extends Cubit<MenuCategoryFullListState> {
     }
   }
 
+  Future<void> moveCategoryUp(
+    int index, {
+    VoidCallback? onSuccess,
+    void Function(String)? onError,
+  }) async {
+    if (categoryList == null || index <= 0 || index >= categoryList!.length) {
+      return;
+    }
+    await reorderCategories(
+      index,
+      index - 1,
+      onSuccess: onSuccess,
+      onError: onError,
+    );
+  }
+
   Future<void> moveCategoryDown(
     int index, {
     VoidCallback? onSuccess,
@@ -280,37 +302,12 @@ class MenuCategoryFullListCubit extends Cubit<MenuCategoryFullListState> {
         index >= (categoryList!.length - 1)) {
       return;
     }
-    try {
-      final currentCategory = categoryList![index];
-      final nextCategory = categoryList![index + 1];
-
-      final currentPos = currentCategory.position ?? index;
-      final nextPos = nextCategory.position ?? (index + 1);
-
-      final updatedCurrent = currentCategory.copyWith(position: nextPos);
-      final updatedNext = nextCategory.copyWith(position: currentPos);
-
-      await updateCategoryUseCase(updatedCurrent);
-      await updateCategoryUseCase(updatedNext);
-
-      // Re-fetch sorted categories from DB without emitting LoadingState
-      categoryList = await getCategoriesUseCase();
-      subCategoryList = await getSubcategoriesUseCase();
-
-      final updatedData = await _buildDataFromLists();
-
-      emit(
-        MenuCategoryFullListLoadedState(
-          data: updatedData,
-          expansionTileKeys: expansionTileKeys,
-          expandedTitleControllerList: expandedTitleControllerList,
-        ),
-      );
-
-      onSuccess?.call();
-    } catch (e) {
-      onError?.call(e.toString());
-    }
+    await reorderCategories(
+      index,
+      index + 1,
+      onSuccess: onSuccess,
+      onError: onError,
+    );
   }
 
   Future<Map<String, dynamic>?> _buildDataFromLists() async {

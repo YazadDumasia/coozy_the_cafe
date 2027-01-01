@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +13,41 @@ import 'package:coozy_the_cafe/packages/menu_subcategory/presentation/bloc/menu_
 import '../menu_subcategory_update_dialog/menu_subcategory_update_dialog.dart';
 
 class MenuSubcategoryFullListScreenActions {
+  static Future<void> handleReorderSubcategories(
+    BuildContext context,
+    int oldIndex,
+    int newIndex,
+  ) async {
+    final completer = Completer<void>();
+    shared.DialogUtils.showLoadingDialog(context);
+    context.read<MenuSubcategoryBloc>().add(
+      ReorderMenuSubcategories(
+        oldIndex,
+        newIndex,
+        onSuccess: () {
+          if (!completer.isCompleted) completer.complete();
+        },
+        onError: (error) {
+          if (!completer.isCompleted) completer.complete();
+          if (context.mounted) {
+            shared.SnackBarUtils.showError(
+              context,
+              message: error.isNotEmpty
+                  ? error
+                  : (context.tr(
+                          shared.LocaleKeys.commonErrorMsg,
+                          track: shared.TrackConstants.commonTrack,
+                        ) ??
+                        'Something went wrong. Please try again.'),
+            );
+          }
+        },
+      ),
+    );
+    await completer.future;
+    if (context.mounted) Navigator.pop(context);
+  }
+
   static Future<void> handleAddSubcategory(
     BuildContext context,
     bool mounted, {

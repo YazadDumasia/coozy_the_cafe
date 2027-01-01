@@ -33,6 +33,7 @@ void registerMenuCategoryDependencies(GetIt sl) {
       getCategoriesUseCase: sl(),
       getSubcategoriesUseCase: sl(),
       updateCategoryUseCase: sl(),
+      updateCategoryPositionsUseCase: sl(),
       deleteCategoryUseCase: sl(),
       deleteSubcategoryUseCase: sl(),
       updateSubcategoryUseCase: sl(),

@@ -163,47 +163,6 @@ class _MenuSubcategoryFullListScreenState
               builder: (context, state) {
                 final bool isReordering =
                     state is MenuSubcategoryLoaded && state.isReorderAllowed;
-
-                if (isReordering) {
-                  return Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.clear),
-                        tooltip:
-                            context.tr(
-                              shared.LocaleKeys.cancelReorderingTooltip,
-                              track: shared
-                                  .TrackConstants
-                                  .staffManagementPageTrack,
-                            ) ??
-                            'Cancel reordering',
-                        onPressed: () {
-                          context.read<MenuSubcategoryBloc>().add(
-                            const CancelSubcategoryReorder(),
-                          );
-                        },
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.done),
-                        tooltip:
-                            context.tr(
-                              shared.LocaleKeys.doneReorderingTooltip,
-                              track: shared
-                                  .TrackConstants
-                                  .staffManagementPageTrack,
-                            ) ??
-                            'Done reordering',
-                        onPressed: () {
-                          context.read<MenuSubcategoryBloc>().add(
-                            const SaveSubcategoryReorder(),
-                          );
-                        },
-                      ),
-                    ],
-                  );
-                }
-
                 final bool hasRecords =
                     state is MenuSubcategoryLoaded && state.totalCount > 0;
 
@@ -218,15 +177,22 @@ class _MenuSubcategoryFullListScreenState
                             return const SizedBox.shrink();
                           }
                           return IconButton(
-                            icon: const Icon(Icons.swap_vert),
-                            tooltip:
-                                context.tr(
-                                  shared.LocaleKeys.reorderModeTooltip,
-                                  track: shared
-                                      .TrackConstants
-                                      .staffManagementPageTrack,
-                                ) ??
-                                'Reorder mode',
+                            icon: Icon(isReordering ? Icons.close : Icons.sort),
+                            tooltip: isReordering
+                                ? (context.tr(
+                                        shared.LocaleKeys.doneReorderingTooltip,
+                                        track: shared
+                                            .TrackConstants
+                                            .staffManagementPageTrack,
+                                      ) ??
+                                      'Done reordering')
+                                : (context.tr(
+                                        shared.LocaleKeys.reorderModeTooltip,
+                                        track: shared
+                                            .TrackConstants
+                                            .staffManagementPageTrack,
+                                      ) ??
+                                      'Reorder mode'),
                             onPressed: () {
                               context.read<MenuSubcategoryBloc>().add(
                                 const ToggleSubcategoryReorderMode(),
@@ -235,20 +201,21 @@ class _MenuSubcategoryFullListScreenState
                           );
                         },
                       ),
-                    ValueListenableBuilder<bool>(
-                      valueListenable: _isGridViewNotifier,
-                      builder: (context, isGridView, _) {
-                        return IconButton(
-                          icon: Icon(
-                            isGridView ? Icons.view_list : Icons.grid_view,
-                          ),
-                          tooltip: isGridView
-                              ? 'Switch to List'
-                              : 'Switch to Grid',
-                          onPressed: _toggleViewMode,
-                        );
-                      },
-                    ),
+                    if (!isReordering)
+                      ValueListenableBuilder<bool>(
+                        valueListenable: _isGridViewNotifier,
+                        builder: (context, isGridView, _) {
+                          return IconButton(
+                            icon: Icon(
+                              isGridView ? Icons.view_list : Icons.grid_view,
+                            ),
+                            tooltip: isGridView
+                                ? 'Switch to List'
+                                : 'Switch to Grid',
+                            onPressed: _toggleViewMode,
+                          );
+                        },
+                      ),
                     IconButton(
                       onPressed: () =>
                           MenuSubcategoryFullListScreenActions.handleAddSubcategory(
@@ -412,64 +379,79 @@ class _MenuSubcategoryFullListScreenState
           );
         }
 
+        if (state.isReorderAllowed && selectedCategoryId != null) {
+          displayList.sort((a, b) {
+            final aNull = a.position == null ? 1 : 0;
+            final bNull = b.position == null ? 1 : 0;
+            if (aNull != bNull) return aNull.compareTo(bNull);
+            final posCmp = (a.position ?? 0).compareTo(b.position ?? 0);
+            if (posCmp != 0) return posCmp;
+            return (a.id ?? 0).compareTo(b.id ?? 0);
+          });
+          return Scrollbar(
+            controller: _subcategoryScrollController,
+            child: ReorderableListView.builder(
+              scrollController: _subcategoryScrollController,
+              padding: const EdgeInsets.all(
+                10,
+              ).copyWith(bottom: shared.BottomPadding.of(context, minimum: 10)),
+              itemCount: displayList.length,
+              buildDefaultDragHandles: false,
+              onReorderItem: (oldIndex, newIndex) {
+                core.PlatformUtils.debugLog(
+                  MenuSubcategoryFullListScreen,
+                  'Reordering subcategory from index $oldIndex to $newIndex',
+                );
+                MenuSubcategoryFullListScreenActions.handleReorderSubcategories(
+                  context,
+                  oldIndex,
+                  newIndex,
+                );
+              },
+              proxyDecorator: (child, index, animation) {
+                return AnimatedBuilder(
+                  key: UniqueKey(),
+                  animation: animation,
+                  builder: (BuildContext context, Widget? childWidget) {
+                    final double animValue = Curves.easeInOut.transform(
+                      animation.value,
+                    );
+                    final double scale = lerpDouble(1, 1.02, animValue)!;
+                    return Transform.scale(
+                      scale: scale,
+                      child: MenuSubcategoryListItem(
+                        subCategory: displayList[index],
+                        isLastItem: index == (displayList.length - 1),
+                        isReorderMode: true,
+                        index: index,
+                      ),
+                    );
+                  },
+                );
+              },
+              itemBuilder: (context, index) {
+                final item = displayList[index];
+                if (item.id != null) {
+                  _subcategoryKeys[item.id!] ??= GlobalKey();
+                }
+                return Container(
+                  key: ValueKey(item.id ?? index),
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: MenuSubcategoryListItem(
+                    subCategory: item,
+                    isLastItem: index == (displayList.length - 1),
+                    isReorderMode: true,
+                    index: index,
+                  ),
+                );
+              },
+            ),
+          );
+        }
+
         // Re-sort and re-stamp suspension flags on the filtered subset so letter headers are always correct.
         shared.SuspensionUtil.sortListBySuspensionTag(displayList);
         shared.SuspensionUtil.setShowSuspensionStatus(displayList);
-
-        if (state.isReorderAllowed && selectedCategoryId != null) {
-          return ReorderableListView.builder(
-            scrollController: _subcategoryScrollController,
-            padding: const EdgeInsets.all(10),
-            itemCount: displayList.length,
-            buildDefaultDragHandles: false,
-            onReorderItem: (oldIndex, newIndex) {
-              core.PlatformUtils.debugLog(
-                MenuSubcategoryFullListScreen,
-                'Reordering subcategory from index $oldIndex to $newIndex',
-              );
-              context.read<MenuSubcategoryBloc>().add(
-                ReorderMenuSubcategories(oldIndex, newIndex),
-              );
-            },
-            proxyDecorator: (child, index, animation) {
-              return AnimatedBuilder(
-                key: UniqueKey(),
-                animation: animation,
-                builder: (BuildContext context, Widget? childWidget) {
-                  final double animValue = Curves.easeInOut.transform(
-                    animation.value,
-                  );
-                  final double scale = lerpDouble(1, 1.02, animValue)!;
-                  return Transform.scale(
-                    scale: scale,
-                    child: MenuSubcategoryListItem(
-                      subCategory: displayList[index],
-                      isLastItem: index == (displayList.length - 1),
-                      isReorderMode: true,
-                      index: index,
-                    ),
-                  );
-                },
-              );
-            },
-            itemBuilder: (context, index) {
-              final item = displayList[index];
-              if (item.id != null) {
-                _subcategoryKeys[item.id!] ??= GlobalKey();
-              }
-              return Container(
-                key: ValueKey(item.id ?? index),
-                margin: const EdgeInsets.only(bottom: 8),
-                child: MenuSubcategoryListItem(
-                  subCategory: item,
-                  isLastItem: index == (displayList.length - 1),
-                  isReorderMode: true,
-                  index: index,
-                ),
-              );
-            },
-          );
-        }
 
         return ValueListenableBuilder<bool>(
           valueListenable: _isGridViewNotifier,

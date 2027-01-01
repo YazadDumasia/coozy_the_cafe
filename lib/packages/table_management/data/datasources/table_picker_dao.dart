@@ -125,13 +125,15 @@ class TablePickerDao {
 
       final list = tablesById.values.toList()
         ..sort((a, b) {
-          final aOrder = rawOrderById[a.id];
-          final bOrder = rawOrderById[b.id];
-          if (aOrder == null && bOrder == null) return a.id.compareTo(b.id);
+          final aId = a.id ?? 0;
+          final bId = b.id ?? 0;
+          final aOrder = rawOrderById[aId];
+          final bOrder = rawOrderById[bId];
+          if (aOrder == null && bOrder == null) return aId.compareTo(bId);
           if (aOrder == null) return 1;
           if (bOrder == null) return -1;
           final cmp = aOrder.compareTo(bOrder);
-          return cmp != 0 ? cmp : a.id.compareTo(b.id);
+          return cmp != 0 ? cmp : aId.compareTo(bId);
         });
       return list;
     });

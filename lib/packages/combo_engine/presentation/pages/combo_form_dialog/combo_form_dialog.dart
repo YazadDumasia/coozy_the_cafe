@@ -423,7 +423,7 @@ class _ComboFormDialogState extends State<ComboFormDialog> {
       sellingPrice: sellingPrice,
       duration: durationSeconds,
       isActive: _isActiveNotifier.value,
-      sortOrderIndex: widget.initialCombo?.sortOrderIndex ?? 0,
+      sortOrderIndex: widget.initialCombo?.sortOrderIndex,
       creationDate: widget.initialCombo?.creationDate ?? now,
       modificationDate: now,
       items: items,

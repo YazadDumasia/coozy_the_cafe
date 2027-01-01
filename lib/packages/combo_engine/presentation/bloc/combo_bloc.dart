@@ -194,20 +194,25 @@ class ComboBloc extends Bloc<ComboEvent, ComboState> {
     final list = List<Combo>.from(currentState.combos);
 
     if (event.oldIndex < 0 || event.oldIndex >= list.length) return;
-    final int insertIndex = event.newIndex.clamp(0, list.length - 1);
+    if (event.newIndex < 0 || event.newIndex > list.length) return;
 
     final item = list.removeAt(event.oldIndex);
+    final int insertIndex = event.newIndex.clamp(0, list.length);
     list.insert(insertIndex, item);
 
-    // Optimistically update loaded state
-    emit(currentState.copyWith(combos: list));
+    final updatedList = <Combo>[
+      for (int i = 0; i < list.length; i++) list[i].copyWith(sortOrderIndex: i),
+    ];
+
+    // Optimistically update loaded state with sequential sortOrderIndex
+    emit(currentState.copyWith(combos: updatedList));
 
     PlatformUtils.debugLog(
       ComboBloc,
       '_onReorderCombos: oldIndex=${event.oldIndex}, insertIndex=$insertIndex',
     );
 
-    final res = await updateComboSortOrdersUseCase(list);
+    final res = await updateComboSortOrdersUseCase(updatedList);
     res.fold(
       (failure) {
         PlatformUtils.debugLog(
@@ -220,7 +225,7 @@ class ComboBloc extends Bloc<ComboEvent, ComboState> {
       (success) {
         PlatformUtils.debugLog(
           ComboBloc,
-          '_onReorderCombos success: updated sort order for ${list.length} combos',
+          '_onReorderCombos success: updated sort order for ${updatedList.length} combos',
         );
       },
     );

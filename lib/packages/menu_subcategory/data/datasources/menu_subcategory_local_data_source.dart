@@ -48,17 +48,26 @@ class MenuSubcategoryLocalDataSourceImpl
       subcategory.toCompanion(),
     );
     if (id > 0) {
+      final saved = await _categoriesDao.getSubcategoryById(id);
+      final category = saved != null
+          ? await _categoriesDao.getCategoryBasedOnCategoryId(
+              categoryId: saved.categoryId,
+            )
+          : null;
+      final hashId = saved?.hashId ?? subcategory.hashId;
+      final position = saved?.position ?? subcategory.position;
       SyncDispatcher.dispatch(
         entityType: 'subcategories',
         operation: SyncOperationType.create,
-        recordHashId: subcategory.hashId,
+        recordHashId: hashId,
         payload: {
           'id': id,
-          'hashId': subcategory.hashId,
-          'categoryId': subcategory.categoryId,
+          'hashId': hashId,
+          'categoryId': saved?.categoryId ?? subcategory.categoryId,
+          'categoryHashId': category?.hashId,
           'name': subcategory.name,
           'isActive': subcategory.isActive,
-          'position': subcategory.position,
+          'position': position,
         },
       );
     }
@@ -74,17 +83,26 @@ class MenuSubcategoryLocalDataSourceImpl
       );
       final success = result != null && result > 0;
       if (success) {
+        final saved = await _categoriesDao.getSubcategoryById(subcategory.id!);
+        final category = saved != null
+            ? await _categoriesDao.getCategoryBasedOnCategoryId(
+                categoryId: saved.categoryId,
+              )
+            : null;
+        final hashId = saved?.hashId ?? subcategory.hashId;
+        final position = saved?.position ?? subcategory.position;
         SyncDispatcher.dispatch(
           entityType: 'subcategories',
           operation: SyncOperationType.update,
-          recordHashId: subcategory.hashId,
+          recordHashId: hashId,
           payload: {
             'id': subcategory.id,
-            'hashId': subcategory.hashId,
-            'categoryId': subcategory.categoryId,
+            'hashId': hashId,
+            'categoryId': saved?.categoryId ?? subcategory.categoryId,
+            'categoryHashId': category?.hashId,
             'name': subcategory.name,
             'isActive': subcategory.isActive,
-            'position': subcategory.position,
+            'position': position,
           },
         );
       }
@@ -95,13 +113,15 @@ class MenuSubcategoryLocalDataSourceImpl
 
   @override
   Future<bool> deleteSubcategory(int id) async {
+    final existing = await _categoriesDao.getSubcategoryById(id);
     final deleted = await _categoriesDao.deleteSubcategory(id);
     final success = deleted != null && deleted > 0;
     if (success) {
       SyncDispatcher.dispatch(
         entityType: 'subcategories',
         operation: SyncOperationType.delete,
-        payload: {'id': id},
+        recordHashId: existing?.hashId,
+        payload: {'id': id, 'hashId': existing?.hashId},
       );
     }
     return success;
@@ -109,25 +129,35 @@ class MenuSubcategoryLocalDataSourceImpl
 
   @override
   Future<void> updatePositions(List<MenuSubcategoryModel> subcategories) async {
-    await database.batch((batch) {
-      for (final sub in subcategories) {
-        batch.update(
-          database.subcategoriesTable,
-          sub.toCompanion(),
-          where: (s) => s.id.equals(sub.id!),
-        );
-      }
-    });
+    final updates = <({int id, int position})>[];
+    for (int i = 0; i < subcategories.length; i++) {
+      final sub = subcategories[i];
+      if (sub.id == null) continue;
+      updates.add((id: sub.id!, position: sub.position ?? i));
+    }
+    if (updates.isEmpty) return;
+
+    await _categoriesDao.updateSubcategoryPositions(updates);
+
+    final allRows = await _categoriesDao.getSubcategories();
+    final hashById = <int, String>{
+      for (final row in allRows ?? const <Subcategory>[]) row.id: row.hashId,
+    };
 
     SyncDispatcher.dispatch(
       entityType: 'subcategories',
       operation: SyncOperationType.reorder,
       payload: {
-        'items': subcategories
-            .map(
-              (s) => {'id': s.id, 'hashId': s.hashId, 'position': s.position},
-            )
-            .toList(),
+        'items': [
+          for (int i = 0; i < subcategories.length; i++)
+            if (subcategories[i].id != null)
+              {
+                'id': subcategories[i].id,
+                'hashId':
+                    subcategories[i].hashId ?? hashById[subcategories[i].id!],
+                'position': subcategories[i].position ?? i,
+              },
+        ],
       },
     );
   }

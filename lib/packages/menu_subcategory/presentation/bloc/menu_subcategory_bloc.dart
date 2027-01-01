@@ -192,6 +192,7 @@ class MenuSubcategoryBloc
           final categoryItems = _allSubcategories
               .where((sub) => sub.categoryId == categoryId)
               .toList();
+          _sortByPosition(categoryItems);
           final updatedPositionsList = <MenuSubcategory>[];
           for (int i = 0; i < categoryItems.length; i++) {
             final updatedItem = categoryItems[i].copyWith(position: i);
@@ -236,28 +237,62 @@ class MenuSubcategoryBloc
     }
   }
 
+  void _sortByPosition(List<MenuSubcategory> items) {
+    items.sort((a, b) {
+      final aNull = a.position == null ? 1 : 0;
+      final bNull = b.position == null ? 1 : 0;
+      if (aNull != bNull) return aNull.compareTo(bNull);
+      final posCmp = (a.position ?? 0).compareTo(b.position ?? 0);
+      if (posCmp != 0) return posCmp;
+      return (a.id ?? 0).compareTo(b.id ?? 0);
+    });
+  }
+
   Future<void> _onReorderMenuSubcategories(
     ReorderMenuSubcategories event,
     Emitter<MenuSubcategoryState> emit,
   ) async {
-    if (state is MenuSubcategoryLoaded) {
-      final currentState = state as MenuSubcategoryLoaded;
+    if (state is! MenuSubcategoryLoaded) return;
+    final currentState = state as MenuSubcategoryLoaded;
 
-      final int oldIndex = event.oldIndex;
-      final int newIndex = event.newIndex;
+    final int oldIndex = event.oldIndex;
+    final int newIndex = event.newIndex;
 
-      final currentList = List<MenuSubcategory>.from(
-        currentState.subcategories,
-      );
-      if (oldIndex < 0 || oldIndex >= currentList.length) return;
-      if (newIndex < 0 || newIndex > currentList.length) return;
+    final currentList = List<MenuSubcategory>.from(currentState.subcategories);
+    _sortByPosition(currentList);
+    if (oldIndex < 0 || oldIndex >= currentList.length) return;
+    if (newIndex < 0 || newIndex > currentList.length) return;
 
-      final item = currentList.removeAt(oldIndex);
-      // onReorderItem automatically pre-adjusts newIndex for the removed item
-      final int insertIndex = newIndex.clamp(0, currentList.length);
-      currentList.insert(insertIndex, item);
+    final item = currentList.removeAt(oldIndex);
+    // onReorderItem automatically pre-adjusts newIndex for the removed item
+    final int insertIndex = newIndex.clamp(0, currentList.length);
+    currentList.insert(insertIndex, item);
 
-      emit(currentState.copyWith(subcategories: currentList));
+    final updatedPositionsList = <MenuSubcategory>[
+      for (int i = 0; i < currentList.length; i++)
+        currentList[i].copyWith(position: i),
+    ];
+
+    final previousAllSubcategories = List<MenuSubcategory>.from(
+      _allSubcategories,
+    );
+    for (final updated in updatedPositionsList) {
+      final masterIdx = _allSubcategories.indexWhere((s) => s.id == updated.id);
+      if (masterIdx != -1) {
+        _allSubcategories[masterIdx] = updated;
+      }
+    }
+
+    emit(currentState.copyWith(subcategories: updatedPositionsList));
+
+    try {
+      await updateSubcategoryPositionsUseCase(updatedPositionsList);
+      event.onSuccess?.call();
+    } catch (e) {
+      _allSubcategories = previousAllSubcategories;
+      emit(MenuSubcategoryError(e.toString()));
+      emit(currentState);
+      event.onError?.call(e.toString());
     }
   }
 
@@ -267,14 +302,28 @@ class MenuSubcategoryBloc
   ) {
     if (state is MenuSubcategoryLoaded) {
       final currentState = state as MenuSubcategoryLoaded;
+      if (currentState.categoryIdFilter == null &&
+          !currentState.isReorderAllowed) {
+        return;
+      }
       final bool wasReordering = currentState.isReorderAllowed;
       final bool enteringReorder = !wasReordering;
+      final updatedList = List<MenuSubcategory>.from(
+        currentState.subcategories,
+      );
+      if (enteringReorder) {
+        _sortByPosition(updatedList);
+      } else {
+        shared.SuspensionUtil.sortListBySuspensionTag(updatedList);
+        shared.SuspensionUtil.setShowSuspensionStatus(updatedList);
+      }
 
       emit(
         currentState.copyWith(
+          subcategories: updatedList,
           isReorderAllowed: enteringReorder,
           initialSubcategories: enteringReorder
-              ? List<MenuSubcategory>.from(currentState.subcategories)
+              ? List<MenuSubcategory>.from(updatedList)
               : null,
         ),
       );
@@ -449,14 +498,15 @@ class MenuSubcategoryBloc
 
     if (categoryId == null) {
       filtered = List<MenuSubcategory>.from(_allSubcategories);
+      shared.SuspensionUtil.sortListBySuspensionTag(filtered);
+      shared.SuspensionUtil.setShowSuspensionStatus(filtered);
     } else {
       filtered = _allSubcategories
           .where((sub) => sub.categoryId == categoryId)
           .toList();
+      _sortByPosition(filtered);
+      shared.SuspensionUtil.setShowSuspensionStatus(filtered);
     }
-
-    shared.SuspensionUtil.sortListBySuspensionTag(filtered);
-    shared.SuspensionUtil.setShowSuspensionStatus(filtered);
 
     if (state is MenuSubcategoryLoaded) {
       final current = state as MenuSubcategoryLoaded;

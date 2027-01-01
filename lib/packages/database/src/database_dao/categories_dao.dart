@@ -366,6 +366,13 @@ class CategoriesDao extends DatabaseAccessor<CoozyDatabase>
     });
   }
 
+  /// Get a single subcategory by ID.
+  Future<Subcategory?> getSubcategoryById(int id) async {
+    return (select(
+      subcategoriesTable,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+  }
+
   /// Delete a subcategory
   Future<int?> deleteSubcategory(int id) async {
     return transaction(() async {

@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -228,25 +226,22 @@ class TableCubit extends Cubit<TableState> {
       final list = List<TableInfo>.from(currentState.tables);
 
       if (oldIndex < 0 || oldIndex >= list.length) return;
-      if (newIndex < 0 || newIndex >= list.length) return;
+      if (newIndex < 0 || newIndex > list.length) return;
 
       final item = list.removeAt(oldIndex);
       final int insertIndex = newIndex.clamp(0, list.length);
       list.insert(insertIndex, item);
 
-      // Optimistically update UI
-      emit(currentState.copyWith(tables: list));
+      final updatedList = <TableInfo>[
+        for (int i = 0; i < list.length; i++)
+          list[i].copyWith(sortOrderIndex: i),
+      ];
 
-      // Update sort order for all affected items
+      // Optimistically update UI
+      emit(currentState.copyWith(tables: updatedList));
+
+      // Persist sequential sort order across all tables
       try {
-        final List<TableInfo> updatedList = [];
-        for (
-          int i = min(oldIndex, newIndex);
-          i <= max(oldIndex, newIndex);
-          i++
-        ) {
-          updatedList.add(list[i].copyWith(sortOrderIndex: i));
-        }
         await updateTableSortOrdersUseCase(updatedList);
         await loadTables(isSilent: true); // Reload to get fresh data from DB
       } catch (e) {

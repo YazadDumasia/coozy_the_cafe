@@ -252,20 +252,26 @@ class CustomersDao extends DatabaseAccessor<CoozyDatabase>
   /// Delete a table info
   Future<int?> deleteTableInfo(TableInfoData model) async {
     return await transaction(() async {
-      final int? sortRecordIndexToDelete = model.sortOrderIndex;
-
       final rowsAffected = await (delete(
         tableInfoTable,
       )..where((t) => t.id.equals(model.id))).go();
 
-      if (rowsAffected > 0 && sortRecordIndexToDelete != null) {
-        final colName = tableInfoTable.sortOrderIndex.name;
-        final colDirty = tableInfoTable.isDirty.name;
-        await customUpdate(
-          'UPDATE ${tableInfoTable.actualTableName} SET $colName = $colName - 1, $colDirty = 1 WHERE $colName > ?',
-          variables: [Variable.withInt(sortRecordIndexToDelete)],
-          updates: {tableInfoTable},
-        );
+      if (rowsAffected > 0) {
+        final remaining = await (select(
+          tableInfoTable,
+        )..orderBy(_tableOrderings)).get();
+        for (int i = 0; i < remaining.length; i++) {
+          if (remaining[i].sortOrderIndex != i) {
+            await (update(
+              tableInfoTable,
+            )..where((t) => t.id.equals(remaining[i].id))).write(
+              TableInfoTableCompanion(
+                sortOrderIndex: Value(i),
+                isDirty: const Value(true),
+              ),
+            );
+          }
+        }
       }
 
       return rowsAffected > 0 ? rowsAffected : null;

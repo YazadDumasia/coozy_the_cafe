@@ -145,16 +145,21 @@ class ComboLocalDataSourceImpl implements ComboLocalDataSource {
       'createCombo finished with id=$id',
     );
     if (id > 0) {
+      final saved = await database.combosDao.getComboById(id);
+      final hashId = saved?.combo.hashId ?? combo.hashId;
+      final sortOrderIndex =
+          saved?.combo.sortOrderIndex ?? combo.sortOrderIndex;
       SyncDispatcher.dispatch(
         entityType: 'combos',
         operation: SyncOperationType.create,
-        recordHashId: combo.hashId,
+        recordHashId: hashId,
         payload: {
           'id': id,
+          'hashId': hashId,
           'name': combo.name,
           'description': combo.description,
           'sellingPrice': combo.sellingPrice,
-          'sortOrderIndex': combo.sortOrderIndex,
+          'sortOrderIndex': sortOrderIndex,
           'isActive': combo.isActive,
         },
       );
@@ -200,16 +205,21 @@ class ComboLocalDataSourceImpl implements ComboLocalDataSource {
       'updateCombo result=$result',
     );
     if (result) {
+      final saved = await database.combosDao.getComboById(combo.id!);
+      final hashId = saved?.combo.hashId ?? combo.hashId;
+      final sortOrderIndex =
+          saved?.combo.sortOrderIndex ?? combo.sortOrderIndex;
       SyncDispatcher.dispatch(
         entityType: 'combos',
         operation: SyncOperationType.update,
-        recordHashId: combo.hashId,
+        recordHashId: hashId,
         payload: {
           'id': combo.id,
+          'hashId': hashId,
           'name': combo.name,
           'description': combo.description,
           'sellingPrice': combo.sellingPrice,
-          'sortOrderIndex': combo.sortOrderIndex,
+          'sortOrderIndex': sortOrderIndex,
           'isActive': combo.isActive,
         },
       );
@@ -220,6 +230,7 @@ class ComboLocalDataSourceImpl implements ComboLocalDataSource {
   @override
   Future<bool> deleteCombo(int id) async {
     PlatformUtils.debugLog(ComboLocalDataSourceImpl, 'deleteCombo: id=$id');
+    final existing = await database.combosDao.getComboById(id);
     final deleted = await database.combosDao.deleteCombo(id);
     PlatformUtils.debugLog(
       ComboLocalDataSourceImpl,
@@ -227,10 +238,12 @@ class ComboLocalDataSourceImpl implements ComboLocalDataSource {
     );
     final success = deleted > 0;
     if (success) {
+      final hashId = existing?.combo.hashId;
       SyncDispatcher.dispatch(
         entityType: 'combos',
         operation: SyncOperationType.delete,
-        payload: {'id': id},
+        recordHashId: hashId,
+        payload: {'id': id, 'hashId': hashId},
       );
     }
     return success;
@@ -264,6 +277,10 @@ class ComboLocalDataSourceImpl implements ComboLocalDataSource {
     }
 
     query.orderBy([
+      (t) => OrderingTerm(
+        expression: t.sortOrderIndex.isNull(),
+        mode: OrderingMode.asc,
+      ),
       (t) => OrderingTerm(expression: t.sortOrderIndex, mode: OrderingMode.asc),
       (t) => OrderingTerm(expression: t.name, mode: OrderingMode.asc),
     ]);
@@ -280,6 +297,10 @@ class ComboLocalDataSourceImpl implements ComboLocalDataSource {
           await (database.select(database.menuItemVariationsTable)
                 ..where((t) => t.menuItemId.equals(row.id))
                 ..orderBy([
+                  (t) => OrderingTerm(
+                    expression: t.sortOrderIndex.isNull(),
+                    mode: OrderingMode.asc,
+                  ),
                   (t) => OrderingTerm(
                     expression: t.sortOrderIndex,
                     mode: OrderingMode.asc,
