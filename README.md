@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="https://flutter.dev"><img src="https://img.shields.io/badge/Flutter-3.47.5-02569B?logo=flutter&style=for-the-badge" alt="Flutter"></a>
-  <a href="https://dart.dev"><img src="https://img.shields.io/badge/Dart-3.13.4-0175C2?logo=dart&style=for-the-badge" alt="Dart"></a>
+  <a href="https://flutter.dev"><img src="https://img.shields.io/badge/Flutter-3.50.4-02569B?logo=flutter&style=for-the-badge" alt="Flutter"></a>
+  <a href="https://dart.dev"><img src="https://img.shields.io/badge/Dart-3.14.4-0175C2?logo=dart&style=for-the-badge" alt="Dart"></a>
   <a href="https://drift.simonbinder.eu/"><img src="https://img.shields.io/badge/Storage-Drift%20%7C%20SQLite%20%7C%20WASM-blue?style=for-the-badge" alt="Drift SQLite"></a>
   <a href="https://bloclibrary.dev"><img src="https://img.shields.io/badge/State-BLoC%20%26%20Cubit-blueviolet?style=for-the-badge" alt="BLoC"></a>
   <a href="https://github.com/yazaddumasia/coozy_the_cafe/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-Unlicense-green.svg?style=for-the-badge" alt="License"></a>
@@ -83,11 +83,12 @@ Explore the app online here (compiled to WebAssembly / CanvasKit via [GitHub Act
 ### 📊 Analytics, Reliability & Developer Experience
 - **21 BI Report Dimensions & Interactive Deep Drill-Downs** (`reports`): Syncfusion charts, dual top-item quantity/revenue rankings (`TopSellingItemsAnalytics`), concurrent companion trend/payment/expenditure loading (`SalesDashboardView`, `ProfitLossView`), BCG Menu Engineering Matrix (*Stars, Plowhorses, Puzzles, Dogs*), Business Pulse overview KPIs, P&L, Peak Hours, Customer & Loyalty Insights, Table Performance, Staff Attendance, and Inventory/Purchases/Expenditure/Stock Adjustments — built with shared `AnalyticsPageShell`, `AnalyticsKpiStrip`, `AnalyticsChartCard`, `ResponsiveChartGrid`, interactive multi-level drill-down modals (`ReportDrillDownCubit` across 9 SQLite ledger queries), multi-section `ReportDataTable` switchers, **Excel (XLSX), UTF-8 BOM CSV (`compute` isolate), and multi-section PDF exports** (`ReportExportDataMapper`), debounced search, memoized charts, and 25-row / 20-row paginated tables.
 - **Upgraded AI Demand & Operations Insights** (`InsightsDashboardView` + `OfflineForecastingEngine` + 7 modular `insights/` cards): Deseasonalized Holt-Winters 7-day revenue & order forecasting with damped weekday seasonality and 80% confidence intervals, weekday demand patterns, top-15 dish-level prep forecasts (`DishDemandForecast`), 7-day reservation prep windows (`ReservationPrepWindow` morning/afternoon/evening slots), waste-aware inventory burn-rate & prioritized `Smart Reorder Plan` (`ReorderUrgency`: `critical`, `soon`, `watch` with preferred supplier/cost estimation), co-ordered basket-affinity `Combo Opportunities` (`ComboOpportunity`), prioritized `InsightsBriefSignal` executive brief with preview/copy & one-tap **"Ask AI Assistant"** deep-link handoff, and an interactive **What-If Simulator** (`demandShiftPct` `-30%..+50%`, `bufferDays` `1..14`).
-- **On-Device Local AI Operations Assistant** (`ai_assistant`): Strictly offline AI chatbot across **all native mobile & desktop platforms** (Android, iOS, macOS, Windows, Linux; disabled on Web via `kIsWeb` with hardware-accurate GPU flags in `_IoDeviceCapabilityDataSource`), powered by `flutter_edge_ai` (`^2.9.5`), `flutter_edge_ai_litertlm` (`^1.25.1`), and `memory_info` (`^0.1.0`), gated to `Owner`, `Manager`, `Admin`, and `SuperUser` accounts via `AiAccessPolicy` and `AppRouter.evaluateRedirect`. Features **9 RAM tiers** (2 GB to 32 GB) with a 512 MB free-RAM headroom budget and Android/iOS memory-pressure unloading, **10 curated ungated `.litertlm` model presets** plus local `.litertlm` import, **background downloads with OS progress/result notifications & inline Cancel** (`AiAssistantRepositoryImpl`, `LocalAiModelDownloadNotifier`, `NotificationApi` Android `dataSync` foreground service + `ActionBroadcastReceiver` / `IsolateNameServer` port, notification-tap deep-linking to `/ai-assistant`), **8 read-only Drift & report tools** (`AiCafeToolRegistry`), modular Studio UX (`AiContextStrip`, dismissible `AiDisclaimerBanner`, 2-tab `AiModelManagerModal` split into dedicated hardware/download/catalog/installed/dialog widgets, stadium-capsule composer), `initialPrompt` / `?prompt=` route deep-linking (`startNewSession: true`), a mandatory versioned **Terms & Accuracy Policy Consent Gate** (`v1.0`, HTML rendered with third-party model license notices and reset on logout), 1,000-character prompt limit, untrusted-data prompt guardrails, control-character sanitization, and waitlist guest-name masking. Chat sessions & messages persist solely in local-only Drift tables (`ai_chat_sessions`, `ai_chat_messages`) and are never synced to the cloud.
+- **Menu Catalog, Prep Durations & Variations** (`menu_item`): Supports flexible dietary tags (Vegetarian, Vegan, Non-Vegetarian, Seafood, Gluten-Free, etc.), split cooking duration formatting (`duration` minutes + `durationSeconds` `0..59`), optional nullable dish descriptions & simple-item default variations (unnamed variation fallback + string-capable `quantity` with measuring unit normalization), and Drift v3 automatic duration/flag repair on upgrade.
+- **On-Device Local AI Operations Assistant** (`ai_assistant`): Strictly offline AI chatbot across active native platforms (**Android, iOS, Linux**; Web excluded via `kIsWeb` and unused desktop targets removed, with hardware-accurate GPU flags in `_IoDeviceCapabilityDataSource`), powered by `flutter_edge_ai` (`^2.9.6`), `flutter_edge_ai_litertlm` (`^1.25.2`), and `memory_info` (`^0.1.0`), gated to `Owner`, `Manager`, `Admin`, and `SuperUser` accounts via `AiAccessPolicy` and `AppRouter.evaluateRedirect`. Features **9 RAM tiers** (2 GB to 32 GB) with a 512 MB free-RAM headroom budget and Android/iOS memory-pressure unloading, **10 curated ungated `.litertlm` model presets** plus local `.litertlm` import, **background downloads with OS progress/result notifications & inline Cancel** (`AiAssistantRepositoryImpl`, `LocalAiModelDownloadNotifier`, `NotificationApi` Android `dataSync` foreground service + `ActionBroadcastReceiver` / `IsolateNameServer` port, notification-tap deep-linking to `/ai-assistant`), **8 read-only Drift & report tools** (`AiCafeToolRegistry`), modular Studio UX (`AiContextStrip`, dismissible `AiDisclaimerBanner`, 2-tab `AiModelManagerModal` split into dedicated hardware/download/catalog/installed/dialog widgets, stadium-capsule composer), `initialPrompt` / `?prompt=` route deep-linking (`startNewSession: true`), a mandatory versioned **Terms & Accuracy Policy Consent Gate** (`v1.0`, HTML rendered with third-party model license notices and reset on logout), 1,000-character prompt limit, untrusted-data prompt guardrails, control-character sanitization, and waitlist guest-name masking. Chat sessions & messages persist solely in local-only Drift tables (`ai_chat_sessions`, `ai_chat_messages`) and are never synced to the cloud.
 - **Data Safety, Security Hardening & High-Speed Seeders**: Built-in full database JSON export with strict bounds validation on import and native-default sensitive staff PII redaction (`DatabaseJsonExportService`), **authenticated AES-256-GCM** encrypted database backups supporting both device-bound **`CZBK2`** keys (`FlutterSecureStorage`) and portable passphrase-protected **`CZBK3`** envelopes (16-byte random salt + PBKDF2-HMAC-SHA256 100,000 iterations, AAD `coozy_backup_v3_pbkdf2` via `DatabaseBackupCrypto`) with SQLite 3 magic-header checks, salted PBKDF2-HMAC-SHA256 credential hashing (`SecurityStorageService` via WebCrypto `SubtleCrypto` / isolate helpers), expiring single-use OTP & password-reset challenges (`OtpChallengeVerifier`), protected `GoRouter` auth redirects (`AppRouter.evaluateRedirect`), strict Web CSP incl. `form-action 'self'` (`web/index.html`), CSV formula-injection neutralization (`ReportExportService.sanitizeCsvValue`), PDF preview directory containment (`PathSecurityHelper`), URL/ESC-POS/LAN-or-`.local` printer target sanitization (`ThermalPrinterService`), and transactional chunk-batched demo seeders (`FakeDataHelper`, `FakeReportDataSeeder`, `FakeFeatureDataSeeder`) populating 20 operational datasets (~9,700+ multi-horizon orders, direct POS & split-bill invoices, 35-day rolling staff shifts, waste/shelf logs, waitlist, and void logs).
 - **Adaptive UI, Empty Views & Lifecycle Polish**: Dynamic particle animations, soft neumorphic elements, responsive layouts (mobile, tablet, desktop, web/WASM), light/dark/high-contrast theme switching, filter-preserving BLoC pagination (`OrderManagementBloc`, `InventoryPickerBloc`, `MenuSubcategoryBloc`), dedicated standalone empty views (`OrderListEmptyView`, `CategorySelectionEmptyView`, `InventoryPickerEmptyView`, `StaffReportEmptyView`, `ModelManagerInstalledEmptyView`), shared `BottomPadding` & `StringUsableExt` (`.isUsable`), and `.clear()`-before-`.dispose()` controller hygiene.
 - **Multi-Language Localization**: JSON-backed UI translation (`assets/locale/locale_en.json`, `LocaleKeys`, `TrackConstants`, and `LocaleCubit`).
-- **Companion Backend Specification**: Ships with [`BACKEND_API_SPECIFICATION.md`](BACKEND_API_SPECIFICATION.md) (`v2.6.0-PROD`), a full Go / PostgreSQL / Redis / WebSocket API contract aligned with all client modules including dual top-selling rankings, upgraded `demand-insights` forecasting/dish-prep/reorder-plan/combo/brief-signal contracts, all 21 BI reports, 9 deep drill-down ledger endpoints, 6-state waitlist/table integration, hardened delta/chunk sync + `VOID`/`REFUND` mutations, `CZBK2`/`CZBK3` backup & Phase 3 security hardening, and the strictly device-local `ai_assistant` boundary.
+- **Companion Backend Specification**: Ships with [`BACKEND_API_SPECIFICATION.md`](BACKEND_API_SPECIFICATION.md) (`v2.7.0-PROD`), aligned with the companion Rust backend (`coozy_backend` `v016`, OpenAPI 3.1.0 & Postman v2.1 collection) as well as the Go / PostgreSQL / Redis / WebSocket contract — covering 33/30-scope RBAC (`chef` + `sold_out:write`, `waiter` + `reservations:write`, owner/superuser-locked `activity:delete`), tier-scoped `user_activity_logs` & chunked `/activity-logs` sync, Drift v3 menu durations/variations, all 21 BI reports + 9 drill-downs, 6-state waitlist/table integration, all 32 synced entity types + `VOID`/`REFUND` mutations, `CZBK2`/`CZBK3` backups, and the strictly device-local `ai_assistant` boundary.
 - **AI-Assisted Development**: Workspace rules (`.agents/AGENTS.md`, `.agents/rules/security-rules.md`), project & security skills (`.agents/skills/` & `.config/dart_skills/skills_config.json`), and Marionette `1.1.0` MCP integration (`marionette_flutter`) for live UI inspection, hot reloads, and agentic pair programming.
 
 ---
@@ -232,8 +233,8 @@ lib/packages/<feature_name>/
   - BLoC `copyWith` supports explicit clearing flags (`bool clearFilter = false`) for nullable filters and types filter states as enums rather than raw strings.
   - Lightweight UI state uses `ValueNotifier` / `ValueListenableBuilder`.
 - **Type-Safe Persistence (Drift ORM & SQLite)**:
-  - **46 tables** and **20 DAOs** in `CoozyDatabase` (43 operational/syncable tables, `user_activity_logs` audit table, plus 2 local-only AI chat tables: `ai_chat_sessions`, `ai_chat_messages`) with reactive SQL queries, indexed lookups, and pagination (`LIMIT` / `OFFSET`).
-  - Multi-platform support: native SQLite on Mobile/Desktop, and OPFS / Web Workers (`sqlite3.wasm` + `drift_worker.js`) on WebAssembly.
+  - **Drift `schemaVersion => 3` with 46 tables and 20 DAOs** in `CoozyDatabase` (43 operational/syncable tables, `user_activity_logs` audit table, plus 2 local-only AI chat tables: `ai_chat_sessions`, `ai_chat_messages`) with reactive SQL queries, indexed lookups, pagination (`LIMIT` / `OFFSET`), and automatic v1→v2→v3 schema migrations (`durationSeconds` `0..59`, legacy seconds-to-minutes conversion, nullable variation `name`, text variation `quantity`, `isSimpleVariation` flag repair, and `order_items.selectedVariationId` `ON DELETE SET NULL`).
+  - Multi-platform support: native SQLite on Android, iOS, and Linux, plus OPFS / Web Workers (`sqlite3.wasm` + `drift_worker.js`) on WebAssembly.
   - Synchronized web database assets via `dart run scripts/sync_drift_web_assets.dart`.
   - Built-in full database JSON export, snapshot restore, and transactional chunk-batched seeders (`FakeDataHelper`, `FakeReportDataSeeder`, `FakeFeatureDataSeeder`) with single-query dataset counts and parameterized cleanup.
 - **Theme, Typography & Formatting Tokens**:
@@ -251,23 +252,23 @@ lib/packages/<feature_name>/
 
 | Category | Libraries / Tools |
 |---|---|
-| **UI Framework** | Flutter `3.47.5`, Dart `3.13.4` (WebAssembly & Cross-Platform), `material_ui`, `cupertino_ui` |
+| **UI Framework** | Flutter `3.50.4`, Dart `3.14.4` (WebAssembly, Android, iOS & Linux), `material_ui` (`^1.14.0`), `cupertino_ui` (`^1.1.8`) |
 | **Architecture & DI** | Clean Architecture, `get_it` (`^9.3.0`), `dartz` (`^0.10.1`), `synchronized` (`^3.6.1+3`) |
 | **State Management** | `flutter_bloc` (`^9.1.2`), `equatable` (`^3.0.0`), `rxdart` (`^0.28.0`), `ValueNotifier` |
 | **Navigation** | `go_router` (`^18.2.0`) with `usePathUrlStrategy()`, `AppRouter.evaluateRedirect`, & `AppWebTitleObserver` |
-| **Database & ORM** | `drift` (`^2.36.0`), `drift_flutter` (`^0.3.1`), `sqlite3` (`^3.9.4`), SQLite3 WASM / OPFS |
+| **Database & ORM** | `drift` (`^2.36.0`), `drift_flutter` (`^0.3.1`), `sqlite3` (`^3.9.4`) — `schemaVersion => 3`, SQLite3 WASM / OPFS |
 | **Localization (i18n)** | `flutter_localization` (`^1.0.0`), `flutter_localizations`, `intl` (`^0.20.3`), `world_countries` (`^4.6.0`) |
-| **Charts & Sliders** | `syncfusion_flutter_charts` (`^36.1.28`), `syncfusion_flutter_sliders` (`^36.1.28`) |
+| **Charts & Sliders** | `syncfusion_flutter_charts` (`^36.1.30`), `syncfusion_flutter_sliders` (`^36.1.30`) |
 | **Animations & Effects** | `animations`, `animated_text_kit`, `lottie`, `flutter_floating_particles`, `flutter_neumorphism_ui` |
 | **Media & UI Polish** | `cached_network_image_ce`, `shimmer`, `skeletonizer`, `flutter_slidable`, `flutter_staggered_grid_view` |
 | **Hardware, Printing & Scanning** | `printing`, `esc_pos_utils_plus`, `print_bluetooth_thermal`, `flutter_thermal_printer`, `mobile_scanner`, `camera` |
-| **Barcodes, Files & QR** | `syncfusion_flutter_barcodes` (`^36.1.28`), `barcode`, `secure_qr_generator`, `file_picker`, `desktop_drop` |
-| **PDF & Spreadsheet Export** | `syncfusion_flutter_pdf` (`^36.1.28`), `syncfusion_flutter_pdfviewer` (`^36.1.28`), `syncfusion_flutter_xlsio` (`^36.1.28`), `csv`, `printing` |
+| **Barcodes, Files & QR** | `syncfusion_flutter_barcodes` (`^36.1.30`), `barcode`, `secure_qr_generator`, `file_picker`, `desktop_drop` |
+| **PDF & Spreadsheet Export** | `syncfusion_flutter_pdf` (`^36.1.30`), `syncfusion_flutter_pdfviewer` (`^36.1.30`), `syncfusion_flutter_xlsio` (`^36.1.30`), `csv` (`^9.0.0`), `printing` |
 | **Notifications & Sync** | `NotificationApi` (`flutter_local_notifications` `^23.2.0` incl. Android `dataSync` foreground download service & Web), `flutter_timezone`, `timezone`, Local P2P (`x-coozy-sync-token`) & `SyncDispatcher` |
 | **Geolocation** | `geolocator`, `geocoding` |
 | **Networking & Connectivity** | `http`, `internet_connection_checker_plus`, `url_launcher` (validated via `UrlLaunchValidator`) |
 | **Security & Storage** | `flutter_secure_storage` (`^11.2.0`), `encrypt` (`AES-256-GCM` `CZBK2`/`CZBK3` backups), `crypto` (`PBKDF2-HMAC-SHA256`), `shared_preferences` |
-| **On-Device Local AI** | `flutter_edge_ai` (`^2.9.5`), `flutter_edge_ai_litertlm` (`^1.25.1`), `memory_info` (`^0.1.0`) (all native mobile & desktop platforms; Web excluded) |
+| **On-Device Local AI** | `flutter_edge_ai` (`^2.9.6`), `flutter_edge_ai_litertlm` (`^1.25.2`), `memory_info` (`^0.1.0`) (Android, iOS, Linux; Web excluded) |
 | **Codegen & Linting** | `build_runner` (`^2.17.2`), `drift_dev` (`^2.36.0`), `flutter_gen_runner` (`^5.15.1`), `flutter_lints` (`^6.0.0`) |
 | **AI Dev & MCP Tooling** | Google Antigravity IDE, `marionette_flutter` (`^1.1.0`), `marionette_mcp` (`^1.1.0`), `marionette_logging` (`^1.1.0`) |
 
@@ -324,7 +325,7 @@ The [`.agents/AGENTS.md`](.agents/AGENTS.md) file defines **strict rules** acros
 ### Agent Skills — `.agents/skills/`
 
 - **[`.agents/skills/coozy-the-cafe/SKILL.md`](.agents/skills/coozy-the-cafe/SKILL.md)** provides structured knowledge of the project internals:
-  - **Full module map** of the packages under `lib/packages/` (3 core foundation packages + 29 modular feature packages in the repository)
+  - **Full module map** of the packages under `lib/packages/` (3 core foundation packages + 31 modular feature packages in the repository)
   - **Feature package scaffold** with exact directory and file naming conventions per layer
   - **Dependency injection patterns** using `get_it` with `register<Feature>Dependencies(sl)`
   - **Drift ORM standards** for table definitions, DAO patterns, and web WASM synchronization
@@ -359,7 +360,7 @@ To update the AI agent's behavior for this project:
 
 ## 🔌 Backend API Specification
 
-For teams building or connecting a cloud/edge server backend, [`BACKEND_API_SPECIFICATION.md`](BACKEND_API_SPECIFICATION.md) (`v2.6.0-PROD`) documents the complete REST & WebSocket contract (Go / PostgreSQL / Redis stack), including request/response envelopes, idempotency headers, KDS WebSockets, checkout & split-bill calculation endpoints, 6-state walk-in waitlist & table occupancy integration, 21 BI report endpoints (incl. dual top-selling rankings & expanded deseasonalized demand/dish-prep/reorder/combo insights) + 9 bounded drill-down ledgers, hardened delta-cursor/chunk sync (`GET /sync/pull?cursor=&entityType=`, `mutationIds`, `VOID`/`REFUND` ops, Sync Conflict Center error semantics), `CZBK2`/`CZBK3` backup & Phase 3 security hardening, and the strictly device-local `ai_assistant` boundary (excluded from cloud APIs and sync).
+For teams building or connecting a cloud/edge server backend, [`BACKEND_API_SPECIFICATION.md`](BACKEND_API_SPECIFICATION.md) (`v2.7.0-PROD`) documents the complete REST & WebSocket contract aligned with the companion Rust backend (`coozy_backend` migration `v016`, OpenAPI 3.1.0 & Postman v2.1 collection) and the Go / PostgreSQL / Redis reference architecture — including request/response envelopes, idempotency headers, KDS WebSockets, checkout & split-bill calculation endpoints, 6-state walk-in waitlist & table occupancy integration, Drift v3 menu duration/variation fields (`duration` minutes + `durationSeconds`, nullable variation `name`, text `quantity`, flexible `foodType`), 30-scope client / 33-permission backend RBAC matrix (`chef` `sold_out:write`, `waiter` `reservations:write`, owner/superuser-only `activity:delete`), tier-scoped `user_activity_logs` & chunked `/activity-logs` sync, 21 BI report endpoints + 9 bounded drill-down ledgers, hardened delta-cursor/chunk sync across all 32 entity keys + `VOID`/`REFUND` mutations, `CZBK2`/`CZBK3` backup & Phase 3 security hardening, and the strictly device-local `ai_assistant` boundary.
 
 ---
 
@@ -367,10 +368,10 @@ For teams building or connecting a cloud/edge server backend, [`BACKEND_API_SPEC
 
 ### Prerequisites
 
-- [Flutter SDK](https://docs.flutter.dev/get-started/install) (`>= 3.47.5`)
-- Dart SDK (`>= 3.13.4 < 4.0.0`)
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) (`>= 3.50.4`)
+- Dart SDK (`>= 3.14.4 < 4.0.0`)
 - Android Studio, VS Code, or Google Antigravity IDE
-- Google Chrome (for web testing) or Android/iOS Emulator
+- Google Chrome (for web testing) or Android/iOS/Linux target runner
 
 ### Installation
 
@@ -423,11 +424,12 @@ For teams building or connecting a cloud/edge server backend, [`BACKEND_API_SPEC
 
 ## 🛠️ Development Environment
 
-- **Flutter Version**: `3.47.5` (stable channel)
-- **Dart Version**: `3.13.4`
+- **Flutter Version**: `3.50.4` (stable channel)
+- **Dart Version**: `3.14.4`
+- **Supported Targets**: Android, iOS, Linux, WebAssembly (`windows/` & `macos/` targets removed)
 - **Android Studio**: Rabbit 1 | `2026.2.1`
 - **AI Assistant**: Google Antigravity IDE
-- **CI/CD**: GitHub Actions (`.github/workflows/deploy.yml` builds WebAssembly and deploys to GitHub Pages on `main`)
+- **CI/CD**: GitHub Actions (`.github/workflows/deploy.yml` builds WebAssembly with Flutter `3.50.4` and deploys to GitHub Pages on `main`)
 
 ---
 

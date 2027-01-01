@@ -1,8 +1,8 @@
 # Senior API & Backend Engineering Specification: Coozy The Cafe (Go / Golang Stack)
 
 > **Document Type**: Comprehensive API Specification, Screen-to-Click Mapping, and Production Roadmap  
-> **Target Framework**: Go (Golang 1.22+), Chi / Gin / Fiber, PostgreSQL 15+ (pgx / sqlc / GORM), Redis (Pub/Sub & Cache), WebSocket / SSE  
-> **Version**: 2.6.0-PROD  
+> **Target Stacks**: Rust (`coozy_backend` Axum / SQLx / PostgreSQL 15+ / Redis, migration `v016`, aligned with Flutter Drift `schemaVersion = 3`) & Go Reference (Chi / Gin / Fiber, PostgreSQL 15+, Redis)  
+> **Version**: 2.7.0-PROD  
 > **Authors**: Senior API Architect & Backend Engineering Lead
 
 ---
@@ -16,17 +16,18 @@
 
 ### Core Mission & Responsibilities of the Backend API
 
-1. **Role-Based Access Control (RBAC)**:
-   - Authenticate staff (`Admin`, `Manager`, `Chef`, `Cashier`, `Waiter`).
-   - Guard every endpoint with role permissions; maintain Redis session blacklists for instant device revocation.
+1. **Role-Based Access Control (RBAC) & User Activity Audit Logs (`rbac_management`, `activity_tracking`)**:
+   - Authenticate staff across all 8 built-in roles (`SuperUser`, `Owner`, `Admin`, `Manager`, `Waiter`, `Cashier`, `Chef`, `Staff`) plus custom tenant roles via `user_roles` and per-user additive `user_permissions` (`GET/PUT /admin/users/{user_hash_id}/permissions`, `GET/PUT /admin/roles/{role_id}/permissions`).
+   - Enforce the `30` Flutter client permission scopes (including `activity:read`, `activity:delete`, `reservations:write`, `sold_out:write`, `expenditure:write`, `ai:use`, plus backend `api_keys:manage` and `system:admin`); default grants give `Chef` `sold_out:write`, `Waiter` `reservations:write`, and lock `activity:delete` strictly to `Owner` and `SuperUser` (never seeded to `Admin` or `Manager`).
+   - Expose tier-scoped activity timeline APIs (`/api/v1/activity-logs`, `/api/v1/activity-logs/purge`, `/api/v1/sync/activity-logs/batch`) with automatic `[REDACTED]` credential/secret scrubbing and Redis session blacklists for instant device revocation.
 
 2. **Real-time Table & Floor Management**:
    - Track live dining floor layout and table states (`empty` / `occupied` / `pendingBill` / `reserved`) derived from both open orders (`status NOT IN ('completed', 'paid', 'cancelled')`) and active `seated` walk-in waitlist assignments (`seated_guest_name`, `seated_party_size`, `active_order_id`).
    - Support drag-and-drop sort reordering so staff can customize visual floor layouts.
 
 3. **Menu Catalog, Pricing Engine & Daily Sold-Out Board**:
-   - Serve category and subcategory hierarchies, combo bundles, food dietary tags (`veg`, `non-veg`, `vegan`, `egg`), and dish variations (e.g. Regular 250ml vs Grande 450ml).
-   - Provide a real-time Daily Sold-Out Board (`GET /sold-out-board`, `PATCH /menu/items/{hash_id}/availability`, `PATCH /menu/items/{hash_id}/variations/{variation_hash_id}/availability`, `POST /sold-out-board/reset-all`) and invalidate Redis menu caches whenever prices or daily availability change.
+   - Serve category and subcategory hierarchies, combo bundles, flexible food dietary tags (supporting both legacy slugs `veg`, `non-veg`, `vegan`, `egg` and expanded Flutter labels such as `Vegetarian`, `Lacto-Vegetarian`, `Ovo-Vegetarian`, `Vegan`, `Non-Vegetarian`, `Seafood`, `Gluten-Free`, etc. up to `50` chars), split preparation durations (`duration` in minutes + optional `duration_seconds` `0..=59`), nullable dish `description`, and dish variations supporting optional nullable `name` (simple-item default fallback to item name) and string-or-number `quantity` (`VARCHAR(50)`, defaulting `'Unit'` to `'1'`).
+   - Provide a real-time Daily Sold-Out Board (`GET /sold-out-board`, `PATCH /menu/items/{hash_id}/availability`, `PATCH /menu/items/{hash_id}/variations/{variation_hash_id}/availability`, `POST /sold-out-board/reset-all`, accepting `sold_out:write` alongside `menu:write`) and invalidate Redis menu caches whenever prices or daily availability change.
 
 4. **Waiter POS, Walk-In Waitlist & Kitchen Display System (KDS)**:
    - Manage walk-in guest waitlists (`GET/POST /waitlist`, `PATCH /waitlist/{hash_id}/seat`, `PATCH /waitlist/{hash_id}/status`, `DELETE /waitlist/history`) across the 6-state lifecycle (`waiting`, `notified` / Table Ready, `seated`, `completed`, `cancelled`, `no_show`) with seating preferences (`indoor`, `outdoor`, `window`, `quiet`), atomic table seating/reassignment, re-queueing back to `waiting`, and optional table menu launch (`navigate_to_menu_on_waitlist_seat`).
@@ -52,12 +53,12 @@
    - Serve 9 bounded, ledger-backed interactive drill-down endpoints (`/api/v1/reports/drill-down/*`) resolving exact invoice lines, multi-tender payment splits, direct POS checkout items (`order_item_id IS NULL` fallback to `menu_items`/`menu_item_variations` cost & category), staff shift/leave ledgers, stock movement ledgers, and expenditure vouchers.
 
 8. **Offline/Online Edge Synchronization & Conflict Resolution**:
-   - Handle full hydration snapshots (`GET /sync/snapshot`), offline mutation batches (`POST /sync/batch-mutations`), chunked high-volume order/invoice uploads (`POST /sync/orders/batch`, `POST /sync/invoices/batch` carrying `mutationIds` and returning `{ processedMutationIds, failures }`), and incremental delta syncs (`GET /sync/pull?cursor=...&entityType=...` returning `cursor` / `server_time` / `serverTime`, plus legacy `POST /sync/push`) across all 31 synced entity types and 6 mutation operations (`CREATE`, `UPDATE`, `DELETE`, `REORDER`, `VOID`, `REFUND`).
+   - Handle full hydration snapshots (`GET /sync/snapshot`), offline mutation batches (`POST /sync/batch-mutations`), chunked high-volume uploads (`POST /sync/orders/batch`, `POST /sync/invoices/batch`, `POST /sync/activity-logs/batch` carrying `mutationIds` and returning `{ processedMutationIds, failures }`), and incremental delta syncs (`GET /sync/pull?cursor=...&entityType=...` returning `cursor` / `server_time` / `serverTime`, plus legacy `POST /sync/push`) across all 32 synced entity types and 6 mutation operations (`CREATE`, `UPDATE`, `DELETE`, `REORDER`, `VOID`, `REFUND`).
    - Emit structured error codes in `failures` (`code` + `message`) so the client's **Sync Conflict Center** (`SyncConflictCenterWidget`) can classify entries as `transient` (retryable), `validation`, `conflict`, `unsupported`, or `unknown` while protecting non-discardable financial `invoices` mutations.
    - Require HTTPS (except loopback development hosts), return `X-Transaction-ID` on every response, and keep request payloads idempotent (`idempotencyKey` embedded on offline invoice/order `CREATE`, `VOID`, and `REFUND` mutations).
 
 9. **Strictly On-Device Local AI Assistant Boundary (`ai_assistant` — No Backend Endpoints)**:
-   - The Flutter client includes an on-device AI assistant (`/ai-assistant`, supporting all native mobile & desktop platforms — Android, iOS, macOS, Windows, Linux — and disabled exclusively on Web) powered by `flutter_edge_ai` (`^2.9.5`), `flutter_edge_ai_litertlm` (`^1.25.1`), and `memory_info` (`^0.1.0`), gated to `Owner`, `Manager`, `Admin`, and `SuperUser` accounts.
+   - The Flutter client includes an on-device AI assistant (`/ai-assistant`, active across Android, iOS, and Linux native targets — disabled exclusively on Web) powered by `flutter_edge_ai` (`^2.9.6`), `flutter_edge_ai_litertlm` (`^1.25.2`), and `memory_info` (`^0.1.0`), gated to `Owner`, `Manager`, `Admin`, and `SuperUser` accounts (with optional `ai:use` RBAC permission scope).
    - **No REST, WebSocket, or Sync endpoints are required for `ai_assistant`**: inference, 9-tier RAM preset scoring (2 GB–32 GB with 512 MB free-RAM reserve), 10 curated ungated `.litertlm` background downloads/local imports (managed with OS progress notifications & Android `dataSync` foreground service via `NotificationApi` / `LocalAiModelDownloadNotifier`), 8 read-only local Drift/report tools, `initialPrompt` / `?prompt=` cross-module handoffs (with `startNewSession: true`), policy consent (`v1.0`), and the 2 Drift tables (`ai_chat_sessions`, `ai_chat_messages`) stay **100% device-local** and are intentionally excluded from PostgreSQL DDL and `sync_queue`.
 
 ---
@@ -99,11 +100,12 @@ The following matrix provides a complete reference for every endpoint in the sys
 | **`menu_subcategory`** | `POST /api/v1/menu/subcategories` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `category_id` (int), `name` (str), `is_active` (bool) | `201 Created` $\rightarrow$ created subcategory object |
 | **`menu_category`** | `PUT /api/v1/menu/categories/reorder` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `orders`: `[{ "id": int, "sort_order_index": int }]` | `200 OK` $\rightarrow$ `message: Categories reordered` |
 | **`menu_item`** | `GET /api/v1/menu/items` | `X-Transaction-ID`, `Authorization` | Query: `?category_id=&is_available=&page=&limit=` | `200 OK` $\rightarrow$ array of menu items with variations + pagination `meta` |
-| **`menu_item`** | `POST /api/v1/menu/items` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `name`, `description`, `food_type`, `duration`, `category_id`, `subcategory_id`, `is_today_available`, `variations` array | `201 Created` $\rightarrow$ item object with created `variations` |
-| **`menu_item`** | `PATCH /api/v1/menu/items/{hash_id}/availability` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `is_today_available` (bool), `cascade_variations` (bool) | `200 OK` $\rightarrow$ updated item availability (cascades to variations when enabled) |
+| **`menu_item`** | `POST /api/v1/menu/items` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `name`, `description` (nullable), `food_type` (1–50 chars), `duration` (mins), `duration_seconds` (`0..59`), `is_simple_variation`, `quantity` (str/num), `purchase_unit`, `category_id`, `subcategory_id`, `is_today_available`, `variations` array | `201 Created` $\rightarrow$ item object with created `variations` |
+| **`menu_item`** | `POST/PUT/PATCH /api/v1/menu/.../variations` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `name` (nullable for simple default), `quantity` (str/num), `purchase_unit`, `duration` (mins), `duration_seconds` (`0..59`), `cost_price`, `selling_price` | `200/201` $\rightarrow$ variation object & synced `is_simple_variation` |
+| **`menu_item`** | `PATCH /api/v1/menu/items/{hash_id}/availability` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `is_today_available` (bool), `cascade_variations` (bool) (`menu:write` or `sold_out:write`) | `200 OK` $\rightarrow$ updated item availability (cascades to variations when enabled) |
 | **`sold_out_board`** | `GET /api/v1/sold-out-board` | `X-Transaction-ID`, `Authorization` | Query: `?category_id=&status=all\|soldOut\|available` | `200 OK` $\rightarrow$ catalog bundle with `items`, `variations`, and category `soldOutItems` counts |
-| **`sold_out_board`** | `PATCH /api/v1/menu/items/{hash_id}/variations/{variation_hash_id}/availability` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `is_today_available` (bool) | `200 OK` $\rightarrow$ updated variation availability & synchronized parent item status |
-| **`sold_out_board`** | `POST /api/v1/sold-out-board/reset-all` | `X-Transaction-ID`, `Authorization` | None | `200 OK` $\rightarrow$ `updated_count` (marks all menu items & variations available today) |
+| **`sold_out_board`** | `PATCH /api/v1/menu/items/{hash_id}/variations/{variation_hash_id}/availability` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `is_today_available` (bool) (`menu:write` or `sold_out:write`) | `200 OK` $\rightarrow$ updated variation availability & synchronized parent item status |
+| **`sold_out_board`** | `POST /api/v1/sold-out-board/reset-all` | `X-Transaction-ID`, `Authorization` | None (`menu:write` or `sold_out:write`) | `200 OK` $\rightarrow$ `updated_count` (marks all menu items & variations available today) |
 | **`menu_item`** | `PUT /api/v1/menu/items/reorder` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `category_id` (int), `orders`: `[{ "id": int, "sort_order_index": int }]` | `200 OK` $\rightarrow$ `message: Menu items reordered` |
 | **`customer`** | `GET /api/v1/customers` | `X-Transaction-ID`, `Authorization` | Query: `?search=9822...` (name or phone) | `200 OK` $\rightarrow$ matching customer list |
 | **`customer`** | `POST /api/v1/customers` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `name`, `phone_number`, `iso_code`, `email` | `201 Created` $\rightarrow$ customer object with `hash_id` |
@@ -181,10 +183,12 @@ The following matrix provides a complete reference for every endpoint in the sys
 | **`settings`** | `PUT /api/v1/settings/profile` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `first_name`, `last_name`, `preferred_language`, `theme_mode`, `primary_currency`, `auto_print_kitchen_slip`, `enable_checkout_tip`, `enable_multi_tender_payment`, `enable_split_bill`, `navigate_to_menu_on_waitlist_seat`, etc. | `200 OK` $\rightarrow$ updated profile and preferences |
 | **`business_profile`** | `GET /api/v1/settings/business-profile` | `X-Transaction-ID`, `Authorization` | None | `200 OK` $\rightarrow$ cafe name, address, GST, FSSAI |
 | **`business_profile`** | `PUT /api/v1/settings/business-profile` | `X-Transaction-ID`, `Authorization` (Admin), `Content-Type` | `cafe_name`, `address_line1`, `city`, `state`, `pincode`, `phone`, `gst_number`, `fssai_license` | `200 OK` $\rightarrow$ updated business profile |
-| **`synchronise`** | `GET /api/v1/sync/snapshot` | `X-Transaction-ID`, `Authorization` | None (or optional `?cafe_id=`) | `200 OK` $\rightarrow$ full authoritative multi-table snapshot across all 31 entity keys |
+| **`rbac_management`** | `GET /api/v1/admin/roles`, `GET /api/v1/admin/permissions` | `X-Transaction-ID`, `Authorization` (`users:manage`) | Role/permission catalog & per-role grants (`GET/PUT /admin/roles/{role_id}/permissions`, `GET/PUT /admin/users/{user_hash_id}/permissions`) | `200 OK` $\rightarrow$ 8 roles, 30 app permissions (+ backend scopes), user effective/direct permissions |
+| **`activity_tracking`** | `GET /api/v1/activity-logs` | `X-Transaction-ID`, `Authorization` (Tier 1/2 or `activity:read`) | Query: `?user_hash_id=&username=&direction=&from_date=&to_date=&op_type=&module=&q=&limit=&offset=` | `200 OK` $\rightarrow$ paginated timeline items (`[REDACTED]` secret diffs), summary KPIs, `can_delete`, `include_owner_tier` |
+| **`activity_tracking`** | `POST /api/v1/activity-logs`, `DELETE /api/v1/activity-logs/{hash_id}`, `POST /api/v1/activity-logs/purge` | `X-Transaction-ID`, `Authorization` (Delete/Purge: `Owner`/`SuperUser`/`activity:delete`) | Batch ingest (`batch_session_id`, `chunk_index`, `total_chunks`, `items`); purge (`before_day_key`, `from_day_key`, `to_day_key`, `confirm_all`) | `200 OK` $\rightarrow$ synced `hash_ids` / `deleted_count` + `sync_tombstones` |
+| **`synchronise`** | `GET /api/v1/sync/snapshot` | `X-Transaction-ID`, `Authorization` | None (or optional `?cafe_id=`) | `200 OK` $\rightarrow$ full authoritative multi-table snapshot across all 32 entity keys |
 | **`synchronise`** | `POST /api/v1/sync/batch-mutations` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `cafeId`, `deviceId`, `batchId`, `clientTimestamp`, `mutations` array | `200 OK` $\rightarrow$ `processedMutationIds`, `successCount`, `failureCount`, `failures` |
-| **`synchronise`** | `POST /api/v1/sync/orders/batch` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `cafeId`, `deviceId`, `batchSessionId`, `chunkIndex`, `totalChunks`, `batchSize`, `isLastBatch`, `mutationIds`, `orders` | `200 OK` $\rightarrow$ `processedMutationIds`, `failures`, & server sync timestamp |
-| **`synchronise`** | `POST /api/v1/sync/invoices/batch` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `cafeId`, `deviceId`, `batchSessionId`, `chunkIndex`, `totalChunks`, `batchSize`, `isLastBatch`, `mutationIds`, `invoices` | `200 OK` $\rightarrow$ `processedMutationIds`, `failures`, & server sync timestamp |
+| **`synchronise`** | `POST /api/v1/sync/orders/batch`, `invoices/batch`, `activity-logs/batch` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `cafeId`, `deviceId`, `batchSessionId`, `chunkIndex`, `totalChunks`, `batchSize`, `isLastBatch`, `mutationIds`, entity array | `200 OK` $\rightarrow$ `processedMutationIds`, `failures`, & server sync timestamp |
 | **`synchronise`** | `GET /api/v1/sync/pull` | `X-Transaction-ID`, `Authorization` | Query: `?cursor=2026-10-18T20:00:00Z&entityType=` (both optional) | `200 OK` $\rightarrow$ delta changes across synced tables + next `cursor` (`server_time` / `serverTime`) |
 | **`synchronise`** | `POST /api/v1/sync/push` | `X-Transaction-ID`, `Authorization`, `Content-Type` | `device_id`, `mutations` array (`table`, `action`, `hash_id`, `data`, `created_at`) | `200 OK` $\rightarrow$ applied mutation acknowledgments |
 
@@ -320,13 +324,20 @@ const (
 // ----------------------------------------------------------------------------
 // 5. Food Dietary Classifications
 // ----------------------------------------------------------------------------
+// Both legacy shorthand slugs ('veg', 'non-veg', 'vegan', 'egg') and
+// descriptive labels up to 50 trimmed chars (e.g. 'Vegetarian',
+// 'Lacto-Vegetarian', 'Ovo-Vegetarian', 'Lacto-Ovo Vegetarian', 'Vegan',
+// 'Non-Vegetarian', 'Poultry', 'Red Meat', 'Seafood', 'Gluten-Free', etc.)
+// are accepted by backend validation & migrations.
 type FoodType string
 
 const (
-    FoodTypeVeg     FoodType = "veg"
-    FoodTypeNonVeg  FoodType = "non-veg"
-    FoodTypeVegan   FoodType = "vegan"
-    FoodTypeEgg     FoodType = "egg"
+    FoodTypeVeg        FoodType = "veg"
+    FoodTypeNonVeg     FoodType = "non-veg"
+    FoodTypeVegan      FoodType = "vegan"
+    FoodTypeEgg        FoodType = "egg"
+    FoodTypeVegetarian FoodType = "Vegetarian"
+    FoodTypeSeafood    FoodType = "Seafood"
 )
 
 // ----------------------------------------------------------------------------
@@ -676,6 +687,25 @@ CREATE TABLE role_permissions (
     UNIQUE(role_id, permission_id)
 );
 
+CREATE TABLE user_roles (
+    id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL REFERENCES user_logins(id) ON DELETE CASCADE,
+    role_id INT NOT NULL REFERENCES roles(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE(user_id, role_id)
+);
+CREATE INDEX idx_user_roles_role_id ON user_roles(role_id);
+
+CREATE TABLE user_permissions (
+    id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL REFERENCES user_logins(id) ON DELETE CASCADE,
+    permission_id INT NOT NULL REFERENCES permissions(id) ON DELETE CASCADE,
+    granted_by_username VARCHAR(100),
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE(user_id, permission_id)
+);
+CREATE INDEX idx_user_permissions_perm_user ON user_permissions(permission_id, user_id);
+
 CREATE TABLE user_logins (
     id SERIAL PRIMARY KEY,
     hash_id UUID DEFAULT uuid_generate_v4() UNIQUE NOT NULL,
@@ -755,9 +785,10 @@ CREATE TABLE menu_items (
     id SERIAL PRIMARY KEY,
     hash_id UUID DEFAULT uuid_generate_v4() UNIQUE NOT NULL,
     name VARCHAR(255) NOT NULL,
-    description TEXT,
-    food_type VARCHAR(50) DEFAULT 'veg', -- 'veg', 'non-veg', 'vegan', 'egg'
-    duration INT DEFAULT 15,            -- Kitchen preparation duration in mins
+    description TEXT,                                     -- Nullable as of Drift v3
+    food_type VARCHAR(50) DEFAULT 'veg',                  -- Flexible 1..50 char dietary label ('veg', 'Vegetarian', 'Seafood', etc.)
+    duration INT DEFAULT 15,                              -- Kitchen preparation duration in mins (legacy >= 60 values migrated)
+    duration_seconds INT CHECK (duration_seconds IS NULL OR (duration_seconds >= 0 AND duration_seconds <= 59)),
     category_id INT REFERENCES menu_categories(id) ON DELETE SET NULL,
     subcategory_id INT REFERENCES menu_subcategories(id) ON DELETE SET NULL,
     is_today_available BOOLEAN DEFAULT TRUE,
@@ -781,15 +812,16 @@ CREATE TABLE menu_item_variations (
     id SERIAL PRIMARY KEY,
     hash_id UUID DEFAULT uuid_generate_v4() UNIQUE NOT NULL,
     menu_item_id INT NOT NULL REFERENCES menu_items(id) ON DELETE CASCADE,
-    name VARCHAR(150) NOT NULL, -- e.g. Small, Medium, Large, Half, Full
-    quantity INT DEFAULT 1,
+    name VARCHAR(150),                                    -- Nullable for simple-item default variation (Drift v3 / PG v016)
+    quantity VARCHAR(50),                                 -- Flexible text portion/unit value (defaults '1' for 'Unit')
     purchase_unit VARCHAR(50),
     is_today_available BOOLEAN DEFAULT TRUE,
     cost_price NUMERIC(12,2) DEFAULT 0.00,
     selling_price NUMERIC(12,2) DEFAULT 0.00,
     stock_quantity INT DEFAULT 0,
     sort_order_index INT DEFAULT 0,
-    duration INT DEFAULT 15,
+    duration INT DEFAULT 15,                              -- Kitchen preparation duration in mins
+    duration_seconds INT CHECK (duration_seconds IS NULL OR (duration_seconds >= 0 AND duration_seconds <= 59)),
     created_by INT REFERENCES user_logins(id) ON DELETE SET NULL,
     updated_by INT REFERENCES user_logins(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ DEFAULT NOW(),
@@ -1416,11 +1448,48 @@ CREATE INDEX idx_void_refund_order_id ON void_refund_logs(order_id);
 CREATE INDEX idx_void_refund_invoice_id ON void_refund_logs(invoice_id);
 
 -- ============================================================================
--- 19. OFFLINE SYNC MUTATION QUEUE (EDGE / DEVICE REPLICATION)
+-- 19. USER ACTIVITY AUDIT LOGS (TIER-SCOPED ACTIVITY TIMELINE)
+-- ============================================================================
+CREATE TABLE user_activity_logs (
+    id SERIAL PRIMARY KEY,
+    hash_id UUID DEFAULT uuid_generate_v4() UNIQUE NOT NULL,
+    actor_user_id INT REFERENCES user_logins(id) ON DELETE SET NULL,
+    actor_user_hash_id UUID,
+    actor_username VARCHAR(100) NOT NULL,
+    actor_display_name VARCHAR(200) NOT NULL,
+    actor_role_name VARCHAR(50) NOT NULL,
+    actor_tier INT NOT NULL,              -- 1: owner/superuser/admin, 2: manager/custom, 3: floor staff
+    target_user_id INT REFERENCES user_logins(id) ON DELETE SET NULL,
+    target_user_hash_id UUID,
+    target_username VARCHAR(100),
+    target_tier INT,
+    operation_type VARCHAR(30) NOT NULL,  -- 'create', 'update', 'delete', 'void_refund', 'rbac', 'auth'
+    module VARCHAR(50) NOT NULL,
+    entity_type VARCHAR(80) NOT NULL,
+    entity_id VARCHAR(100),
+    title VARCHAR(255) NOT NULL,
+    summary TEXT NOT NULL,
+    before_after_json JSONB,
+    day_key VARCHAR(10) NOT NULL,         -- 'YYYY-MM-DD'
+    created_at_ms BIGINT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX idx_user_activity_logs_created ON user_activity_logs(created_at_ms DESC, id DESC);
+CREATE INDEX idx_user_activity_logs_tier_created ON user_activity_logs(actor_tier, target_tier, created_at_ms DESC, id DESC);
+CREATE INDEX idx_user_activity_logs_day_created ON user_activity_logs(day_key, created_at_ms DESC, id DESC);
+CREATE INDEX idx_user_activity_logs_day_tier_created ON user_activity_logs(day_key, actor_tier, created_at_ms DESC, id DESC);
+CREATE INDEX idx_user_activity_logs_actor_created ON user_activity_logs(actor_user_id, created_at_ms DESC, id DESC);
+CREATE INDEX idx_user_activity_logs_target_created ON user_activity_logs(target_user_id, created_at_ms DESC, id DESC);
+CREATE INDEX idx_user_activity_logs_op_created ON user_activity_logs(operation_type, created_at_ms DESC, id DESC);
+CREATE INDEX idx_user_activity_logs_module_created ON user_activity_logs(module, created_at_ms DESC, id DESC);
+
+-- ============================================================================
+-- 20. OFFLINE SYNC MUTATION QUEUE (EDGE / DEVICE REPLICATION)
 -- ============================================================================
 CREATE TABLE sync_queue (
     id SERIAL PRIMARY KEY,
-    entity_type VARCHAR(80) NOT NULL, -- 31 SyncEntityType keys (orders, invoices, walk_in_waitlist, void_refund_logs, etc.)
+    entity_type VARCHAR(80) NOT NULL, -- 32 SyncEntityType keys (orders, invoices, walk_in_waitlist, void_refund_logs, user_activity_logs, etc.)
     operation VARCHAR(30) NOT NULL,   -- 'CREATE', 'UPDATE', 'DELETE', 'REORDER', 'VOID', 'REFUND'
     record_hash_id UUID,
     payload JSONB NOT NULL,
@@ -1485,9 +1554,9 @@ CREATE INDEX idx_sync_queue_created_at ON sync_queue(created_at);
         "username": "chef_mario",
         "email": "mario@coozycafe.com",
         "role": {
-          "id": 2,
+          "id": 7,
           "name": "Chef",
-          "permissions": ["orders:read", "kitchen:write", "menu:read"]
+          "permissions": ["orders:read", "kitchen:write", "menu:read", "sold_out:write"]
         }
       }
     }
@@ -1655,15 +1724,22 @@ CREATE INDEX idx_sync_queue_created_at ON sync_queue(created_at);
     {
       "name": "Cappuccino Royale",
       "description": "Double espresso with steamed velvet milk micro-foam",
-      "food_type": "veg",
+      "food_type": "Vegetarian",
       "duration": 7,
+      "duration_seconds": 30,
       "category_id": 1,
       "subcategory_id": 4,
       "is_today_available": true,
       "is_simple_variation": false,
+      "quantity": "1",
+      "purchase_unit": "Unit",
       "variations": [
         {
           "name": "Regular (250ml)",
+          "quantity": "250",
+          "purchase_unit": "Milliliter",
+          "duration": 6,
+          "duration_seconds": 15,
           "cost_price": 45.00,
           "selling_price": 140.00,
           "stock_quantity": 100,
@@ -1671,6 +1747,10 @@ CREATE INDEX idx_sync_queue_created_at ON sync_queue(created_at);
         },
         {
           "name": "Grande (450ml)",
+          "quantity": "450",
+          "purchase_unit": "Milliliter",
+          "duration": 7,
+          "duration_seconds": 30,
           "cost_price": 65.00,
           "selling_price": 190.00,
           "stock_quantity": 100,
@@ -1679,6 +1759,8 @@ CREATE INDEX idx_sync_queue_created_at ON sync_queue(created_at);
       ]
     }
     ```
+
+  *(For simple single-price items with `is_simple_variation: true`, a default variation with `"name": null` and `"quantity": "1"`, `"purchase_unit": "Unit"` is supported; order line displays fall back to the parent dish name whenever variation `name` is `null`.)*
 
 - **Success Response (`201 Created`)**:
   ```json
@@ -1690,17 +1772,28 @@ CREATE INDEX idx_sync_queue_created_at ON sync_queue(created_at);
     "data": {
       "hash_id": "550e8400-e29b-41d4-a716-446655440000",
       "name": "Cappuccino Royale",
-      "food_type": "veg",
+      "food_type": "Vegetarian",
+      "duration": 7,
+      "duration_seconds": 30,
+      "is_simple_variation": false,
       "is_today_available": true,
       "variations": [
         {
           "hash_id": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
           "name": "Regular (250ml)",
+          "quantity": "250",
+          "purchase_unit": "Milliliter",
+          "duration": 6,
+          "duration_seconds": 15,
           "selling_price": 140.00
         },
         {
           "hash_id": "6ba7b811-9dad-11d1-80b4-00c04fd430c8",
           "name": "Grande (450ml)",
+          "quantity": "450",
+          "purchase_unit": "Milliliter",
+          "duration": 7,
+          "duration_seconds": 30,
           "selling_price": 190.00
         }
       ]
@@ -2429,6 +2522,7 @@ In addition to `sales-trends`, `daily-sales`, `monthly-sales`, `top-selling-item
 ### Module 4.11: Table Reservation & Seating Workflow (`reservation`)
 
 #### Screen 4.11.1: `MainReservationScreen` / `AddEditReservationScreen`
+- **Permissions**: Requires `tables:write` or `reservations:write` (default for `waiter`; `tables:read` also permitted on `GET`).
 - **User Action**: Host creates booking or clicks **"Mark Customer Arrived / Seated"**.
 - **Backend Flow**:
   1. Transaction begins (`BEGIN`).
@@ -2546,6 +2640,7 @@ In addition to `sales-trends`, `daily-sales`, `monthly-sales`, `top-selling-item
 ### Module 4.14: Cash Flow & Daily Expenditures (`expenditure`)
 
 #### Screen 4.14.1: `CashFlowScreen` (Record Store Expense / Miscellaneous Income)
+- **Permissions**: Requires `staff:manage` or `expenditure:write`.
 - **User Action**: Manager logs utility bills, grocery petty cash, or scrap sales.
 - **Backend Flow**:
   1. Insert into `expenditures` table with `EXPENSE` or `INCOME` type.
@@ -2753,6 +2848,7 @@ In addition to `sales-trends`, `daily-sales`, `monthly-sales`, `top-selling-item
 ### Module 4.16: Daily Sold-Out Board (`sold_out_board`)
 
 #### Screen 4.16.1: `SoldOutBoardPage` (Toggle Item / Variation Availability & Reset Day)
+- **Permissions**: Requires `menu:write` or `sold_out:write` (default for `chef`; `menu:read` also permitted on `GET /sold-out-board`).
 - **User Action**: Kitchen/floor manager marks an item or specific size variation as **Sold Out** (`is_today_available: false`) or taps **"Reset All Available"**.
 - **Backend Flow**:
   1. Updating a parent item with `cascade_variations = true` updates both `menu_items.is_today_available` and all child `menu_item_variations.is_today_available`.
@@ -2912,7 +3008,7 @@ graph TD
 ### Phase 2: Authentication & RBAC Service
 - [ ] Implement bcrypt / argon2id password hashing.
 - [ ] Implement JWT token issuance and refresh rotation via Redis.
-- [ ] Implement RBAC middleware checking user roles (`Admin`, `Manager`, `Chef`, `Cashier`, `Waiter`).
+- [ ] Implement RBAC middleware enforcing all 8 roles (`SuperUser`, `Owner`, `Admin`, `Manager`, `Waiter`, `Cashier`, `Chef`, `Staff`) and 30 client permission scopes (`chef` + `sold_out:write`, `waiter` + `reservations:write`, owner/superuser-only `activity:delete`).
 
 ### Phase 3: Catalog, Sold-Out Board, Waitlist & Table Management
 - [ ] Implement CRUD for Categories, Subcategories, Menu Items, Variations, and Combos.
@@ -2940,7 +3036,7 @@ graph TD
 ### Phase 7: Expanded BI Analytics, Deep Drill-Downs, Offline Sync & Production Deployment
 - [ ] Implement optimized analytical SQL queries (with multi-source COGS/category CTE resolution supporting direct Checkout `order_item_id IS NULL` lines) covering all 21 `ReportType` dimensions (P&L, BCG Menu Engineering, Peak Hours, Customer Loyalty Insights, Table Performance, dual `top-selling-items` rankings, and upgraded AI Demand Insights with deseasonalized Holt-Winters, dish prep, 7-day reservation prep, waste-aware burn rate/reorders, combo pairs, and brief signals).
 - [ ] Implement all 9 bounded ledger drill-down endpoints (`/api/v1/reports/drill-down/*`) with strict row caps (`LIMIT 100`/`200`) and full-period summary CTEs.
-- [ ] Implement full snapshot hydration (`GET /sync/snapshot`), incremental delta pull (`GET /sync/pull?cursor=&entityType=`), offline mutation batching (`POST /sync/batch-mutations`), and chunked order/invoice sync (`POST /sync/orders/batch`, `POST /sync/invoices/batch`) returning per-mutation `{ processedMutationIds, failures }` acknowledgments across all 31 `SyncEntityType` keys and 6 operations (`CREATE`, `UPDATE`, `DELETE`, `REORDER`, `VOID`, `REFUND`), with structured `code`/`message` errors compatible with the client's Sync Conflict Center.
+- [ ] Implement full snapshot hydration (`GET /sync/snapshot`), incremental delta pull (`GET /sync/pull?cursor=&entityType=`), offline mutation batching (`POST /sync/batch-mutations`), and chunked order/invoice/activity-log sync (`POST /sync/orders/batch`, `POST /sync/invoices/batch`, `POST /sync/activity-logs/batch`) returning per-mutation `{ processedMutationIds, failures }` acknowledgments across all 32 `SyncEntityType` keys and 6 operations (`CREATE`, `UPDATE`, `DELETE`, `REORDER`, `VOID`, `REFUND`), with structured `code`/`message` errors compatible with the client's Sync Conflict Center.
 - [ ] Write integration test suites using `testcontainers-go` and real PostgreSQL.
 - [ ] Dockerize the service with multi-stage build (`scratch` / `distroless` image ~20MB).
 - [ ] Configure GitHub Actions CI/CD pipeline and Prometheus metrics endpoint (`/metrics`).
@@ -3121,15 +3217,22 @@ curl -X POST "${BASE_URL}/menu/items" \
   -d '{
     "name": "Cappuccino Royale",
     "description": "Double espresso with steamed velvet milk micro-foam",
-    "food_type": "veg",
+    "food_type": "Vegetarian",
     "duration": 7,
+    "duration_seconds": 30,
     "category_id": 1,
     "subcategory_id": 4,
     "is_today_available": true,
     "is_simple_variation": false,
+    "quantity": "1",
+    "purchase_unit": "Unit",
     "variations": [
       {
         "name": "Regular (250ml)",
+        "quantity": "250",
+        "purchase_unit": "Milliliter",
+        "duration": 6,
+        "duration_seconds": 15,
         "cost_price": 45.00,
         "selling_price": 140.00,
         "stock_quantity": 100,
@@ -3137,6 +3240,10 @@ curl -X POST "${BASE_URL}/menu/items" \
       },
       {
         "name": "Grande (450ml)",
+        "quantity": "450",
+        "purchase_unit": "Milliliter",
+        "duration": 7,
+        "duration_seconds": 30,
         "cost_price": 65.00,
         "selling_price": 190.00,
         "stock_quantity": 100,
@@ -3809,7 +3916,7 @@ curl -X PUT "${BASE_URL}/settings/business-profile" \
 
 ### Package 6.17: `synchronise` (Offline / Online Edge Sync)
 
-#### 6.17.1 Pull Full Multi-Table Snapshot (31 Entity Types)
+#### 6.17.1 Pull Full Multi-Table Snapshot (32 Entity Types)
 ```bash
 curl -X GET "${BASE_URL}/sync/snapshot" \
   -H "Authorization: Bearer ${TOKEN}" \
@@ -3871,6 +3978,22 @@ curl -X POST "${BASE_URL}/sync/invoices/batch" \
     "isLastBatch": true,
     "mutationIds": [201],
     "invoices": []
+  }'
+
+curl -X POST "${BASE_URL}/sync/activity-logs/batch" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{
+    "cafeId": "cafe-001",
+    "deviceId": "pos-tablet-01",
+    "batchSessionId": "sess-9990",
+    "chunkIndex": 1,
+    "totalChunks": 1,
+    "batchSize": 20,
+    "isLastBatch": true,
+    "mutationIds": [301],
+    "activityLogs": []
   }'
 ```
 
@@ -4134,6 +4257,36 @@ curl -X POST "${BASE_URL}/void-refund-logs" \
 
 ---
 
+### Package 6.22: `activity_tracking` & `rbac_management` (Audit Timeline & 30-Scope RBAC)
+
+#### 6.22.1 Query, Ingest & Purge Tier-Scoped User Activity Logs
+```bash
+# List paginated tier-scoped logs
+curl -X GET "${BASE_URL}/activity-logs?direction=all&limit=50&offset=0" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+
+# Purge logs before a day key (Owner / SuperUser / activity:delete only)
+curl -X POST "${BASE_URL}/activity-logs/purge" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)" \
+  -d '{ "before_day_key": "2026-01-01" }'
+```
+
+#### 6.22.2 List Roles, Permissions & Update Direct User Permissions
+```bash
+curl -X GET "${BASE_URL}/admin/roles" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+
+curl -X GET "${BASE_URL}/admin/permissions" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -H "X-Transaction-ID: $(uuidgen)"
+```
+
+---
+
 ## 7. Comprehensive Cyber Security, Anti-Hacking & Threat Hardening
 
 To protect customer financial records, POS terminals, staff credentials, and inventory integrity from threat actors, rogue insiders, and automated attack bots, the Go backend must enforce the following zero-trust cybersecurity defenses.
@@ -4238,7 +4391,7 @@ The Flutter POS client enforces strict trust-boundary defenses that the Go backe
    - **Web CSP & Route Auth Guards**: Flutter Web (`web/index.html`) enforces `Content-Security-Policy` (`wasm-unsafe-eval`, `form-action 'self'`, `object-src 'none'`, `base-uri 'self'`) and `strict-origin-when-cross-origin`, and deep-linked routes require authenticated sessions via `AppRouter.evaluateRedirect`.
 
 4. **On-Device Local AI Assistant Security & Privacy Boundary (`ai_assistant`)**:
-   - **Role & Platform Gating**: Available across native mobile and desktop platforms (Android, iOS, macOS, Windows, Linux — disabled exclusively on Web via `kIsWeb` in `_IoDeviceCapabilityDataSource`) and restricted to privileged roles (`Owner`, `Manager`, `Admin`, `SuperUser`) via `AiAccessPolicy` and `AppRouter.evaluateRedirect` (including `initialPrompt` / `?prompt=` deep-linked routes).
+   - **Role & Platform Gating**: Available across active native platforms (Android, iOS, Linux — disabled exclusively on Web via `kIsWeb` in `_IoDeviceCapabilityDataSource`, with unused `macos`/`windows` shells removed) powered by `flutter_edge_ai` (`^2.9.6`), `flutter_edge_ai_litertlm` (`^1.25.2`), and `memory_info` (`^0.1.0`), and restricted to privileged roles (`Owner`, `Manager`, `Admin`, `SuperUser` plus optional `ai:use` scope) via `AiAccessPolicy` and `AppRouter.evaluateRedirect` (including `initialPrompt` / `?prompt=` deep-linked routes).
    - **Policy Consent, Background Downloads & Logout Hygiene**: Model downloads, `.litertlm` imports, and chat turns require accepting versioned Terms & Accuracy Consent (`AiPolicyConstants.currentPolicyVersion = '1.0'`), which surfaces third-party model license notices and resets on logout in `AuthLocalDataSourceImpl`. Background model downloads (`AiAssistantRepositoryImpl` + `LocalAiModelDownloadNotifier` + `NotificationApi`) use Android `dataSync` foreground progress notifications (`ActionBroadcastReceiver` / `IsolateNameServer` port cancellation) and display only model name/size/percentage with zero store/customer PII.
    - **Prompt, Tool & PII Guardrails**: Prompts are capped at `1,000` characters, tools are strictly read-only (`8` scoped Drift/report executors), system instructions treat database strings strictly as untrusted data and refuse legal/tax/medical/HR-disciplinary decisions, free-text fields strip control characters with length caps, and walk-in waitlist guest names are masked (`_maskGuestName`) before entering model context. Mobile builds listen to `MemoryInfoPlugin().onMemoryPressure` to unload models under memory pressure alongside the `512 MB` free-RAM headroom check.
 
