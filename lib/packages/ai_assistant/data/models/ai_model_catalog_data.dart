@@ -31,13 +31,69 @@ class AiModelCatalogData {
       catalogKey: 'qwen3-0.6b/dynamic-int4',
       modelFamily: AiModelFamily.qwen3,
       sizeMb: 345,
-      minRecommendedRamTier: AiRamTier.ram3Gb,
+      minRecommendedRamTier: AiRamTier.ram2Gb,
       optimalRamTiers: [AiRamTier.ram4Gb],
       recommendedMaxTokens: 2048,
       recommendedMaxOutputTokens: 512,
       supportsTools: true,
       supportsThinking: true,
       isSingleTurnToolModel: false,
+      licenseLabel: 'Apache-2.0',
+    ),
+    AiModelPreset(
+      id: 'qwen3.5-0.8b',
+      displayName: 'Qwen3.5 0.8B (Dynamic WI8)',
+      fileName: 'Qwen3.5-0.8B_dynamic_wi8_afp32.litertlm',
+      downloadUrl:
+          'https://huggingface.co/litert-community/Qwen3.5-0.8B/resolve/7c656dc9e84b135df6b702e54fbe14a05c67abb8/Qwen3.5-0.8B_dynamic_wi8_afp32.litertlm',
+      catalogKey: 'qwen3.5-0.8b/dynamic-wi8',
+      modelFamily: AiModelFamily.qwen35,
+      sizeMb: 791,
+      minRecommendedRamTier: AiRamTier.ram4Gb,
+      optimalRamTiers: [AiRamTier.ram4Gb, AiRamTier.ram6Gb],
+      recommendedMaxTokens: 4096,
+      recommendedMaxOutputTokens: 768,
+      supportsTools: true,
+      supportsThinking: true,
+      isSingleTurnToolModel: false,
+      licenseLabel: 'Apache-2.0',
+    ),
+    AiModelPreset(
+      id: 'qwen3.5-0.8b-vl',
+      displayName: 'Qwen3.5 0.8B-VL (Vision INT8)',
+      fileName: 'Qwen3.5-0.8B-VL_int8.litertlm',
+      downloadUrl:
+          'https://huggingface.co/litert-community/Qwen3.5-0.8B/resolve/7c656dc9e84b135df6b702e54fbe14a05c67abb8/Qwen3.5-0.8B-VL_int8.litertlm',
+      catalogKey: 'qwen3.5-0.8b/vl-int8',
+      modelFamily: AiModelFamily.qwen35,
+      sizeMb: 1304,
+      minRecommendedRamTier: AiRamTier.ram4Gb,
+      optimalRamTiers: [AiRamTier.ram4Gb],
+      recommendedMaxTokens: 4096,
+      recommendedMaxOutputTokens: 768,
+      supportsTools: false,
+      supportsThinking: false,
+      isSingleTurnToolModel: false,
+      supportsImage: true,
+      licenseLabel: 'Apache-2.0',
+    ),
+    AiModelPreset(
+      id: 'qwen2-vl-2b',
+      displayName: 'Qwen2-VL 2B (Multilingual Vision)',
+      fileName: 'Qwen2-VL-2B.litertlm',
+      downloadUrl:
+          'https://huggingface.co/litert-community/Qwen2-VL-2B/resolve/98723e7d59acce5f56befd5c25164510e1fe790a/Qwen2-VL-2B.litertlm',
+      catalogKey: 'qwen2-vl-2b/generic',
+      modelFamily: AiModelFamily.general,
+      sizeMb: 1783,
+      minRecommendedRamTier: AiRamTier.ram6Gb,
+      optimalRamTiers: [AiRamTier.ram6Gb],
+      recommendedMaxTokens: 4096,
+      recommendedMaxOutputTokens: 768,
+      supportsTools: false,
+      supportsThinking: false,
+      isSingleTurnToolModel: false,
+      supportsImage: true,
       licenseLabel: 'Apache-2.0',
     ),
     AiModelPreset(
@@ -91,7 +147,7 @@ class AiModelCatalogData {
       supportsThinking: true,
       isSingleTurnToolModel: false,
       supportsImage: true,
-      licenseLabel: 'Gemma Terms of Use',
+      licenseLabel: 'Apache-2.0',
     ),
     AiModelPreset(
       id: 'gemma-4-e4b-it',
@@ -114,7 +170,7 @@ class AiModelCatalogData {
       supportsThinking: true,
       isSingleTurnToolModel: false,
       supportsImage: true,
-      licenseLabel: 'Gemma Terms of Use',
+      licenseLabel: 'Apache-2.0',
     ),
     AiModelPreset(
       id: 'phi-4-mini-instruct-q8',
@@ -190,12 +246,40 @@ class AiModelCatalogData {
       isSingleTurnToolModel: false,
       supportsImage: true,
       requiresGpuArtisanBuild: true,
-      licenseLabel: 'Gemma Terms of Use',
+      licenseLabel: 'Apache-2.0',
     ),
   ];
 
+  static const List<AiModelPreset> webPresets = [
+    AiModelPreset(
+      id: 'gemma-4-e2b-it-web-gpu',
+      displayName: 'Gemma 4 E2B IT (WebGPU)',
+      fileName: 'gemma-4-E2B-it-gpu__rev-cccc664ea930.litertlm',
+      downloadUrl:
+          'https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/cccc664ea93091c52eeb7867ad4e5466357e14f3/gemma-4-E2B-it-gpu.litertlm',
+      catalogKey: 'gemma-4-e2b-it/web-gpu',
+      modelFamily: AiModelFamily.gemma4,
+      sizeMb: 2341,
+      minRecommendedRamTier: AiRamTier.ram8Gb,
+      optimalRamTiers: [AiRamTier.ram8Gb],
+      recommendedMaxTokens: 4096,
+      recommendedMaxOutputTokens: 1024,
+      supportsTools: true,
+      supportsThinking: true,
+      isSingleTurnToolModel: false,
+      supportsImage: true,
+      isWebBundle: true,
+      licenseLabel: 'Apache-2.0',
+    ),
+  ];
+
+  static List<AiModelPreset> get allPresets => const [
+    ...defaultPresets,
+    ...webPresets,
+  ];
+
   static AiModelPreset? findByAnyKey(String keyOrFilename) {
-    for (final preset in defaultPresets) {
+    for (final preset in allPresets) {
       if (preset.id == keyOrFilename ||
           preset.fileName == keyOrFilename ||
           preset.catalogKey == keyOrFilename) {

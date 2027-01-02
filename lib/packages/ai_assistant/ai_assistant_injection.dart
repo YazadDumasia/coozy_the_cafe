@@ -164,6 +164,7 @@ void registerAiAssistantDependencies(GetIt sl) {
   sl.registerLazySingleton(() => GetAiMessagesUseCase(sl()));
   sl.registerLazySingleton(() => SendAiMessageUseCase(sl()));
   sl.registerLazySingleton(() => ClearAiChatHistoryUseCase(sl()));
+  sl.registerLazySingleton(() => ExtractStructuredMenuUseCase(sl()));
   sl.registerLazySingleton(() => DisposeAiRuntimeUseCase(sl()));
 
   // BLoC

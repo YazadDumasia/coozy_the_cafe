@@ -38,6 +38,16 @@ abstract interface class AiEngineDataSource {
     Uint8List? imageBytes,
   });
 
+  Future<String> runStructuredExtraction({
+    required String systemInstruction,
+    required String userPrompt,
+    required AiInferenceBackend preferredBackend,
+    required AiModelPreset? activePreset,
+    bool supportsGpu = true,
+    Uint8List? imageBytes,
+    Map<String, dynamic>? jsonSchema,
+  });
+
   Future<void> stopGeneration();
 
   Future<void> disposeSession();

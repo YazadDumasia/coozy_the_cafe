@@ -94,5 +94,13 @@ abstract interface class AiAssistantRepository {
 
   Future<Either<Failure, void>> clearAllChatHistory();
 
+  Future<Either<Failure, String>> extractStructuredMenu({
+    required String systemInstruction,
+    required String userPrompt,
+    Uint8List? imageBytes,
+    Map<String, dynamic>? jsonSchema,
+    bool requireVision = false,
+  });
+
   Future<Either<Failure, void>> disposeRuntime();
 }

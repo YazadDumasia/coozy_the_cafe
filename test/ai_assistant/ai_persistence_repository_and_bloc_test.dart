@@ -190,6 +190,19 @@ class _FakeEngineDataSource implements AiEngineDataSource {
   }
 
   @override
+  Future<String> runStructuredExtraction({
+    required String systemInstruction,
+    required String userPrompt,
+    required AiInferenceBackend preferredBackend,
+    required AiModelPreset? activePreset,
+    bool supportsGpu = true,
+    Uint8List? imageBytes,
+    Map<String, dynamic>? jsonSchema,
+  }) async {
+    return '{"items": []}';
+  }
+
+  @override
   Future<void> stopGeneration() async {
     stopCallCount++;
     if (onBeforeStop != null) {

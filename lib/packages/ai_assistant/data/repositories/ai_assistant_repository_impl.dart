@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:coozy_the_cafe/packages/core/coozy_core.dart';
 import 'package:coozy_the_cafe/packages/database/coozy_database.dart';
@@ -129,10 +131,12 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
       final targetTier = overrideTier ?? cap.detectedRamTier;
       final applyLiveBudget =
           overrideTier == null || overrideTier == cap.detectedRamTier;
-      final installed = cap.isSupportedPlatform && !cap.isWeb
+      final installed = cap.isSupportedPlatform
           ? await engineDataSource.listInstalledModels()
           : const <AiInstalledModelInfo>[];
-      final activeId = await _resolveActiveModelIdReadOnly(installed);
+      final activeId = cap.isSupportedPlatform
+          ? await _resolveActiveModelIdReadOnly(installed)
+          : null;
       final installedIds = <String>{};
       for (final m in installed) {
         installedIds.add(m.id);
@@ -142,12 +146,15 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
         installedIds.addAll(m.files);
       }
       final evaluated = ramCatalogService.evaluatePresets(
-        presets: AiModelCatalogData.defaultPresets,
+        presets: cap.isWeb
+            ? AiModelCatalogData.allPresets
+            : AiModelCatalogData.defaultPresets,
         targetTier: targetTier,
         installedIds: installedIds,
         activeModelId: activeId,
         availableRamMb: applyLiveBudget ? cap.availableRamMb : null,
         gpuArtisanEnabled: gpuArtisanEnabled,
+        isWebPlatform: cap.isWeb,
       );
       return Right((capability: cap, presets: evaluated, installed: installed));
     } catch (e) {
@@ -787,6 +794,142 @@ class AiAssistantRepositoryImpl implements AiAssistantRepository {
       return const Right(null);
     } catch (e) {
       return Left(DatabaseFailure(message: e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, String>> extractStructuredMenu({
+    required String systemInstruction,
+    required String userPrompt,
+    Uint8List? imageBytes,
+    Map<String, dynamic>? jsonSchema,
+    bool requireVision = false,
+  }) async {
+    try {
+      if (!getPolicyConsentStatus().hasAcceptedCurrentVersion) {
+        return const Left(
+          UnexpectedFailure(
+            message:
+                'Please accept the AI Assistant Terms & Conditions before running menu extraction.',
+          ),
+        );
+      }
+
+      final capability = await capabilityDataSource.detectCapability();
+      if (!capability.isSupportedPlatform) {
+        return Left(
+          UnexpectedFailure(
+            message: capability.isWeb
+                ? 'WebGPU is unavailable in this browser.'
+                : 'Local AI is not supported on this device.',
+          ),
+        );
+      }
+
+      final installed = await engineDataSource.listInstalledModels();
+      if (installed.isEmpty) {
+        return const Left(
+          UnexpectedFailure(
+            message: 'No AI model is installed on this device.',
+          ),
+        );
+      }
+
+      var activeModelId = await _ensureActiveRuntimeModel(installed);
+      var activePreset = activeModelId != null
+          ? AiModelCatalogData.findByAnyKey(activeModelId)
+          : null;
+
+      final needsVision =
+          requireVision || (imageBytes != null && imageBytes.isNotEmpty);
+      if (needsVision && !(activePreset?.supportsImage ?? false)) {
+        AiInstalledModelInfo? visionMatch;
+        for (final info in installed) {
+          final candidate =
+              (info.presetId != null
+                  ? AiModelCatalogData.findByAnyKey(info.presetId!)
+                  : null) ??
+              (info.catalogVariant != null
+                  ? AiModelCatalogData.findByAnyKey(info.catalogVariant!)
+                  : null) ??
+              (info.files.isNotEmpty
+                  ? AiModelCatalogData.findByAnyKey(info.files.first)
+                  : null);
+          if (candidate != null && candidate.supportsImage) {
+            visionMatch = info;
+            activePreset = candidate;
+            break;
+          }
+        }
+        if (visionMatch == null) {
+          return const Left(
+            UnexpectedFailure(
+              message:
+                  'No vision-capable AI model is installed for menu image scanning.',
+            ),
+          );
+        }
+        await engineDataSource.activateInstalledModel(visionMatch.id);
+        await localDataSource.saveSelectedModelId(
+          activePreset?.id ?? visionMatch.id,
+        );
+      }
+
+      Uint8List? preparedImageBytes = imageBytes;
+      if (imageBytes != null && imageBytes.isNotEmpty) {
+        preparedImageBytes = await _downscaleImageIfNeeded(
+          imageBytes,
+          maxDimension: 1600,
+        );
+      }
+
+      final preferredBackend = localDataSource.getPreferredBackend();
+      final output = await engineDataSource.runStructuredExtraction(
+        systemInstruction: systemInstruction,
+        userPrompt: userPrompt,
+        preferredBackend: preferredBackend,
+        activePreset: activePreset,
+        supportsGpu: capability.supportsGpu,
+        imageBytes: preparedImageBytes,
+        jsonSchema: jsonSchema,
+      );
+      return Right(output);
+    } catch (e) {
+      return Left(UnexpectedFailure(message: e.toString()));
+    }
+  }
+
+  Future<Uint8List> _downscaleImageIfNeeded(
+    Uint8List rawBytes, {
+    required int maxDimension,
+  }) async {
+    ui.Codec? codec;
+    ui.Image? image;
+    try {
+      final buffer = await ui.ImmutableBuffer.fromUint8List(rawBytes);
+      codec = await ui.instantiateImageCodecWithSize(
+        buffer,
+        getTargetSize: (w, h) {
+          if (math.max(w, h) <= maxDimension) {
+            return const ui.TargetImageSize();
+          }
+          return w >= h
+              ? ui.TargetImageSize(width: maxDimension)
+              : ui.TargetImageSize(height: maxDimension);
+        },
+      );
+      final frame = await codec.getNextFrame();
+      image = frame.image;
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData != null) {
+        return byteData.buffer.asUint8List();
+      }
+      return rawBytes;
+    } catch (_) {
+      return rawBytes;
+    } finally {
+      image?.dispose();
+      codec?.dispose();
     }
   }
 

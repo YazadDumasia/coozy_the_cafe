@@ -64,6 +64,19 @@ class _WebStubAiEngineDataSource implements AiEngineDataSource {
   }
 
   @override
+  Future<String> runStructuredExtraction({
+    required String systemInstruction,
+    required String userPrompt,
+    required AiInferenceBackend preferredBackend,
+    required AiModelPreset? activePreset,
+    bool supportsGpu = true,
+    Uint8List? imageBytes,
+    Map<String, dynamic>? jsonSchema,
+  }) {
+    throw UnsupportedError('Local AI is not supported on this platform.');
+  }
+
+  @override
   Future<void> stopGeneration() async {}
 
   @override

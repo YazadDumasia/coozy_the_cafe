@@ -22,6 +22,7 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
 
   InferenceModel? _activeModel;
   InferenceChat? _activeChat;
+  InferenceModelSession? _activeExtractionSession;
   int? _activeChatSessionId;
   String? _activeLoadedModelName;
   AiInferenceBackend? _activeLoadedBackend;
@@ -525,10 +526,157 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
   }
 
   @override
+  Future<String> runStructuredExtraction({
+    required String systemInstruction,
+    required String userPrompt,
+    required AiInferenceBackend preferredBackend,
+    required AiModelPreset? activePreset,
+    bool supportsGpu = true,
+    Uint8List? imageBytes,
+    Map<String, dynamic>? jsonSchema,
+  }) async {
+    _stopRequested = false;
+    _isGenerating = true;
+    InferenceModelSession? session;
+    try {
+      await ensureInitialized();
+      if (!FlutterEdgeAi.hasActiveModel()) {
+        throw StateError(
+          'No active AI model is selected. Please install or select a model.',
+        );
+      }
+
+      final spec = FlutterEdgeAi.activeModelSpec;
+      final modelName = spec?.name ?? '';
+      final resolvedPreset =
+          activePreset ?? AiModelCatalogData.findByAnyKey(modelName);
+      final hasImage = imageBytes != null && imageBytes.isNotEmpty;
+      if (hasImage && resolvedPreset != null && !resolvedPreset.supportsImage) {
+        throw StateError(
+          '${resolvedPreset.displayName} is text-only and does not support image input.',
+        );
+      }
+
+      final wantImage = (resolvedPreset?.supportsImage ?? false) || hasImage;
+      final maxTokens = (resolvedPreset?.recommendedMaxTokens ?? 4096).clamp(
+        1024,
+        8192,
+      );
+      final maxOutputTokens =
+          (resolvedPreset?.recommendedMaxOutputTokens ?? 1024).clamp(
+            256,
+            maxTokens - 256,
+          );
+      final sdkBackend = switch (preferredBackend) {
+        AiInferenceBackend.gpu => PreferredBackend.gpu,
+        AiInferenceBackend.cpu => PreferredBackend.cpu,
+        AiInferenceBackend.auto =>
+          supportsGpu ? PreferredBackend.gpu : PreferredBackend.cpu,
+      };
+
+      final needsModelReload =
+          _activeModel == null ||
+          _activeModel!.isClosed ||
+          _activeLoadedModelName != modelName ||
+          _activeLoadedBackend != preferredBackend ||
+          _activeLoadedSupportImage != wantImage;
+
+      if (needsModelReload) {
+        await _disposeModelAndChat();
+        if (_stopRequested) {
+          throw StateError('Extraction cancelled.');
+        }
+        _activeModel = await FlutterEdgeAi.getActiveModel(
+          maxTokens: maxTokens,
+          preferredBackend: sdkBackend,
+          supportImage: wantImage,
+          maxNumImages: wantImage ? 1 : null,
+          supportAudio: false,
+        );
+        _activeLoadedModelName = modelName;
+        _activeLoadedBackend = preferredBackend;
+        _activeLoadedSupportImage = wantImage;
+      }
+
+      if (_stopRequested) {
+        throw StateError('Extraction cancelled.');
+      }
+
+      ResponseFormat? format;
+      if (jsonSchema != null) {
+        final candidate = ResponseFormat.jsonSchema(jsonSchema);
+        if (_activeModel!.refusalFor(candidate) == null) {
+          format = candidate;
+        }
+      }
+
+      try {
+        session = await _activeModel!.openSession(
+          systemInstruction: systemInstruction,
+          enableThinking: false,
+          maxOutputTokens: maxOutputTokens,
+          responseFormat: format,
+        );
+      } on ResponseFormatUnsupportedException {
+        session = await _activeModel!.openSession(
+          systemInstruction: systemInstruction,
+          enableThinking: false,
+          maxOutputTokens: maxOutputTokens,
+        );
+      }
+      _activeExtractionSession = session;
+
+      if (_stopRequested) {
+        throw StateError('Extraction cancelled.');
+      }
+
+      await session.addQueryChunk(
+        hasImage
+            ? Message.withImage(
+                text: userPrompt,
+                imageBytes: imageBytes,
+                isUser: true,
+              )
+            : Message.text(text: userPrompt, isUser: true),
+      );
+      return await session.getResponse();
+    } catch (e) {
+      final errorText = e.toString();
+      if (e is TimeoutException ||
+          errorText.contains('did not end a cancelled generation') ||
+          errorText.contains('remains locked') ||
+          errorText.contains('visionBackend') ||
+          errorText.contains('supportImage')) {
+        _activeChat = null;
+        _activeChatSessionId = null;
+        _activeModel = null;
+        _activeLoadedModelName = null;
+        _activeLoadedBackend = null;
+        _activeLoadedSupportImage = null;
+        _activeLoadedToolCount = -1;
+      }
+      rethrow;
+    } finally {
+      if (identical(_activeExtractionSession, session)) {
+        _activeExtractionSession = null;
+      }
+      if (session != null) {
+        try {
+          await session.close();
+        } catch (_) {}
+      }
+      _isGenerating = false;
+    }
+  }
+
+  @override
   Future<void> stopGeneration() async {
     _stopRequested = true;
     try {
       await _activeChat?.stopGeneration();
+    } catch (_) {}
+    try {
+      await _activeExtractionSession?.stopGeneration();
     } catch (_) {}
   }
 
@@ -585,6 +733,12 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
         return LiteRtLmModels.functiongemma270mIt.generic;
       case 'qwen3-0.6b/dynamic-int4':
         return LiteRtLmModels.qwen3_0_6b.dynamicInt4;
+      case 'qwen3.5-0.8b/dynamic-wi8':
+        return LiteRtLmModels.qwen3_5_0_8b.dynamicWi8;
+      case 'qwen3.5-0.8b/vl-int8':
+        return LiteRtLmModels.qwen3_5_0_8b.vlInt8;
+      case 'qwen2-vl-2b/generic':
+        return LiteRtLmModels.qwen2Vl2b.generic;
       case 'qwen2.5-1.5b-instruct/q8-ekv4096':
         return LiteRtLmModels.qwen2_5_1_5bInstruct.q8Ekv4096;
       case 'deepseek-r1-distill-qwen-1.5b/q8-ekv4096':
@@ -610,6 +764,8 @@ class _IoAiEngineDataSource implements AiEngineDataSource {
         return ModelType.functionGemma;
       case AiModelFamily.qwen3:
         return ModelType.qwen3;
+      case AiModelFamily.qwen35:
+        return ModelType.qwen35;
       case AiModelFamily.qwen:
         return ModelType.qwen;
       case AiModelFamily.deepSeek:

@@ -195,6 +195,25 @@ class ClearAiChatHistoryUseCase {
   Future<Either<Failure, void>> call() => repository.clearAllChatHistory();
 }
 
+class ExtractStructuredMenuUseCase {
+  const ExtractStructuredMenuUseCase(this.repository);
+  final AiAssistantRepository repository;
+
+  Future<Either<Failure, String>> call({
+    required String systemInstruction,
+    required String userPrompt,
+    Uint8List? imageBytes,
+    Map<String, dynamic>? jsonSchema,
+    bool requireVision = false,
+  }) => repository.extractStructuredMenu(
+    systemInstruction: systemInstruction,
+    userPrompt: userPrompt,
+    imageBytes: imageBytes,
+    jsonSchema: jsonSchema,
+    requireVision: requireVision,
+  );
+}
+
 class DisposeAiRuntimeUseCase {
   const DisposeAiRuntimeUseCase(this.repository);
   final AiAssistantRepository repository;
