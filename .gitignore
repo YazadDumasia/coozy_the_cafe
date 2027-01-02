@@ -122,3 +122,5 @@ app.*.symbols
 # .agents/
 # Widget Preview related
 .widget_preview/
+.worktrees/
+.superpowers/
