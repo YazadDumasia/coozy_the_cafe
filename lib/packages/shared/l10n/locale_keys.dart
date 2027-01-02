@@ -845,6 +845,192 @@ abstract class LocaleKeys {
       'menu_item_page_reorder_variations_tooltip';
   static String menuItemPageUncategorizedSubcategory =
       'menu_item_page_uncategorized_subcategory';
+  static const String menuItemPageImportActionTooltip =
+      'menu_item_page_import_action_tooltip';
+  static const String menuItemPageImportAddAnotherPage =
+      'menu_item_page_import_add_another_page';
+  static const String menuItemPageImportAddItemBtn =
+      'menu_item_page_import_add_item_btn';
+  static const String menuItemPageImportApplyDefaultDuration =
+      'menu_item_page_import_apply_default_duration';
+  static const String menuItemPageImportAutoFocusTip =
+      'menu_item_page_import_auto_focus_tip';
+  static const String menuItemPageImportBrowseFilesBtn =
+      'menu_item_page_import_browse_files_btn';
+  static const String menuItemPageImportBtnLabel =
+      'menu_item_page_import_btn_label';
+  static const String menuItemPageImportCameraSubtitle =
+      'menu_item_page_import_camera_subtitle';
+  static const String menuItemPageImportCameraTitle =
+      'menu_item_page_import_camera_title';
+  static const String menuItemPageImportCancelBtn =
+      'menu_item_page_import_cancel_btn';
+  static const String menuItemPageImportCapturedPagesCount =
+      'menu_item_page_import_captured_pages_count';
+  static const String menuItemPageImportCategoryLabel =
+      'menu_item_page_import_category_label';
+  static const String menuItemPageImportConsentCheckbox =
+      'menu_item_page_import_consent_checkbox';
+  static const String menuItemPageImportContinueBtn =
+      'menu_item_page_import_continue_btn';
+  static const String menuItemPageImportCostAutoHint =
+      'menu_item_page_import_cost_auto_hint';
+  static const String menuItemPageImportCostPriceLabel =
+      'menu_item_page_import_cost_price_label';
+  static const String menuItemPageImportDefaultDurationBadge =
+      'menu_item_page_import_default_duration_badge';
+  static const String menuItemPageImportDefaultDurationLabel =
+      'menu_item_page_import_default_duration_label';
+  static const String menuItemPageImportDescriptionHint =
+      'menu_item_page_import_description_hint';
+  static const String menuItemPageImportDescriptionLabel =
+      'menu_item_page_import_description_label';
+  static const String menuItemPageImportDetectedRamRow =
+      'menu_item_page_import_detected_ram_row';
+  static const String menuItemPageImportDishNameLabel =
+      'menu_item_page_import_dish_name_label';
+  static const String menuItemPageImportDownloadDialogBody =
+      'menu_item_page_import_download_dialog_body';
+  static const String menuItemPageImportDownloadDialogTitle =
+      'menu_item_page_import_download_dialog_title';
+  static const String menuItemPageImportDownloadFileInfo =
+      'menu_item_page_import_download_file_info';
+  static const String menuItemPageImportDownloadFirstTimeNote =
+      'menu_item_page_import_download_first_time_note';
+  static const String menuItemPageImportDownloadFreeStorage =
+      'menu_item_page_import_download_free_storage';
+  static const String menuItemPageImportDownloadNotifBody =
+      'menu_item_page_import_download_notif_body';
+  static const String menuItemPageImportDownloadNotifChannel =
+      'menu_item_page_import_download_notif_channel';
+  static const String menuItemPageImportDownloadNotifChannelDesc =
+      'menu_item_page_import_download_notif_channel_desc';
+  static const String menuItemPageImportDownloadNotifTitle =
+      'menu_item_page_import_download_notif_title';
+  static const String menuItemPageImportDownloadPrivacyNote =
+      'menu_item_page_import_download_privacy_note';
+  static const String menuItemPageImportDownloadProgressEyebrow =
+      'menu_item_page_import_download_progress_eyebrow';
+  static const String menuItemPageImportDownloadProgressMb =
+      'menu_item_page_import_download_progress_mb';
+  static const String menuItemPageImportDownloadProgressPct =
+      'menu_item_page_import_download_progress_pct';
+  static const String menuItemPageImportDownloadStartBtn =
+      'menu_item_page_import_download_start_btn';
+  static const String menuItemPageImportDropSubtitle =
+      'menu_item_page_import_drop_subtitle';
+  static const String menuItemPageImportDropTitle =
+      'menu_item_page_import_drop_title';
+  static const String menuItemPageImportEggShort =
+      'menu_item_page_import_egg_short';
+  static const String menuItemPageImportEmptyFilesError =
+      'menu_item_page_import_empty_files_error';
+  static const String menuItemPageImportEmptySubtitle =
+      'menu_item_page_import_empty_subtitle';
+  static const String menuItemPageImportEmptyTitle =
+      'menu_item_page_import_empty_title';
+  static const String menuItemPageImportEngineBadge =
+      'menu_item_page_import_engine_badge';
+  static const String menuItemPageImportExtractingPageStatus =
+      'menu_item_page_import_extracting_page_status';
+  static const String menuItemPageImportExtractingTitle =
+      'menu_item_page_import_extracting_title';
+  static const String menuItemPageImportFilePickerSubtitle =
+      'menu_item_page_import_file_picker_subtitle';
+  static const String menuItemPageImportFilePickerTitle =
+      'menu_item_page_import_file_picker_title';
+  static const String menuItemPageImportFoodTypeLabel =
+      'menu_item_page_import_food_type_label';
+  static const String menuItemPageImportInspectingPdf =
+      'menu_item_page_import_inspecting_pdf';
+  static const String menuItemPageImportInsufficientStorage =
+      'menu_item_page_import_insufficient_storage';
+  static const String menuItemPageImportLowRamVisionNotice =
+      'menu_item_page_import_low_ram_vision_notice';
+  static const String menuItemPageImportMixedFilesError =
+      'menu_item_page_import_mixed_files_error';
+  static const String menuItemPageImportNewBadge =
+      'menu_item_page_import_new_badge';
+  static const String menuItemPageImportNewCategoriesSummary =
+      'menu_item_page_import_new_categories_summary';
+  static const String menuItemPageImportNoSourceSubtitle =
+      'menu_item_page_import_no_source_subtitle';
+  static const String menuItemPageImportNoSourceTitle =
+      'menu_item_page_import_no_source_title';
+  static const String menuItemPageImportNonVegShort =
+      'menu_item_page_import_non_veg_short';
+  static const String menuItemPageImportPdfModeConfirmBtn =
+      'menu_item_page_import_pdf_mode_confirm_btn';
+  static const String menuItemPageImportPdfModeImagesDesc =
+      'menu_item_page_import_pdf_mode_images_desc';
+  static const String menuItemPageImportPdfModeImagesTitle =
+      'menu_item_page_import_pdf_mode_images_title';
+  static const String menuItemPageImportPdfModeOverrideWarn =
+      'menu_item_page_import_pdf_mode_override_warn';
+  static const String menuItemPageImportPdfModeRecommendedBadge =
+      'menu_item_page_import_pdf_mode_recommended_badge';
+  static const String menuItemPageImportPdfModeStats =
+      'menu_item_page_import_pdf_mode_stats';
+  static const String menuItemPageImportPdfModeTextDesc =
+      'menu_item_page_import_pdf_mode_text_desc';
+  static const String menuItemPageImportPdfModeTextTitle =
+      'menu_item_page_import_pdf_mode_text_title';
+  static const String menuItemPageImportPdfModeTitle =
+      'menu_item_page_import_pdf_mode_title';
+  static const String menuItemPageImportPickAnotherBtn =
+      'menu_item_page_import_pick_another_btn';
+  static const String menuItemPageImportPickerSubtitle =
+      'menu_item_page_import_picker_subtitle';
+  static const String menuItemPageImportPickerTitle =
+      'menu_item_page_import_picker_title';
+  static const String menuItemPageImportRecalculateCostBtn =
+      'menu_item_page_import_recalculate_cost_btn';
+  static const String menuItemPageImportRemoveItemTooltip =
+      'menu_item_page_import_remove_item_tooltip';
+  static const String menuItemPageImportRetranslateHint =
+      'menu_item_page_import_retranslate_hint';
+  static const String menuItemPageImportRetryBtn =
+      'menu_item_page_import_retry_btn';
+  static const String menuItemPageImportReviewTitle =
+      'menu_item_page_import_review_title';
+  static const String menuItemPageImportSaveBtn =
+      'menu_item_page_import_save_btn';
+  static const String menuItemPageImportSaveError =
+      'menu_item_page_import_save_error';
+  static const String menuItemPageImportSaveSuccess =
+      'menu_item_page_import_save_success';
+  static const String menuItemPageImportSavingStatus =
+      'menu_item_page_import_saving_status';
+  static const String menuItemPageImportSelectAll =
+      'menu_item_page_import_select_all';
+  static const String menuItemPageImportSelectedCount =
+      'menu_item_page_import_selected_count';
+  static const String menuItemPageImportSellingPriceLabel =
+      'menu_item_page_import_selling_price_label';
+  static const String menuItemPageImportSkipToTextPdfBtn =
+      'menu_item_page_import_skip_to_text_pdf_btn';
+  static const String menuItemPageImportSourceReadError =
+      'menu_item_page_import_source_read_error';
+  static const String menuItemPageImportSubcategoryLabel =
+      'menu_item_page_import_subcategory_label';
+  static const String menuItemPageImportTargetLanguageLabel =
+      'menu_item_page_import_target_language_label';
+  static const String menuItemPageImportUnsupportedTitle =
+      'menu_item_page_import_unsupported_title';
+  static const String menuItemPageImportVariationNameLabel =
+      'menu_item_page_import_variation_name_label';
+  static const String menuItemPageImportVariationsLabel =
+      'menu_item_page_import_variations_label';
+  static const String menuItemPageImportVegShort =
+      'menu_item_page_import_veg_short';
+  static const String menuItemPageImportVeganShort =
+      'menu_item_page_import_vegan_short';
+  static const String menuItemPageImportViewFullPolicyBtn =
+      'menu_item_page_import_view_full_policy_btn';
+  static const String menuItemPageImportWarningsLabel =
+      'menu_item_page_import_warnings_label';
+  static const String menuItemPageImportWebgpuUnavailableNotice =
+      'menu_item_page_import_webgpu_unavailable_notice';
 
   // menu_sub_category_page
   static String addNewMenuSubCategoryErrorText =
@@ -4302,6 +4488,8 @@ abstract class LocaleKeys {
       'ai_assistant_unsupported_platform';
   static const String aiAssistantUnsupportedWeb =
       'ai_assistant_unsupported_web';
+  static const String aiAssistantUnsupportedWebgpu =
+      'ai_assistant_unsupported_webgpu';
   static const String aiAssistantUnsupportedWindowsArm64 =
       'ai_assistant_unsupported_windows_arm64';
   static const String aiAssistantWelcomePromptHint =

@@ -146,6 +146,7 @@ dependencies:
   syncfusion_flutter_xlsio: ^36.1.30
   syncfusion_flutter_pdf: ^36.1.30
   syncfusion_flutter_pdfviewer: ^36.1.30
+  pdfrx: ^3.10.0
   barcode: ^2.2.9
   syncfusion_flutter_barcodes: ^36.1.30
   #Notification
