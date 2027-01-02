@@ -104,20 +104,67 @@ class _MenuSourcePickerSheetState extends State<MenuSourcePickerSheet> {
 
   Future<Uint8List> _readPlatformFileBytes(PlatformFile file) async {
     try {
-      final bytes = await file.readAsBytes();
-      if (bytes.isNotEmpty) return bytes;
+      return await file.readAsBytes();
     } catch (_) {
       // Fall back to byte stream when direct byte reads are unavailable.
+      final builder = BytesBuilder(copy: false);
+      await for (final chunk in file.readAsByteStream()) {
+        builder.add(chunk);
+      }
+      return builder.takeBytes();
     }
-    final builder = BytesBuilder(copy: false);
-    await for (final chunk in file.readAsByteStream()) {
-      builder.add(chunk);
+  }
+
+  bool _preValidateSelection(
+    List<({String name, String? mimeType, bool isDirectory})> items,
+  ) {
+    var pdfCount = 0;
+    var imageCount = 0;
+    var hasUnsupported = false;
+
+    for (final item in items) {
+      if (item.isDirectory) {
+        hasUnsupported = true;
+        continue;
+      }
+      final ext = _resolveExtension(item.name, mimeType: item.mimeType);
+      if (ext == _pdfExtension) {
+        pdfCount++;
+      } else if (_imageExtensions.contains(ext)) {
+        imageCount++;
+      } else {
+        hasUnsupported = true;
+      }
     }
-    return builder.takeBytes();
+
+    if ((pdfCount > 0 && imageCount > 0) || pdfCount > 1) {
+      _reportError(
+        _tr(
+          LocaleKeys.menuItemPageImportMixedFilesError,
+          'Select either one PDF file OR one or more images, not both together.',
+        ),
+      );
+      return false;
+    }
+
+    if (hasUnsupported) {
+      _reportError(
+        _tr(
+          LocaleKeys.menuItemPageImportEmptyFilesError,
+          'Please choose a valid PDF or image file (PNG, JPG, WebP).',
+        ),
+      );
+      return false;
+    }
+
+    return true;
   }
 
   Future<void> _pickFromFiles() async {
-    if (_isReadingFilesNotifier.value) return;
+    if (_isReadingFilesNotifier.value ||
+        (!kIsWeb && _capturedPagesNotifier.value.isNotEmpty)) {
+      return;
+    }
     _errorNotifier.value = null;
     _isReadingFilesNotifier.value = true;
     try {
@@ -127,10 +174,24 @@ class _MenuSourcePickerSheetState extends State<MenuSourcePickerSheet> {
       );
       if (!mounted || files.isEmpty) return;
 
+      final candidates = [
+        for (final file in files)
+          (name: file.name, mimeType: file.xFile.mimeType, isDirectory: false),
+      ];
+      if (!_preValidateSelection(candidates)) return;
+
       final entries = <_RawPickedFile>[];
-      for (final file in files) {
+      for (var i = 0; i < files.length; i++) {
+        final file = files[i];
+        final candidate = candidates[i];
         final bytes = await _readPlatformFileBytes(file);
-        entries.add(_RawPickedFile(name: file.name, bytes: bytes));
+        entries.add(
+          _RawPickedFile(
+            name: candidate.name,
+            bytes: bytes,
+            mimeType: candidate.mimeType,
+          ),
+        );
       }
       if (!mounted) return;
       _resolveAndFinish(entries);
@@ -154,24 +215,26 @@ class _MenuSourcePickerSheetState extends State<MenuSourcePickerSheet> {
     _errorNotifier.value = null;
     _isReadingFilesNotifier.value = true;
     try {
+      final candidates = [
+        for (final item in details.files)
+          (
+            name: item.name,
+            mimeType: item.mimeType,
+            isDirectory: item is DropItemDirectory,
+          ),
+      ];
+      if (!_preValidateSelection(candidates)) return;
+
       final entries = <_RawPickedFile>[];
-      for (final item in details.files) {
-        if (item is DropItemDirectory) {
-          entries.add(
-            _RawPickedFile(
-              name: item.name,
-              bytes: Uint8List(0),
-              isUnsupported: true,
-            ),
-          );
-          continue;
-        }
+      for (var i = 0; i < details.files.length; i++) {
+        final item = details.files[i];
+        final candidate = candidates[i];
         final bytes = await item.readAsBytes();
         entries.add(
           _RawPickedFile(
-            name: item.name,
+            name: candidate.name,
             bytes: bytes,
-            mimeType: item.mimeType,
+            mimeType: candidate.mimeType,
           ),
         );
       }
@@ -206,9 +269,6 @@ class _MenuSourcePickerSheetState extends State<MenuSourcePickerSheet> {
   void _reportError(String message) {
     _errorNotifier.value = message;
     HapticFeedback.lightImpact();
-    if (mounted) {
-      SnackBarUtils.showError(context, message: message);
-    }
   }
 
   void _resolveAndFinish(List<_RawPickedFile> entries) {
@@ -217,7 +277,7 @@ class _MenuSourcePickerSheetState extends State<MenuSourcePickerSheet> {
     var hasUnsupported = false;
 
     for (final entry in entries) {
-      if (entry.isUnsupported || entry.bytes.isEmpty) {
+      if (entry.bytes.isEmpty) {
         hasUnsupported = true;
         continue;
       }
@@ -275,6 +335,13 @@ class _MenuSourcePickerSheetState extends State<MenuSourcePickerSheet> {
     }
   }
 
+  void _clearCapturedCameraPages() {
+    if (_isReadingFilesNotifier.value) return;
+    _capturedPagesNotifier.value = const [];
+    _errorNotifier.value = null;
+    HapticFeedback.selectionClick();
+  }
+
   void _finishCapturedCameraPages() {
     final pages = _capturedPagesNotifier.value;
     if (pages.isEmpty) return;
@@ -282,13 +349,13 @@ class _MenuSourcePickerSheetState extends State<MenuSourcePickerSheet> {
     Navigator.of(context).pop(PickedMenuImages(List.unmodifiable(pages)));
   }
 
-  String _tr(String key, String fallback, {Map<String, String>? params}) {
-    return context.tr(
-          key,
-          track: TrackConstants.menuItemPageTrack,
-          params: params,
-        ) ??
-        fallback;
+  String _tr(
+    String key,
+    String fallback, {
+    String track = TrackConstants.menuItemPageTrack,
+    Map<String, String>? params,
+  }) {
+    return context.tr(key, track: track, params: params) ?? fallback;
   }
 
   @override
@@ -490,6 +557,20 @@ class _MenuSourcePickerSheetState extends State<MenuSourcePickerSheet> {
                             ),
                           ),
                         ),
+                        TextButton(
+                          onPressed: isBusy ? null : _clearCapturedCameraPages,
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                          ),
+                          child: Text(
+                            _tr(
+                              LocaleKeys.commonClear,
+                              'Clear',
+                              track: TrackConstants.commonTrack,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -548,6 +629,7 @@ class _MenuSourcePickerSheetState extends State<MenuSourcePickerSheet> {
                 'Select one or more menu images, or a single menu PDF',
               ),
               isBusy: isBusy,
+              isEnabled: capturedPages.isEmpty,
               onTap: _pickFromFiles,
             ),
           ],
@@ -650,6 +732,7 @@ class _PickerOptionCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.isBusy,
+    this.isEnabled = true,
     required this.onTap,
   });
 
@@ -657,71 +740,96 @@ class _PickerOptionCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final bool isBusy;
+  final bool isEnabled;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final interactive = isEnabled && !isBusy;
 
-    return InkWell(
-      onTap: isBusy ? null : onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Ink(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.7),
+    return Opacity(
+      opacity: isEnabled ? 1.0 : 0.55,
+      child: InkWell(
+        onTap: interactive ? onTap : null,
+        borderRadius: BorderRadius.circular(14),
+        child: Ink(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: isEnabled
+                ? colorScheme.surfaceContainerLow
+                : colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: colorScheme.outlineVariant.withValues(
+                alpha: isEnabled ? 0.7 : 0.4,
+              ),
+            ),
           ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: colorScheme.secondaryContainer.withValues(alpha: 0.7),
-                borderRadius: BorderRadius.circular(10),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: isEnabled
+                      ? colorScheme.secondaryContainer.withValues(alpha: 0.7)
+                      : colorScheme.surfaceContainerHighest.withValues(
+                          alpha: 0.6,
+                        ),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  icon,
+                  color: isEnabled
+                      ? colorScheme.onSecondaryContainer
+                      : colorScheme.onSurfaceVariant,
+                ),
               ),
-              child: Icon(icon, color: colorScheme.onSecondaryContainer),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: isEnabled ? null : colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            if (isBusy)
-              const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            else
-              Icon(
-                Icons.chevron_right,
-                color: colorScheme.onSurfaceVariant,
-              ),
-          ],
+              const SizedBox(width: 8),
+              if (isBusy)
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else if (!isEnabled)
+                Icon(
+                  Icons.lock_outline,
+                  size: 18,
+                  color: colorScheme.onSurfaceVariant,
+                )
+              else
+                Icon(
+                  Icons.chevron_right,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -733,11 +841,9 @@ class _RawPickedFile {
     required this.name,
     required this.bytes,
     this.mimeType,
-    this.isUnsupported = false,
   });
 
   final String name;
   final Uint8List bytes;
   final String? mimeType;
-  final bool isUnsupported;
 }
