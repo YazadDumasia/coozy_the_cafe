@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -69,9 +71,11 @@ class _MenuSourcePickerSheetState extends State<MenuSourcePickerSheet> {
       final bytes = await picked.readAsBytes();
       if (!mounted) return;
       if (bytes.isEmpty) {
-        _errorNotifier.value = _tr(
-          LocaleKeys.menuItemPageImportSourceReadError,
-          'Could not read the selected menu file(s).',
+        _reportError(
+          _tr(
+            LocaleKeys.menuItemPageImportSourceReadError,
+            'Could not read the selected menu file(s).',
+          ),
         );
         return;
       }
@@ -86,14 +90,30 @@ class _MenuSourcePickerSheetState extends State<MenuSourcePickerSheet> {
       HapticFeedback.selectionClick();
     } catch (_) {
       if (mounted) {
-        _errorNotifier.value = _tr(
-          LocaleKeys.menuItemPageImportSourceReadError,
-          'Could not read the selected menu file(s).',
+        _reportError(
+          _tr(
+            LocaleKeys.menuItemPageImportSourceReadError,
+            'Could not read the selected menu file(s).',
+          ),
         );
       }
     } finally {
       if (mounted) _isReadingFilesNotifier.value = false;
     }
+  }
+
+  Future<Uint8List> _readPlatformFileBytes(PlatformFile file) async {
+    try {
+      final bytes = await file.readAsBytes();
+      if (bytes.isNotEmpty) return bytes;
+    } catch (_) {
+      // Fall back to byte stream when direct byte reads are unavailable.
+    }
+    final builder = BytesBuilder(copy: false);
+    await for (final chunk in file.readAsByteStream()) {
+      builder.add(chunk);
+    }
+    return builder.takeBytes();
   }
 
   Future<void> _pickFromFiles() async {
@@ -109,16 +129,18 @@ class _MenuSourcePickerSheetState extends State<MenuSourcePickerSheet> {
 
       final entries = <_RawPickedFile>[];
       for (final file in files) {
-        final bytes = await file.readAsBytes();
+        final bytes = await _readPlatformFileBytes(file);
         entries.add(_RawPickedFile(name: file.name, bytes: bytes));
       }
       if (!mounted) return;
       _resolveAndFinish(entries);
     } catch (_) {
       if (mounted) {
-        _errorNotifier.value = _tr(
-          LocaleKeys.menuItemPageImportSourceReadError,
-          'Could not read the selected menu file(s).',
+        _reportError(
+          _tr(
+            LocaleKeys.menuItemPageImportSourceReadError,
+            'Could not read the selected menu file(s).',
+          ),
         );
       }
     } finally {
@@ -134,20 +156,58 @@ class _MenuSourcePickerSheetState extends State<MenuSourcePickerSheet> {
     try {
       final entries = <_RawPickedFile>[];
       for (final item in details.files) {
+        if (item is DropItemDirectory) {
+          entries.add(
+            _RawPickedFile(
+              name: item.name,
+              bytes: Uint8List(0),
+              isUnsupported: true,
+            ),
+          );
+          continue;
+        }
         final bytes = await item.readAsBytes();
-        entries.add(_RawPickedFile(name: item.name, bytes: bytes));
+        entries.add(
+          _RawPickedFile(
+            name: item.name,
+            bytes: bytes,
+            mimeType: item.mimeType,
+          ),
+        );
       }
       if (!mounted) return;
       _resolveAndFinish(entries);
     } catch (_) {
       if (mounted) {
-        _errorNotifier.value = _tr(
-          LocaleKeys.menuItemPageImportSourceReadError,
-          'Could not read the selected menu file(s).',
+        _reportError(
+          _tr(
+            LocaleKeys.menuItemPageImportSourceReadError,
+            'Could not read the selected menu file(s).',
+          ),
         );
       }
     } finally {
       if (mounted) _isReadingFilesNotifier.value = false;
+    }
+  }
+
+  String _resolveExtension(String name, {String? mimeType}) {
+    final ext = p.extension(name).toLowerCase();
+    if (ext.isNotEmpty) return ext;
+    return switch (mimeType?.toLowerCase().trim()) {
+      'application/pdf' => _pdfExtension,
+      'image/png' => '.png',
+      'image/jpeg' || 'image/jpg' => '.jpg',
+      'image/webp' => '.webp',
+      _ => '',
+    };
+  }
+
+  void _reportError(String message) {
+    _errorNotifier.value = message;
+    HapticFeedback.lightImpact();
+    if (mounted) {
+      SnackBarUtils.showError(context, message: message);
     }
   }
 
@@ -157,11 +217,11 @@ class _MenuSourcePickerSheetState extends State<MenuSourcePickerSheet> {
     var hasUnsupported = false;
 
     for (final entry in entries) {
-      final ext = p.extension(entry.name).toLowerCase();
-      if (entry.bytes.isEmpty) {
+      if (entry.isUnsupported || entry.bytes.isEmpty) {
         hasUnsupported = true;
         continue;
       }
+      final ext = _resolveExtension(entry.name, mimeType: entry.mimeType);
       if (ext == _pdfExtension) {
         pdfs.add(MenuPdfSourceFile(bytes: entry.bytes, fileName: entry.name));
       } else if (_imageExtensions.contains(ext)) {
@@ -174,11 +234,22 @@ class _MenuSourcePickerSheetState extends State<MenuSourcePickerSheet> {
     }
 
     if ((pdfs.isNotEmpty && images.isNotEmpty) || pdfs.length > 1) {
-      _errorNotifier.value = _tr(
-        LocaleKeys.menuItemPageImportMixedFilesError,
-        'Select either one PDF file OR one or more images, not both together.',
+      _reportError(
+        _tr(
+          LocaleKeys.menuItemPageImportMixedFilesError,
+          'Select either one PDF file OR one or more images, not both together.',
+        ),
       );
-      HapticFeedback.lightImpact();
+      return;
+    }
+
+    if (hasUnsupported) {
+      _reportError(
+        _tr(
+          LocaleKeys.menuItemPageImportEmptyFilesError,
+          'Please choose a valid PDF or image file (PNG, JPG, WebP).',
+        ),
+      );
       return;
     }
 
@@ -190,16 +261,17 @@ class _MenuSourcePickerSheetState extends State<MenuSourcePickerSheet> {
 
     if (images.isNotEmpty) {
       HapticFeedback.selectionClick();
-      Navigator.of(context).pop(PickedMenuImages(images));
+      Navigator.of(context).pop(PickedMenuImages(List.unmodifiable(images)));
       return;
     }
 
-    if (hasUnsupported || entries.isNotEmpty) {
-      _errorNotifier.value = _tr(
-        LocaleKeys.menuItemPageImportEmptyFilesError,
-        'Please choose a valid PDF or image file (PNG, JPG, WebP).',
+    if (entries.isNotEmpty) {
+      _reportError(
+        _tr(
+          LocaleKeys.menuItemPageImportEmptyFilesError,
+          'Please choose a valid PDF or image file (PNG, JPG, WebP).',
+        ),
       );
-      HapticFeedback.lightImpact();
     }
   }
 
@@ -207,7 +279,7 @@ class _MenuSourcePickerSheetState extends State<MenuSourcePickerSheet> {
     final pages = _capturedPagesNotifier.value;
     if (pages.isEmpty) return;
     HapticFeedback.selectionClick();
-    Navigator.of(context).pop(PickedMenuImages(pages));
+    Navigator.of(context).pop(PickedMenuImages(List.unmodifiable(pages)));
   }
 
   String _tr(String key, String fallback, {Map<String, String>? params}) {
@@ -657,8 +729,15 @@ class _PickerOptionCard extends StatelessWidget {
 }
 
 class _RawPickedFile {
-  const _RawPickedFile({required this.name, required this.bytes});
+  const _RawPickedFile({
+    required this.name,
+    required this.bytes,
+    this.mimeType,
+    this.isUnsupported = false,
+  });
 
   final String name;
   final Uint8List bytes;
+  final String? mimeType;
+  final bool isUnsupported;
 }
